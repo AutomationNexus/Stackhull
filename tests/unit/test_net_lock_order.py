@@ -207,7 +207,7 @@ def test_kind_declarations_take_the_app_lock_where_the_kind_declares_one(grt, ki
 
     assert set(migrate_apply.LOCKS) == {"network", "edge"}  # the per-app scope is cutover.cutover's (test_migrate_*)
     if provider is None:
-        scopes = set(jobs._KINDS[kind].locks(params, grt))  # noqa: SLF001 - the registry is the contract
+        scopes = set(jobs._KINDS[kind].locks(params, grt))  # the registry is the contract
     elif provider == "install":
         scopes = set(install_mod._locks(params, grt))
     elif provider == "switch":
@@ -218,13 +218,13 @@ def test_kind_declarations_take_the_app_lock_where_the_kind_declares_one(grt, ki
         from stackhull.lifecycle import edge as edge_mod
         from stackhull.lifecycle import shared_vpn as vpn_mod
 
-        assert jobs._KINDS[kind].locks(params, grt) == []  # noqa: SLF001
-        scopes = set({"edge": edge_mod._edge_locks, "edge_set": edge_mod._set_locks, "vpn": vpn_mod._locks}[provider](params, grt))  # noqa: SLF001
+        assert jobs._KINDS[kind].locks(params, grt) == []
+        scopes = set({"edge": edge_mod._edge_locks, "edge_set": edge_mod._set_locks, "vpn": vpn_mod._locks}[provider](params, grt))
     elif provider == "segment":  # WP-321c: the kind registers none; ``_job`` takes ``_lock_names`` and verifies them
         from stackhull.lifecycle import segment as segment_mod
 
-        assert jobs._KINDS[kind].locks(params, grt) == []  # noqa: SLF001
-        scopes = set(segment_mod._lock_names(grt))  # noqa: SLF001
+        assert jobs._KINDS[kind].locks(params, grt) == []
+        scopes = set(segment_mod._lock_names(grt))
     else:
         scopes = set(backups.restore._restore_locks(params["app"], []))
     assert must <= scopes, f"{kind}: {sorted(scopes)} misses {sorted(must - scopes)}"
@@ -240,8 +240,8 @@ def test_the_body_locking_kinds_actually_call_their_scope_helper():
     from stackhull.lifecycle import switch as switch_mod
     from stackhull.updates import apply as updates_apply
 
-    assert "ctx.locked(*names)" in inspect.getsource(segment_mod._job)  # noqa: SLF001
-    assert "ctx.run_locked(lambda: _locks(p, rt)" in inspect.getsource(install_mod._install_job)  # noqa: SLF001
-    assert "ctx.locked(*_locks(p, rt))" in inspect.getsource(switch_mod._switch)  # noqa: SLF001
-    assert "ctx.locked(*_update_locks(app_id))" in inspect.getsource(updates_apply._job)  # noqa: SLF001
-    assert "ctx.locked(*_restore_locks(app_id, deps))" in inspect.getsource(backups.restore._restore_app)  # noqa: SLF001
+    assert "ctx.locked(*names)" in inspect.getsource(segment_mod._job)
+    assert "ctx.run_locked(lambda: _locks(p, rt)" in inspect.getsource(install_mod._install_job)
+    assert "ctx.locked(*_locks(p, rt))" in inspect.getsource(switch_mod._switch)
+    assert "ctx.locked(*_update_locks(app_id))" in inspect.getsource(updates_apply._job)
+    assert "ctx.locked(*_restore_locks(app_id, deps))" in inspect.getsource(backups.restore._restore_app)

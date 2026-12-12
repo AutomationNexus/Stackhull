@@ -184,7 +184,7 @@ async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
             return error_response(code, message or str(exc))
     error_id = secrets.token_hex(6)
     log.error("unhandled %s error_id=%s", type(exc).__name__, error_id, exc_info=exc)
-    from stackhull.api.auth import hsts_headers  # noqa: PLC0415
+    from stackhull.api.auth import hsts_headers  # deferred: auth imports this module at load time
 
     headers = {**SECURITY_HEADERS, **hsts_headers(request)}  # the outer ServerErrorMiddleware skips our middleware
     if (req := logctx.current("req")) is not None:  # WP-338: RequestId does not reset on this path

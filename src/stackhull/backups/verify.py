@@ -75,6 +75,9 @@ def _job(ctx: JobContext, p: dict[str, Any]) -> None:
     key = restore._key_for(rt.paths.root, idx, supplied)
     results: list[dict[str, Any]] = []
     for entry in idx["files"]:
+        if not isinstance(entry, dict):  # a corrupt entry cannot name a file; report it and read the rest
+            results.append({"file": "?", "ok": False, "error": "the index entry is not an object"})
+            continue
         name = str(entry.get("file") or "?")
         ctx.step(f"read {name}")
         try:
@@ -82,7 +85,7 @@ def _job(ctx: JobContext, p: dict[str, Any]) -> None:
             files, size = _walk(path, key)
         except restore.BAD_SET as exc:
             results.append({"file": name, "ok": False, "error": str(exc)})
-        except Exception as exc:  # noqa: BLE001 - damage of any kind is the drill's answer, not a crash
+        except Exception as exc:  # damage of any kind is the drill's answer, not a crash
             log.warning("backup.verify: %s failed with %s", name, type(exc).__name__)
             results.append({"file": name, "ok": False, "error": f"{type(exc).__name__} while reading"})
         else:

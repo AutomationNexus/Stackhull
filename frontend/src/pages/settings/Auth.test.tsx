@@ -32,7 +32,7 @@ test('the password-only note shows exactly while a domain is set', async () => {
   expect(await screen.findByText('SSO cookie domain: .example.com')).toBeInTheDocument()
 })
 
-test('the note text is the ADR-013 wording', () => {
+test('the note text is the agreed wording', () => {
   expect(PASSWORD_ONLY_NOTE).toBe(
     'The panel login is password-only and the panel is reachable from the internet. Use a long unique password, or reach the panel through an SSH tunnel.',
   )
@@ -69,7 +69,7 @@ test('the password change clears every input and says other logins were signed o
   for (const l of ['Current password', 'New password', 'Confirm new password']) expect(screen.getByLabelText(l)).toHaveValue('')
 })
 
-test('with TOTP on the password change asks for a code and sends it (WP-103)', async () => {
+test('with TOTP on the password change asks for a code and sends it', async () => {
   const f = stubFetch(routes(null, { 'GET /api/auth/totp': totp(true), 'POST /api/auth/password': res(undefined, 204) }))
   open()
   await userEvent.type(await screen.findByLabelText('Current password'), 'TEST-old')

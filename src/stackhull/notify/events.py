@@ -79,6 +79,8 @@ EVENTS: dict[str, EventSpec] = {s.name: s for s in (
     _e("switch_parked", "info", True, "Switched: {from_app} to {to_app}", "from_app to_app window_end job_id"),
     _e("role_migration_failed", "warning", True, "Stalwart role permissions could not be migrated: {app}",
        "app attempts", "app", 24 * HOUR),  # WP-348b: one per host per day; the doctor keeps showing it
+    _e("credential_rejected", "warning", True, "Stored credential refused: {app} {name}", "app name status",
+       "app name", 24 * HOUR),  # #31: an automatic credentials check; the value never travels
 )}
 
 

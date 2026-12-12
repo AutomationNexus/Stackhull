@@ -187,7 +187,7 @@ def _on_vpn(rt: Any, app_id: str) -> bool:
 
     try:
         return vpn_enabled(rt, app_id)
-    except Exception:  # noqa: BLE001 - an unreadable group is treated as off
+    except Exception:  # an unreadable group is treated as off
         return False
 
 
@@ -388,7 +388,7 @@ def tunnel_pid(rt: Any, mine: set[str]) -> int | None:
         if exit_ip is None or exit_ip in mine:
             return None  # the tunnel leaves at home: no outside view
         return vpn_verify.running_pid(rt, name)
-    except Exception:  # noqa: BLE001 - no tunnel vantage this run (inconclusive), never an aborted check
+    except Exception:  # no tunnel vantage this run (inconclusive), never an aborted check
         log.warning("forward check: the tunnel vantage is unavailable this run")
         return None
 
@@ -501,7 +501,7 @@ class Prober:
                 try:
                     if self.leaf(a, t.port, sni=t.fqdn, timeout=TIMEOUT).sha256 in leaves:
                         return True
-                except Exception:  # noqa: BLE001 - one address that cannot be probed says nothing
+                except Exception:  # one address that cannot be probed says nothing
                     continue
             elif t.probe == "http-acme" and _token_ok(self.rt, t, a, lambda x, n, tok: self.fetch(x, t.port, n, tok)):
                 return True
@@ -601,7 +601,7 @@ def _listening(prober: Prober, t: Target, fam: str, run: _Run) -> bool:
     """Whether the local config check says the port is served on this family (a miss is then the vantage's)."""
     try:
         got = prober.local.check(t.proto, t.port, 6 if fam == "v6" else 4, {a for a in run.mine if _fam_of(a) == fam})
-    except Exception:  # noqa: BLE001 - unknown is not evidence against the vantage
+    except Exception:  # unknown is not evidence against the vantage
         return False
     return bool(got) and got[0] == "config_ok"
 
@@ -696,7 +696,7 @@ def _config_step(prober: Prober, t: Target, cells_: dict[str, dict[str, Any]], m
         own = {a for a in mine if _fam_of(a) == fam}
         try:
             got = prober.local.check(t.proto, t.port, 6 if fam == "v6" else 4, own)
-        except Exception:  # noqa: BLE001 - the config check is best effort
+        except Exception:  # the config check is best effort
             got = None
         for c in blind if got else []:
             c["state"] = got[0]
@@ -787,7 +787,7 @@ def check(rt: Any, prober: Prober | None = None, log_line: Callable[[str], None]
         for t in probe:
             try:
                 matrix[t.id] = _raw_cells(prober, t, run, addrs[t.fqdn])
-            except Exception:  # noqa: BLE001 - inconclusive for this target only
+            except Exception:  # inconclusive for this target only
                 log.warning("forward check: %s could not be probed this run", t.id)
         _hairpin_post_pass(matrix, run)
         outcomes: dict[str, str] = {}
@@ -799,7 +799,7 @@ def check(rt: Any, prober: Prober | None = None, log_line: Callable[[str], None]
                     _config_step(prober, t, cells_, mine)
                     got = _verdict(t, cells_)
                     _store_cells(rt, t, cells_, since[t.app])
-                except Exception:  # noqa: BLE001 - one bad row or DB error leaves this target inconclusive only
+                except Exception:  # one bad row or DB error leaves this target inconclusive only
                     log.warning("forward check: %s could not be judged this run", t.id)
                     got = None
             if not got:

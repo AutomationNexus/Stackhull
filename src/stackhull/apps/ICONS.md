@@ -54,5 +54,4 @@ prometheus and uptime-kuma: fetched 2026-11-28; audiobookshelf, jellyfin and imm
 
 Left on the placeholder: better-ccflare (its own favicon draws the letters with `<text>`, which the sanitiser
 refuses), betterdesk, cortendesk, code-server, sftpgo, trawl and wg-easy (the collection has no logo for them; the
-`coder`, `vscode` and `wireguard` marks belong to other projects)
-project), maintainerr and stalwart (the published SVG embeds a raster `data:` image, refused by the sanitiser).
+`coder`, `vscode` and `wireguard` marks belong to other projects), maintainerr and stalwart (the published SVG embeds a raster `data:` image, refused by the sanitiser).

@@ -201,6 +201,71 @@ def test_set_current_reads_one_stdin_line_and_prints_the_stored_line(cli, monkey
     assert out == "a pw stored as the current value\n"
 
 
+def checked_after_set(verdict, reason="login refused", status="succeeded"):
+    """#31: ``PUT current`` answers with verify job 7, which streams to ``status``; the list shows ``verdict``."""
+    last = {"verdict": verdict, "reason": reason, "status": None, "at": "2026-12-11T00:00:00Z", "job_id": 7} \
+        if verdict else None
+    cred = {"name": "pw", "label": "Admin password", "kind": "password", "harvest": "none", "rotatable": False,
+            "set": True, "rotated_at": None, "links": [], "derived_from": None, "in_use": None,
+            "verified_at": None, "last_check": last}  # fmt: skip
+    return {("PUT", PUT): [jdoc({"app": "a", "secret": "pw", "action": "current", "job_id": 7})],
+            ("GET", "/api/jobs/7/events"): [(200, data({"type": "status", "status": status}))],
+            ("GET", "/api/jobs/7"): [jdoc({**job_doc(status=status), "kind": "credentials.verify"})],
+            ("GET", CRED): [jdoc({"app": "a", "verifiable": True, "credentials": [cred]})]}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("verdict", "code", "line"),
+    [
+        ("accepted", 0, "a pw stored and verified: the app accepts it"),
+        ("rejected", 1, "a pw stored, but the app rejects it (login refused)"),
+        ("unknown", 0, "a pw stored as the current value; not confirmed (login refused)"),
+        (None, 0, "a pw stored as the current value; not checked; run cs credentials verify a"),
+    ],
+)
+def test_set_current_follows_the_check_and_prints_the_apps_verdict(cli, monkeypatch, capsys, caplog, verdict, code,
+                                                                   line):  # fmt: skip
+    fake = Fake(checked_after_set(verdict))
+    stdin(monkeypatch, f"{VALUE}\n")
+    assert run_with(cli, fake, "credentials", "set", "a", "pw", "--current", "--yes") == code
+    out, _ = nowhere(capsys, caplog, VALUE)
+    assert out == line + "\n"
+    assert fake.paths("POST") == []  # the server queued the check; the CLI only follows it
+
+
+def test_set_current_ignores_a_verdict_row_from_an_earlier_check(cli, monkeypatch, capsys):
+    # ``last_checks`` used to compare second-precision timestamps with ``>=``, so an earlier row could
+    # answer for this job -- including an exit 1 from an earlier rejection. Only the row this job wrote counts.
+    last = {"verdict": "rejected", "reason": "login refused", "status": "4xx",
+            "at": "2026-12-11T00:00:00Z", "job_id": 6}  # fmt: skip
+    cred = {"name": "pw", "label": "Admin password", "kind": "password", "harvest": "none", "rotatable": False,
+            "set": True, "rotated_at": None, "links": [], "derived_from": None, "in_use": None,
+            "verified_at": None, "last_check": last}  # fmt: skip
+    fake = Fake({("PUT", PUT): [jdoc({"app": "a", "secret": "pw", "action": "current", "job_id": 7})],
+                 ("GET", "/api/jobs/7/events"): [(200, data({"type": "status", "status": "succeeded"}))],
+                 ("GET", "/api/jobs/7"): [jdoc({**job_doc(), "kind": "credentials.verify"})],
+                 ("GET", CRED): [jdoc({"app": "a", "verifiable": True, "credentials": [cred]})]})  # fmt: skip
+    stdin(monkeypatch, f"{VALUE}\n")
+    assert run_with(cli, fake, "credentials", "set", "a", "pw", "--current", "--yes") == 0
+    assert capsys.readouterr().out == \
+        "a pw stored as the current value; not checked; run cs credentials verify a\n"
+
+
+def test_set_current_no_wait_prints_the_check_job_id(cli, monkeypatch, capsys, caplog):
+    fake = Fake(checked_after_set("accepted"))
+    stdin(monkeypatch, f"{VALUE}\n")
+    assert run_with(cli, fake, "credentials", "set", "a", "pw", "--current", "--yes", "--no-wait") == 0
+    out, _ = nowhere(capsys, caplog, VALUE)
+    assert out == "a pw stored as the current value; checking it against the app\n7\n"
+
+
+def test_set_current_whose_check_failed_says_so_and_keeps_exit_0(cli, monkeypatch, capsys):
+    fake = Fake(checked_after_set("accepted", status="failed"))
+    stdin(monkeypatch, f"{VALUE}\n")
+    assert run_with(cli, fake, "credentials", "set", "a", "pw", "--current", "--yes") == 0
+    assert "the check did not finish (failed): cs credentials verify a" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("text", ["", "\n"])
 def test_set_refuses_an_empty_value_before_any_request(cli, monkeypatch, capsys, text):
     fake = Fake({})

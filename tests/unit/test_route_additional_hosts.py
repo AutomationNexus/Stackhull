@@ -41,7 +41,7 @@ def test_the_bundled_stalwart_declares_its_hosts():
 
 
 def problems(*manifests):
-    return list(Registry._host_problems({m.id: m for m in manifests}))  # noqa: SLF001
+    return list(Registry._host_problems({m.id: m for m in manifests}))
 
 
 def test_a_label_two_apps_share_is_a_registry_problem():

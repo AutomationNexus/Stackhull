@@ -104,7 +104,7 @@ const rows = () => [...screen.getByRole('log').querySelectorAll('.log-row')].map
 const bad = (es: { onmessage: ((e: MessageEvent<string>) => void) | null }, data = '{"type":"log"') =>
   act(() => es.onmessage?.({ data } as MessageEvent<string>))
 
-test('a malformed event is skipped and the view keeps updating (WP-318)', () => {
+test('a malformed event is skipped and the view keeps updating', () => {
   render(<JobView jobId={5} />)
   const es = ES.instances[0]
   act(() => es.emit({ type: 'log', line: 'one' }))
@@ -294,7 +294,7 @@ test('a poll that works resets the count of failures', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Live log lost')
 })
 
-test('after the reader gives up on unreadable frames the job is polled until it ends (WP-318 give-up)', async () => {
+test('after the reader gives up on unreadable frames the job is polled until it ends (give-up)', async () => {
   fakeTimers()
   let state = 'running'
   stubFetch({ 'GET /api/jobs/2': () => res(job({ status: state, error: state === 'failed' ? 'bad image' : null })) })

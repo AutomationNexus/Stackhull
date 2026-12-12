@@ -1,4 +1,4 @@
-"""D5: adguard's configure applies plain-HTTP DoH and Traefik trust and logs a probe-able DoH state."""
+"""adguard's configure applies plain-HTTP DoH and Traefik trust and logs a probe-able DoH state."""
 
 from __future__ import annotations
 

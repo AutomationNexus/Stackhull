@@ -415,7 +415,7 @@ def detect_v1(
     if docker is not None:
         try:
             present = bool(docker.list_containers(_PROJECT_LABEL, True))
-        except Exception:  # noqa: BLE001 - a missing daemon just means no signal
+        except Exception:  # a missing daemon just means no signal
             present, failed = False, True
     if not (unit or state or present):
         return None

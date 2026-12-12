@@ -131,7 +131,7 @@ def _upgrade(ctx: JobContext) -> None:
             if problems:
                 raise steps.UpgradeError("verify failed: " + "; ".join(problems))
             roles_note = _roles(ctx)
-        except BaseException as exc:  # noqa: BLE001 - every failure after the cutover rolls back
+        except BaseException as exc:  # every failure after the cutover rolls back
             failure = exc
     if failure is not None:
         with ctx.shielded():
@@ -157,7 +157,7 @@ def _roles(ctx: JobContext) -> str:
             why = redaction.redact(res.message) or res.status
             ctx.log(f"warning: the role-permission step did not run ({why})")
             return f"; role permissions NOT migrated: {why}"
-    except Exception as exc:  # noqa: BLE001 - nothing here may undo a verified cutover
+    except Exception as exc:  # nothing here may undo a verified cutover
         why = redaction.redact(f"{type(exc).__name__}: {exc}")
         ctx.log(f"warning: the role-permission step did not run ({why})")
         return f"; role permissions NOT migrated: {why}"

@@ -158,6 +158,34 @@ def test_waiting_on_a_held_lock_logs_once_and_is_cancellable(kinds, runner, rt):
         assert wait_for(lambda: runner.get(job_id).status == "cancelled", timeout=5)
 
 
+def test_a_lock_wait_is_closed_in_the_log_once_the_lock_is_held(kinds, runner, rt):
+    kinds.register_kind("t.l", lambda ctx, p: ctx.log("ran"), locks=app_locks)
+    runner.start()
+    with acquire("app:web", timeout=1, paths=rt.paths):
+        job_id = runner.submit("t.l", {"app": "web"}, app_id="web", actor="operator")
+        assert wait_for(lambda: runner.log_path(job_id).exists()
+                        and "waiting for lock app:web" in runner.log_path(job_id).read_text())  # fmt: skip
+        assert runner.runs_here(job_id)
+    assert wait_for(lambda: runner.get(job_id).status == "succeeded", timeout=5)
+    lines = [ln.split(" ", 1)[1] for ln in runner.read_log(job_id)[0]]
+    assert lines.index("waiting for lock app:web") < lines.index("got lock app:web") < lines.index("ran")
+    assert wait_for(lambda: not runner.runs_here(job_id))
+
+
+def test_lock_wait_s_adds_closed_waits_and_an_open_one_up_to_now():
+    now = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
+
+    def at(minutes):
+        return (now + timedelta(minutes=minutes)).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+    lines = [f"{at(-60)} -- start", f"{at(-50)} waiting for lock app:a", f"{at(-30)} got lock app:a",
+             f"{at(-20)} waiting for lock app:b", f"{at(-15)} gave up waiting for lock app:b in a shielded step",
+             f"{at(-10)} waiting for lock app:c", "garbage line"]  # fmt: skip
+    assert jobs.lock_wait_s(lines, now) == (20 + 5 + 10) * 60
+    assert jobs.lock_wait_s([f"{at(-5)} ran"], now) == 0
+    assert jobs.lock_wait_s(["not-a-time waiting for lock app:a"], now) == 0
+
+
 def test_different_apps_run_in_parallel_same_app_serially(kinds, runner):
     active, peak, lock = {}, {}, threading.Lock()
     barrier = threading.Barrier(2, timeout=10)

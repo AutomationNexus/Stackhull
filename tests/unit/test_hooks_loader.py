@@ -62,6 +62,7 @@ def test_custom_or_fixture_app_is_refused(tmp_path):
         ("def pre_install(ctx, extra):\n    pass\n", "pre_install"),
         ("def on_cert_renew(ctx):\n    pass\n", "on_cert_renew"),
         ("def precheck_arr_movies(ctx, provider):\n    pass\n", "precheck_arr_movies"),  # WP-274: a verb, per capability
+        ("def rotate(ctx):\n    pass\n", "rotate"),  # #31: rotate takes the secret's name
     ],
 )
 def test_badhooks_fail_naming_the_function(tmp_path, body, name):
@@ -76,6 +77,14 @@ def test_a_precheck_hook_for_a_consumed_capability_loads(tmp_path):
     loader = make_app(tmp_path, "pre", OK + "def login_check(ctx):\n    return 1\n"
                       "def precheck_arr_tv(ctx, provider):\n    return 1\n")
     assert loader.function("pre", "precheck_arr_tv") is not None
+
+
+def test_a_rotate_hook_loads_with_its_default_timeout(tmp_path):
+    # #31: ``rotate(ctx, name)`` runs after a rotation's gate; an older manager refuses it as "not a known hook"
+    loader = make_app(tmp_path, "rot", OK + "def login_check(ctx):\n    return 1\n"
+                      "def rotate(ctx, name):\n    return None\n")
+    assert loader.function("rot", "rotate") is not None
+    assert loader.timeout("rot", "rotate") == 120
 
 
 def test_login_check_needs_manifest_flag(tmp_path):

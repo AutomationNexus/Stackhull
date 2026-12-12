@@ -10,7 +10,7 @@ the reminder that empty allowed clients leave 853 open to anyone. Once
 adguard is off ``domain`` exposure or out of ``certs.consumers`` the check is silent, unless the newest row is a
 failed release (Stackhull could not switch its own TLS setup off).
 
-``apps.adguard_doh`` (D5) is the reporting half of the same hook: ``configure`` logs ``hook.adguard.doh`` with
+``apps.adguard_doh`` is the reporting half of the same hook: ``configure`` logs ``hook.adguard.doh`` with
 ``insecure_enabled`` and whether a live ``/dns-query`` query answered. The check reads the newest row and warns
 when plain-HTTP DoH is off (so DoH answers 404) or the probe did not answer; it is silent for a non-``domain``
 app or before the hook has logged anything.

@@ -5,7 +5,7 @@ import { DATA_LOSS, PENDING, parkedSide } from './switchRules'
 
 const sw = (state: string) => ({ state, from_app: 'sonarr', to_app: 'radarr' } as unknown as Schemas['SwitchOut'])
 
-test('the data-loss text is the D30 sentence and is never empty', () => {
+test('the data-loss text is the rollback warning sentence and is never empty', () => {
   expect(DATA_LOSS).toMatch(/data created in the new app during the window is lost/)
   expect(DATA_LOSS.length).toBeGreaterThan(40)
 })

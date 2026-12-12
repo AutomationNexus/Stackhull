@@ -39,7 +39,7 @@ hooks = _load_hooks()
 
 @pytest.fixture(autouse=True)
 def _doh_step_off(monkeypatch):
-    """This module covers the DoT/DoQ half of ``configure``; the DoH half has its own tests (D5)."""
+    """This module covers the DoT/DoQ half of ``configure``; the DoH half has its own tests."""
     monkeypatch.setattr(hooks, "_doh_logged", lambda ctx: None)
 
 

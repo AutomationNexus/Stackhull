@@ -311,7 +311,7 @@ fi
 if want A3; then
     out="$(timeout 15 docker exec cs-prometheus sh -c "wget -q -T 5 -O - http://127.0.0.1:9090/api/v1/targets" 2>/dev/null | probe targets)"
     rc=$?
-    verdict 5 "A3: every Prometheus target is up (incl. the daemon scrape, WP-339b)" "$(probe_reason "$rc" "$out")"
+    verdict 5 "A3: every Prometheus target is up (incl. the daemon scrape)" "$(probe_reason "$rc" "$out")"
     since_ns="$("$PY3" -I -c 'import time
 print(int((time.time() - 300) * 1e9))')"
     # cs-loki ships distroless (no sh to exec into) and alloy lines carry app/container/service/stream, never a
@@ -453,13 +453,13 @@ PYNS
 }
 if want V1; then
     if [ "$VPN_READY" != 1 ]; then
-        skip 14 "V1: WP-314 self-heal after a gluetun restart" "CS_GATE_VPN_READY is not 1"
+        skip 14 "V1: self-heal after a gluetun restart" "CS_GATE_VPN_READY is not 1"
     else
         since="$(now)"
         members_json >"$TMP/ns.json" 2>/dev/null
         nmembers="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | grep -c . || true)"
         if [ "${nmembers:-0}" = 0 ]; then
-            skip 14 "V1: WP-314 self-heal after a gluetun restart" "no running container joins cs-vpn-gluetun"
+            skip 14 "V1: self-heal after a gluetun restart" "no running container joins cs-vpn-gluetun"
         else
             timeout 60 docker restart cs-vpn-gluetun >/dev/null 2>&1
             ok=""
@@ -498,7 +498,7 @@ fi
 if want V2; then
     if [ "$VPN_READY" != 1 ]; then
         skip 15 "V2: vpn_leak.sh" "CS_GATE_VPN_READY is not 1"
-        skip 16 "V2: WP-345 ULA lan_subnets reachable from a member" "CS_GATE_VPN_READY is not 1"
+        skip 16 "V2: ULA lan_subnets reachable from a member" "CS_GATE_VPN_READY is not 1"
     else
         leak_target="${CS_GATE_LEAK_TARGET:-}"
         leak_apps="${CS_GATE_LEAK_APPS:-}"
@@ -520,9 +520,9 @@ if want V2; then
         fi
         ula="$(api GET /api/vpn | jx "' '.join(str(x) for x in ((d.get('options') or {}).get('lan_subnets') or []))")"
         if [ -z "$ula" ]; then
-            skip 16 "V2: WP-345 ULA lan_subnets reachable from a member" "no lan_subnets configured on this VM"
+            skip 16 "V2: ULA lan_subnets reachable from a member" "no lan_subnets configured on this VM"
         elif [ -z "$ULA_PEER" ]; then
-            skip 16 "V2: WP-345 ULA lan_subnets reachable from a member" "set CS_GATE_ULA_PEER to an in-LAN service URL; configured: $ula"
+            skip 16 "V2: ULA lan_subnets reachable from a member" "set CS_GATE_ULA_PEER to an in-LAN service URL; configured: $ula"
         else
             member="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | head -n 1)"
             if [ -z "$member" ]; then  # V1 skipped in this run: rebuild the member list from docker
@@ -530,7 +530,7 @@ if want V2; then
                 member="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | head -n 1)"
             fi
             if [ -z "$member" ]; then
-                skip 16 "V2: WP-345 ULA lan_subnets reachable from a member" "no running container joins cs-vpn-gluetun"
+                skip 16 "V2: ULA lan_subnets reachable from a member" "no running container joins cs-vpn-gluetun"
             elif probe_get "cs-${member#cs-}" "$ULA_PEER"; then
                 pass 16 "V2: a ULA LAN address answers from a VPN member while the tunnel is up"
             else
@@ -607,7 +607,7 @@ fi
 
 # --- H2: the 325b gluetun capability bisection (MANUAL) -------------------------------------------------------------
 if want H2; then
-    manual 18 "H2 (WP-325b): edit render_shared_vpn's gluetun caps to cap_drop: [ALL], cap_add: [NET_ADMIN], redeploy the tunnel"
+    manual 18 "H2: edit render_shared_vpn's gluetun caps to cap_drop: [ALL], cap_add: [NET_ADMIN], redeploy the tunnel"
     manual 18 "H2: if it does not come up healthy, add NET_RAW, then NET_BIND_SERVICE, one at a time; record the smallest working cap_add and the tunnel health evidence"
     manual 18 "H2: the file to record is docs/security.md's gluetun line (:321) plus the release-notes sentence"
 fi
@@ -635,7 +635,7 @@ fi
 
 # --- S1: delegation (opt-in) ----------------------------------------------------------------------------------------
 if want S1; then
-    for pair in "stalwart_exchange_gate.sh:exchange gate (WP-348d)" \
+    for pair in "stalwart_exchange_gate.sh:exchange gate" \
                 "forwards_gate.sh:forwards gate" \
                 "m1_gate.sh:m1" "m2_gate.sh:m2" "m3_gate.sh:m3" "m4_gate.sh:m4" "m5_rehearsal.sh:m5"; do
         f="${pair%%:*}"; what="${pair#*:}"

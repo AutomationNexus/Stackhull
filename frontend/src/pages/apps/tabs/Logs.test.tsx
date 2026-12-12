@@ -113,7 +113,7 @@ test('closes the stream on unmount', () => {
 
 const raw = (es: FakeEventSource, data: string) => act(() => es.onmessage?.({ data } as MessageEvent<string>))
 
-test('a malformed event is skipped and the log keeps updating (WP-318)', async () => {
+test('a malformed event is skipped and the log keeps updating', async () => {
   render(<Logs app={app} />)
   const es = last()
   await emit(es, log('before'))

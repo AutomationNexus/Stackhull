@@ -214,7 +214,7 @@ const STACKS = res({ stacks: [
   stack('manage', 'Management', 9, [member('heimdall', { name: 'Heimdall', installed: true, state: 'running' })]),
 ] })
 
-test('"By stack" lists the stacks that have an installed app, with their dots and roll-up, and is remembered (WP-255)', async () => {
+test('"By stack" lists the stacks that have an installed app, with their dots and roll-up, and is remembered', async () => {
   const f = stubFetch(routes({
     'GET /api/apps?installed=true': res({ apps: [app('plex', 'Plex', 'running')] }),
     'GET /api/stacks': STACKS,
@@ -349,7 +349,7 @@ test('an unsaved recovery key is offered in the checklist', async () => {
   expect(within(checklist).getByRole('link', { name: 'Open Backups' })).toHaveAttribute('href', '/settings/backups')
 })
 
-test('a 500 carrying an error id shows it beside the message (WP-328)', async () => {
+test('a 500 carrying an error id shows it beside the message', async () => {
   stubFetch(routes({
     'GET /api/certs': res({ code: 'internal', message: 'boom', detail: { error_id: 'abcdef123456' } }, 500),
   }))
@@ -357,14 +357,14 @@ test('a 500 carrying an error id shows it beside the message (WP-328)', async ()
   expect(await screen.findByText('boom (Error id: abcdef123456)')).toBeInTheDocument()
 })
 
-test('a 400 without an error id shows the message alone (WP-328)', async () => {
+test('a 400 without an error id shows the message alone', async () => {
   stubFetch(routes({ 'GET /api/certs': res({ code: 'invalid', message: 'bad request' }, 400) }))
   renderAt(<Dashboard />, '/')
   expect(await screen.findByText('bad request')).toBeInTheDocument()
   expect(screen.queryByText(/Error id/)).not.toBeInTheDocument()
 })
 
-test('a url that is not http or https gets no open link (WP-318)', async () => {
+test('a url that is not http or https gets no open link', async () => {
   stubFetch(routes({
     'GET /api/apps?installed=true': res({
       apps: [

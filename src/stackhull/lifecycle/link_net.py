@@ -82,7 +82,7 @@ def drift(net: dict[str, Any]) -> list[str]:
 def _members(rt: Any, n: str) -> list[Any]:
     try:
         return linknet.members(rt.registry, n)
-    except Exception:  # noqa: BLE001 - only a log line, or nothing expected
+    except Exception:  # only a log line, or nothing expected
         return []
 
 
@@ -143,7 +143,7 @@ def problems(rt: Any, m: Any, exposure: str, *, name_prefix: str = linknet.PREFI
             out.append(f"{name} is missing (cs redeploy {m.id})")
         elif not linknet.is_ours(net, n):
             out.append(f"a network named {name} exists and is not managed; remove or rename it")
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - stack_net imports this module
+    from stackhull.lifecycle import stack_net  # stack_net imports this module
 
     cs_net = stack_net.home(rt.db, m, rt.settings.network.name)  # WP-289: the app's own home net (core while legacy)
     for key in dict.fromkeys(["main", *link_keys(m)]):

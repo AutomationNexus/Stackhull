@@ -103,7 +103,7 @@ def test_the_sync_summary_flags_a_link_that_did_not_sync(rt, monkeypatch):
     ])  # fmt: skip
     monkeypatch.setattr(reconcile, "sync", lambda ctx, scope=None, **kw: report)
     job = LinkCtx(rt)
-    reconcile._job(job, {"app": "linkapi"})  # noqa: SLF001 - the job's own summary
+    reconcile._job(job, {"app": "linkapi"})  # the job's own summary
     assert "1 not ok" in job.text  # the deferred v1 link is intended, not a failure
     assert "warning: linkapi ← linkprov (arr:tv): error (provider returned 500)" in job.text
 
@@ -115,5 +115,5 @@ def test_the_sync_summary_of_a_clean_run_carries_no_warning(rt, monkeypatch):
     ])  # fmt: skip
     monkeypatch.setattr(reconcile, "sync", lambda ctx, scope=None, **kw: report)
     job = LinkCtx(rt)
-    reconcile._job(job, {"app": "linkapi"})  # noqa: SLF001
+    reconcile._job(job, {"app": "linkapi"})
     assert "0 not ok" in job.text and "warning:" not in job.text  # a manual link is not the sync's business

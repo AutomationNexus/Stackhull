@@ -93,7 +93,7 @@ def go(env, actor="operator", **params):
     ctx = Ctx(env.rt, _job_row(env.db, actor, params))
     try:
         gjob._job(ctx, params)
-    except BaseException as exc:  # noqa: BLE001 - returned to the test
+    except BaseException as exc:  # returned to the test
         return ctx, exc
     return ctx, None
 

@@ -115,6 +115,29 @@ each app onto its own, which redeploys the app once: its data is untouched and i
 but its container id changes at that point and its labels become `io.stackhull.*`. The adoption
 itself never recreates a container; this is the same convergence every Stackhull host performs.
 
+**Links.** After the steps above, the apply (and `--resume`) checks the app links through the
+running service. While a container still mounts the old state dir (the `cs redeploy <app>` list
+above), it queues no sync: a sync may restart a consumer whose config it rewrites, and such a
+container cannot start again until its app is redeployed. It then only reads the stored link
+state, prints it (`links: N read, K not ok; not synced while …`), and ends with "redeploy the
+listed apps, then run `cs links sync`"; this never changes the exit code, because those statuses
+are not re-checked by this run, and the redeploys plus that sync settle them. The same happens
+when Docker could not tell which containers still mount the old dir.
+
+With no container left on the old dir, the apply asks the service to sync every app link, the
+same job `cs links sync` queues, waits for it (up to 10 minutes) and checks each link. A link that
+is ok or intended (`checklist`, `inactive`, deferred until the consumer is redeployed or updated,
+or set to `manual` or `off` by you) is printed as a warning at most. A broken `auto` link is
+listed with its consumer, provider, status and reason, and `cs adopt` exits `1`; the adoption
+itself stays applied and rollback stays available. Fix the cause the line names (an entry the app
+already holds that StackHull did not make shows as `exists-unmanaged` or `conflict`: take it over
+in the panel, or set the link to manual), then run `sudo cs links sync` until it exits `0`. A link
+whose reason says the entries it created stay in the consumer (the manifests no longer declare it,
+or its unlink failed) is one a sync never clears: set the link to off (this retries the unlink and
+clears the error) or to manual. If the service cannot be asked, answers in an unexpected shape, or
+the sync does not finish in time, the apply only warns; run `sudo cs links sync` once the service
+answers.
+
 ## 6. Rollback
 
 ```
@@ -160,6 +183,7 @@ purge refuses too.
 |---|---|
 | `0` | the dry-run has no blockers, or the apply/resume/rollback/purge finished |
 | `1` | the run started and failed; the message names the step and the `--resume`/`--rollback` way out |
+| `1` | the adoption is applied, but the link sync found a broken `auto` link: fix it, then run `cs links sync` (never while a container still mounts the old state dir: the stored link state is then only reported) |
 | `2` | blockers in the dry-run, a missing or wrong phrase, or `--yes` on a phrase-gated mode |
 
 The newest run's state is in its `ledger.json`; `cs adopt` (dry-run) warns when an unfinished

@@ -319,7 +319,7 @@ def test_time_sync_warns_when_the_clock_is_not_synchronised():
     runs = {("timedatectl", "show", "-p", "NTPSynchronized", "--value"): (0, "no\n")}
     res = hostchecks.check_time_sync(ctx(CliHost(runs=runs)))
     assert res.status == "warn" and "not NTP-synchronised" in res.summary
-    assert res.hint and "30 s" in res.hint and "R56" in res.hint
+    assert res.hint and "30 s" in res.hint
 
 
 @pytest.mark.parametrize("host", [

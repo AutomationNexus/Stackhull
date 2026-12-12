@@ -120,7 +120,7 @@ def stored_subnets(rt: Any, conn: Any) -> list[tuple[str, IPNet]]:
 
     Owners read ``stack media``, ``sidecar app``, ``core``, ``extra name``: ids only, never an address.
     """
-    from stackhull.apps import vpn  # noqa: PLC0415 - apps import this module
+    from stackhull.apps import vpn  # apps import this module
 
     out: list[tuple[str, IPNet]] = []
     for r in conn.execute("SELECT stack, v4_subnet, v6_subnet FROM stack_networks ORDER BY stack"):
@@ -143,7 +143,7 @@ def taken_for(rt: Any, skip: str | None = None, own_live: Iterable[str] = ()) ->
     decided); every stored subnet (:func:`stored_subnets`) but the owner ``skip``; and ``network.ipam_exclude``.
     A daemon that cannot be asked counts as no networks: the stored rows and the host still count.
     """
-    from stackhull.docker.controller import DockerUnavailable  # noqa: PLC0415
+    from stackhull.docker.controller import DockerUnavailable
 
     try:
         docker = list(rt.docker.network_subnets())
@@ -158,7 +158,7 @@ def taken_for(rt: Any, skip: str | None = None, own_live: Iterable[str] = ()) ->
 
 def own_names(rt: Any, kind: str, owner: str) -> tuple[str, str]:
     """Return ``(Docker network name, stored-subnet owner label)`` of one owner."""
-    from stackhull.apps import linknet, stacknet, vpn  # noqa: PLC0415
+    from stackhull.apps import linknet, stacknet, vpn
 
     if kind == "core":
         return str(rt.settings.network.name), "core"
@@ -190,9 +190,9 @@ def allocate(rt: Any, kind: str, owner: str, *, v4: bool = True, v6_mode: str = 
     by the API preflight and the CLI preview. On those paths ``core`` never moves, so nothing is written.
     The stale-pick delete is otherwise the only row it writes.
     """
-    from stackhull.apps import vpn  # noqa: PLC0415
-    from stackhull.core import activity  # noqa: PLC0415
-    from stackhull.docker.controller import DockerUnavailable  # noqa: PLC0415
+    from stackhull.apps import vpn
+    from stackhull.core import activity
+    from stackhull.docker.controller import DockerUnavailable
 
     if kind not in KINDS:
         raise ValueError(f"unknown allocation kind {kind!r}")

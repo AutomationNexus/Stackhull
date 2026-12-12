@@ -25,7 +25,7 @@ LAST: dict[str, str] = {}  # app id -> the latest answer ("on" | "off" | "unknow
 SETUP_LAST: dict[str, str] = {}  # app id -> the latest setup answer; kept out of LAST so the login doctor stays about logins
 # The policy rows a staged app is judged on; a row outside this set (``kept``) means the host's mode is the operator's.
 ACTIVE_ROWS = ("pending", "unconfirmed", "switched")
-DEFERRED = "login check after the upgrade off its v1 image (MIGRATION section 9)"
+DEFERRED = "login check after the upgrade off its v1 image"
 _LOCK = threading.Lock()
 
 
@@ -126,7 +126,7 @@ def _staged_row_active(rt: Any, app_id: str) -> bool:
     try:
         row = rt.db.connection().execute(
             "SELECT state FROM login_policy WHERE app_id = ?", (app_id,)).fetchone()
-    except Exception:  # noqa: BLE001 - no answer is "not active": the guard stays inert
+    except Exception:  # no answer is "not active": the guard stays inert
         return False
     return row is not None and row[0] in ACTIVE_ROWS
 
@@ -213,7 +213,7 @@ def _submit_if_needed(rt: Any) -> int | None:
     try:
         if not _needed(rt):
             return None
-    except Exception:  # noqa: BLE001 - when unsure, run the job
+    except Exception:  # when unsure, run the job
         log.debug("login guard precheck failed; submitting", exc_info=True)
     return rt.runner.submit(KIND, {}, actor="scheduler")
 

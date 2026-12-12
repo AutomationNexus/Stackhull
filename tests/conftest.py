@@ -10,10 +10,15 @@ from stackhull.core.paths import ensure_state_tree
 
 
 def pytest_configure(config):
-    """Register the ``linux`` and ``docker`` markers."""
+    """Register the ``linux``, ``docker`` and ``docker_heavy`` markers."""
     config.addinivalue_line("markers", "linux: needs a real Linux host (skipped elsewhere)")
     config.addinivalue_line(
         "markers", "docker: needs a real Docker daemon (CS_TEST_DOCKER=1 and a reachable daemon)"
+    )
+    config.addinivalue_line(
+        "markers",
+        "docker_heavy: needs root, iptables or long image pulls (CS_TEST_DOCKER_HEAVY=1); "
+        "CI runs only the light integration tests",
     )
 
 
@@ -33,14 +38,22 @@ def pytest_collection_modifyitems(config, items):
     if not sys.platform.startswith("linux"):
         skip = pytest.mark.skip(reason="requires Linux")
         for item in items:
-            if "linux" in item.keywords:
+            if item.get_closest_marker("linux") is not None:
                 item.add_marker(skip)
-    docker_items = [i for i in items if "docker" in i.keywords]
+    docker_items = [i for i in items if i.get_closest_marker("docker") is not None]
     if docker_items:
         reason = _docker_skip_reason()
         if reason:
             for item in docker_items:
                 item.add_marker(pytest.mark.skip(reason=reason))
+    heavy_items = [i for i in items if i.get_closest_marker("docker_heavy") is not None]
+    if heavy_items and os.environ.get("CS_TEST_DOCKER_HEAVY") != "1":
+        skip = pytest.mark.skip(
+            reason="heavy docker test: set CS_TEST_DOCKER_HEAVY=1 to run it "
+            "(root, iptables or long image pulls; CI's integration job runs the light set only)"
+        )
+        for item in heavy_items:
+            item.add_marker(skip)
 
 
 @pytest.fixture(scope="session", autouse=True)

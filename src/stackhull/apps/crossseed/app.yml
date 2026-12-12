@@ -43,7 +43,7 @@ secrets:
   - { name: api_key, kind: api_key, harvest: preseed }  # lives in config.js, not in the environment
 checklist:
   - id: config-layout
-    title: "crossseed: move config.js to the user/cs layout (LINKS section 5.2); Stackhull left the file as it was"
+    title: "crossseed: move config.js to the user/cs layout; Stackhull left the file as it was"
 snapshot: { exclude: [config/logs] }
 auto_update: { default: true }
 v1: { container_names: [CrossSeed] }

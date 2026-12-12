@@ -108,11 +108,11 @@ HEADER_LIMIT = 1 << 20  # a GNU long name/link or pax header larger than this is
 class _SafeInfo(tarfile.TarInfo):
     """A ``TarInfo`` that refuses an oversized extended header before ``tarfile`` reads (and allocates) it."""
 
-    def _proc_gnulong(self, tarfile):  # noqa: ANN001, ANN202 - the stdlib's own private hook
+    def _proc_gnulong(self, tarfile):  # the stdlib's own private hook
         self._cap()
         return super()._proc_gnulong(tarfile)
 
-    def _proc_pax(self, tarfile):  # noqa: ANN001, ANN202
+    def _proc_pax(self, tarfile):
         self._cap()
         return super()._proc_pax(tarfile)
 

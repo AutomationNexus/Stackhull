@@ -10,6 +10,11 @@ All notable changes to Stackhull are documented here. The format follows
 
 - The authenticator issuer stays `Stackhull`; an authenticator enrolled before a display rename of the
   product keeps its label, with no re-enrolment needed.
+- The release notes shipped with the package now cover the 1.0.x releases, so the update preview and the
+  panel show notes for the installed version.
+- Error messages, CLI output, migration reports and the published docs no longer cite internal tag numbers.
+- Third-party licence notices (`NOTICES`) ship with the wheel and sdist.
+- The CLI reference lists every command; the testing page states what CI runs.
 - Entries the product created in other apps (download clients, notifications, indexer proxies and their
   tag) are recognised under either display suffix, so a display rename reuses them in place instead of
   listing them as foreign and creating duplicates.

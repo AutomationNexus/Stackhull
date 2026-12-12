@@ -93,7 +93,7 @@ def _services(path: Path) -> dict[str, Any]:
 def _compose_file(env: Env, ref: dict[str, Any]) -> Path:
     """Return the snapshot copy of the v1 compose file that defines the container's service."""
     snap = env.ledger.run_dir / "v1"
-    idx = cutover._index(snap)  # noqa: SLF001
+    idx = cutover._index(snap)
     service, wdir = ref["compose_service"], ref.get("compose_working_dir")
     srcs = [compose_source(wdir, f) for f in ref.get("compose_files") or []]
     wanted = [(original_compose(p, wdir, service) or p).as_posix() for p in srcs]  # a snapshot-copy label (WP-130)
@@ -112,7 +112,7 @@ def _recreate(env: Env, name: str, fact: dict[str, Any]) -> None:
     if not ref:
         raise StepError("no_restore_path", "no compose labels in the ledger, the plan or the snapshot")
     compose_file = cutover.v1_compose_file(env, _compose_file(env, ref), ref["compose_service"])  # v1's own (WP-130)
-    pdir = ref.get("compose_working_dir") or cutover._project_dir(env, {})  # noqa: SLF001
+    pdir = ref.get("compose_working_dir") or cutover._project_dir(env, {})
     res = env.rt.docker.v1_scoped_up_no_deps(
         ref["compose_service"], compose_file=compose_file, project_dir=Path(pdir), on_line=env.ctx.log,
         env_file=cutover.snapshot_env_file(env.ledger.run_dir / "v1", pdir),  # the snapshot .env, as the cutover rollback
@@ -141,7 +141,7 @@ def undo(env: Env) -> None:
             why = _reason(exc)
             env.ctx.log(f"{name}: NOT recreated ({why})")
             env.ledger.add_checklist(f"{name}: could not be recreated from the snapshot ({why}); recreate it by "
-                                     "hand (MIGRATION section 6), then run the rollback again")  # fmt: skip
+                                     "hand, then run the rollback again")  # fmt: skip
             bad.append(name)
             continue
         env.ctx.log(f"{name}: recreated")

@@ -84,6 +84,18 @@ def test_an_archive_that_only_looks_whole_fails_the_deep_read(world):  # noqa: F
     assert detail(world)["failed"] == 1
 
 
+def test_a_corrupt_index_entry_is_reported_and_the_rest_is_still_read(world):  # noqa: F811
+    d = make_set(world)
+    idx = index(d)
+    idx["files"].insert(0, "not-an-entry")
+    (d / "index.json").write_text(json.dumps(idx), encoding="utf-8")
+    rec = drill(world, d.name)
+    got = detail(world)
+    bad = [r for r in got["results"] if not r["ok"]]
+    assert rec.status == "failed" and bad and "not an object" in bad[0]["error"]  # a corrupt set fails the drill
+    assert "apps/alpha.tar.gz" in {r["file"] for r in got["results"] if r["ok"]}
+
+
 def test_an_unknown_set_is_refused_before_a_job_exists(world):  # noqa: F811
     make_set(world)
     with pytest.raises(restore.RestoreError):

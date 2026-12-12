@@ -60,7 +60,7 @@ def _now() -> datetime:
     return datetime.now(UTC)  # tests replace this clock
 
 
-class UpdateFailed(Exception):  # noqa: N818 - the job's failure message, shown to the operator
+class UpdateFailed(Exception):  # the job's failure message, shown to the operator
     """The update did not apply; the message is safe to show. ``resync``: the config changed back."""
 
     def __init__(self, message: str, *, resync: bool = False) -> None:
@@ -68,7 +68,7 @@ class UpdateFailed(Exception):  # noqa: N818 - the job's failure message, shown 
         self.resync = resync
 
 
-class Refused(UpdateFailed):  # noqa: N818 - the job's failure message
+class Refused(UpdateFailed):  # the job's failure message
     """A version move the rules forbid (WP-208); nothing changed.
 
     ``error_class``, like a ``RegistryError``'s: ``downgrade_refused`` (lower than the running version), ``blocked`` (at or past a manifest block),
@@ -117,11 +117,11 @@ def note_skip(rt: Any, app_id: str, key: str, tag: str | None, reason: str, acto
                     detail={"job": job, "container": key, "tag": tag, "reason": reason})  # fmt: skip
 
 
-class _Skip(Exception):  # noqa: N818
+class _Skip(Exception):
     """A scheduled run leaves one container's version offer alone (stale, blocked, a downgrade)."""
 
 
-class _Step(Exception):  # noqa: N818
+class _Step(Exception):
     """A failure with an error class (``pull``, ``snapshot``, ``render``, ``recreate``, ``health``)."""
 
     def __init__(self, cls: str, message: str) -> None:
@@ -742,7 +742,7 @@ class _Update:
             self._put_config()
             self._put_images(ctx)
             self._recreate(ctx, old, pull_never=True, gate_hook=False)
-        except Exception as exc:  # noqa: BLE001 - reported as rollback_failed below
+        except Exception as exc:  # reported as rollback_failed below
             ctx.log(f"rollback failed ({type(exc).__name__}): {redact(str(exc))}")
             records.fail(rt.db, self.dep_id)
             self._mark(f"error:{failure.cls}")
@@ -834,12 +834,12 @@ class _Update:
             if res.status in ("failed", "timeout"):
                 self.ctx.log(f"{self.id} post_update hook {res.status}: {redact(res.message)}")
                 self._done("update.post_update_failed", status=res.status, message=redact(res.message))
-        except Exception as exc:  # noqa: BLE001 - nothing here may undo or fail an update that already committed
+        except Exception as exc:  # nothing here may undo or fail an update that already committed
             msg = redact(f"{type(exc).__name__}: {exc}")
             try:
                 self.ctx.log(f"{self.id} post_update hook failed: {msg}")
                 self._done("update.post_update_failed", status="failed", message=msg)
-            except Exception:  # noqa: BLE001 - the log or the db is what failed: the update still stands
+            except Exception:  # the log or the db is what failed: the update still stands
                 pass
 
 
@@ -987,7 +987,7 @@ def recover_interrupted(rt: Any) -> None:
             log.exception("update_failed sink failed")
 
 
-class NothingToRollBack(Exception):  # noqa: N818 - the 409 answer's message
+class NothingToRollBack(Exception):  # the 409 answer's message
     """No snapshot of this app is a rollback source (``_restore_source``)."""
 
 
@@ -1156,7 +1156,7 @@ class _Rollback(_Update):
             self._put_config()
             self._put_images(nc)
             self._recreate(nc, _refs(snap["image_refs"]), pull_never=True, gate_hook=False)
-        except Exception as exc:  # noqa: BLE001 - reported as one failure below
+        except Exception as exc:  # reported as one failure below
             ctx.log(f"rollback failed ({type(exc).__name__}): {redact(str(exc))}")
             restore.log_tail(rt, self.id, ctx)
             self._emit("update_failed", error="rollback", reason="manual")

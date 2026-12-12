@@ -68,7 +68,7 @@ def harvest(rt: Any, app_id: str, deployment_id: int | None, *, ctx: Any = None)
         rows = [r for p in _paths(stack) if (r := _file(stack, p)) is not None and r.path not in hook]
         records.replace_deployment_files(rt.db, deployment_id, rows)
         return len(rows)
-    except Exception as exc:  # noqa: BLE001 - a baseline is never a reason to fail a deployment
+    except Exception as exc:  # a baseline is never a reason to fail a deployment
         log.warning("baseline of %s not recorded: %s", app_id, type(exc).__name__)
         if ctx is not None:
             ctx.log(f"{app_id}: its file baseline was not recorded ({type(exc).__name__}); "

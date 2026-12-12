@@ -270,7 +270,7 @@ def test_an_active_named_guard_blocks_and_only_prints_the_command(fx):
         mount_policy.require_guards_off(env)
     assert exc.value.code == "foreign_guard_active"
     assert "systemctl disable --now media-mount-guard.service" in str(exc.value)
-    assert env.ledger.items == ["run `systemctl disable --now media-mount-guard.service` before the cutover (WP-70)"]
+    assert env.ledger.items == ["run `systemctl disable --now media-mount-guard.service` before the cutover"]
     assert [a[:2] for a in fx.ran] == [["systemctl", "show"]] * 2
 
 

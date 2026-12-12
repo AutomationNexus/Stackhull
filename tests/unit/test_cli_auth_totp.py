@@ -37,7 +37,7 @@ def test_status_says_the_factor_is_off(cli, capsys):
     cli.build()
     assert cli.run("auth", "totp", "status") == 0
     assert capsys.readouterr().out == (
-        "TOTP: off; cs doctor warns while the panel is published (ADR-066)\n"
+        "TOTP: off; cs doctor warns while the panel is published\n"
     )
 
 
@@ -92,7 +92,7 @@ def test_disable_with_yes_turns_the_factor_off_and_forgets_the_secrets(cli, caps
     assert not rt.secrets.exists(core.TOTP_SECRET) and not rt.secrets.exists(core.TOTP_PENDING)
     assert cli.run("auth", "totp", "status") == 0
     assert capsys.readouterr().out == (
-        "TOTP: off; cs doctor warns while the panel is published (ADR-066)\n"
+        "TOTP: off; cs doctor warns while the panel is published\n"
     )
 
 

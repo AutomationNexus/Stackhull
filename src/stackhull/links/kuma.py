@@ -85,7 +85,7 @@ class _Socket:
     def close(self):
         try:
             self._send("POST", "1")  # the Engine.IO close; a failure only leaves the session to time out
-        except Exception:  # noqa: BLE001 - nothing depends on it
+        except Exception:  # nothing depends on it
             pass
 
 

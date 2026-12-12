@@ -666,7 +666,7 @@ def restore_message(set_id: str) -> str:
 
 def _restore(ctx: Any, restore: Any, set_id: str) -> None:
     """Run the ``backup.restore`` job body in this job (it takes ``app:stalwart`` itself, so none is held here)."""
-    restore._job(ctx, {"set": set_id, "app": APP, "actor": "operator"})  # noqa: SLF001 - the same code path
+    restore._job(ctx, {"set": set_id, "app": APP, "actor": "operator"})  # the same code path
 
 
 def rollback_after(ctx: Any, d: Dirs, set_id: str, locks: tuple[str, ...], images: dict[str, Any]) -> None:

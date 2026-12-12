@@ -180,7 +180,7 @@ OBSERVE_ONLY = "    link_networks: [observe]\n    on_default_network: false"
 
 def test_the_link_network_allowlist_rejects_an_app_outside_it(tmp_path):
     write_linked(tmp_path, "intruder", net="    link_networks: [observe]")
-    with pytest.raises(RegistryError, match=r"intruder: containers.main.link_networks is not allowed \(ADR-093\)"):
+    with pytest.raises(RegistryError, match=r"intruder: containers.main.link_networks is not allowed$"):
         Registry.load(tmp_path)
 
 
@@ -199,7 +199,7 @@ def test_a_custom_provider_contributes_no_cross_stack_join(tmp_path):
     provider = parse_manifest((tmp_path / "store" / "app.yml").read_text(encoding="utf-8"), "store/app.yml")
     problems = list(Registry._cross_references({"alloy": consumer, "store": provider}))
     assert ("alloy: consumes 'log-store' from store, but the two share no network "
-            "(stack networks / link_networks, ADR-093, D50)") in problems
+            "(stack networks / link_networks)") in problems
 
 
 def test_a_cross_stack_pair_passes_without_a_declared_link_network(tmp_path):

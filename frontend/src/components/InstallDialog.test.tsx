@@ -49,7 +49,7 @@ test('a manifest install note is shown as an advisory line', () => {
   expect(screen.getByRole('note')).toHaveTextContent('Immich needs about 2 GB of RAM.')
 })
 
-test('the ports section names each clash and what the install does about it (WP-2)', () => {
+test('the ports section names each clash and what the install does about it', () => {
   const base = { container: 'main', container_port: 8080, proto: 'tcp', family: 'v4', host_ip: '0.0.0.0' }
   show({
     port_conflicts: [

@@ -64,7 +64,7 @@ PROJECT = ProjectName.for_app("heimdall")
 
 def test_v1_project_refused():
     for value in ("cognitivesystems", "CognitiveSystems"):
-        with pytest.raises(V1ProjectRefused, match="R14"):
+        with pytest.raises(V1ProjectRefused, match="v1 Compose project"):
             ProjectName(value)
     assert issubclass(V1ProjectRefused, InvalidProjectName)
 

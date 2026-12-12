@@ -375,6 +375,16 @@ def test_edge_put_choosing_a_domain_ends_domain_skipped_in_the_check_too(api, mo
     assert api.rt.store.get("edge").raw_tcp is False
 
 
+def test_edge_put_choosing_a_domain_checks_the_ports_already_stored(api, monkeypatch):
+    _raw_app(monkeypatch)
+    c = api.client()
+    assert c.put("/api/settings/edge", json={"domain": None, "domain_skipped": True, "raw_tcp": True,
+                                             "tcp_entrypoints": {"testport": 32400}}).status_code == 200
+    r = c.put("/api/settings/edge", json={"domain": "example.com"})
+    assert r.status_code == 422 and r.json()["detail"]["errors"][0]["loc"] == ["domain"]
+    assert api.rt.store.get("edge").domain != "example.com"
+
+
 def test_edge_put_without_a_domain_accepts_what_the_render_would_skip(api, monkeypatch):
     _raw_app(monkeypatch)
     c = api.client()

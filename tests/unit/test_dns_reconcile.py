@@ -231,6 +231,29 @@ def test_apply_pending_skips_an_unreadable_row_and_applies_the_rest(rt):
     assert (res.applied, res.skipped) == (1, 1) and "old1" not in zone.records
 
 
+def test_apply_pending_settles_a_legacy_action_row_once_instead_of_failing_every_apply(rt):
+    """A queue row with the removed ``update_foreign`` action (the SQL CHECK still allows it) is dropped, not sent."""
+    zone = Zone()
+    stale_cs(zone)
+    go(rt, zone)
+    [p] = store.list_pending(rt.db)
+    with rt.db.transaction() as conn:  # an adopted or hand-edited database: nothing queues this action today
+        conn.execute("INSERT INTO dns_pending(action, record_json, live_id, reason, created_at)"
+                     " VALUES ('update_foreign', ?, ?, 'legacy', '2026-01-01T00:00:00Z')", (p.record_json, p.live_id))
+    legacy = next(q.id for q in store.list_pending(rt.db) if q.action == "update_foreign")
+    client = CloudflareClient(TOKEN, opener=zone, backoff=0)
+    before = len(zone.writes())
+
+    res = reconcile.apply_pending(rt, [legacy], client=client)
+
+    assert (res.applied, res.failed, res.skipped) == (0, 0, 1) and res.status == "ok"  # the counts show the row
+    assert res.rows[0]["status"] == "skipped" and res.rows[0]["reason"].startswith("dropped:")
+    assert "no longer supported" in res.rows[0]["reason"]
+    assert [q.id for q in store.list_pending(rt.db)] == [p.id]  # the legacy row is gone, the real one stays
+    assert len(zone.writes()) == before and "old1" in zone.records
+    assert reconcile.apply_pending(rt, [legacy], client=client).reason == "nothing approved"
+
+
 def test_apply_pending_reports_busy_instead_of_waiting_forever(rt, monkeypatch):
     monkeypatch.setattr(reconcile, "LOCK_WAIT_S", 0.01)
     assert reconcile._LOCK.acquire(timeout=1)

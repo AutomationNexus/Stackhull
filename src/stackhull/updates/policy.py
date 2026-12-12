@@ -97,8 +97,8 @@ def above_ceiling(rt: Any, app_id: str, key: str, tag: str | None) -> bool:
 def container_auto_update(rt: Any, app_id: str, container: str) -> bool:
     """Return the container's own manifest flag, whatever the app toggle says (WP-24).
 
-    A sidecar inherits the app toggle unless its manifest sets ``auto_update: false``; a main container can pin
-    itself the same way (whisparr's unparseable hotio tag). False for an unknown app or container.
+    A sidecar inherits the app toggle unless its manifest sets ``auto_update: false`` (immich's database and ml
+    sidecars, paperless's Gotenberg). False for an unknown app or container.
     """
     try:
         return manifest_for(rt, app_id).all_containers[container].auto_update

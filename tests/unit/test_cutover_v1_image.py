@@ -282,7 +282,8 @@ def test_skipped_and_deferred_hooks_on_the_v1_image(v1rt, monkeypatch):
     assert (res.ok, res.status, ran) == (True, "skipped", [])
     link = hookctx.run_phase(StubCtx(rt), "web", "link_arr_tv")
     assert isinstance(link.error, LinkDeferred) and _map(link, "web") == ("deferred", LINK_DEFERRED)
-    assert hookctx.run_phase(StubCtx(rt), "web", "unlink_arr_tv").ok and ran == ["unlink_arr_tv"]  # not deferred
+    unlink = hookctx.run_phase(StubCtx(rt), "web", "unlink_arr_tv")
+    assert isinstance(unlink.error, LinkDeferred) and not unlink.ok and ran == []  # unlink hooks defer too
     ran.clear()
     assert hookctx._v1_skipped(rt, "web", "post_install") is None and ran == []  # not listed: it runs
 

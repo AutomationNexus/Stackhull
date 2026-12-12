@@ -4,7 +4,7 @@ positional arguments:
   {status,on,off}
     status         the setting, the key id and whether the recovery key was saved
     on             encrypt new sets from now on (prints the recovery key the first time)
-    off            write plain sets from now on; the key is kept (ADR-050)
+    off            write plain sets from now on; the key is kept
 
 options:
   -h, --help       show this help message and exit

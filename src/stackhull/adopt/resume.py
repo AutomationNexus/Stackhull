@@ -17,6 +17,8 @@ from typing import Any
 
 from stackhull.adopt.apply import (
     AdoptError,
+    LinkCheck,
+    check_links,
     install_from_ledger,
     make_context,
     report_dns,
@@ -48,9 +50,9 @@ def refuse_if_incomplete(root: Path | str = ROOT) -> None:
 def resume(
     *, layout: Layout = Layout(), root: Path | str = ROOT, systemd: Systemd | None = None,
     docker: Any = None, health: Callable[[int], bool] | None = None,
-    out: Callable[[str], None] | None = None,
+    out: Callable[[str], None] | None = None, links: LinkCheck | None = None,
 ) -> Ledger:  # fmt: skip
-    """Continue the newest ``running`` run from the first step that is not done."""
+    """Continue the newest ``running`` run from the first step that is not done; ``links`` as in ``apply``."""
     led = Ledger.newest(root)
     if led is None:
         raise AdoptError("no adoption run found on this host; start one with `cs adopt --apply`")
@@ -59,9 +61,15 @@ def resume(
     ctx = make_context(layout=layout, install=install_from_ledger(led), ledger=led,
                        systemd=systemd, docker=docker, health=health, out=out)  # fmt: skip
     ctx.out(f"resuming adoption run {led.data['run_id']}")
+    verified_before = led.step("verify")["state"] == "done"
     run_steps(ctx, only_pending=True)
+    if links is not None and verified_before and not ctx.health(ctx.install.port):
+        # verify waited for the service in the first run; with only finalize left nothing has here, and the
+        # link check talks to the service, so give it the same wait (it warns, never fails, if it still is down)
+        ctx.out(f"warning: the service is not answering on port {ctx.install.port} yet")
     led.set_state("applied")
     report_dns(ctx.out)
     ctx.out("adoption complete")
     report_redeploys(led, ctx.out)
+    check_links(led, links, ctx.out)
     return led

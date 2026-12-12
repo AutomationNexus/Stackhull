@@ -224,7 +224,7 @@ def _stack_masquerade_gaps(ctx: CheckContext) -> list[str]:
     db = getattr(ctx, "db", None)
     if db is None or ctx.settings.network.v6_mode in ("off", "routed"):
         return []
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - circular import
+    from stackhull.lifecycle import stack_net  # circular import
 
     backend = _daemon_json(ctx.host).get("firewall-backend")
     gaps = []
@@ -438,8 +438,8 @@ def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
     cid = "metrics.scrape"
     if ctx.db is None or ctx.paths is None or "prometheus" not in records.installed_apps(ctx.db):
         return None
-    from stackhull.links import daemon_scrape as ds  # noqa: PLC0415
-    from stackhull.links import observe as obs  # noqa: PLC0415
+    from stackhull.links import daemon_scrape as ds
+    from stackhull.links import observe as obs
 
     base = ctx.paths.stacks / "prometheus" / "files"
     hint = "a links sync (cs links sync) rewrites the scrape files"
@@ -447,7 +447,7 @@ def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
         cred = (base / obs.cred_file(ds.JOB)).read_text(encoding="utf-8")
         have_scrape = (base / obs.scrape_file(ds.JOB)).is_file()
         stored = ctx.secrets.get(ds.NAME).reveal() if ctx.secrets is not None else None
-    except Exception:  # noqa: BLE001 - an unreadable file or a missing secret is the same finding
+    except Exception:  # an unreadable file or a missing secret is the same result
         cred, have_scrape, stored = None, False, None
     if cred is None or not have_scrape or stored is None:
         return CheckResult(cid, "warn", "Prometheus does not scrape the daemon yet: its scrape files are missing", hint)
@@ -456,7 +456,7 @@ def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
     net, port = ctx.settings.network, ctx.listen_port
     if net.v4_subnet is None or ctx.registry is None:
         return CheckResult(cid, "ok", "the daemon scrape files are current")
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - circular import
+    from stackhull.lifecycle import stack_net  # circular import
 
     try:
         network = stack_net.app_network(ctx.db, ctx.registry.get("prometheus")) or "cs-observe"
@@ -633,8 +633,8 @@ def check_vpn_trust_zone(ctx: CheckContext) -> CheckResult | None:
     Rule-only (no Docker call). Warns when members span more than one stack id or their nets differ: anything on
     a joined network reaches the members' filtered ports only (WP-294); the members reach each other on localhost.
     """
-    from stackhull.apps import stacknet  # noqa: PLC0415
-    from stackhull.lifecycle import shared_vpn, stack_net  # noqa: PLC0415 - circular import
+    from stackhull.apps import stacknet
+    from stackhull.lifecycle import shared_vpn, stack_net  # circular import
 
     if ctx.db is None or ctx.registry is None:
         return None
@@ -658,7 +658,7 @@ def _live_subnets(ctx: CheckContext, name: str) -> tuple[str | None, str | None]
 
     ``docker network inspect``'s ``IPAM.Config`` holds one entry per family; a v6-only network has no v4 entry.
     """
-    from stackhull.render import port_filter as pf  # noqa: PLC0415 - circular import
+    from stackhull.render import port_filter as pf  # circular import
 
     try:
         net = ctx.docker.network_inspect(name)
@@ -697,8 +697,8 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
     because a starting gluetun has not applied the file yet. Reads only (``docker inspect``, ``docker network
     inspect`` and ``iptables -S`` through ``docker exec``); a daemon that cannot answer is not a finding.
     """
-    from stackhull.lifecycle import shared_vpn  # noqa: PLC0415 - circular import
-    from stackhull.render import port_filter as pf  # noqa: PLC0415
+    from stackhull.lifecycle import shared_vpn  # circular import
+    from stackhull.render import port_filter as pf
 
     if ctx.db is None or ctx.registry is None:
         return None
@@ -715,7 +715,7 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
         return None  # S1: vpn.shared reports a tunnel that is not up and healthy; its startup rules are not a finding
     try:
         want = shared_vpn.port_filter(ctx, [shared_vpn._member(ctx, a) for a in ids])
-    except Exception:  # noqa: BLE001 - a render problem is vpn.pending's to report
+    except Exception:  # a render problem is vpn.pending's to report
         return None
     restart = f"Restart the tunnel: redeploy it under {VPN_REDEPLOY} (the filter is read when gluetun starts)"
     if not want:  # N3: members exist, so an empty filter means no joined subnet is known: nothing is filtered
@@ -830,7 +830,7 @@ def check_vpn_listeners(ctx: CheckContext) -> CheckResult | None:
         return CheckResult("vpn.listeners", "ok", f"no two apps on the shared VPN listen on one port ({', '.join(ids)})")
     return CheckResult("vpn.listeners", "warn", "listener clash on the shared VPN: " + "; ".join(found),
                        "One namespace has one set of ports (127.0.0.1 too): use the app's alternate port "
-                       "(vpn_shared.ports, ADR-077) or turn one app's VPN off, then redeploy it",
+                       "(vpn_shared.ports) or turn one app's VPN off, then redeploy it",
                        {"clashes": found})  # fmt: skip
 
 
@@ -903,7 +903,7 @@ def _legacy_link_networks(ctx: CheckContext) -> CheckResult | None:
     """
     if ctx.db is None or ctx.registry is None or ctx.docker is None:
         return None
-    from stackhull.lifecycle import options  # noqa: PLC0415 - options imports this module
+    from stackhull.lifecycle import options  # options imports this module
 
     installed = set(records.installed_apps(ctx.db))
     late: dict[str, bool] = {}
@@ -971,7 +971,7 @@ def _manifest_map(ctx: CheckContext, ids: Sequence[str]) -> dict[str, Any]:
     for a in ids:
         try:
             out[a] = ctx.registry.get(a)
-        except Exception:  # noqa: BLE001, S112 - an unknown app is the registry check's to report
+        except Exception:  # noqa: S112 - an unknown app is the registry check's to report
             continue
     return out
 
@@ -991,7 +991,7 @@ def _ipam_warnings(ctx: CheckContext) -> list[tuple[str, str]]:
 
     A network that exists is never moved (that recreates every member), so these are warnings, not fails.
     """
-    from stackhull.net import ipam  # noqa: PLC0415
+    from stackhull.net import ipam
 
     stored = ipam.stored_subnets(ctx, ctx.db.connection())
     out: list[tuple[str, str]] = []
@@ -1023,10 +1023,10 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
     """
     if ctx.db is None or ctx.registry is None or ctx.docker is None:
         return None
-    from stackhull.apps import stacknet  # noqa: PLC0415
-    from stackhull.lifecycle import net_grants, options, shared_vpn, stack_net  # noqa: PLC0415 - circular import
-    from stackhull.lifecycle.edge import TRAEFIK  # noqa: PLC0415
-    from stackhull.lifecycle.health import container_name  # noqa: PLC0415
+    from stackhull.apps import stacknet
+    from stackhull.lifecycle import net_grants, options, shared_vpn, stack_net  # circular import
+    from stackhull.lifecycle.edge import TRAEFIK
+    from stackhull.lifecycle.health import container_name
 
     srows = stack_net.rows(ctx.db.connection())
     if not srows:
@@ -1045,8 +1045,8 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
     vpn_ids = {a for a in apps if shared_vpn.is_member(ctx, a)}
     states = {s["app_id"]: s for s in stack_net.app_states(ctx.db)}
     homes = {a: stack_net.home(ctx.db, m, core) for a, m in apps.items()}
-    desired = {a: stack_net._desired(ctx, m) for a, m in apps.items()}  # noqa: SLF001 - the reader the runtime uses
-    linked = {a: stack_net._provider_nets(ctx, m) for a, m in apps.items()}  # noqa: SLF001 - the link joins alone
+    desired = {a: stack_net._desired(ctx, m) for a, m in apps.items()}  # the reader the runtime uses
+    linked = {a: stack_net._provider_nets(ctx, m) for a, m in apps.items()}  # the link joins alone
     vnets = {a: set(stack_net.vpn_nets(ctx, apps[a])) for a in vpn_ids}
     xnets = {a: stack_net.extra_nets_by_container(ctx, m) for a, m in apps.items() if a not in vpn_ids}  # WP-295
     exposure = {a: ((r.exposure if (r := records.get_app(ctx.db, a)) else None) or "internal") for a in apps}
@@ -1143,7 +1143,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
             for who in sorted(set(attached) - allowed - granted.get(name, set())):
                 if who in stray:
                     warns.append((f"{name} carries {who} ({stray[who]}): a link joins {stray[who]}'s main only, so "
-                                  "this sidecar join is left over (WP-309)",
+                                  "this sidecar join is left over",
                                   f"removed by the next reconcile; or cs redeploy {stray[who]}"))  # fmt: skip
                     continue
                 owner = _owner(who, installed)
@@ -1203,8 +1203,8 @@ def check_segmentation(ctx: CheckContext) -> CheckResult | None:
     """
     if ctx.db is None:
         return None
-    from stackhull.apps import stacknet  # noqa: PLC0415
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - circular import
+    from stackhull.apps import stacknet
+    from stackhull.lifecycle import stack_net  # circular import
 
     phase = stack_net.phase(ctx.db)
     installed = records.installed_apps(ctx.db)
@@ -1231,11 +1231,11 @@ def check_segmentation(ctx: CheckContext) -> CheckResult | None:
     if phase == "pending":
         if not scope:
             return None
-        from stackhull.lifecycle import segment  # noqa: PLC0415 - the migration imports this module's kin
+        from stackhull.lifecycle import segment  # the migration imports this module's kin
 
         try:  # name the permanent reason the schedule will never retry (B2): startup/schedule leave it here
             why = segment.blocked(ctx) if ctx.docker is not None else None
-        except Exception:  # noqa: BLE001 - a doctor check never fails on a probe
+        except Exception:  # a doctor check never fails on a probe
             why = None
         more = f"; it cannot run: {why}" if why else ""
         return CheckResult("net.segmentation", "warn",
@@ -1432,7 +1432,7 @@ PLEX_FAILED = "plex could not set its remote-access preferences behind the VPN (
 
 def _plex_notes(ctx: CheckContext, m: Any, exposure: str) -> list[str]:
     """Return the Plex host note (the edge's own host resolution) and the newest remote-access failure, if any."""
-    from stackhull.lifecycle.edge import app_fqdn  # noqa: PLC0415 - the edge imports the lifecycle
+    from stackhull.lifecycle.edge import app_fqdn  # the edge imports the lifecycle
 
     notes = []
     host = app_fqdn(ctx, m) if exposure == "domain" else None
@@ -1455,7 +1455,7 @@ def vpn_notes(ctx: CheckContext) -> list[str]:
         rec = records.get_app(ctx.db, a)
         try:
             m = ctx.registry.get(a) if ctx.registry is not None else None
-        except Exception:  # noqa: BLE001 - an app without a manifest has nothing to note
+        except Exception:  # an app without a manifest has nothing to note
             m = None
         if m is None or rec is None:
             continue
@@ -1540,8 +1540,8 @@ def check_grants(ctx: CheckContext) -> CheckResult | None:
     """
     if ctx.db is None or ctx.registry is None or ctx.docker is None:
         return None
-    from stackhull.lifecycle import net_grants, stack_net  # noqa: PLC0415 - circular import
-    from stackhull.lifecycle.health import container_name  # noqa: PLC0415
+    from stackhull.lifecycle import net_grants, stack_net  # circular import
+    from stackhull.lifecycle.health import container_name
 
     try:
         all_rows = net_grants.rows(ctx.db)
@@ -1576,7 +1576,7 @@ def check_grants(ctx: CheckContext) -> CheckResult | None:
             kept: set[str] = set()  # the containers a link (main only, WP-309) or an extra_hosts target (WP-295) keeps
             by_link = False  # the tool links to ``network``: a sidecar there is a leftover link join, not the grant
             if m_tool is not None:
-                if network in stack_net._provider_nets(ctx, m_tool):  # noqa: SLF001 - the join reader reapply uses
+                if network in stack_net._provider_nets(ctx, m_tool):  # the join reader reapply uses
                     kept.add(container_name(tool, stack_net.LINK_CONTAINER))
                     by_link = True
                 kept.update(container_name(tool, k) for k, xs in stack_net.extra_nets_by_container(ctx, m_tool).items()
@@ -1584,7 +1584,7 @@ def check_grants(ctx: CheckContext) -> CheckResult | None:
             joined = [w for w in still_on(tool, network) if w not in kept]
             if by_link and joined:  # 1.7.1 joined every container on a link; reapply now disconnects the sidecars
                 warns.append((f"leftover link join: {tool}'s link to {network} joins its main only, but "
-                              f"{', '.join(joined)} is still there (WP-309)",
+                              f"{', '.join(joined)} is still there",
                               f"removed by the next reconcile; or cs redeploy {tool}"))  # fmt: skip
                 continue
             if not joined:
@@ -1687,8 +1687,8 @@ def check_wildcard_published(ctx: CheckContext) -> CheckResult | None:
     publishes a p2p port), ``required_published`` (an internal app has a ``forward: required`` port open) and
     ``host_network`` (a custom host-network app; informational). Warn only, never a fail, and it fixes nothing.
     """
-    from stackhull.lifecycle import alloc  # noqa: PLC0415 - alloc imports this package's neighbours
-    from stackhull.net.ports import PortError  # noqa: PLC0415
+    from stackhull.lifecycle import alloc  # alloc imports this package's neighbours
+    from stackhull.net.ports import PortError
 
     if ctx.db is None:
         return None

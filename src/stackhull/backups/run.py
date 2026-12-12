@@ -27,9 +27,9 @@ from stackhull.core.locks import LockBusy, acquire
 from stackhull.core.scheduler import Daily
 from stackhull.core.settings import Settings
 from stackhull.apps.registry import RegistryError
-from stackhull.docker.controller import ProjectName
+from stackhull.docker.controller import DockerError, DockerUnavailable, ProjectName
 from stackhull.lifecycle import records, stack_net
-from stackhull.lifecycle.health import HealthGateFailed, health_gate
+from stackhull.lifecycle.health import HealthGateFailed, container_name, health_gate
 from stackhull.notify import emit
 
 log = logging.getLogger(__name__)
@@ -203,11 +203,25 @@ def _running(rt: Any, app_id: str) -> bool:
     return any(c.state == "running" for c in rt.docker.list_containers(labels, all=True))
 
 
+def _main_running(ctx: JobContext, rt: Any, app_id: str) -> bool:
+    """Return True when the app's main container is running; True as well when the daemon cannot say."""
+    try:
+        info = rt.docker.inspect_container(container_name(app_id, "main")) or {}
+    except (DockerError, DockerUnavailable) as exc:  # unknown: never leave down an app that may have been up
+        ctx.log(f"{app_id}: Docker could not report the main container ({exc}); it is started again after the copy")
+        return True
+    return bool((info.get("State") or {}).get("Running"))
+
+
 def _stopper(ctx: JobContext, rt: Any, app_id: str, manifest: Any, health: list[bool]):
     """Return a ``stop`` for the archiver: stop, then start in a ``finally`` and run the health gate.
 
     A failed gate is noted in ``health`` rather than raised, so the finished archive is kept. An app
-    that is not running (the operator stopped it) is archived as it is and left stopped.
+    that is not running (the operator stopped it) is archived as it is and left stopped. An app
+    recorded as stopped whose main container was already down (only a sidecar kept running) is not
+    started again: a start would bring up the whole app the operator stopped. An app whose main
+    container was running is always started again, whatever its recorded intent, so a backup never
+    takes down an app it found up.
     """
 
     @contextlib.contextmanager
@@ -217,18 +231,22 @@ def _stopper(ctx: JobContext, rt: Any, app_id: str, manifest: Any, health: list[
             yield
             return
         proj, sd = ProjectName.for_app(app_id), rt.paths.stacks / app_id
+        restart = records.wants_running(rt.db, app_id) or _main_running(ctx, rt, app_id)  # decided before the stop
         try:  # a stop that fails part-way still gets its start
             res = rt.docker.compose_stop(proj, sd, on_line=ctx.log)
             if not res.ok or res.timed_out:  # the app is still up: its databases are not copied from it
                 raise _StopFailed(f"compose stop did not stop {app_id}")
             yield
         finally:
-            rt.docker.compose_start(proj, sd, on_line=ctx.log)
-            stack_net.reapply_app(rt, app_id)  # best effort: a start keeps the joins, a restore's recreate did not
-            try:
-                health_gate(ctx, manifest)
-            except HealthGateFailed:
-                health.append(True)
+            if restart:
+                rt.docker.compose_start(proj, sd, on_line=ctx.log)
+                stack_net.reapply_app(rt, app_id)  # best effort: a start keeps the joins, a restore's recreate did not
+                try:
+                    health_gate(ctx, manifest)
+                except HealthGateFailed:
+                    health.append(True)
+            else:
+                ctx.log(f"{app_id}: not restarted; recorded as stopped and only a sidecar was up")
 
     return stop
 
@@ -320,7 +338,7 @@ def _manager_part(ctx: JobContext, rt: Any, setdir: Path, run: _Run) -> None:
     except LockBusy:
         run.errors.append(("lock_busy", None))
         ctx.log("manager: skipped (busy)")
-    except Exception as e:  # noqa: BLE001 - one failed part must not end the set
+    except Exception as e:  # one failed part must not end the set
         run.errors.append(("archive", None))
         ctx.log(f"manager: failed ({type(e).__name__})")
 
@@ -343,7 +361,7 @@ def _app_part(ctx: JobContext, rt: Any, app_id: str, setdir: Path, run: _Run, *,
     except LockBusy:
         run.errors.append(("lock_busy", app_id))
         ctx.log(f"{app_id}: skipped (busy)")
-    except Exception as e:  # noqa: BLE001 - one failed app must not end the set
+    except Exception as e:  # one failed app must not end the set
         run.errors.append(("archive", app_id))
         ctx.log(f"{app_id}: failed ({type(e).__name__})")
     if health:  # the archive is good; the app did not come back healthy
@@ -512,6 +530,14 @@ def _read_index(d: Path) -> dict[str, Any] | None:
     return idx if ok else None
 
 
+def _size(f: Any) -> int:
+    """One file's size from an index entry; a corrupt entry counts as 0 rather than stopping retention."""
+    try:
+        return int(f.get("size") or 0) if isinstance(f, dict) else 0
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def reindex(rt: Any) -> int:
     """Re-add sets that have a valid ``index.json`` and no row, and settle an ``incomplete`` row its index finishes.
 
@@ -537,7 +563,7 @@ def reindex(rt: Any) -> int:
             continue
         status = idx.get("status") if idx.get("status") in ("ok", "partial") else "ok"
         apps = idx.get("apps") or []
-        size = sum(int(f.get("size", 0)) for f in idx["files"])
+        size = sum(_size(f) for f in idx["files"])
         # a set that holds the manager is a full set; an index does not carry the word "all", only its files
         files = [f.get("file") for f in idx["files"] if isinstance(f, dict)]
         scope = "all" if not apps or "manager.tar.gz" in files else ",".join(apps)

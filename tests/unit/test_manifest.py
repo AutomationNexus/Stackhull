@@ -412,8 +412,14 @@ def test_load_manifest_reads_file(tmp_path):
         load_manifest(tmp_path / "missing.yml")
 
 
-def test_secret_rotatable_defaults_true():
+def test_secret_rotatable_defaults_unset_and_preseed_still_rotates():
+    # tri-state, so an explicit ``true`` can be told from the default; a preseed secret still rotates.
+    from stackhull.lifecycle import rotate
+
     s = [{"name": "k", "kind": "password", "harvest": "preseed"}]
+    spec = ok(make(secrets=s)).secrets[0]
+    assert spec.rotatable is None and rotate.rotatable(spec) is True
+    s[0]["rotatable"] = True
     assert ok(make(secrets=s)).secrets[0].rotatable is True
     s[0]["rotatable"] = False
     assert ok(make(secrets=s)).secrets[0].rotatable is False
@@ -450,7 +456,7 @@ def test_raw_tcp_entrypoint_must_not_be_reserved(monkeypatch):
 
     m = ok(raw())
     monkeypatch.setattr(manifest_mod, "RESERVED_ENTRYPOINTS", frozenset({f"{m.id}-{m.raw_tcp[0].name}"}))
-    assert any("is reserved by the edge" in p for p in m._raw_tcp_problems())  # noqa: SLF001 - the validator is the unit
+    assert any("is reserved by the edge" in p for p in m._raw_tcp_problems())  # the validator is the unit
 
 
 def test_raw_tcp_names_are_unique():

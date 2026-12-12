@@ -150,7 +150,7 @@ def _allowed_entries(rt: Any, rec: Any = None) -> list[Any] | None:
         if not where or not path.is_file() or path.stat().st_size > CONF_MAX:
             return None
         conf = yaml_load(path.read_bytes().decode("utf-8", "replace"))
-    except Exception:  # noqa: BLE001 - unreadable or malformed: not a count (the message could quote the yaml)
+    except Exception:  # unreadable or malformed: not a count (the message could quote the yaml)
         return None
     dns = conf.get("dns") if isinstance(conf, dict) else None
     allowed = dns.get("allowed_clients") if isinstance(dns, dict) else None
@@ -317,7 +317,7 @@ def _requeue_attach(rt: Any, consumers: list[str], done: dict[str, Any], mark: i
         return  # moving, or it ran and AdGuard still says no: the doctor warns once it is stale
     try:
         jobs = swap.queue_membership(rt, [c for c in consumers if c != APP], consumers, actor=ACTOR)
-    except Exception as exc:  # noqa: BLE001 - the next run retries
+    except Exception as exc:  # the next run retries
         log_line(f"adguard: the certificate attach could not be re-queued ({type(exc).__name__})")
         return
     _audit(rt, CONSUMER, {"consumers": len(consumers), "requeued": n + 1})
@@ -356,7 +356,7 @@ def _redeploy(rt: Any, rec: Any, detail: dict[str, Any], restore: dict[str, Any]
         return "busy"
     try:
         job_id = rt.runner.submit("app.redeploy", {"app": APP}, app_id=APP, actor=ACTOR)
-    except Exception as exc:  # noqa: BLE001 - as the network route: nothing stays stored without its redeploy
+    except Exception as exc:  # as the network route: nothing stays stored without its redeploy
         if restore is not None:
             records.upsert_app(rt.db, APP, options=restore, exposure=rec.exposure, auth_mode=rec.auth_mode)
         log_line(f"adguard: the redeploy for 853 could not be queued ({type(exc).__name__}); the next run retries")
@@ -384,9 +384,12 @@ NOTES = {
                       "check the certificate status; the daily check retries"),
     "count_unknown": ("warn", "adguard: its allowed clients could not be read from AdGuardHome.yaml",
                       "check adguard's config folder; the next run retries"),
-    "bound_no_clients": ("warn", "adguard: 853 is bound for DoT/DoQ but AdGuard's allowed clients hold no ClientID, "
+    "bound_no_clients": ("warn", "adguard: 853 is bound for DoT/DoQ but AdGuard's allowed clients is empty, "
                                  "so any client can use it",
                          "add a ClientID to AdGuard's allowed clients, or unbind 853 in adguard's network options"),
+    "bound_networks_only": ("warn", "adguard: 853 is bound for DoT/DoQ but AdGuard's allowed clients hold no ClientID, "
+                                    "only network entries, so only those networks can use it",
+                            "add a ClientID to AdGuard's allowed clients, or unbind 853 in adguard's network options"),  # fmt: skip
     "tls_pending": ("warn", "adguard: DoT/DoQ has waited over an hour for AdGuard to accept Stackhull's wildcard certificate",
                     "check adguard's last redeploy job and its encryption settings"),
     "issuing": ("warn", "adguard: DoT/DoQ has waited over an hour for the wildcard certificate",
@@ -397,7 +400,7 @@ NOTES = {
 def _needs_issue(ctx: Any) -> bool:
     try:
         return cert_jobs.needs_issue(ctx, DEFAULT) is not None
-    except Exception:  # noqa: BLE001 - the doctor only reads
+    except Exception:  # the doctor only reads
         return False
 
 
@@ -415,7 +418,8 @@ def check_adguard_dot(ctx: CheckContext) -> CheckResult | None:
         got = allowlist(ctx, rec)
         bound = got is not None and got[0] == 0 and bool(_bound_853(rec))
         mode = got is not None and got[0] > 0 and got[1] < 1 and bool(_bound_853(rec))
-        state = "bound_no_clients" if bound else "allowlist" if mode else ""
+        state = ("bound_networks_only" if bound and got[1] else "bound_no_clients" if bound
+                 else "allowlist" if mode else "")  # fmt: skip
     elif s.certs.challenge != CHALLENGE and s.edge.domain and rec.exposure == "domain":
         state = "http01"
     elif BLOCKED in done:
@@ -508,7 +512,7 @@ def _submit_if_needed(rt: Any) -> int | None:
     try:
         if not _needed(rt):
             return None
-    except Exception:  # noqa: BLE001 - when unsure, run the job
+    except Exception:  # when unsure, run the job
         log.debug("adguard dot precheck failed; submitting", exc_info=True)
     return rt.runner.submit(KIND, {}, actor="scheduler")
 

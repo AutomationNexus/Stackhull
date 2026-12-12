@@ -30,7 +30,7 @@ def users(rt: Any, app_id: str, net: dict[str, Any] | None) -> list[str]:
     names = {container_name(app_id, "main"), vpn.SHARED_CONTAINER}
     try:
         names |= {container_name(app_id, k) for k in (rt.registry.get(app_id).vpn_sidecars or {})}
-    except Exception:  # noqa: BLE001 - an app without a manifest: its project's containers still count
+    except Exception:  # an app without a manifest: its project's containers still count
         pass
     for project in (f"cs-{app_id}", f"cs-{vpn.SHARED_ID}"):
         names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": project}, all=True)}
@@ -107,7 +107,7 @@ def problems(rt: Any, m: Any) -> list[tuple[str, str]]:
     """
     if not m.vpn_sidecars:
         return []
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - stack_net imports the lifecycle tree
+    from stackhull.lifecycle import stack_net  # stack_net imports the lifecycle tree
 
     # WP-289: a non-member sidecar's fallback network is the app's own home (stack net while segmented, else core)
     member, inner, default = on_shared(rt, m.id), vpn.sidecar_network(m.id), stack_net.home(rt.db, m, rt.settings.network.name)

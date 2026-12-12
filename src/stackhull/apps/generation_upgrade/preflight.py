@@ -19,7 +19,7 @@ from stackhull.migrate import ledger
 def _name(rt: Any, app: str) -> str:
     try:
         return str(rt.registry.get(app).name or app)
-    except Exception:  # noqa: BLE001 - an app that left the catalog: its id
+    except Exception:  # an app that left the catalog: its id
         return app
 
 

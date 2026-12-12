@@ -616,7 +616,7 @@ def _locks(p: dict[str, Any], rt: Any) -> list[str]:
 
 def _switch_job(ctx: JobContext, p: dict[str, Any]) -> None:
     """Run the switch, then refresh the watchers' tiles whatever happened (their locks are free by then)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     before = set(records.installed_apps(ctx.runtime.db))
     try:
@@ -990,7 +990,7 @@ def _rollback_locks(rt: Any, sw: switch_state.Switch) -> list[str]:
 
 def _rollback_job(ctx: JobContext, p: dict[str, Any]) -> None:
     """Run the rollback, then refresh the watchers' tiles (``to`` left and ``from`` came back)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     before = set(records.installed_apps(ctx.runtime.db))
     try:
@@ -1131,7 +1131,7 @@ def _finalize_job(ctx: JobContext, p: dict[str, Any]) -> None:
             activity.record(rt.db, actor="operator", action="switch.finalized", target=side,
                             detail={"switch_id": sw.id, "config_deleted": deleted, "unpinned": unpinned,
                                     "secrets_retired": len(retired)})  # fmt: skip
-    ctx.log(f"finalized switch {sw.id}: {side}'s parked data is gone; aliases are kept (D31)")
+    ctx.log(f"finalized switch {sw.id}: {side}'s parked data is gone; aliases are kept")
 
 
 # -- expiry (WP-221) ----------------------------------------------------------------------------------------

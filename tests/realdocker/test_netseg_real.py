@@ -447,7 +447,7 @@ def test_core_with_more_ports_than_one_multiport_rule(lab):
     from stackhull.render import port_filter as pf
 
     if not hasattr(pf, "MULTIPORT_MAX"):
-        pytest.skip("needs WP-302 (port_filter.MULTIPORT_MAX): one multiport rule takes at most 15 ports")
+        pytest.skip("needs port_filter.MULTIPORT_MAX: one multiport rule takes at most 15 ports")
     core_only = tuple(range(9100, 9100 + max(16, pf.MULTIPORT_MAX + 1)))
     env = _vpn_env(lab, core_only)
     g = env["gluetun"]

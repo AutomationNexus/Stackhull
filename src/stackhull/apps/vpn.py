@@ -526,7 +526,7 @@ def clashes(m: Any, others: Mapping[str, set[int]]) -> list[tuple[str, str]]:
     """Return the ports ``m`` would share with another member of the one shared namespace (ADR-074)."""
     mine = main_ports(m, shared=True)
     return [("vpn.mode", f"port {p} is also used by {other}, which is on the shared VPN; {m.id} cannot join it: "
-                         "use the app's alternate port (vpn_shared.ports, ADR-077) or turn this app's VPN off")
+                         "use the app's alternate port (vpn_shared.ports) or turn this app's VPN off")
             for other, ports in sorted(others.items()) for p in sorted(mine & ports)]  # fmt: skip
 
 

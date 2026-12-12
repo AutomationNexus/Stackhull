@@ -59,7 +59,7 @@ class Ctx(StubCtx):
 def run_job(ctx, params=None):
     """Run ``segment._job`` the way ``JobRunner`` does: it registers no locks and takes its own (WP-321c)."""
     params = {} if params is None else params
-    segment._job(ctx, params)  # noqa: SLF001
+    segment._job(ctx, params)
 
 
 def write_apps(tmp_path, only=None, hooks=(), *, extra=False, docker_probe=False):
@@ -329,7 +329,7 @@ def test_an_app_without_a_stack_row_is_recorded_failed(life, tmp_path, monkeypat
     with rt.db.transaction() as conn:
         conn.execute("DELETE FROM stack_networks WHERE stack = 'arr'")
     with hold(rt, "network", "app:sonarr"):
-        assert segment._move(Ctx(rt), "sonarr") == "failed"  # noqa: SLF001
+        assert segment._move(Ctx(rt), "sonarr") == "failed"
     row = stack_net.app_state(rt.db, "sonarr")
     assert row["status"] == "failed" and "stack network row" in row["last_error"]
 
@@ -450,7 +450,7 @@ def test_the_pre_swap_check_reads_the_current_link(tmp_path, monkeypatch):
 
 
 def test_the_lock_list_is_network_then_every_installed_app(srt):
-    assert segment._locks({}, srt) == ["network", "app:loki", "app:plex", "app:radarr", "app:sonarr", "app:vpn"]  # noqa: SLF001
+    assert segment._locks({}, srt) == ["network", "app:loki", "app:plex", "app:radarr", "app:sonarr", "app:vpn"]
 
 
 # -- the section 5 addendum: the moving override reaches the hook context -----------------------------------------
@@ -531,7 +531,7 @@ def test_a_moving_app_file_templates_trust_the_same_subnets_as_its_hooks(hrt):
 
 def test_after_a_rollback_the_hook_sees_core_only_and_the_ledger_never_said_segmented(hrt, bad, monkeypatch):
     seen = []
-    real = segment._set  # noqa: SLF001
+    real = segment._set
 
     def spy(db, app_id, stack, network, st, **kw):
         seen.append(st)
@@ -606,7 +606,7 @@ def test_a_stopped_app_is_created_before_its_row_says_segmented(life, tmp_path, 
     install(rt, "plex")
     records.set_desired_state(rt.db, "plex", "stopped")
     events: list[str] = []
-    real_set, real_create = segment._set, rt.docker.compose_create  # noqa: SLF001
+    real_set, real_create = segment._set, rt.docker.compose_create
 
     def spy_set(db, app_id, stack, network, st, **kw):
         events.append(f"set:{st}")
@@ -712,7 +712,7 @@ def test_the_edge_step_restores_its_snapshot_when_the_redeploy_fails(life, tmp_p
     monkeypatch.setattr(redeploy, "redeploy_app", boom)
     ctx = Ctx(rt)
     with pytest.raises(RuntimeError):
-        segment._edge_step(ctx)  # noqa: SLF001
+        segment._edge_step(ctx)
     ups = [c for c in rt.docker.calls if c.method == "compose_up" and c.args["project"] == "cs-traefik"]
     assert len(ups) == before + 1 and "putting it back" in ctx.text
     assert rt.docker.inspect_container("cs-traefik")["State"]["Running"] is True
@@ -722,7 +722,7 @@ def test_cleanup_leftovers_removes_attempt_copies_and_half_swapped_stacks(srt):
     """NIT: a crash can leave the per-attempt dir and a ``.cs-netseg-*`` stack dir; the next run clears both."""
     (srt.paths.root / segment.SNAP_ATTEMPT / "sonarr").mkdir(parents=True)
     (srt.paths.stacks / ".cs-netseg-sonarr-1").mkdir()
-    segment._cleanup_leftovers(srt)  # noqa: SLF001
+    segment._cleanup_leftovers(srt)
     assert not (srt.paths.root / segment.SNAP_ATTEMPT).exists()
     assert not (srt.paths.stacks / ".cs-netseg-sonarr-1").exists()
     assert (srt.paths.stacks / "sonarr").is_dir()  # a real stack dir is never touched
@@ -739,7 +739,7 @@ def test_bring_back_keeps_going_when_one_member_fails(srt, monkeypatch):
 
     monkeypatch.setattr(segment, "_force_reup", reup)
     ctx = Ctx(srt)
-    segment._bring_back(ctx, ["loki", "sonarr"])  # noqa: SLF001
+    segment._bring_back(ctx, ["loki", "sonarr"])
     assert seen == ["loki", "sonarr"] and "could not be brought back" in ctx.text
 
 
@@ -816,9 +816,9 @@ def test_drop_core_keeps_a_compose_declared_core_join(life, tmp_path, monkeypatc
     rt.docker.add_container("cs-web", networks=[CORE, "cs-media"])
     rt.docker.add_container("cs-plain", networks=[CORE, "cs-media"])
     ctx = Ctx(rt)
-    assert segment._drop_core(ctx, "web") == []  # noqa: SLF001
+    assert segment._drop_core(ctx, "web") == []
     assert nets(rt, "web") == {CORE, "cs-media"}  # the declared join is not a leftover
-    assert segment._drop_core(ctx, "plain") == []  # noqa: SLF001
+    assert segment._drop_core(ctx, "plain") == []
     assert nets(rt, "plain") == {"cs-media"}  # a genuine temporary bridge is still dropped
 
 
@@ -857,7 +857,7 @@ def start_migration(rt):
 def test_during_the_move_the_bridge_is_live_and_the_file_never_names_core(srt, monkeypatch):
     """Right before the finish every moved app is on core live (home aliases, below the home route), not in its file."""
     seen: dict[str, object] = {}
-    real = segment._finish  # noqa: SLF001
+    real = segment._finish
 
     def spy(ctx, outcome, tunnel_bad=None):
         seen.update({a: nets(srt, a) for a in ("sonarr", "radarr", "plex", "loki")})
@@ -881,14 +881,14 @@ def test_during_the_move_the_bridge_is_live_and_the_file_never_names_core(srt, m
 def test_the_bridge_reuses_the_home_aliases_service_name_first_without_the_short_id():
     info = {"Id": "0123456789abcdef"}
     endpoint = {"Aliases": ["cs-sonarr", "sonarr", "0123456789ab", "sonarr-v1"]}
-    assert segment._home_aliases(info, endpoint, "sonarr") == ["sonarr", "cs-sonarr", "sonarr-v1"]  # noqa: SLF001
-    assert segment._home_aliases(info, {}, "sonarr-exporter") == ["sonarr-exporter"]  # noqa: SLF001
+    assert segment._home_aliases(info, endpoint, "sonarr") == ["sonarr", "cs-sonarr", "sonarr-v1"]
+    assert segment._home_aliases(info, {}, "sonarr-exporter") == ["sonarr-exporter"]
 
 
 def test_a_moved_app_keeps_its_live_bridge_aliases_on_core(srt):
     start_migration(srt)
     with hold(srt, "network", "app:sonarr"):
-        assert segment._move(Ctx(srt), "sonarr") == "segmented"  # noqa: SLF001
+        assert segment._move(Ctx(srt), "sonarr") == "segmented"
     assert nets(srt, "sonarr") == {"cs-arr", CORE}
     assert aliases_on(srt, "sonarr", CORE) == aliases_on(srt, "sonarr", "cs-arr")
     assert not names_core(srt, "sonarr")
@@ -909,7 +909,7 @@ def test_a_partial_run_keeps_the_live_bridge_through_a_reconcile_and_the_files_s
     bad.add("radarr")
     run_job(Ctx(srt), {})
     assert stack_net.phase(srt.db) == "partial" and status(srt, "radarr") == "rolled_back"
-    stack_net._job(Ctx(srt), {})  # noqa: SLF001 - the scheduled net.stack_reconcile during the partial phase
+    stack_net._job(Ctx(srt), {})  # the scheduled net.stack_reconcile during the partial phase
     assert nets(srt, "sonarr") == {"cs-arr", CORE} and nets(srt, "plex") == {"cs-media", CORE}
     assert not names_core(srt, "sonarr") and not names_core(srt, "plex")
     assert names_core(srt, "radarr")  # put back on its pre-migration file, on core
@@ -966,7 +966,7 @@ def test_a_stopped_app_gets_the_live_bridge_on_its_created_container(life, tmp_p
     rt.docker.containers["cs-plex"].status = "exited"  # what ``cs stop`` leaves: a created, not running, container
     start_migration(rt)
     with hold(rt, "network", "app:plex"):  # the segment job holds both around a move (WP-321)
-        assert segment._move(Ctx(rt), "plex") == segment.STOPPED  # noqa: SLF001
+        assert segment._move(Ctx(rt), "plex") == segment.STOPPED
     c = rt.docker.inspect_container("cs-plex")
     assert c["State"]["Running"] is False and nets(rt, "plex") == {"cs-media", CORE}
     (call,) = core_connects(rt, "cs-plex")
@@ -1019,7 +1019,7 @@ def test_once_done_a_recreate_or_a_reconcile_never_adds_core_back(srt):
     assert stack_net.phase(srt.db) == "done"
     before = len(core_connects(srt, "cs-sonarr"))
     recreate(srt, "sonarr")
-    stack_net._job(Ctx(srt), {})  # noqa: SLF001
+    stack_net._job(Ctx(srt), {})
     assert stack_net.rebridge(srt, srt.registry.get("sonarr")) == []
     assert nets(srt, "sonarr") == {"cs-arr"} and len(core_connects(srt, "cs-sonarr")) == before
 
@@ -1028,7 +1028,7 @@ def test_the_reconcile_re_bridges_a_moved_app_that_lost_its_bridge(srt, bad):
     bad.add("radarr")
     run_job(Ctx(srt), {})
     drop_bridge(srt, "sonarr")
-    stack_net._job(Ctx(srt), {})  # noqa: SLF001 - startup and the 15-minute schedule submit this job
+    stack_net._job(Ctx(srt), {})  # startup and the 15-minute schedule submit this job
     assert nets(srt, "sonarr") == {"cs-arr", CORE}
     assert aliases_on(srt, "sonarr", CORE) == aliases_on(srt, "sonarr", "cs-arr")
     assert nets(srt, "radarr") == {CORE}  # rolled back: never bridged a second time
@@ -1043,11 +1043,11 @@ def test_a_cancel_between_the_up_and_the_bridge_is_bridged_by_the_reconcile_and_
         redeploy_app(StubCtx(srt), "sonarr", network_override="cs-arr")
     stack_net.set_phase(srt.db, "partial")  # what ``_partial`` records for the cancelled run
     assert nets(srt, "sonarr") == {"cs-arr"}
-    stack_net._job(Ctx(srt), {})  # noqa: SLF001
+    stack_net._job(Ctx(srt), {})
     assert nets(srt, "sonarr") == {"cs-arr", CORE}
     drop_bridge(srt, "sonarr")
     seen = {}
-    real = segment._walk  # noqa: SLF001
+    real = segment._walk
 
     def spy(ctx):
         seen["sonarr"] = nets(srt, "sonarr")
@@ -1112,7 +1112,7 @@ def test_a_gate_failure_after_the_early_bridge_rolls_back_to_exactly_the_legacy_
     assert status(srt, "radarr") == "rolled_back" and stack_net.phase(srt.db) == "partial"
     assert nets(srt, "radarr") == {CORE} and names_core(srt, "radarr")  # ... and put back on exactly the legacy layout
     assert records.active_deployment(srt.db, "radarr").id == before.id
-    stack_net._job(Ctx(srt), {})  # noqa: SLF001 - a reconcile adds nothing to the rolled-back app
+    stack_net._job(Ctx(srt), {})  # a reconcile adds nothing to the rolled-back app
     assert nets(srt, "radarr") == {CORE}
 
 
@@ -1209,9 +1209,9 @@ def test_an_edge_reconcile_follows_the_observe_recreate(srt, monkeypatch):
     """WP-326a staleness check: the ping source list names the observe subnets, so a recreate queues ``edge.reconcile``."""
     sent = []
     monkeypatch.setattr(segment.edge, "trigger_reconcile", sent.append)
-    segment._job(Ctx(srt), {})  # noqa: SLF001
+    segment._job(Ctx(srt), {})
     assert sent == [srt]
     again = []
     monkeypatch.setattr(segment.edge, "trigger_reconcile", again.append)
-    segment._recreate_observe(Ctx(srt))  # noqa: SLF001 - already equal to its row: nothing recreated, nothing queued
+    segment._recreate_observe(Ctx(srt))  # already equal to its row: nothing recreated, nothing queued
     assert again == []

@@ -244,7 +244,7 @@ def _member(rt: Any, app_id: str) -> SharedMember:
         if r["app_id"] not in homes:
             try:
                 homes[r["app_id"]] = stack_net.home(rt.db, rt.registry.get(r["app_id"]), rt.settings.network.name)
-            except Exception:  # noqa: BLE001 - an unknown app is legacy
+            except Exception:  # an unknown app is legacy
                 homes[r["app_id"]] = rt.settings.network.name
         if r["network"] == homes[r["app_id"]]:
             found.setdefault(r["app_id"], {})[r["family"]] = r["address"]
@@ -392,17 +392,17 @@ def ensure_sidecar_networks(ctx: JobContext, ids: list[str]) -> list[str]:
             ctx.log(f"recreating {name}: it differs from what {a} needs ({', '.join(why)})")
             try:
                 rt.docker.network_remove(name)
-            except Exception as exc:  # noqa: BLE001 - e.g. a network Stackhull does not manage: report, keep going
+            except Exception as exc:  # e.g. a network Stackhull does not manage: report, keep going
                 ctx.log(f"warning: {name} could not be recreated: {type(exc).__name__}: {exc}")
                 continue
             try:
                 _create_sidecar_network(rt, a, name)
-            except Exception as exc:  # noqa: BLE001 - put the old one back: cs-vpn declares it external
+            except Exception as exc:  # put the old one back: cs-vpn declares it external
                 ctx.log(f"warning: {name} could not be recreated ({type(exc).__name__}: {exc}); "
                         "restoring its previous settings")  # fmt: skip
                 try:
                     _recreate_as_was(rt, name, net)
-                except Exception as again:  # noqa: BLE001 - surfaced as the job's failure
+                except Exception as again:  # surfaced as the job's failure
                     raise LifecycleError(f"{name} was removed and could not be created again: "
                                          f"{type(again).__name__}: {again}") from exc  # fmt: skip
                 continue
@@ -435,7 +435,7 @@ def drop_sidecar_network(ctx: JobContext, app_id: str) -> bool:
         rt.docker.network_remove(name)
         ctx.log(f"removed {name}: {app_id}'s sidecars are off the shared VPN")
         return True
-    except Exception as exc:  # noqa: BLE001 - an orphan network is harmless; the removal must not fail on it
+    except Exception as exc:  # an orphan network is harmless; the removal must not fail on it
         ctx.log(f"warning: {name} could not be removed: {exc}")
         return False
 
@@ -446,7 +446,7 @@ def drop_left_network(ctx: JobContext, app_id: str) -> None:
     try:
         if not rt.registry.get(app_id).vpn_sidecars or on_shared(rt, app_id):
             return
-    except Exception:  # noqa: BLE001 - an app without a manifest has no sidecar network to drop
+    except Exception:  # an app without a manifest has no sidecar network to drop
         return
     drop_sidecar_network(ctx, app_id)
 
@@ -555,7 +555,7 @@ def _precheck_ipv6(ctx: JobContext, had_tunnel: bool) -> None:
             _sleep(V6_GAP_S)
         try:
             res = preflight._probe_tunnel(cc, vpn.SHARED_CONTAINER)
-        except Exception as exc:  # noqa: BLE001 - the pre-check never fails a job for its own error
+        except Exception as exc:  # the pre-check never fails a job for its own error
             ctx.log(f"warning: the IPv6 check of {vpn.SHARED_CONTAINER} could not run ({type(exc).__name__}); "
                     "continuing without it")  # fmt: skip
             return
@@ -659,7 +659,7 @@ def cascade(ctx: JobContext, change: Change, skipped: list[str] | None = None) -
 def _seen(rt: Any, app_id: str) -> tuple[Any, ...] | None:
     try:
         m = running(rt, rt.registry.get(app_id))
-    except Exception:  # noqa: BLE001 - an app without a manifest has no route or link to follow
+    except Exception:  # an app without a manifest has no route or link to follow
         return None
     return (m.http_port, tuple(sorted(p.container for p in m.containers.main.ports)),
             tuple(sorted({p.port for p in m.provides if p.port})))  # fmt: skip
@@ -691,7 +691,7 @@ def follow_moves(ctx: JobContext, before: dict[str, tuple[Any, ...] | None]) -> 
         if runner is not None and runner.accepting:
             for a in moved:
                 links.request_sync(rt, {"app": a}, actor="system")
-    except Exception as exc:  # noqa: BLE001 - the nightly reconcile still catches up
+    except Exception as exc:  # the nightly reconcile still catches up
         ctx.log(f"warning: the edge or links could not be queued: {type(exc).__name__}: {exc}")
     return moved
 
@@ -1002,7 +1002,7 @@ def _gluetun_stopped_on_purpose(rt: Any) -> bool:
     try:
         row = rt.db.connection().execute(
             "SELECT installed, desired_state FROM apps WHERE id = ?", (ID,)).fetchone()
-    except Exception:  # noqa: BLE001 - no table or row: nothing was stopped on purpose
+    except Exception:  # no table or row: nothing was stopped on purpose
         return False
     return bool(row) and bool(row["installed"]) and row["desired_state"] == "stopped"
 
@@ -1021,7 +1021,7 @@ def _busy(rt: Any, ids: list[str]) -> set[str] | None:
 
 def _mount_held(rt: Any) -> set[str]:
     """Return the members an R59 mount hold stopped on purpose (by app id and by container name)."""
-    from stackhull.lifecycle.redeploy import load_holds  # noqa: PLC0415
+    from stackhull.lifecycle.redeploy import load_holds
 
     holds = load_holds(rt)
     return set(holds) | {str(e.get("app")) for e in holds.values()}
@@ -1092,7 +1092,7 @@ def _heal_step(rt: Any) -> None:
         counts = _heal["counts"]
         out = sorted(m for m in both if counts.get(m, 0) >= HEAL_MAX and m not in _heal["gave"])
         todo = sorted(m for m in both if counts.get(m, 0) < HEAL_MAX)
-    from stackhull.notify import events  # noqa: PLC0415 - events imports the job runner
+    from stackhull.notify import events  # events imports the job runner
 
     wrote: list[str] = []
     try:
@@ -1182,7 +1182,7 @@ def _creds_key(rt: Any) -> str:
     for name in vpn.PF_SECRETS.values():
         try:
             h.update(rt.secrets.get(name).reveal().encode())
-        except Exception:  # noqa: BLE001 - a missing secret is part of the digest
+        except Exception:  # a missing secret is part of the digest
             h.update(b"-")
         h.update(b"\0")
     return h.hexdigest()
@@ -1281,7 +1281,7 @@ def reconcile_forwarding(rt: Any, jctx: Any = None, *, mode: str = "redeploy") -
                 out = run()
     except locks.LockBusy:
         return None
-    except Exception as exc:  # noqa: BLE001 - the tick and a redeploy never fail on this
+    except Exception as exc:  # the tick and a redeploy never fail on this
         out = redact(f"{app}: forwarded port {port} not applied: {type(exc).__name__}: {exc}")
     ok, why = state["ok"], state["why"]
     started = _qbit_key(rt) if ok else None
@@ -1378,7 +1378,7 @@ def _watch(rt: Any) -> None:
     try:
         _heal_step(rt)
         _forward_step(rt)
-    except Exception as exc:  # noqa: BLE001 - nothing here may kill the scheduler
+    except Exception as exc:  # nothing here may kill the scheduler
         msg = redact(f"{type(exc).__name__}: {exc}")
         with _heal_lock:
             new, _heal["error"] = _heal["error"] != msg, msg

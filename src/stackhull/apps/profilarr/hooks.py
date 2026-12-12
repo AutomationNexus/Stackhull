@@ -58,7 +58,7 @@ def login_check(ctx):
         row = ctx.files.sqlite_query("config", DB, sql)[0]
     except FileNotFoundError:  # no 2.x store: the v1 line image may still be the one running
         return _v1_login(ctx)
-    except Exception:  # noqa: BLE001 - a missing store or another shape both mean "cannot tell"
+    except Exception:  # a missing store or another shape both mean "cannot tell"
         return "unknown"
     return "on" if row[0] and not (row[1] if len(row) > 1 else 0) else "off"
 
@@ -73,7 +73,7 @@ def _v1_login(ctx):
     """
     try:
         row = ctx.files.sqlite_query("config", V1_DB, "SELECT COUNT(*) FROM auth")[0]
-    except Exception:  # noqa: BLE001 - no store, another shape or an unreadable file all mean "cannot tell"
+    except Exception:  # no store, another shape or an unreadable file all mean "cannot tell"
         return "unknown"
     return "on" if row[0] >= 1 else "off"
 
@@ -184,7 +184,7 @@ def unlink_arr_movies(ctx, provider):
 def _token(ctx):
     try:
         return ctx.secrets.get("pcd_token").reveal().strip() or None
-    except Exception:  # noqa: BLE001 - not entered yet
+    except Exception:  # not entered yet
         return None
 
 
@@ -267,7 +267,7 @@ def verify_credentials(ctx):
             users = {r[0] for r in ctx.files.sqlite_query("config", DB, "SELECT username FROM users")}
         except (ScopeError, HookRevoked):  # cv.guard decides these: a scope violation, or the deadline
             raise
-        except Exception:  # noqa: BLE001 - a missing store or another shape both mean "cannot tell"
+        except Exception:  # a missing store or another shape both mean "cannot tell"
             return {**out, "admin_password": cv.unknown("users unreadable")}
         if "admin" not in users:
             return {**out, "admin_password": cv.unknown("admin user differs" if users else "setup not claimed")}

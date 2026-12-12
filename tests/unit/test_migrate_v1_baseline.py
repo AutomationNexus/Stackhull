@@ -84,7 +84,7 @@ def world(tmp_path, monkeypatch, back, baseline=None):
 
 def test_a1_a_baseline_unhealthy_container_back_crash_looping_is_reverted(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(restarting=True, count=20, health="starting"), CRASH_LOOP)
-    rollback._undo_apps(env)  # noqa: SLF001
+    rollback._undo_apps(env)
     assert env.ledger.data["apps"][AID]["state"] == "reverted"
     assert any(f"{AID}: v1 restored; it was already unhealthy before the migration ({NAME}: restarting" in m
                for m in env.ctx.logs)  # fmt: skip
@@ -94,14 +94,14 @@ def test_a1_a_baseline_unhealthy_container_back_crash_looping_is_reverted(tmp_pa
 
 def test_a1_docker_status_restarting_counts_as_restarting(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(running=False, status="restarting"), CRASH_LOOP)
-    rollback._undo_apps(env)  # noqa: SLF001
+    rollback._undo_apps(env)
     assert env.ledger.data["apps"][AID]["state"] == "reverted"
 
 
 def test_a2_a_baseline_healthy_container_back_unhealthy_fails_the_restore(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(health="unhealthy"), HEALTHY)
     with pytest.raises(StepError) as ei:
-        rollback._undo_apps(env)  # noqa: SLF001
+        rollback._undo_apps(env)
     assert ei.value.code == "restore_failed"
     assert env.ledger.data["apps"][AID]["state"] == "configured"
     assert f"{AID}: v1 restored and NOT healthy" in env.ctx.logs
@@ -110,13 +110,13 @@ def test_a2_a_baseline_healthy_container_back_unhealthy_fails_the_restore(tmp_pa
 def test_a2_a_baseline_unhealthy_container_that_stays_down_still_fails(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(running=False), CRASH_LOOP)
     with pytest.raises(StepError):
-        rollback._undo_apps(env)  # noqa: SLF001
+        rollback._undo_apps(env)
     assert env.ledger.data["apps"][AID]["state"] == "configured"
 
 
 def test_a2_a_healthy_restore_of_an_unhealthy_baseline_reads_healthy(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(health="healthy"), CRASH_LOOP)
-    rollback._undo_apps(env)  # noqa: SLF001
+    rollback._undo_apps(env)
     assert f"{AID}: v1 restored and healthy" in env.ctx.logs
     assert not any("was not healthy" in c for c in env.ledger.data["checklist"])
 
@@ -124,7 +124,7 @@ def test_a2_a_healthy_restore_of_an_unhealthy_baseline_reads_healthy(tmp_path, m
 def test_a4_without_a_baseline_the_probe_is_as_strict_as_before(tmp_path, monkeypatch):
     env = world(tmp_path, monkeypatch, _info(restarting=True, count=20, health="starting"))
     with pytest.raises(StepError) as ei:
-        rollback._undo_apps(env)  # noqa: SLF001
+        rollback._undo_apps(env)
     assert ei.value.code == "restore_failed"
 
 

@@ -21,7 +21,7 @@ containers:
     # (WP-282, found on the gate VM after WP-279; ADR-053)
     image_healthcheck: disable
     # the 3.6.23 entrypoint exits on any leading-dash argument its parser does not recognise, so
-    # keep this at the image's own default; low-memory mode can be set with BUN_OPTIONS instead
+    # keep this at the image's own default
     command: [--serve, --port, "8080"]
     env:
       NODE_ENV: production

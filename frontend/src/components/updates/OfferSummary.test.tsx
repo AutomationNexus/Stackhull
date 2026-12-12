@@ -30,7 +30,7 @@ test('the bump ladder colours minor and major, and leaves a patch quiet', () => 
   expect(screen.getByText('minor update')).toHaveAttribute('data-tone', 'info')
 })
 
-test('a warning the move carries is red (WP-249)', () => {
+test('a warning the move carries is red', () => {
   render(<OfferSummary r={row({ risk: { kind: 'migration', note: 'the database is rewritten in place' } })} />)
   const alert = screen.getByRole('alert')
   expect(alert).toHaveAttribute('data-tone', 'fail')
@@ -95,7 +95,7 @@ test('the notes link opens in a new tab without an opener, and is absent without
   expect(screen.queryByRole('link')).toBeNull()
 })
 
-test('the app\'s own notes are offered only where its definition names a source (WP-250)', () => {
+test('the app\'s own notes are offered only where its definition names a source', () => {
   const { rerender } = render(<OfferSummary r={row({ notes_source: 'LinuxServer/docker-sonarr' })} />)
   expect(screen.getByRole('button', { name: 'Read release notes' })).toBeInTheDocument()
   rerender(<OfferSummary r={row()} />)
@@ -107,13 +107,13 @@ test('hasSummary is false for an idle row', () => {
   expect(hasSummary(row())).toBe(true)
 })
 
-test('a notes URL with another scheme gets no link (WP-318)', () => {
+test('a notes URL with another scheme gets no link', () => {
   render(<OfferSummary r={row({ release_notes_url: 'javascript:alert(1)' })} />)
   expect(screen.queryByRole('link')).toBeNull()
 })
 
 /* WP-2: a digest-only move keeps the tag, so the move itself is the diff — and it counts as a summary. */
-test('a digest-only move shows the digests moving under the same tag, and counts as a summary (WP-2)', () => {
+test('a digest-only move shows the digests moving under the same tag, and counts as a summary', () => {
   const r = row({
     available_tag: null, bump: null,
     current_digest: 'sha256:aaaaaaaaaaaaaaaa', available_digest: 'sha256:bbbbbbbbbbbbbbbbbb',
@@ -125,7 +125,7 @@ test('a digest-only move shows the digests moving under the same tag, and counts
   expect(screen.getByText('Upstream rebuilt this tag; no release notes exist for it.')).toBeInTheDocument()
 })
 
-test('a row with nothing to say is not a summary and renders no digest line (WP-2)', () => {
+test('a row with nothing to say is not a summary and renders no digest line', () => {
   const r = row({ available_tag: null, bump: null, available_version: null })
   expect(hasSummary(r)).toBe(false)
   render(<OfferSummary r={r} />)

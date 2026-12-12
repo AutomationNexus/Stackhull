@@ -168,7 +168,7 @@ def cutover_edge(env: Env) -> None:
     led.note("edge", {"stopping": names, "downtime_s": round(clock() - t0, 1)})
     if n is None:
         return
-    failed = [a for a in swap.consumers_of(rt, DEFAULT) if swap._consumer(ctx, DEFAULT, a, n)]  # noqa: SLF001
+    failed = [a for a in swap.consumers_of(rt, DEFAULT) if swap._consumer(ctx, DEFAULT, a, n)]
     if failed:
         ctx.log(f"edge: cert consumer restart failed for {', '.join(failed)}")
         raise StepError("consumer_restart")
@@ -196,7 +196,7 @@ def _remove_imported(env: Env) -> None:
         return
     try:
         gone = external_routes.remove_imported(env.rt, hosts)
-    except Exception as exc:  # noqa: BLE001 - v1's restore matters more than this cleanup
+    except Exception as exc:  # v1's restore matters more than this cleanup
         env.ctx.log(f"edge: the imported external routes could not be removed ({type(exc).__name__})")
         env.ledger.add_checklist("edge: remove the external routes the migration imported by hand "
                                  f"(`cs routes remove <host>`): {', '.join(hosts)}")  # fmt: skip

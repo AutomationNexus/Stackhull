@@ -93,6 +93,21 @@ check_network_ids() {  # every baseline network id must still exist; new ones ar
 
 health() { curl -fsS --max-time 5 "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; }
 
+exited_count() {  # managed containers either manager sees that have exited, deduplicated by id
+    { docker ps -aq --filter status=exited --filter label=io.stackhull.managed=true
+      docker ps -aq --filter status=exited --filter label=io.cognitivesystems.managed=true
+    } | sort -u | wc -l
+}
+
+# $1 = the output of an apply or a resume. With no container left on the old state dir the check syncs and
+# prints "N checked, none broken"; while one is, it only reads the stored rows ("N read, K not ok; not synced
+# while ..."), and a gate host has every link ok before the adoption, so K must be 0.
+check_link_report() {
+    grep -Eq '^links: [0-9]+ checked, none broken$|^links: [0-9]+ read, 0 not ok; not synced while ' "$1" \
+        && ok "the adopt link check ran and found no broken link" \
+        || bad "link check" "$(grep -m1 -e '^links:' -e 'could not be synced' -e 'link sync (job' "$1" || echo 'no link report')"
+}
+
 summary() {
     echo "${PASSED}/${TOTAL} passed"
     [ "$PASSED" -eq "$TOTAL" ]
@@ -121,6 +136,7 @@ stage_preflight() {
         echo "APP_COUNT=$(app_count "$OLD_STATE/cs.db")"
         echo "CONTAINERS=$(containers)"
         echo "CONTAINER_COUNT=$(container_count)"
+        echo "EXITED=$(exited_count)"
         echo "NETWORK_IDS=\"$(network_ids | tr '\n' ' ')\""
         echo "DB_SHA=$db_before"
         echo "TOML_SHA=$(sha256sum "$OLD_ETC/cs.toml" | cut -d' ' -f1)"
@@ -135,6 +151,8 @@ stage_apply() {
     . "$BASELINE"
     "$CS" adopt --apply --confirm "$PHRASE_APPLY" >"$WORK/apply.txt" 2>&1
     eq "the adoption completes" 0 "$?"
+    check_link_report "$WORK/apply.txt"
+    eq "no container left stopped by the adoption" "$EXITED" "$(exited_count)"
     eq "stackhull.service is active" active "$(systemctl is-active stackhull.service 2>/dev/null)"
     eq "cognitivesystems.service is stopped and disabled" inactive "$(systemctl is-active cognitivesystems.service 2>/dev/null)"
     health && ok "the panel answers /api/health" || bad "health" "no 200 on 127.0.0.1:${PORT}"
@@ -223,6 +241,7 @@ stage_re_adopt() {
     . "$BASELINE"
     "$CS" adopt --apply --confirm "$PHRASE_APPLY" >"$WORK/readopt.txt" 2>&1
     eq "the second adoption completes" 0 "$?"
+    check_link_report "$WORK/readopt.txt"
     eq "stackhull.service is active" active "$(systemctl is-active stackhull.service 2>/dev/null)"
     health && ok "the panel answers" || bad "health" "no 200"
     eq "the app count is unchanged" "$APP_COUNT" "$(app_count "$NEW_STATE/cs.db")"
@@ -262,6 +281,7 @@ stage_resume() {
     . "$BASELINE"
     "$CS" adopt --resume >"$WORK/resume.txt" 2>&1
     eq "the resume completes" 0 "$?"
+    check_link_report "$WORK/resume.txt"
     eq "stackhull.service is active" active "$(systemctl is-active stackhull.service 2>/dev/null)"
     health && ok "the panel answers" || bad "health" "no 200"
     eq "the app count is unchanged" "$APP_COUNT" "$(app_count "$NEW_STATE/cs.db")"

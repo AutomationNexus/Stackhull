@@ -78,7 +78,7 @@ def _attempt(errors: list[str], what: str, fn: Callable[[], object]) -> None:
     """Run one cleanup step; record a failure (a timeout included) instead of letting it skip the next steps."""
     try:
         fn()
-    except Exception as exc:  # noqa: BLE001 - teardown must reach every step
+    except Exception as exc:  # teardown must reach every step
         errors.append(f"{what}: {type(exc).__name__}: {str(exc)[-300:]}")
 
 

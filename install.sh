@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stackhull bootstrap (WP-39; ARCHITECTURE.md section 20, ADR-011).
+# Stackhull bootstrap (ARCHITECTURE.md section 20).
 #
 #   sudo bash install.sh [--version X.Y.Z | --wheel FILE [--wheel-sha256 HEX]] [--port N]
 #                        [--offline --find-links DIR --uv ARCHIVE --python PATH]
@@ -11,7 +11,7 @@
 # handed to `cs self-update`. It never touches app containers, config_root, data_root or the
 # Docker network, and it never runs the full `cs setup`.
 #
-# --no-start prepares an install that `cs adopt` will put in place (WP-3): the unit and cs.toml are
+# --no-start prepares an install that `cs adopt` will put in place: the unit and cs.toml are
 # written but the service is neither enabled nor started, and a listening port (the manager being
 # adopted still holds it) is not an error.
 #
@@ -28,7 +28,7 @@ UV_URL="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}"
 MIN_VERSION="1.0.0" # the first redesign major; PyPI's older releases are v1
 PYTHON_VERSION="3.12"
 # The first 3.12 with the tarfile extraction-filter fixes (CVE-2025-4517 family): a restore extracts
-# archives as root. A managed or --python interpreter below it is refused (WP-104; doctor python.version).
+# archives as root. A managed or --python interpreter below it is refused (doctor python.version).
 PYTHON_FLOOR="3.12.11"
 HEALTH_WAIT=60
 SERVICE="stackhull.service"
@@ -330,7 +330,7 @@ main() {
         exit 1
     fi
 
-    # --- step 12: the setup token (terminal only; WP-12) -------------------------------------------
+    # --- step 12: the setup token (terminal only) -------------------------------------------
     echo "Installed Stackhull ${VERSION}."
     if ! "$OPT/current/bin/cs" setup --issue-token; then
         echo "Panel: http://127.0.0.1:${port}/  (from another machine: ssh -L ${port}:127.0.0.1:${port} <host>)"

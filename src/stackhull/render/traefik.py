@@ -6,7 +6,7 @@ validated before use, and ``render_edge`` returns the whole file set or raises
 directory update over one bad file. Output is deterministic (sorted keys, LF).
 """
 
-# ruff: noqa: N815  (field names mirror Traefik's camelCase schema)
+# Field names mirror Traefik's camelCase schema.
 from __future__ import annotations
 
 import re

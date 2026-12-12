@@ -1,7 +1,8 @@
-"""WP-40 part b: adopt a foreign-labelled dual-stack network and probe IPv6 egress on it (RISKS R14).
+"""Adopt a foreign-labelled dual-stack network and probe IPv6 egress on it (RISKS R14).
 
-Needs Linux, a Docker daemon (``CS_TEST_DOCKER=1``) and run as root. Skipped otherwise, with a reason,
-by the ``linux`` and ``docker`` markers in ``tests/conftest.py``. The real proof is WP-41.
+Needs Linux, a Docker daemon (``CS_TEST_DOCKER=1``) and root. It is marked ``docker_heavy``, so it also
+needs ``CS_TEST_DOCKER_HEAVY=1`` and is skipped in CI. Skipped otherwise, with a reason, by the ``linux``,
+``docker`` and ``docker_heavy`` markers in ``tests/conftest.py``. The real proof is the release gate run.
 """
 
 import secrets
@@ -14,7 +15,7 @@ from stackhull.docker.images import helper_image
 from stackhull.net.network import adopt_network, ensure_network
 from stackhull.net.probe_v6 import classify, run_probe
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 FOREIGN = {"com.docker.compose.project": "cs-test-foreign", "com.docker.compose.network": "default"}
 

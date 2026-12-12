@@ -414,7 +414,7 @@ def _extra_hosts(manifest: AppManifest, spec: ContainerSpec, ctx: RenderContext)
             if addr is None:
                 raise RenderError(
                     f"app {manifest.id}: extra_hosts target {eh.target!r} needs a static "
-                    "address (WP-18)"
+                    "address"
                 )
             addrs = [addr.v4, addr.v6]
         found = [str(a) for a in addrs if a is not None]
@@ -525,8 +525,8 @@ def _check_inputs(manifest: AppManifest, ctx: RenderContext) -> None:
         if not spec.network_mode and not linknet.container_networks(manifest, key, ctx.exposure):
             raise RenderError(f"app {manifest.id}: container {key} would be on no network")
         if ctx.addresses.get(key) and _own(manifest, key, ctx) is None:
-            raise RenderError(f"app {manifest.id}: container {key} is off the Stackhull network, so it has no static address "
-                              "(ADR-093); clear its address option")  # fmt: skip
+            raise RenderError(f"app {manifest.id}: container {key} is off the Stackhull network, so it has no static address; "
+                              "clear its address option")  # fmt: skip
     for key, repo in ctx.repos.items():  # a v1 repository comes from the host's inspect data: never trusted raw
         if key not in manifest.all_containers or not _REPO_RE.match(repo):
             raise RenderError(f"app {manifest.id}: malformed v1 image repository for {key}")

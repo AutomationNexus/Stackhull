@@ -44,7 +44,7 @@ def _run(box, action="upgrade", actor="operator"):
     ctx.job_id = job_id
     try:
         gjob._job(ctx, params)
-    except BaseException as exc:  # noqa: BLE001 - returned to the test
+    except BaseException as exc:  # returned to the test
         return ctx, exc
     return ctx, None
 

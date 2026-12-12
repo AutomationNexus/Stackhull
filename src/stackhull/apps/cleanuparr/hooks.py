@@ -262,5 +262,5 @@ def login_check(ctx):
     try:
         status = _check(ctx, ctx.http.get(f"{API}/auth/status"), "auth status").json()
         return "on" if isinstance(status, dict) and status.get("setupCompleted") is True else "off"
-    except Exception:  # noqa: BLE001 - no answer is "unknown", never a claim that the login is on
+    except Exception:  # no answer is "unknown", never a claim that the login is on
         return "unknown"

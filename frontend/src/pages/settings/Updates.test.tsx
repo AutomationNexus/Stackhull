@@ -69,7 +69,7 @@ test('Apply all with nothing to update says so', async () => {
   expect(body(f, 'POST /api/updates/apply')).toEqual({ all: true })
 })
 
-test('Apply all names the gated offers it left for a manual apply (WP-214)', async () => {
+test('Apply all names the gated offers it left for a manual apply', async () => {
   stubFetch(routes([row()], { 'POST /api/updates/apply': res({ job_ids: [], skipped: [
     { app: 'sonarr', container: 'main', tag: '5.0.0', reason: 'major' },
     { app: 'radarr', container: 'main', tag: '6.1.0', reason: 'held' },
@@ -191,7 +191,7 @@ test('Check now and Apply all sit in the update actions toolbar', async () => {
 
 const offer = (over = {}) => row({ current_tag: '4.0.1', available_tag: '4.0.2', available_version: '4.0.2', bump: 'patch', ...over })
 
-test('a version offer reads current to available; patch is quiet and minor is blue (WP-249)', async () => {
+test('a version offer reads current to available; patch is quiet and minor is blue', async () => {
   stubFetch(routes([offer(), offer({ app: 'radarr', bump: 'minor', available_tag: '4.1.0', available_version: '4.1.0' })]))
   open()
   const li = await screen.findByLabelText('sonarr main')
@@ -289,7 +289,7 @@ test('an unidentified running version asks with the downgrade warning, then send
   expect(body(f, 'POST /api/updates/apply')).toEqual({ app: 'sonarr', allow_major: true })
 })
 
-test('a major beside an unverified move warns of both, the possible downgrade too (WP-205 R1)', async () => {
+test('a major beside an unverified move warns of both, the possible downgrade too', async () => {
   const rows = [offer({ bump: 'major' }), offer({ container: 'sidecar', bump: 'track_manual', current_tag: 'latest' })]
   const f = stubFetch(routes(rows, { 'POST /api/updates/apply': res({ job_ids: [9] }, 202) }))
   open()

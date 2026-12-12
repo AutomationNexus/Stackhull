@@ -668,6 +668,23 @@ two-factor authentication) or `cli db:admin:reset --password <new password>`. Re
 `cs credentials set wg-easy password --current` (the value is read from stdin); otherwise the daily check
 reports the stored password as rejected.
 
+For an app with a credentials check, `cs credentials set <app> <name> --current` waits for the check it starts
+and prints the verdict: `stored and verified: the app accepts it`, `stored, but the app rejects it (<reason>)`
+(exit 1; the value stays stored, so fix it in the app or set the right one) or `not confirmed (<reason>)`.
+When the check could not run (the app was busy the whole time, or has no image to check with) the command prints
+`not checked; run cs credentials verify <app>` and exits 0; when the check job itself failed it prints
+`the check did not finish (<status>): cs credentials verify <app>` and exits 0. `--no-wait` prints the check's job
+id instead. The panel shows the same check as a job.
+
+The check also runs after every install, redeploy, start, restart and rotation of the app and once a day. When
+an automatic check finds a stored value the app now refuses, Stackhull sends a `credential_rejected` notification
+(warning) once; it sends no further login with that value until the value changes or you check it by hand
+(`cs credentials verify <app>`).
+
+A rotation stores the new value only after the app has started with it and passed its health gate. An app pack
+can ship a `rotate` hook that also writes the new value into the app's own copy; see
+[App packs](app-packs.md#credentials-a-pack-seeds-itself).
+
 ## Container hardening
 
 Every container Stackhull creates is hardened by default: `no-new-privileges` (a process cannot gain a privilege,

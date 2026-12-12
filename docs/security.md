@@ -26,7 +26,7 @@ every log record, tracebacks included, through one redacting handler, so a regis
 masked even inside an exception message. A log call with a bad format string writes only a fixed
 line naming its logger and source location, never its arguments or a traceback.
 
-The stack-file drift baseline follows the same rule (ADR-099). At deploy completion Stackhull records a
+The stack-file drift baseline follows the same rule. At deploy completion Stackhull records a
 sha256, the size and the permission bits for `compose.yml`, `.env` and every regular file under
 `files/` — never a file's contents and never a per-secret digest — and the nightly check reports
 changed relative paths only. A digest of a whole file is not a practical oracle for a secret inside
@@ -276,7 +276,7 @@ members need, and the filter above covers *incoming* connections only: a member 
 to any port of any container on those networks, including a stack the member is not in. With the VPN
 on, an app's helper containers (for example Paperless's Redis, Gotenberg and Tika) sit on a network the
 tunnel joins, so every member reaches them too. Whether to go further was an operator decision, taken
-2026-12-06: today's behaviour is documented and accepted (ADR-097).
+2026-12-06: today's behaviour is documented and accepted.
 
 **Container hardening.** Every container Stackhull renders is created without the ability to gain privileges and
 with a process limit: `security_opt: ["no-new-privileges:true"]` on the main container and on every hardened
@@ -293,7 +293,7 @@ image's capabilities to chown its data dir and drop to postgres) and records the
 
 The limits apply when a container is created, so an installed app keeps its old settings until its next
 redeploy. After the 1.8 update `cs doctor` (`apps.pending_redeploy`) lists every app whose render changed and
-says why; nothing is redeployed automatically (ADR-051). The check cannot tell which part of a definition
+says why; nothing is redeployed automatically. The check cannot tell which part of a definition
 changed, so a domain change and a render change read alike.
 
 **Suggested memory limits (not enforced).** Stackhull renders `mem_limit` only where a manifest asks for it; it does
@@ -317,7 +317,7 @@ within a minute of expiry (and at daemon startup), or at once on revoke; and eve
 revoke and expiry is written to the activity log with the apps and the network, never an address.
 `cs doctor` reports active grants and fails on one that outlived its expiry.
 
-**The log and Docker-API exposure (ADR-091, re-confirmed by D50).** Alloy reads every app's logs
+**The log and Docker-API exposure.** Alloy reads every app's logs
 through the GET-only socket proxy, and that exposure is accepted because it is behind Stackhull sign-in: logs
 can hold secrets an app prints, so treat Loki as secret-bearing. The proxy sits on no network
 (`network_mode: none`, a unix socket in a volume mounted only by the proxy and Alloy's own container), so no container on any net can

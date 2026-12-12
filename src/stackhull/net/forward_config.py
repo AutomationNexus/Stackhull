@@ -46,7 +46,7 @@ class LocalCheck:
         if self._listeners is None:
             try:
                 self._listeners = HostListenerProbe(self.host).listeners()
-            except Exception:  # noqa: BLE001 - an unreadable table is unknown, never a failure
+            except Exception:  # an unreadable table is unknown, never a failure
                 return None
         return self._listeners
 
@@ -103,7 +103,7 @@ class LocalCheck:
         try:
             lst = self.listener(proto, port, fam, own)
             drop = self.drops(proto, port, fam)
-        except Exception:  # noqa: BLE001 - a host that cannot be read says nothing
+        except Exception:  # a host that cannot be read says nothing
             return None
         if lst in ("not_listening", "lan_only"):
             return "config_bad", lst

@@ -1,5 +1,7 @@
 [build-system]
-requires = ["hatchling"]
+# Pinned exactly so the release builds with the same backend every time; the
+# release workflows install the matching `hatchling==` version explicitly too.
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,7 +10,7 @@ description = "Stackhull: self-hosted Docker app deployer with a web panel, app 
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICES"]
 authors = [{ name = "Stackhull contributors" }]
 keywords = ["docker", "compose", "homeserver", "deploy", "self-hosted"]
 classifiers = [
@@ -43,20 +45,22 @@ dev = [
     "pytest>=8",
     "pytest-cov>=5",
     "pytest-xdist>=3.5",
-    # Selects this shard's slice of tests (CI exports CI_SHARD_INDEX/CI_SHARD_TOTAL).
-    "pytest-split>=0.11,<1.0",
     "ruff==0.16.2",
     "pyright==1.1.414",
+    # Pinned exactly to match the bandit job in .github/workflows/ci.yml; the
+    # lint-gate test runs the same `bandit -ll -r src` when it is installed.
+    "bandit==1.9.4",
     "httpx2>=2.0",
 ]
 
 [tool.pytest.ini_options]
-# Coverage is always reported (CI passes --no-cov).
+# Coverage is always reported; the integration job passes --no-cov.
 addopts = "--cov=stackhull --cov-report=term-missing"
 markers = [
     # WP-296: tests/realdocker/ is collected by the normal gate but skipped unless DOCKER_REAL=1 and a daemon answers
     "realdocker: needs a real Docker daemon (DOCKER_REAL=1, Engine >= 28, Compose >= 2.40); see docs/development/testing.md",
     "no_auto_live_join_locks: opt out of tests/unit/conftest.py wrapping reapply_app in real network + app locks",
+    "docker_heavy: needs a real Docker daemon and heavy setup (root, iptables, image pulls, IPv6 networks); skipped unless CS_TEST_DOCKER_HEAVY=1",
 ]
 
 [tool.coverage.run]
@@ -66,6 +70,12 @@ concurrency = ["thread"]
 
 [tool.coverage.report]
 show_missing = true
+# CI enforces this floor on the unit/contract/golden tier (that job runs coverage;
+# the integration job passes --no-cov). It sits about two points below the measured
+# total (89.6% on Python 3.12 and 3.13), so a PR that deletes a meaningful part of the
+# suite or adds a large uncovered surface fails. Raise it as the total grows; never
+# lower it.
+fail_under = 87
 
 [tool.ruff.lint]
 # Pin the exact rule set (ruff's historical default E4/E7/E9 + F, plus pydocstyle
@@ -73,12 +83,12 @@ show_missing = true
 # expanded default set (RUF/PIE/EXE promoted in 0.16+) can't silently change what
 # CI enforces. Adopting new rule families is a deliberate, separate change.
 #
-# WP-342 (AUDIT R2) widened this with the B (flake8-bugbear), S (flake8-bandit),
-# UP (pyupgrade) and SIM (flake8-simplify) families. Rules that are noisy or
+# The B (flake8-bugbear), S (flake8-bandit), UP (pyupgrade) and SIM
+# (flake8-simplify) families are selected too. Rules that are noisy or
 # false-positive-prone in this code base are listed in `ignore` with a one-line
-# reason each and a follow-up note in the WP-342 handback; the rest of every family
-# stays enforced. `S` overlaps the separate bandit run (`bandit -ll` is retained in
-# CI), so several S rules are ignored here where bandit is the authoritative scan.
+# reason each; the rest of every family stays enforced. `S` overlaps the bandit
+# job in .github/workflows/ci.yml (`bandit -ll -r src`), so several S rules are
+# ignored here where bandit is the authoritative scan.
 select = ["E4", "E7", "E9", "F", "D", "B", "S", "UP", "SIM"]
 
 ignore = [
@@ -90,36 +100,37 @@ ignore = [
     # credentials. These stay off in src because the bandit CI job runs at -ll, which
     # reports zero findings here and drops the LOW-severity B105/B106/B107 (bandit -ll
     # covers MEDIUM and above; only -lll narrows to HIGH). Follow-up: restore with
-    # reviewed per-line noqa, or drop -ll / run at bandit's LOW default in the org-level
-    # .github workflow (then these rules are covered again).
+    # reviewed per-line noqa, or raise the bandit job to its LOW default (then these
+    # rules are covered again).
     "S105",  # hardcoded-password-string
     "S106",  # hardcoded-password-func-arg
     "S107",  # hardcoded-password-default
     # Permissions / bind address / temp path are deliberate (0o750/0o755, all-interface
-    # binds, /tmp scratch). bandit -ll covers MEDIUM and above, so the bandit job DOES
-    # report B103/B104/B108; it reports zero findings on src today, so nothing live is
-    # missed by ignoring the equivalent S rules in ruff.
+    # binds, /tmp scratch). bandit -ll covers MEDIUM and above; B103 is suppressed at
+    # its one reviewed call site (`# nosec B103`) and B104/B108 do not fire, so the
+    # job reports zero issues on src today and nothing live is missed by ignoring
+    # the equivalent S rules in ruff.
     "S103",  # bad-file-permissions (0o750/0o755 are intentional)
     "S104",  # hardcoded-bind-all-interfaces (test/edge servers bind on purpose)
     "S108",  # hardcoded-temp-file (/tmp is the documented sandbox scratch path)
     # subprocess / PATH heuristics are false positives on safe calls. Off in src because
     # bandit -ll (MEDIUM and above) does not report the LOW-severity B603/B607; the
     # bandit job reports zero findings on src today. Follow-up: reviewed per-line noqa,
-    # or drop -ll / run at bandit's LOW default in the org-level .github workflow.
+    # or raise the bandit job to its LOW default.
     "S603",  # subprocess-without-shell-equals-true (shell=False is the safe default)
     "S607",  # start-process-with-partial-path (PATH-resolved tools are intended)
     "S608",  # hardcoded-sql-expression (values are parameterised; identifiers internal)
     # try/except style: adding logging or re-raising would change behaviour. Off in src
     # because bandit -ll (MEDIUM and above) does not report the LOW-severity B110/B112;
     # the bandit job reports zero findings on src today. A follow-up should restore them
-    # with reviewed per-line noqa or drop -ll / run at bandit's LOW default in .github.
+    # with reviewed per-line noqa or raise the bandit job to its LOW default.
     "S110",  # try-except-pass (deliberate best-effort cleanup)
     "S112",  # try-except-continue (deliberate per-item resilience)
     # Non-crypto hash / random / url / xml / jinja uses, none crypto-relevant here.
-    # bandit -ll covers MEDIUM and above, so it DOES report the MEDIUM B303/B310 but
-    # drops the LOW-severity B311; the bandit job reports zero findings on src today, so
-    # nothing live is missed. Follow-up for B311: reviewed per-line noqa, or drop -ll /
-    # run at bandit's LOW default in the org-level .github workflow.
+    # bandit -ll covers MEDIUM and above. B310 is suppressed at its reviewed call site
+    # (`# nosec B310`), B303 does not fire, and the LOW-severity B311 is below -ll, so
+    # the job reports zero issues on src today and nothing live is missed. Follow-up
+    # for B311: reviewed per-line noqa, or raise the bandit job to its LOW default.
     "S303",  # suspicious-insecure-hash-usage (MD5 used as a non-crypto cache key)
     "S310",  # suspicious-url-open-usage (internal https endpoints only)
     "S311",  # suspicious-non-cryptographic-random-usage (jitter, not crypto)
@@ -205,5 +216,5 @@ path = "hatch_build.py"
 # (pip install <sdist> / --no-binary) can still build the SPA. node_modules/dist are
 # VCS-ignored and excluded automatically.
 include = ["src", "frontend", "hatch_build.py",
-           "README.md", "pyproject.toml"]
+           "README.md", "pyproject.toml", "LICENSE", "NOTICES"]
 exclude = ["frontend/node_modules", "frontend/dist"]

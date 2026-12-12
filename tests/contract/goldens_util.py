@@ -13,8 +13,8 @@ DIGESTS = {"qbittorrent": "synthetic", "sonarr": "synthetic", "prowlarr": "synth
 def golden(name, data):
     """Compare ``data`` with ``goldens/<name>.json``; ``CS_UPDATE_GOLDENS=1`` rewrites it."""
     target = GOLDENS / f"{name}.json"
-    doc = {"_header": {"captured_from": "synthetic: modelled on LINKS section 5, not captured from the "
-                                        "pinned images (WP-26 gate item)", "image_digests": DIGESTS},
+    doc = {"_header": {"captured_from": "synthetic: modelled on the documented link behaviour, not captured from the "
+                                        "pinned images", "image_digests": DIGESTS},
            "body": data}  # fmt: skip
     text = json.dumps(doc, indent=2, sort_keys=True) + "\n"
     if os.environ.get("CS_UPDATE_GOLDENS") == "1":

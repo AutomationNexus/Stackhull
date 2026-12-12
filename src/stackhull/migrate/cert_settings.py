@@ -116,7 +116,7 @@ def carry_safely(env: Any, info: dict[str, Any] | None, best: Any, domain: str, 
     """``carry``, but a failure only warns and checklists: it never fails step 4 after the import."""
     try:
         carry(env, info, best, domain, resolver)
-    except Exception as exc:  # noqa: BLE001 - the imported certificate matters more than its settings
+    except Exception as exc:  # the imported certificate matters more than its settings
         env.ctx.log(f"certs: warning: v1's ACME settings were not carried ({type(exc).__name__})")
         env.ledger.add_checklist(NOT_CARRIED)
 

@@ -375,7 +375,7 @@ class Arrival:
         if fam not in self._links:
             try:
                 rows = self.host.ip_json(f"-{fam}", "route", "show", "default") or []
-            except Exception:  # noqa: BLE001 - no route table is no uplink
+            except Exception:  # no route table is no uplink
                 rows = []
             seen, out = set(), []
             for r in rows if isinstance(rows, list) else []:

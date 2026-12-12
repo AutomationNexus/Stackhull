@@ -76,7 +76,7 @@ def check_time_sync(ctx: CheckContext) -> CheckResult:
                            "install systemd-timesyncd or chrony and check `timedatectl`")  # fmt: skip
     return CheckResult("os.time_sync", "warn", "the host clock is not NTP-synchronised",
                        "enable systemd-timesyncd or chrony; a clock off by more than about 30 s "
-                       "locks a TOTP admin out (R56)")  # fmt: skip
+                       "locks a TOTP admin out")  # fmt: skip
 
 
 def python_result(implementation: str, version: tuple[int, ...]) -> CheckResult:

@@ -72,7 +72,7 @@ test('the owner filter narrows the records and a fresh preview asks for fresh=tr
   expect(sent(f, 'GET /api/dns/plan?fresh=true')).toBeDefined()
 })
 
-test('while DNS is off the page makes no Cloudflare call: no token check, Preview and Import disabled (WP-214)', async () => {
+test('while DNS is off the page makes no Cloudflare call: no token check, Preview and Import disabled', async () => {
   const f = stubFetch(base({ 'GET /api/dns/status': res(status({ mode: 'off' })) }))
   open()
   expect(await screen.findByRole('button', { name: 'Off', pressed: true })).toBeInTheDocument()
@@ -125,7 +125,7 @@ test('switching to auto asks first and then patches the dns group', async () => 
   expect(body(f, 'PUT /api/settings/dns')).toEqual({ mode: 'auto' })
 })
 
-test('LAN rewrites is off by default, explains the scope and the switch sends lan_rewrites (WP-229)', async () => {
+test('LAN rewrites is off by default, explains the scope and the switch sends lan_rewrites', async () => {
   let on = false
   const f = stubFetch(base({
     'GET /api/settings/dns': (() => res({ mode: 'review', lan_rewrites: on })) as never,

@@ -47,7 +47,7 @@ def test_betterdesk_to_cortendesk_shows_every_field(env):
     assert dns["aliases_added"] == ["betterdesk.example.com"]  # from's own name is kept as an alias (D31)
     assert dns["names_dropped"] == [] and dns["aliases_kept"] == []
     assert p["relinks"] == [] and p["keep_days"] == 7
-    assert "betterdesk" in p["rollback_note"] and "D30" in p["rollback_note"]
+    assert "betterdesk" in p["rollback_note"] and "finalized" in p["rollback_note"]
     assert p["warnings"] == []
     assert len(p["preview_hash"]) == 64
 

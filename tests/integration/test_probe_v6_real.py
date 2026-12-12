@@ -13,7 +13,7 @@ from stackhull.docker.images import helper_image
 from stackhull.net.network import ensure_network
 from stackhull.net.probe_v6 import classify, run_probe
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 
 @pytest.mark.parametrize("libc", ["musl", "glibc"])

@@ -63,6 +63,7 @@ the wheel sha256 PyPI publishes for the release.
 | `--python PATH` | Use this interpreter instead of downloading one (CPython 3.12.11 or newer) |
 | `--yes` | Do not ask |
 | `--preflight-only` | Only check the host, change nothing |
+| `--no-start` | Install but do not start the service, so `cs adopt` can put the install in place first |
 
 The installer links `cs` and `stackhull` into `/usr/local/bin`, unless something else on the host already
 provides a `stackhull` command (a foreign file or link is never replaced). If the link is missing later, run

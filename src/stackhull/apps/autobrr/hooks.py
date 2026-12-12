@@ -36,7 +36,8 @@ def _db_key(ctx):
     """Return the clear key a pre-hashing autobrr stored in ``api_key.key``; None since keys are kept as ``key_hash``."""
     marks = ",".join("?" * len(NAMES))
     try:
-        rows = ctx.files.sqlite_query("config", DB, f"SELECT name, key FROM api_key WHERE name IN ({marks})", NAMES)
+        sql = f"SELECT name, key FROM api_key WHERE name IN ({marks})"  # nosec B608 - only ? placeholders
+        rows = ctx.files.sqlite_query("config", DB, sql, NAMES)
     except FileNotFoundError:
         return None
     except SqliteQueryError:  # migration 101 renamed the column: the clear value is not in the file any more

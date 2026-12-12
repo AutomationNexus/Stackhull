@@ -57,7 +57,7 @@ def check_stalwart_exchange(ctx: CheckContext) -> CheckResult | None:
     try:
         info = ctx.docker.inspect_container("cs-stalwart") if ctx.docker is not None else None
         tag = (((info or {}).get("Config") or {}).get("Labels") or {}).get(LABEL)
-    except Exception:  # noqa: BLE001 - a daemon that cannot answer is not a stale-roles finding
+    except Exception:  # a daemon that cannot answer is not a stale-roles problem
         return None
     running = roles.parse(tag)
     if running is not None and running < roles.FIRST:

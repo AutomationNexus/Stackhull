@@ -116,7 +116,7 @@ def _space(env: Env) -> None:
     """Refuse, with the numbers and before anything changes, a pre-finalize backup that cannot fit (WP-129)."""
     try:
         target, need, free = space_need(env.rt, records.installed_apps(env.rt.db), True, env.seams.free_bytes)
-    except Exception:  # noqa: BLE001 - not measurable here: the backup's own preflight still refuses it
+    except Exception:  # not measurable here: the backup's own preflight still refuses it
         return
     if free < need:
         msg = (f"the pre-finalize backup needs about {gb(need)} ({need} bytes) on the backup target {target}, "

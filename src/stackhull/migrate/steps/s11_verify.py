@@ -54,7 +54,7 @@ def _failures(env: Env) -> list[str]:
     store = CertStore(rt)
     n = swap.current_version(store, DEFAULT)
     try:
-        edge._check_routes(env, swap.expected_leaf(store, DEFAULT, n) if n is not None else None)  # noqa: SLF001
+        edge._check_routes(env, swap.expected_leaf(store, DEFAULT, n) if n is not None else None)
     except StepError as exc:
         bad.append(f"route.{exc.code}")
     return bad

@@ -3,13 +3,35 @@
 ## The normal gate
 
 ```
-PYTHONPATH=./src python -m pytest tests/ -q --no-cov -n auto -p no:cacheprovider
+PYTHONPATH=./src python -m pytest tests/unit tests/contract tests/golden -q --no-cov -n auto -p no:cacheprovider
 python -m ruff check src tests
 git diff --check
 ```
 
-CI runs the same suite. `tests/unit/test_gate_m5.py` is known to flake under a parallel full run; rerun that
-file alone to confirm before chasing it.
+CI runs `tests/unit tests/contract tests/golden` on Python 3.12 and 3.13, with coverage and the floor from
+`[tool.coverage.report] fail_under` in `pyproject.toml`; a separate `integration (docker)` job runs the light
+`tests/integration` set against the runner's Docker daemon (20-minute timeout), and a `bandit -ll -r src` job is
+the security-lint gate (`ruff check` is the other). `tests/realdocker` (see below) and the heavy integration
+tests are not run there, so running `tests/` locally collects more than CI does; for the CI unit set, name the
+three directories. `tests/unit/test_gate_m5.py` can be slow under a parallel full run; rerun that file alone if
+it times out.
+
+## Integration tests (`tests/integration/`)
+
+These exercise the Docker network, lifecycle and update paths against a real daemon. Every
+test is marked `linux` and/or `docker`; without `CS_TEST_DOCKER=1`, or when no daemon answers
+a ping, they skip. CI sets `CS_TEST_DOCKER=1` in the `integration (docker)` job, which runs
+only the light set: tests also marked `docker_heavy` skip with a reason there, because they
+need root, iptables, long image pulls or a test host that reaches the container bridge
+(`test_r6_announce_capture.py`, `test_migrate_adopted_network_probe.py`, `test_probe_v6_real.py`,
+`test_vpn_killswitch.py`, `test_shared_vpn_real.py` and `test_link_network_real.py`). The
+link-network test is also marked as an expected failure: its fixture builds a runtime without a
+database, and the network allocator now records its pick there. To run the heavy set too,
+set `CS_TEST_DOCKER_HEAVY=1`. To run everything locally on Linux with a daemon:
+
+```
+CS_TEST_DOCKER=1 CS_TEST_DOCKER_HEAVY=1 PYTHONPATH=./src python -m pytest tests/integration -q --no-cov
+```
 
 ## Real-Docker network tests (`tests/realdocker/`)
 
@@ -39,8 +61,6 @@ Or `tools/real-docker-tests.sh`: on Linux it runs in place, from Windows Git Bas
 arguments go to pytest). It passes `-rs`, lists any `csrd-` leftovers, and exits non-zero when pytest failed, when
 no test passed at all, or when anything was left behind.
 
-Two tests are strict expected failures that record open findings, and come out with their fixes:
-`test_live_join_keeps_the_home_default_route` and `test_live_rules_reads_the_real_listing`.
 `test_core_with_more_ports_than_one_multiport_rule` skips when the daemon reports more published ports than one multiport rule can carry (`port_filter.MULTIPORT_MAX`).
 
 Every object the suite creates is prefixed `csrd-`, labelled `io.csrd.test=wp296`, and lives on the

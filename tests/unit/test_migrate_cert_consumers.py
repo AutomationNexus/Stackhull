@@ -137,7 +137,7 @@ def test_rollback_removes_only_what_step_4_added(world):
     world.rt.store.update("certs", {"consumers": []}, actor="operator")
     acme(world.acme, throwaway_bundle(["example.com", "*.example.com"]))
     s04_certs.STEP.do(world.env)
-    rollback._undo(world.env, "s4")  # noqa: SLF001 - the rollback walk's dispatch
+    rollback._undo(world.env, "s4")  # the rollback walk's dispatch
     assert consumers(world) == []
     assert any("beta no longer cert consumers" in line for line in world.ctx.lines)
 

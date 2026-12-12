@@ -1,6 +1,6 @@
 """An in-process autobrr API over a real ``autobrr.db`` fixture (WP-28c, R17).
 
-The shapes are modelled on autobrr's source at v1.91.0 (WP-38b; re-read for the gate): onboarding is 204 while
+The shapes are modelled on autobrr's source at v1.91.0 (re-read at the gate): onboarding is 204 while
 open; once an account exists the pinned image answers 503 with ``{"error": "onboarding unavailable: user already
 registered"}`` (confirmed live), and ``onboard_refusal=True`` models the bare 403 refusal instead. A login answers
 204 with a session cookie, and since migration 101 an ``api_key`` row keeps only ``key_hash`` (SHA-256 hex) and its

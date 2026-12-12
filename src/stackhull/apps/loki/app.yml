@@ -15,12 +15,12 @@ containers:
       notes:
         repo: grafana/loki
     runs_as: uid
-    # ADR-093: on the private cs-observe network only, never on the CS network
+    # on the private cs-observe network only, never on the CS network
     link_networks: [observe]
     on_default_network: false
     web_port: 3100
     # the config is a CS-managed file (loki.yml) and retention is fixed in it: a setting only reaches an env var and
-    # `command` takes no template (the option is a follow-up, see WP-259). compactor.delete_request_store stays while
+    # `command` takes no template (a setting for it may come later). compactor.delete_request_store stays while
     # the log-delete API is off: Loki refuses to start with retention enabled and no such store, and the filesystem
     # store lives under common.storage.filesystem.chunks_directory (/loki/chunks, on the data mount)
     command:

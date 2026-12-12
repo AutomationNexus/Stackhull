@@ -1,4 +1,4 @@
-"""D5: ``apps.adguard_doh`` warns when AdGuard's plain-HTTP DoH is off or its probe did not answer."""
+"""``apps.adguard_doh`` warns when AdGuard's plain-HTTP DoH is off or its probe did not answer."""
 
 from __future__ import annotations
 

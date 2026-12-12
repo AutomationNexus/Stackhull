@@ -29,7 +29,7 @@ def env(cli):
 def test_status_reports_the_setting_and_the_key(env, capsys):
     assert env.run("backup", "encryption", "status") == 0
     out = capsys.readouterr().out
-    assert "encryption: on, AES-256-GCM (see SECURITY S17)" in out
+    assert "encryption: on, AES-256-GCM (see docs/updates-and-backups.md)" in out
     assert "key id" not in out  # no key exists yet, so there is nothing to name
 
 
@@ -46,7 +46,7 @@ def test_on_shows_a_new_key_once_and_off_keeps_it(env, capsys):
     assert "save this recovery key" not in capsys.readouterr().out
     assert env.run("backup", "encryption", "off") == 0
     out = capsys.readouterr().out
-    assert "encryption: off (see SECURITY S17)" in out and "the key is kept" in out
+    assert "encryption: off (see docs/updates-and-backups.md)" in out and "the key is kept" in out
     assert keys.load(root) == key
 
 

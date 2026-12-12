@@ -34,7 +34,7 @@ class RaceCtx(Ctx):
 def run_like_runner(ctx, params=None):
     """What ``JobRunner._run_bound`` does for the registered kind: resolve ``spec.locks``, take them, call ``fn``."""
     params = {} if params is None else params
-    spec = jobs._KINDS[segment.KIND]  # noqa: SLF001
+    spec = jobs._KINDS[segment.KIND]
     with ctx.locked(*spec.locks(params, ctx.runtime)):
         spec.fn(ctx, params)
 
@@ -84,8 +84,8 @@ def test_the_in_job_acquisition_is_in_order_and_starts_with_network(rt, monkeypa
 
 
 def test_the_registered_lock_list_is_empty_and_the_pre_resolve_list_is_unchanged(rt):
-    assert jobs._KINDS[segment.KIND].locks({}, rt) == []  # noqa: SLF001
-    assert segment._locks({}, rt)[0] == "network"  # noqa: SLF001 - selfupdate's rollback still uses this list
+    assert jobs._KINDS[segment.KIND].locks({}, rt) == []
+    assert segment._locks({}, rt)[0] == "network"  # selfupdate's rollback still uses this list
     with hold(rt, "network"):  # nothing is left held by the job
         pass
 

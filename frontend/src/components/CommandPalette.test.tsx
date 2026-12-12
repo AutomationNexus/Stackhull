@@ -151,7 +151,7 @@ const STACKS = res({ stacks: [
   stack('arr', 'Media automation', 1, [member('sonarr', { installed: true, state: 'running' })]), // complete
 ] })
 
-test('an Install entry per stack that is not complete opens the Store on that stack (WP-255)', async () => {
+test('an Install entry per stack that is not complete opens the Store on that stack', async () => {
   stubFetch({ 'GET /api/apps': res({ apps: [] }), 'GET /api/stacks': STACKS })
   mount()
   await open()

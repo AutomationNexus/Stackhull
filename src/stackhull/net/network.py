@@ -105,7 +105,7 @@ def assert_network(
     live_v6 = any(isinstance(s, V6Net) for s, _, _ in pools)
     if bool(live.get("EnableIPv6")) != want_v6:
         if live_v6 and want_v6:
-            bad.append("Docker dropped IPv6: a v6 IPAM block exists but EnableIPv6 is false (R15)")
+            bad.append("Docker dropped IPv6: a v6 IPAM block exists but EnableIPv6 is false")
         else:
             bad.append(f"EnableIPv6 is {bool(live.get('EnableIPv6'))}, expected {want_v6}")
     for family, cls in (("v4", V4Net), ("v6", V6Net)):

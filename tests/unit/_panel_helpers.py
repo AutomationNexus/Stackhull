@@ -42,7 +42,7 @@ APPS = {
         "checklist:\n  - { id: step, title: Do the step, unless_secret: made }\n  - { id: other, title: Another }"
     ),
     "tuned": (
-        "secrets:\n  - { name: key, kind: api_key, harvest: none, env: TUNED_KEY }\n"
+        "secrets:\n  - { name: key, kind: api_key, harvest: none, env: TUNED_KEY, rotatable: true }\n"
         "settings:\n"
         "  - { key: strategy, env: LB_STRATEGY, type: enum, choices: [round_robin, session], default: session, label: S }\n"
         "  - { key: retries, env: RETRIES, type: int, min: 0, max: 10, label: Retries }\n"

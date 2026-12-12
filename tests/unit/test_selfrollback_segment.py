@@ -103,7 +103,7 @@ def revert(rt, ctx=None):
 def run_job(ctx, params=None):
     """Run ``segment._job`` the way ``JobRunner`` does: it registers no locks and takes its own (WP-321c)."""
     params = {} if params is None else params
-    segment._job(ctx, params)  # noqa: SLF001
+    segment._job(ctx, params)
 
 
 @pytest.fixture
@@ -136,11 +136,11 @@ def test_revert_puts_every_app_back_on_core_with_the_edge_last(migrated):
 
 def test_revert_recreates_cs_observe_from_the_stored_1_6_1_spec(migrated):
     rt = migrated
-    legacy = segment._state(rt.db.connection(), segment.OBSERVE_LEGACY)  # noqa: SLF001
+    legacy = segment._state(rt.db.connection(), segment.OBSERVE_LEGACY)
     assert legacy and legacy["EnableIPv6"] is False  # the stored spec is the IPv4-only 1.6.1 one
     revert(rt)
     net = rt.docker.network_inspect("cs-observe")
-    assert net is not None and not segment._legacy_differs(net, legacy)  # noqa: SLF001
+    assert net is not None and not segment._legacy_differs(net, legacy)
     assert net["EnableIPv6"] is False and net["Labels"]["io.stackhull.network"] == "link:observe"
     assert rt.docker.inspect_container("cs-loki")["State"]["Running"] is True
 
@@ -154,7 +154,7 @@ def test_revert_removes_every_stack_network_and_its_row_but_the_observe_one(migr
     assert rt.docker.network_inspect("cs-observe") is not None
     # B3: the removed networks' rows go; the observe row stays so a later migration rebuilds cs-observe from it
     assert stack_net.rows(rt.db.connection()) == [r for r in rows if r["stack"] == "observe"]
-    counts = segment._state(rt.db.connection(), segment.REVERTED_COUNTS)  # noqa: SLF001
+    counts = segment._state(rt.db.connection(), segment.REVERTED_COUNTS)
     assert counts["networks_removed"] == expected and counts["apps"] == 4
 
 
@@ -162,18 +162,18 @@ def test_revert_resets_every_app_row_and_the_observe_member_list(migrated, monke
     rt = migrated
     assert {s["status"] for s in stack_net.app_states(rt.db)} == {"segmented"}
     seen: list = []
-    real = segment._observe_back  # noqa: SLF001
+    real = segment._observe_back
 
     def observe_back(ctx):
         out = real(ctx)
-        seen.append(segment._state(rt.db.connection(), segment.OBSERVE_REVERTED))  # noqa: SLF001
+        seen.append(segment._state(rt.db.connection(), segment.OBSERVE_REVERTED))
         return out
 
     monkeypatch.setattr(segment, "_observe_back", observe_back)
     revert(rt)
     assert seen and seen[0]  # the revert recorded cs-observe's members while it rebuilt it
     assert stack_net.app_states(rt.db) == []  # B3: nothing says segmented while every app is on core
-    assert segment._state(rt.db.connection(), segment.OBSERVE_REVERTED) is None  # noqa: SLF001 - S3
+    assert segment._state(rt.db.connection(), segment.OBSERVE_REVERTED) is None  # S3
     for app_id in ("sonarr", "plex"):
         assert stack_net.app_network(rt.db, rt.registry.get(app_id)) is None
 
@@ -199,10 +199,10 @@ def test_a_vpn_member_in_container_mode_verifies_against_its_tunnel(migrated):
     sonarr.networks.clear()
     sonarr.joins = rt.docker.containers["cs-vpn-gluetun"].id
     assert rt.docker.inspect_container("cs-sonarr")["HostConfig"]["NetworkMode"].startswith("container:")
-    segment._verify_reverted(Ctx(rt))  # noqa: SLF001 - passes: on the tunnel's namespace, not "off core"
+    segment._verify_reverted(Ctx(rt))  # passes: on the tunnel's namespace, not "off core"
     sonarr.joins = "0" * 64  # a tunnel that is gone: a dead namespace is not reverted
     with pytest.raises(segment.SegmentRevertError, match="cs-sonarr joins the namespace of a container"):
-        segment._verify_reverted(Ctx(rt))  # noqa: SLF001
+        segment._verify_reverted(Ctx(rt))
 
 
 
@@ -229,11 +229,11 @@ def test_a_vpn_apps_isolated_sidecar_on_its_vpn_net_verifies(migrated, monkeypat
     rt.docker.add_network("cs-sonarr-vpn", subnets=["10.98.0.0/24"])
     rt.docker.add_network("cs-other", subnets=["10.97.0.0/24"])
     rt.docker.add_container("cs-sonarr-helper", networks=["cs-sonarr-vpn"])
-    segment._verify_reverted(Ctx(rt))  # noqa: SLF001 - passes: an isolated sidecar is not expected on core
+    segment._verify_reverted(Ctx(rt))  # passes: an isolated sidecar is not expected on core
     helper = rt.docker.containers["cs-sonarr-helper"]
     helper.networks = {"cs-other": helper.networks.pop("cs-sonarr-vpn")}  # off its VPN net, and not on core
     with pytest.raises(segment.SegmentRevertError, match="cs-sonarr-helper is not back on the core network"):
-        segment._verify_reverted(Ctx(rt))  # noqa: SLF001
+        segment._verify_reverted(Ctx(rt))
 
 
 VPN_COMPOSE = """services:
@@ -256,7 +256,7 @@ def test_the_tunnel_copy_is_taken_before_the_walk_re_renders_it(life, tmp_path, 
     install(rt, "sonarr")
     (rt.paths.stacks / shared_vpn.ID).mkdir(parents=True)
     (rt.paths.stacks / shared_vpn.ID / "compose.yml").write_text(vpn_stack((CORE,)), encoding="utf-8")
-    real_walk = segment._walk  # noqa: SLF001
+    real_walk = segment._walk
 
     def walk(ctx):  # what a member's move does: shared_vpn.reconcile re-renders the tunnel onto its stack net
         (rt.paths.stacks / shared_vpn.ID / "compose.yml").write_text(vpn_stack((CORE, "cs-arr")), encoding="utf-8")
@@ -275,7 +275,7 @@ def test_the_revert_recreates_the_tunnel_before_its_members(migrated):
     snap = rt.paths.root / segment.SNAP_ROOT / shared_vpn.ID
     snap.mkdir(parents=True)
     (snap / "compose.yml").write_text(vpn_stack((CORE,)), encoding="utf-8")
-    segment._record_snapshot(rt.db, shared_vpn.ID, snap)  # noqa: SLF001
+    segment._record_snapshot(rt.db, shared_vpn.ID, snap)
     revert(rt)
     order = recreated(rt)
     assert order[0] == "cs-vpn" and order[-1] == "cs-traefik"
@@ -351,11 +351,11 @@ def test_nothing_runs_while_the_phase_is_reverting_or_reverted(migrated):
         segment.start_triggers(rt)
         segment.retry_tick(rt)
         stack_net.start_triggers(rt)
-        stack_net._tick(rt)  # noqa: SLF001
+        stack_net._tick(rt)
     assert submitted == []
     rt.docker.calls.clear()
     ctx = Ctx(rt)
-    stack_net._job(ctx, {})  # noqa: SLF001
+    stack_net._job(ctx, {})
     assert rt.docker.calls == [] and "not reconciled" in ctx.text
 
 
@@ -403,7 +403,7 @@ def ran(host, action: str = "job.net.segment.start", ts: str | None = None) -> s
 
 
 def marked(host, ts: str) -> None:
-    segment._state_set(host.db, segment.REVERTED, ts)  # noqa: SLF001
+    segment._state_set(host.db, segment.REVERTED, ts)
 
 
 def preview(host):
@@ -423,13 +423,13 @@ def test_segment_safe_needs_the_table_the_marker_and_no_later_run(host):
     finally:
         conn.close()
     ran(host, ts="2026-11-22T10:01:00Z")
-    assert selfrollback._segment_safe(host.db.connection(), TS) == selfrollback.SEGMENT_NOT_REVERTED  # noqa: SLF001
+    assert selfrollback._segment_safe(host.db.connection(), TS) == selfrollback.SEGMENT_NOT_REVERTED
     marked(host, "2026-11-22T10:02:00Z")
-    assert selfrollback._segment_safe(host.db.connection(), TS) is None  # noqa: SLF001
+    assert selfrollback._segment_safe(host.db.connection(), TS) is None
     ran(host, "job.net.stack_reconcile.start", ts="2026-11-22T10:03:00Z")
-    assert selfrollback._segment_safe(host.db.connection(), TS) == selfrollback.SEGMENT_NOT_REVERTED  # noqa: SLF001
+    assert selfrollback._segment_safe(host.db.connection(), TS) == selfrollback.SEGMENT_NOT_REVERTED
     marked(host, "2026-11-22T10:04:00Z")
-    assert selfrollback._segment_safe(host.db.connection(), TS) is None  # noqa: SLF001
+    assert selfrollback._segment_safe(host.db.connection(), TS) is None
 
 
 def test_a_segmented_host_previews_available_and_names_the_revert(host):
@@ -474,7 +474,7 @@ def test_the_job_reverts_before_it_starts_the_finisher(host, monkeypatch):
 
     def fake_revert(rt, ctx):
         events.append("revert")
-        segment._state_set(rt.db, segment.REVERTED, selfrollback.now_iso())  # noqa: SLF001
+        segment._state_set(rt.db, segment.REVERTED, selfrollback.now_iso())
 
     def fake_transient(self, unit, argv):
         events.append("finisher")
@@ -564,17 +564,17 @@ def test_the_rollback_locks_include_the_shared_tunnel_and_fail_closed(host, monk
     records.mark_installed(host.db, "sonarr", 1)
     records.upsert_app(host.db, "zulu", options={}, exposure="internal", auth_mode="none")
     records.mark_installed(host.db, "zulu", 1)
-    locks = su._locks({"action": "rollback"}, host.rt)  # noqa: SLF001
+    locks = su._locks({"action": "rollback"}, host.rt)
     assert locks == ["self_update", "network", "app:sonarr", "app:traefik", f"app:{shared_vpn.ID}", "app:zulu"]
-    assert locks[1:] == segment._lock_names(host.rt)  # noqa: SLF001 - WP-350: the one source, app:traefik included
+    assert locks[1:] == segment._lock_names(host.rt)  # the one source, app:traefik included
 
     def boom(db):
         raise RuntimeError("ledger unreadable")
 
     monkeypatch.setattr(records, "installed_apps", boom)
     with pytest.raises(su.SelfUpdateError, match="could not take the network and app locks"):
-        su._locks({"action": "rollback"}, host.rt)  # noqa: SLF001
-    assert su._locks({}, host.rt) == ["self_update"]  # noqa: SLF001 - the update path never reads the ledger
+        su._locks({"action": "rollback"}, host.rt)
+    assert su._locks({}, host.rt) == ["self_update"]  # the update path never reads the ledger
 
 
 def test_a_rollback_on_a_segmented_host_takes_the_network_and_app_locks(host):
@@ -584,9 +584,9 @@ def test_a_rollback_on_a_segmented_host_takes_the_network_and_app_locks(host):
     records.upsert_app(host.db, "sonarr", options={}, exposure="internal", auth_mode="none")
     records.mark_installed(host.db, "sonarr", 1)
     want = ["self_update", "network", "app:sonarr", "app:traefik", f"app:{shared_vpn.ID}"]  # S2: the tunnel's lock too
-    assert su._locks({"action": "rollback"}, host.rt) == want  # noqa: SLF001
-    assert su._locks({"action": "rollback"}, SimpleNamespace(db=host.db)) == want  # noqa: SLF001
-    assert su._locks({}, host.rt) == ["self_update"]  # noqa: SLF001 - the update path is unchanged
+    assert su._locks({"action": "rollback"}, host.rt) == want
+    assert su._locks({"action": "rollback"}, SimpleNamespace(db=host.db)) == want
+    assert su._locks({}, host.rt) == ["self_update"]  # the update path is unchanged
 
 
 def test_a_stale_copy_left_by_a_crashed_revert_is_never_reused(migrated):
@@ -715,7 +715,7 @@ def test_a_rollback_retakes_its_locks_when_an_app_installs_during_the_wait(host,
     seen = []
     monkeypatch.setattr(su, "_job_locked", lambda ctx, p: seen.append(locks.held()))
     ctx = RacingJobCtx(host.rt, races=1)
-    su._job(ctx, {"action": "rollback", "ts": TS})  # noqa: SLF001
+    su._job(ctx, {"action": "rollback", "ts": TS})
     assert ctx.waits == 2 and len(seen) == 1
     assert {"self_update", "app:sonarr", "app:late1"} <= set(seen[0])  # never reverts a set it does not hold
 
@@ -726,5 +726,5 @@ def test_a_rollback_that_cannot_settle_fails_closed_and_changes_nothing(host, mo
     monkeypatch.setattr(su, "_job_locked", lambda ctx, p: ran.append(1))
     ctx = RacingJobCtx(host.rt, races=9)
     with pytest.raises(su.SelfUpdateError, match="kept changing"):
-        su._job(ctx, {"action": "rollback", "ts": TS})  # noqa: SLF001
+        su._job(ctx, {"action": "rollback", "ts": TS})
     assert ctx.waits == 3 and not ran

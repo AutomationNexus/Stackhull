@@ -632,7 +632,7 @@ for r in rows:
     if st in ("error", "conflict", "exists-unmanaged"):
         print("BAD link %s is %s" % (name, st))
     elif st == "checklist" and r.get("error") in SEC8:
-        print("INFO link %s is a LINKS section 8 manual step (%s)" % (name, r.get("error")))
+        print("INFO link %s is a manual step (%s)" % (name, r.get("error")))
     elif st == "pending" and str(r.get("error") or "").startswith("deferred:"):
         # links/reconcile.py: a v1 deferral (the consumer's first update) or the shared-VPN join deferral (a redeploy)
         if str(r.get("error") or "").startswith("deferred: the consumer has not joined the shared VPN yet"):
@@ -2028,7 +2028,7 @@ print("\n".join(sorted(p["Name"] for p in json.load(sys.stdin))))' >"$TMP/projec
             [ -z "$want" ] || [ "${svc:-$id}" != "$id" ] || [ "${img##*@}" = "${want##*@}" ] || W="${W}${id}: the digest differs from the replaced v1 container; "
             # information only: a sidecar on another image than its v1 container may change data the v1 rollback reads
             [ "${svc:-$id}" = "$id" ] || awk -F'\t' -v a="$id" -v d="${img##*@}" '$1 == a {n++} $1 == a && index($3, "@" d) {f = 1} END {exit !(f || !n)}' "$TMP/sideimages.tsv" 2>/dev/null \
-                || info "WARN ${svc}: runs an image no v1 sidecar of ${id} ran (the manifest image, WP-40)"
+                || info "WARN ${svc}: runs an image no v1 sidecar of ${id} ran (the manifest image)"
         done
     done <"$TMP/images.tsv"
 }
@@ -2291,7 +2291,7 @@ phase_evidence() {
     interlock evidence;
     local ev="$TMP/evidence.md" p f counts loaded hits why=""
     {
-        printf '# WP-41 M5 gate evidence\n\nMasked: public IPs, the domain and the host names are replaced.\n\n## Timings (seconds)\n\n'
+        printf '# M5 gate evidence\n\nMasked: public IPs, the domain and the host names are replaced.\n\n## Timings (seconds)\n\n'
         sed 's/^/    /' "$WORK/timings.tsv" 2>/dev/null || echo "    (none)"
         printf '\n## Check 39: dry-run summary\n\n'
         sed 's/^/    /' "$WORK/dry.summary.txt" 2>/dev/null || echo "    (missing)"

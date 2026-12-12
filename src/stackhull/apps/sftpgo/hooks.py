@@ -33,7 +33,7 @@ def adopt(ctx, v1):
     """Read-only: fail when a stored home or folder path is outside ``/homeserver/data`` or ``data_root`` moved."""
     try:
         rows = [*ctx.files.sqlite_query("config", DB, _USERS), *ctx.files.sqlite_query("config", DB, _FOLDERS)]
-    except Exception as exc:  # noqa: BLE001 - an unreadable store must stop the cutover, not pass it
+    except Exception as exc:  # an unreadable store must stop the cutover, not pass it
         raise LinkFailed(f"SFTPGo's {DB} cannot be read ({type(exc).__name__}); the stored paths are unchecked") from None
     home = next((m.get("Source") for m in v1.inspect.get("Mounts") or [] if m.get("Destination") == "/homeserver"), None)
     if home and ctx.settings.data_root.rstrip("/") != f"{home}/data".rstrip("/"):
@@ -62,7 +62,7 @@ def verify_credentials(ctx):
             rows = ctx.files.sqlite_query("config", DB, "SELECT filters FROM admins WHERE username = ?", ("admin",))
         except (ScopeError, HookRevoked):  # cv.guard decides these: a scope violation, or the deadline
             raise
-        except Exception:  # noqa: BLE001 - a missing store or another shape both mean "cannot tell"
+        except Exception:  # a missing store or another shape both mean "cannot tell"
             return {"admin_password": cv.unknown("admins unreadable")}
         if not rows:
             return {"admin_password": cv.unknown("no admin user")}

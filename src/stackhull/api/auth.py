@@ -113,7 +113,7 @@ def request_is_https(request: HTTPConnection) -> bool:
 
 def hsts_headers(request: HTTPConnection) -> dict[str, str]:
     """Return the HSTS header when the request arrived over https (directly or via the edge), else nothing."""
-    from stackhull.api.errors import HSTS  # noqa: PLC0415
+    from stackhull.api.errors import HSTS
 
     return dict(HSTS) if request.url.scheme == "https" or request_is_https(request) else {}
 

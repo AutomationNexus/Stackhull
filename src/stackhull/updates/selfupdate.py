@@ -911,11 +911,11 @@ def _locks(params: dict[str, Any], rt: Any) -> list[str]:
     if params.get("action") != "rollback":
         return [LOCK]
     try:
-        from stackhull.lifecycle import segment, stack_net  # noqa: PLC0415 - lifecycle imports this tree
+        from stackhull.lifecycle import segment, stack_net  # lifecycle imports this tree
 
         if not stack_net.rows(rt.db.connection()):
             return [LOCK]
-        return [LOCK, *segment._lock_names(rt)]  # noqa: SLF001 - the single source; ``_job`` re-verifies it under the locks (WP-350)
+        return [LOCK, *segment._lock_names(rt)]  # the single source; ``_job`` re-verifies it under the locks
     except Exception as exc:
         log.error("self-update rollback: the stack-network locks could not be computed (%s)", type(exc).__name__)
         raise SelfUpdateError("the rollback could not take the network and app locks; nothing was changed") from exc

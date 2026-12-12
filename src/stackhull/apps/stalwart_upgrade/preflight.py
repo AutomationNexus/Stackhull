@@ -189,7 +189,7 @@ def preflight(rt: Any) -> Report:
     path, size, free = None, 0, 0
     try:
         path = data_dir(rt) if app is not None else None
-    except Exception:  # noqa: BLE001 - a manifest problem is a refusal, not a crash
+    except Exception:  # a manifest problem is a refusal, not a crash
         path = None
     if path and Path(path).is_dir():
         # the work copy lives under the config root (S1) and g1 under the data dir: check the work dir's filesystem

@@ -56,15 +56,15 @@ LOCK_ATTEMPTS = 3  # resolve -> acquire -> verify rounds before the job defers (
 STOPPED = "stopped"  # returned by ``_move`` for an app recorded stopped: created on its stack net at its next start
 
 
-class SegmentRefused(Exception):  # noqa: N818 - a job's refusal message
+class SegmentRefused(Exception):  # a job's refusal message
     """The migration refused to start; nothing was touched and the phase did not move."""
 
 
-class SegmentRestoreFailed(Exception):  # noqa: N818
+class SegmentRestoreFailed(Exception):
     """An app could not be put back from its snapshot: the app's row is ``failed``."""
 
 
-class SegmentRevertError(Exception):  # noqa: N818 - the rollback's refusal message
+class SegmentRevertError(Exception):  # the rollback's refusal message
     """The stack-network revert did not finish; the message names what is left behind."""
 
 
@@ -82,7 +82,7 @@ def _state(conn: Any, key: str) -> Any:
 
 
 def _state_set(db: Any, key: str, value: Any) -> None:
-    from stackhull.core.db import now_iso  # noqa: PLC0415 - a tiny import kept local to the writer
+    from stackhull.core.db import now_iso  # a tiny import kept local to the writer
 
     with db.transaction() as conn:
         conn.execute(
@@ -112,7 +112,7 @@ def _record_snapshot(db: Any, app_id: str, path: Path) -> None:
 
 
 def _now() -> str:
-    from stackhull.core.db import now_iso  # noqa: PLC0415
+    from stackhull.core.db import now_iso
 
     return now_iso()
 
@@ -133,7 +133,7 @@ def snapshot(rt: Any, app_id: str) -> Path | None:
     src = rt.paths.stacks / app_id
     if not src.is_dir():
         return None
-    from stackhull.updates.apply import _copy_tree  # noqa: PLC0415 - updates imports the lifecycle tree
+    from stackhull.updates.apply import _copy_tree  # updates imports the lifecycle tree
 
     root.mkdir(parents=True, exist_ok=True)
     _copy_tree(src, dst)
@@ -146,7 +146,7 @@ def _attempt_snapshot(rt: Any, app_id: str) -> Path | None:
     src = rt.paths.stacks / app_id
     if not src.is_dir():
         return None
-    from stackhull.updates.apply import _copy_tree  # noqa: PLC0415
+    from stackhull.updates.apply import _copy_tree
 
     dst = rt.paths.root / SNAP_ATTEMPT / app_id
     shutil.rmtree(dst, ignore_errors=True)
@@ -205,7 +205,7 @@ def restore(ctx: Any, app_id: str, snap: Path, *, up: bool = True, force_recreat
     rt = ctx.runtime
     stack = rt.paths.stacks / app_id
     tmp = stack.with_name(f".cs-netseg-{app_id}-{ctx.job_id}")
-    from stackhull.updates.apply import _copy_tree  # noqa: PLC0415
+    from stackhull.updates.apply import _copy_tree
 
     shutil.rmtree(tmp, ignore_errors=True)
     _copy_tree(snap, tmp)
@@ -214,12 +214,12 @@ def restore(ctx: Any, app_id: str, snap: Path, *, up: bool = True, force_recreat
     if up and force_recreate:
         _force_reup(ctx, app_id)
     elif up:
-        redeploy._compose(ctx, "up", rt.docker.compose_up, app_id)  # noqa: SLF001 - the migration's one compose path
+        redeploy._compose(ctx, "up", rt.docker.compose_up, app_id)  # the migration's one compose path
     elif force_recreate:
-        redeploy._compose(ctx, "create", lambda project, stack_dir, on_line: rt.docker.compose_create(  # noqa: SLF001
+        redeploy._compose(ctx, "create", lambda project, stack_dir, on_line: rt.docker.compose_create(
             project, stack_dir, on_line=on_line, force_recreate=True), app_id)  # fmt: skip
     else:
-        redeploy._compose(ctx, "create", rt.docker.compose_create, app_id)  # noqa: SLF001
+        redeploy._compose(ctx, "create", rt.docker.compose_create, app_id)
 
 
 def _set(db: Any, app_id: str, stack: str, network: str, status: str, *, error: str | None = None,
@@ -320,7 +320,7 @@ def _rollback(ctx: Any, app_id: str, stack: str | None, network: str, snap: Path
             if up:
                 redeploy.reapply_hooks(ctx, app_id)  # the snapshot's hooks, without the override: core-only again
             status = "rolled_back"
-    except Exception as again:  # noqa: BLE001 - reported as failed; the job goes on with the next app
+    except Exception as again:  # reported as failed; the job goes on with the next app
         status = "failed"
         why = f"{why}; restore failed: {type(again).__name__}: {_mask(again)}"
         ctx.log(f"{app_id} could not be put back: {type(again).__name__}: {_mask(again)}")
@@ -391,7 +391,7 @@ def _move(ctx: Any, app_id: str, *, force_recreate: bool = False) -> str:
                 _extra(ctx, m)
     except JobCancelled:
         raise
-    except Exception as exc:  # noqa: BLE001 - step 5g: the job continues with the next app
+    except Exception as exc:  # step 5g: the job continues with the next app
         return _rollback(ctx, app_id, stack, network or "", attempt, exc, saved=saved, prev=prev, up=not stopped)
     finally:
         _drop_attempt(rt, app_id)
@@ -434,7 +434,7 @@ def _legacy_spec(net: dict[str, Any]) -> dict[str, Any]:
 
 def _stack_services(rt: Any, app_id: str) -> list[str]:
     """Return the service names of ``stacks/<app>/compose.yml`` (the shared tunnel has no catalog manifest)."""
-    import yaml  # noqa: PLC0415 - only the no-manifest path reads the file
+    import yaml  # only the no-manifest path reads the file
 
     try:
         doc = yaml.safe_load((rt.paths.stacks / app_id / "compose.yml").read_text(encoding="utf-8")) or {}
@@ -455,7 +455,7 @@ def _force_reup(ctx: Any, app_id: str) -> None:
         services = _stack_services(rt, app_id)
     else:
         services = [m.id if k == "main" else f"{m.id}-{k}" for k in m.all_containers]
-    redeploy._compose(ctx, "recreate", lambda project, stack_dir, on_line: rt.docker.compose_recreate(  # noqa: SLF001
+    redeploy._compose(ctx, "recreate", lambda project, stack_dir, on_line: rt.docker.compose_recreate(
         project, stack_dir, services, on_line=on_line), app_id)  # fmt: skip
 
 
@@ -484,15 +484,15 @@ def _recreate_observe(ctx: Any) -> None:
     if net is not None:
         try:
             rt.docker.network_remove(name)
-        except Exception as exc:  # noqa: BLE001 - the old network still exists: put every stopped member back
+        except Exception as exc:  # the old network still exists: put every stopped member back
             _bring_back(ctx, members)
             raise redeploy.LifecycleError(f"{name} could not be removed ({type(exc).__name__}: {_mask(exc)}); "
                                           "its apps were brought back and no app was moved") from None
     try:
-        rt.docker.network_create(name, **stacknet.spec("observe", **stack_net._spec_args(rt, row)))  # noqa: SLF001
-    except Exception as exc:  # noqa: BLE001 - put the members back and hand the job the reason
+        rt.docker.network_create(name, **stacknet.spec("observe", **stack_net._spec_args(rt, row)))
+    except Exception as exc:  # put the members back and hand the job the reason
         if net is not None:
-            shared_vpn._recreate_as_was(rt, name, net)  # noqa: SLF001 - the WP-288 pattern
+            shared_vpn._recreate_as_was(rt, name, net)  # the old network back, as it was
         _bring_back(ctx, members)
         raise redeploy.LifecycleError(f"{name} could not be recreated ({type(exc).__name__}: {_mask(exc)}); "
                                       "it was restored as it was and no app was moved") from None
@@ -505,8 +505,8 @@ def _recreate_observe(ctx: Any) -> None:
 
 def _stop(ctx: Any, app_id: str) -> str | None:
     try:
-        redeploy._compose(ctx, "stop", ctx.runtime.docker.compose_stop, app_id)  # noqa: SLF001
-    except Exception as exc:  # noqa: BLE001 - a member that will not stop blocks the recreate: reported
+        redeploy._compose(ctx, "stop", ctx.runtime.docker.compose_stop, app_id)
+    except Exception as exc:  # a member that will not stop blocks the recreate: reported
         return f"warning: {app_id} could not be stopped ({type(exc).__name__})"
     return None
 
@@ -516,7 +516,7 @@ def _bring_back(ctx: Any, members: list[str]) -> None:
     for app_id in members:
         try:
             _force_reup(ctx, app_id)
-        except Exception as exc:  # noqa: BLE001 - report and keep going: all members get their chance
+        except Exception as exc:  # report and keep going: all members get their chance
             ctx.log(f"warning: {app_id} could not be brought back ({type(exc).__name__}: {_mask(exc)})")
 
 
@@ -581,7 +581,7 @@ def _observe_back(ctx: Any) -> list[str]:
     if net is not None:
         try:
             rt.docker.network_remove(name)
-        except Exception as exc:  # noqa: BLE001 - the rollback hands the reason up; a retry resumes
+        except Exception as exc:  # the rollback hands the reason up; a retry resumes
             raise SegmentRevertError(f"{name} could not be removed ({type(exc).__name__}: {_mask(exc)}); "
                                      "its apps are detached and a second attempt resumes") from None
     try:
@@ -590,7 +590,7 @@ def _observe_back(ctx: Any) -> list[str]:
             internal=bool(spec.get("Internal")), labels=dict(spec.get("Labels") or {}),
             options=dict(spec.get("Options") or {}),
             ipam=[dict(c) for c in (spec.get("IPAM") or {}).get("Config") or []])  # fmt: skip
-    except Exception as exc:  # noqa: BLE001 - the rollback hands the reason up; a retry resumes
+    except Exception as exc:  # the rollback hands the reason up; a retry resumes
         raise SegmentRevertError(f"{name} could not be recreated as 1.6.1 had it ({type(exc).__name__}: "
                                  f"{_mask(exc)}); run the rollback again") from None
     ctx.log(f"{name} recreated as it was before the migration ({len(members)} container(s) to recreate)")
@@ -608,7 +608,7 @@ def _restore_snapshot(ctx: Any, app_id: str, path: Path) -> None:
         restore(ctx, app_id, path, up=not stopped, force_recreate=True)
     except SegmentRevertError:
         raise
-    except Exception as exc:  # noqa: BLE001 - name it; the phase stays reverting and a retry resumes
+    except Exception as exc:  # name it; the phase stays reverting and a retry resumes
         raise SegmentRevertError(f"{app_id} could not be put back from its copy "
                                  f"({type(exc).__name__}: {_mask(exc)})") from None
 
@@ -629,7 +629,7 @@ def _rejoin_tunnel(ctx: Any, installed: list[str], done: set[str]) -> None:
             redeploy.fix_namespace(ctx, app_id)
         except RegistryError:
             continue
-        except Exception as exc:  # noqa: BLE001 - name it; a retry resumes
+        except Exception as exc:  # name it; a retry resumes
             raise SegmentRevertError(f"{app_id} could not be moved onto the recreated shared tunnel "
                                      f"({type(exc).__name__}: {_mask(exc)})") from None
 
@@ -686,7 +686,7 @@ def _legacy_members(ctx: Any, installed: list[str], observe_members: list[str], 
                 redeploy.create_stopped(ctx, app_id, force_recreate=True)
         except SegmentRevertError:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise SegmentRevertError(f"{app_id} could not be recreated ({type(exc).__name__}: {_mask(exc)})") from None
 
 
@@ -706,7 +706,7 @@ def _remove_stack_networks(ctx: Any) -> int:
         ctx.step(f"remove {name}")
         try:
             rt.docker.network_remove(name)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise SegmentRevertError(f"{name} could not be removed ({type(exc).__name__}: {_mask(exc)})") from None
         removed += 1
     return removed
@@ -946,7 +946,7 @@ def _edge_step(ctx: Any) -> None:
             _undo_records(rt, TRAEFIK, saved, prev)
             if attempt is not None:
                 restore(ctx, TRAEFIK, attempt)
-        except Exception as again:  # noqa: BLE001 - reported; the job ends partial either way
+        except Exception as again:  # reported; the job ends partial either way
             ctx.log(f"the edge could not be put back: {type(again).__name__}: {_mask(again)}")
         raise
     finally:
@@ -1037,7 +1037,7 @@ def _run(ctx: Any, installed: list[str]) -> None:
     for app_id in shared_vpn.deployed(rt):
         try:
             health.health_gate(ctx, rt.registry.get(app_id))
-        except Exception as exc:  # noqa: BLE001 - reported; the phase is partial until it is healthy
+        except Exception as exc:  # reported; the phase is partial until it is healthy
             tunnel_bad.append(app_id)
             ctx.log(f"warning: {app_id} failed its post-tunnel health gate ({_mask(exc)})")
     ctx.step("finish")
@@ -1067,7 +1067,7 @@ def submit(rt: Any, params: dict[str, Any], *, actor: str = "system") -> int:
 
 
 def _submit(rt: Any, source: str) -> None:
-    from stackhull.core.jobs import JobConflict  # noqa: PLC0415
+    from stackhull.core.jobs import JobConflict
 
     runner = getattr(rt, "runner", None)
     if runner is None or not getattr(runner, "accepting", True):
@@ -1101,7 +1101,7 @@ def retry_tick(rt: Any) -> None:
 
 def register_schedule(scheduler: Any) -> None:
     """About hourly with 5 minutes of jitter; a pending, running or partial migration is retried when it is due."""
-    from stackhull.core.scheduler import Interval  # noqa: PLC0415
+    from stackhull.core.scheduler import Interval
 
     scheduler.register(RETRY_NAME, Interval(RETRY_EVERY_S, jitter=300), lambda rt: retry_tick(rt))
 
@@ -1118,8 +1118,8 @@ def fresh_install(rt: Any) -> None:
         stack_net.allocate_all(rt)
         stack_net.ensure_all(rt)
         stack_net.set_phase(rt.db, "done")
-    except Exception as exc:  # noqa: BLE001 - a fresh host with Docker down still gets its admin
-        import logging  # noqa: PLC0415
+    except Exception as exc:  # a fresh host with Docker down still gets its admin
+        import logging
 
         logging.getLogger(__name__).warning("fresh install: stack networks were not created (%s: %s)",
                                             type(exc).__name__, exc)  # fmt: skip

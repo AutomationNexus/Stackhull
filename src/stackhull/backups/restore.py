@@ -75,7 +75,7 @@ def sync_links(ctx: Any, app_id: str) -> None:
     """Re-sync the app's links in both directions (LINKS section 4 rule 10); never fails the restore."""
     try:
         reconcile.sync(ctx, {"app": app_id})
-    except Exception as exc:  # noqa: BLE001 - the restore already succeeded; the next sync retries
+    except Exception as exc:  # the restore already succeeded; the next sync retries
         ctx.log(f"{app_id}: link sync failed ({type(exc).__name__}); the restore is not affected")
 
 
@@ -520,7 +520,7 @@ def _restore_app(ctx: JobContext, set_id: str, app_id: str, lchown: Lchown | Non
             if was_running:
                 try:
                     start_app(nc, app_id)
-                except Exception as again:  # noqa: BLE001 - reported below, the original error leads
+                except Exception as again:  # reported below, the original error leads
                     ctx.log(f"the previous config did not come back healthy ({type(again).__name__})")
             raise LifecycleError(f"restore of {app_id} failed; the previous config was put back") from exc
         shutil.rmtree(pre, ignore_errors=True)
@@ -794,7 +794,7 @@ def _apply_manager(setdir: Path, host: ManagerHost, out: Callable[[str], None], 
                 placed.append(name)
         os.chmod(state / "cs.db", 0o600)
         _regenerate(StatePaths(state), setdir.name)
-    except Exception:  # noqa: BLE001 - the previous state goes back whatever failed
+    except Exception:  # the previous state goes back whatever failed
         undone = put_back()
         host.systemctl("start")
         out(f"the restore failed part-way; {undone}")

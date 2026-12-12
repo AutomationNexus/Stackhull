@@ -1,6 +1,7 @@
 """R6: what ``&ipv6=`` does the pinned qBittorrent image announce on a network using a 2001:db8 prefix?
 
-Real Linux + Docker only (``CS_TEST_DOCKER=1``, run as a user that may use the daemon); skipped in CI. Needs the
+Real Linux + Docker only (``CS_TEST_DOCKER=1``, run as a user that may use the daemon); it also needs
+``CS_TEST_DOCKER_HEAVY=1`` because it pulls qBittorrent and takes about 90 s, so CI skips it. Needs the
 pinned images in the local cache or a network to pull them. Run with ``-s`` to see the printed classes.
 
 ADR-057 accepts R6: Stackhull sets no interface or address preference (``CS_PREFS`` is empty), so qBittorrent
@@ -23,7 +24,7 @@ from urllib.parse import parse_qs, unquote_to_bytes, urlsplit
 
 import pytest
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 QBIT = "lscr.io/linuxserver/qbittorrent:5.3.1-libtorrentv1"  # the tag app.yml pins
 LISTENER = "python:3.12-alpine"
@@ -130,7 +131,7 @@ def announce_class(client, prefs, private=False):
         for obj in reversed(made):
             try:
                 obj.remove(force=True) if hasattr(obj, "stop") else obj.remove()
-            except Exception:  # noqa: BLE001, S110 - cleanup only
+            except Exception:  # noqa: S110 - cleanup only
                 pass
 
 

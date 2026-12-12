@@ -47,6 +47,6 @@ def login_check(ctx):
             state = login_required(ctx)
             return "on" if state is True else ("off" if state is False else "unknown")
         answer = login(ctx, USER, password)
-    except Exception:  # noqa: BLE001 - no answer is "unknown", never a claim that the login is on
+    except Exception:  # no answer is "unknown", never a claim that the login is on
         return "unknown"
     return "on" if answer.get("ok") is True else "unknown"

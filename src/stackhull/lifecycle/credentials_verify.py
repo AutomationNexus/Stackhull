@@ -15,7 +15,9 @@ cannot pile up failed logins against an app's ban counter. A manual check (``man
 ``cs credentials verify``) makes one fresh attempt; a new value (rotated or entered) clears the block.
 
 The job takes no locks and is never part of a deploy: it runs on demand, after every successful
-install/redeploy/start/restart of an app that has a verifier, and once a day.
+install/redeploy/start/restart/rotation of an app that has a verifier, and once a day. An automatic run that
+finds a stored value refused sends one ``credential_rejected`` notification (#31); the refusal block above keeps
+the next daily run from repeating it, and a manual check (the operator is watching) sends none.
 """
 
 from __future__ import annotations
@@ -23,22 +25,24 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Any
 
 from stackhull.apps.registry import RegistryError
 from stackhull.core import activity
-from stackhull.core.jobs import JobContext, JobEvent, register_kind
+from stackhull.core.jobs import JobCancelled, JobContext, JobEvent, register_kind
 from stackhull.lifecycle import records
 from stackhull.lifecycle.health import on_v1_image
 from stackhull.lifecycle.hookctx import loader_for, run_phase
 from stackhull.lifecycle.hooks import VERDICTS, HookLoadError, Verdict
+from stackhull.notify import events
 
 log = logging.getLogger(__name__)
 
 KIND = "credentials.verify"
 PHASE = "verify_credentials"
 ACTION = "secret.verified"
-TRIGGERS = ("app.install", "app.redeploy", "app.start", "app.restart")
+TRIGGERS = ("app.install", "app.redeploy", "app.start", "app.restart", "secret.rotate")  # #31: a rotated value too
 DAILY_AT = "05:20"
 _REASON = re.compile(r"^[a-z0-9][a-z0-9 ._/-]{0,47}$")
 
@@ -66,14 +70,40 @@ def _clean(v: Verdict) -> tuple[str, str, str | None]:
 
 _MIGRATING = ("SELECT 1 FROM jobs WHERE kind LIKE 'migrate.%' AND kind != 'migrate.dryrun' "
               "AND status IN ('queued','running') LIMIT 1")  # fmt: skip
-_BUSY = "SELECT 1 FROM jobs WHERE app_id = ? AND status IN ('queued','running') LIMIT 1"
+# Any other job of the app answers nothing reliable. ``links.sync`` is left out here and waited for below: a stored
+# value and a rotation queue it just before the check, and it usually finishes in seconds (#31).
+_BUSY = "SELECT 1 FROM jobs WHERE app_id = ? AND kind != 'links.sync' AND status IN ('queued','running') LIMIT 1"
+LINK_WAIT_S = 120.0  # #31: the bound a check waits for the app's links.sync before it gives up
+_LINK_POLL_S = 0.5
 
 
-def _skip(rt: Any, m: Any) -> str | None:
-    """Return why the app cannot be checked now (a reason keyword), or None.
+def _wait_links(ctx: Any, rt: Any, app_id: str) -> bool:
+    """Wait, bounded, while a ``links.sync`` of the app is queued or running; False when one is still pending (#31).
 
-    A migration in flight moves apps under the check; a v1 image still runs v1's own logins; another job of
-    the app (a deploy) answers nothing reliable.
+    A sync can restart the app (a consumer whose files changed, or a provider whose ``configure`` hook cycles it), so
+    a login sent beside it answers nothing. It runs in the low lane while this job holds one worker: the other
+    general worker still takes it, and the bound keeps a check from parking a worker behind a long sync.
+    """
+    from stackhull.links import reconcile  # inside: links imports lifecycle
+
+    deadline, announced = time.monotonic() + LINK_WAIT_S, False
+    while reconcile.pending_for(rt, app_id):
+        if time.monotonic() >= deadline:
+            return False
+        if not announced:
+            ctx.log(f"{app_id}: waiting for its links.sync to finish before the check")
+            announced = True
+        ctx.check_cancel()
+        time.sleep(_LINK_POLL_S)
+    return True
+
+
+def _skip_now(rt: Any, m: Any) -> str | None:
+    """Return why the app cannot be checked at all right now (a reason keyword), or None.
+
+    A migration in flight moves apps under the check; a v1 image still runs v1's own logins; a lifecycle job of the
+    app (a deploy) answers nothing reliable. A ``links.sync`` is only waited for (``_wait_links``), and only once
+    the app has passed the other checks and is not held after a refusal.
     """
     from stackhull.migrate.ledger import is_running  # inside: migrate imports lifecycle
 
@@ -85,6 +115,10 @@ def _skip(rt: Any, m: Any) -> str | None:
     if conn.execute(_BUSY, (m.id,)).fetchone() is not None:
         return "app busy"
     return None
+
+
+def _unknown(before: dict[str, Any], why: str) -> list[dict[str, Any]]:
+    return [{"name": n, "verdict": "unknown", "reason": why, "status": None} for n, meta in before.items() if meta]
 
 
 def _record(ctx: JobContext, app_id: str, name: str, state: str, reason: str, cls: str | None) -> dict[str, Any]:
@@ -111,11 +145,10 @@ def verify_app(ctx: JobContext, app_id: str, *, manual: bool = False) -> list[di
     except RegistryError:
         return []
     names = [s.name for s in m.secrets if s.kind != "derived"]
-    if (why := _skip(rt, m)) is not None:  # no new information: a log line, no activity row
-        ctx.log(f"{app_id}: not checked ({why})")
-        return [{"name": n, "verdict": "unknown", "reason": why, "status": None}
-                for n in names if rt.secrets.meta(f"{app_id}.{n}")]  # fmt: skip
     before = {n: rt.secrets.meta(f"{app_id}.{n}") for n in names}
+    if (why := _skip_now(rt, m)) is not None:  # no new information: a log line, no activity row
+        ctx.log(f"{app_id}: not checked ({why})")
+        return _unknown(before, why)
     if not manual:
         last = last_checks(rt.db, app_id)
         refused = sorted(n for n, meta in before.items() if meta and last.get(n, {}).get("verdict") == "rejected")
@@ -126,6 +159,9 @@ def verify_app(ctx: JobContext, app_id: str, *, manual: bool = False) -> list[di
                      "reason": last[n].get("reason") if n in refused else BLOCKED,
                      "status": last[n].get("status") if n in refused else None}
                     for n, meta in before.items() if meta]  # fmt: skip
+    if not _wait_links(ctx, rt, app_id):  # an app held after a refusal never gets here: it sends no login anyway
+        ctx.log(f"{app_id}: not checked (app busy)")
+        return _unknown(before, "app busy")
     res = run_phase(ctx, app_id, PHASE)
     if not res.ok or not isinstance(res.value, dict):
         reason = "check timed out" if res.status == "timeout" else "check failed"
@@ -143,6 +179,8 @@ def verify_app(ctx: JobContext, app_id: str, *, manual: bool = False) -> list[di
                                                              if_rotated_at=meta.rotated_at):  # fmt: skip
             state, reason = "unknown", "value changed meanwhile"
         rows.append(_record(ctx, app_id, name, state, reason, cls))
+        if state == "rejected" and not manual:  # #31: an automatic check found a stored value that stopped working
+            events.emit("credential_rejected", app=app_id, name=name, status=cls)
     return rows
 
 
@@ -152,6 +190,8 @@ def run_verify(ctx: JobContext, app_id: str | None = None, *, manual: bool = Fal
     for one in [app_id] if app_id else records.installed_apps(ctx.runtime.db):
         try:
             out += [{"app": one, **r} for r in verify_app(ctx, one, manual=manual)]
+        except JobCancelled:  # a cancel of the run must not read as one more app's failure
+            raise
         except Exception as exc:
             ctx.log(f"{one}: verify failed: {type(exc).__name__}")
     if not out:
@@ -240,7 +280,8 @@ def last_checks(db: Any, app_id: str) -> dict[str, dict[str, Any]]:
         seen.add(name)  # only the newest row counts, even when it is stale
         if str(row.ts) >= stamps.get(name, ""):
             out[name] = {"verdict": row.detail.get("verdict"), "reason": row.detail.get("reason"),
-                         "status": row.detail.get("status"), "ts": row.ts}  # fmt: skip
+                         "status": row.detail.get("status"), "job_id": row.detail.get("job_id"),
+                         "ts": row.ts}  # fmt: skip
     return out
 
 

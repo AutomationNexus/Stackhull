@@ -52,3 +52,21 @@ def test_no_temp_files_left(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="boom"):
         atomic_write(f, b"y")
     assert _tmps(tmp_path) == []
+
+
+def test_a_failing_cleanup_keeps_the_original_error(tmp_path, monkeypatch):
+    f = tmp_path / "a"
+    atomic_write(f, b"old")
+
+    def boom(*a, **k):
+        raise OSError("write")
+
+    def stubborn(*a, **k):
+        raise OSError("cleanup")
+
+    monkeypatch.setattr(os, "write", boom)
+    monkeypatch.setattr(os, "unlink", stubborn)
+    with pytest.raises(OSError, match="write"):
+        atomic_write(f, b"new")
+    monkeypatch.undo()
+    assert f.read_bytes() == b"old"

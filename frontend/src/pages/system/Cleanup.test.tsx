@@ -75,7 +75,7 @@ test('an expired preview shows the API message and re-enables Apply', async () =
   expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled()
 })
 
-test('an unexpected failure shows its daemon error id; a validation failure shows none (WP-328)', async () => {
+test('an unexpected failure shows its daemon error id; a validation failure shows none', async () => {
   stubFetch({
     'POST /api/system/cleanup/preview': res(
       { code: 'internal', message: 'boom', detail: { error_id: 'abcdef123456' } }, 500,

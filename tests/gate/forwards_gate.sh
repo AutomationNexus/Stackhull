@@ -350,7 +350,7 @@ sys.exit(0 if any(a["id"] == "adguard" and a["state"] == "running" for a in json
             AG_READY="adguard is not installed and running"
         elif ! cs_api GET /api/system/schedules | pyrun 'import json, sys
 sys.exit(0 if any(s["name"] == "adguard.dot_reconcile" for s in json.load(sys.stdin)) else 1)'; then
-            AG_READY="the adguard.dot_reconcile schedule is absent (WP-173 is not in this build)"
+            AG_READY="the adguard.dot_reconcile schedule is absent (this build lacks it)"
         elif ! ag_prepare; then
             AG_READY="cannot log in to adguard's web API"
         else

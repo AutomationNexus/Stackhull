@@ -112,7 +112,7 @@ def _read(call: Any, source: str, errors: list[dict[str, str]], *, default: Any)
     """Run one source; on any failure record it and return ``default`` (the section stays empty)."""
     try:
         return call()
-    except Exception as exc:  # noqa: BLE001 - one broken source never fails the whole map
+    except Exception as exc:  # one broken source never fails the whole map
         _fail(errors, source, exc)
         return default
 
@@ -161,7 +161,7 @@ def _declared_links(rt: Any, ids: list[str], errors: list[dict[str, str]]) -> li
     for app_id in ids:
         try:
             names.update(linknet.declared(rt.registry.get(app_id)))
-        except Exception:  # noqa: BLE001 - an app gone from the catalog declares nothing; _apps reports it
+        except Exception:  # an app gone from the catalog declares nothing; _apps reports it
             continue
     return [n for n in linknet.NAMES if n in names]
 
@@ -186,7 +186,7 @@ def _apps(rt: Any, ids: list[str], core: str, by_app: dict[str, list[dict[str, A
     for app_id in ids:
         try:
             out.append(_app(rt, app_id, core, by_app.get(app_id, []), by_tool.get(app_id, [])))
-        except Exception as exc:  # noqa: BLE001 - one unreadable app is skipped; the rest of the map stays
+        except Exception as exc:  # one unreadable app is skipped; the rest of the map stays
             _fail(errors, f"app:{app_id}", exc)
     return out
 
@@ -296,7 +296,7 @@ def _vpn(rt: Any, errors: list[dict[str, str]]) -> dict[str, Any]:
         for app_id in members:
             try:
                 m = rt.registry.get(app_id)
-            except Exception:  # noqa: BLE001 - a member gone from the catalog joins nothing
+            except Exception:  # a member gone from the catalog joins nothing
                 continue
             nets.update(stack_net.vpn_nets(rt, m))
         carried = shared_vpn.deployed(rt)

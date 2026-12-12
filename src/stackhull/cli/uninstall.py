@@ -115,7 +115,7 @@ def run(
     try:
         try:
             ids, settings = _read_state(state)
-        except Exception as exc:  # noqa: BLE001 - an unreadable database
+        except Exception as exc:  # an unreadable database
             if a.purge_apps:
                 raise Stop(f"cannot read the manager database ({type(exc).__name__}); nothing was changed") from None
             ids, settings = [], None

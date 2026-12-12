@@ -104,7 +104,7 @@ def _running(rt: Any, app_id: str) -> bool:
     """Report whether the app's main container runs now; an app that is down is retried, never judged."""
     try:
         info = rt.docker.inspect_container(container_name(app_id, "main"))
-    except Exception:  # noqa: BLE001 - no daemon answer is "not running" here: the next run retries
+    except Exception:  # no daemon answer is "not running" here: the next run retries
         return False
     return bool(info) and ((info.get("State") or {}).get("Status") == "running")
 
@@ -180,7 +180,7 @@ def _process(ctx: JobContext, app_id: str) -> None:
         stored = now.auth_mode  # name the actual stored SSO variant in the activity row and the log
         try:
             edge.set_app_edge(ctx, app_id, auth="app")
-        except Exception as exc:  # noqa: BLE001 - one app never stops the rest; it stays where it is and retries
+        except Exception as exc:  # one app never stops the rest; it stays where it is and retries
             _set(rt, app_id, UNCONFIRMED, f"the switch failed: {type(exc).__name__}")
             ctx.log(f"{app_id}: the switch to its own login failed: {type(exc).__name__}")
             return
@@ -202,7 +202,7 @@ def run_policy(ctx: JobContext, app_id: str | None = None) -> None:
     for one in ids:
         try:
             _process(ctx, one)
-        except Exception as exc:  # noqa: BLE001 - one app's failure never stops the rest
+        except Exception as exc:  # one app's failure never stops the rest
             ctx.log(f"{one}: login policy failed: {type(exc).__name__}")
 
 
@@ -246,7 +246,7 @@ def _submit_if_needed(rt: Any) -> int | None:
     try:
         if not _needed(rt):
             return None
-    except Exception:  # noqa: BLE001 - when unsure, run the job
+    except Exception:  # when unsure, run the job
         log.debug("login policy precheck failed; submitting", exc_info=True)
     return rt.runner.submit(KIND, {}, actor="scheduler")
 

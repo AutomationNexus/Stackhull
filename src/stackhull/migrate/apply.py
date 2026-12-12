@@ -114,7 +114,7 @@ def _revert(env: Env, step: Step) -> None:
         return
     try:
         step.undo(env)
-    except Exception as exc:  # noqa: BLE001 - undo failures are recorded, never raised over the cause
+    except Exception as exc:  # undo failures are recorded, never raised over the cause
         env.ctx.log(f"step {step.id}: undo failed ({_code(exc)})")
         return
     env.ledger.set_step(step.id, "reverted", env.ledger.step(step.id)["error"])
@@ -135,7 +135,7 @@ def refuse_retired(rt: Any, led: Ledger | None, host: HostEnv) -> None:
         return
     try:
         retired = retired_v1_at(detect_v1(ReadOnlyDocker(rt.docker), host), host, rt.paths.root) is not None
-    except Exception:  # noqa: BLE001 - a failing probe must not turn into a 500 or block a real migration
+    except Exception:  # a failing probe must not turn into a 500 or block a real migration
         log.debug("retired-v1 check could not run; treating v1 as live", exc_info=True)
         return
     if retired:

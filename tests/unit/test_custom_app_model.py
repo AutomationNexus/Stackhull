@@ -180,7 +180,7 @@ def test_set_custom_refuses_a_non_custom_manifest_or_a_taken_id_and_changes_noth
     {"mounts": [{"kind": "host", "source": "/srv/x", "target": "/x"}]},
 ])
 def test_a_bundled_or_fixture_manifest_cannot_declare_the_custom_only_settings(main, tmp_path):
-    with pytest.raises(Exception, match="need group: custom"):  # noqa: B017,PT011
+    with pytest.raises(Exception, match="need group: custom"):  # noqa: B017
         ok(make(containers=main_with(**main)))
     d = tmp_path / "evil"
     d.mkdir()

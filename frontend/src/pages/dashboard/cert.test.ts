@@ -23,7 +23,7 @@ test('certLevel: amber under 30 days, red under 7 or after a failure', () => {
   expect(certLevel(cert({ days_left: null }))).toBe('ok')
 })
 
-test('certLevel: a valid certificate whose last issue failed is at least amber (WP-189)', () => {
+test('certLevel: a valid certificate whose last issue failed is at least amber', () => {
   expect(certLevel(cert({ days_left: 60, last_error: 'PreflightError: no challenge' }))).toBe('warn')
   expect(certLevel(cert({ days_left: 5, last_error: 'PreflightError: no challenge' }))).toBe('bad')
   expect(certLevel(cert({ days_left: 60, last_error: '' }))).toBe('ok')
@@ -35,7 +35,7 @@ test('soonest: a failed certificate wins, then the fewest days left', () => {
   expect(soonest([cert({ name: 'a', days_left: 40 }), cert({ name: 'b', days_left: 5 })])?.name).toBe('b')
 })
 
-test('soonest: after a failed one, a certificate whose last issue failed wins (WP-189)', () => {
+test('soonest: after a failed one, a certificate whose last issue failed wins', () => {
   const errored = cert({ name: 'errored', days_left: 80, last_error: 'PreflightError: x' })
   expect(soonest([cert({ name: 'a', days_left: 5 }), errored])).toBe(errored)
   expect(soonest([errored, cert({ name: 'failed', status: 'failed', days_left: 90 })])?.name).toBe('failed')

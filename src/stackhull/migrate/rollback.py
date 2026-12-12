@@ -55,7 +55,7 @@ def _forget(rt: Any, app_id: str) -> None:
 def _undo_apps(env: Env) -> None:
     """Restore v1 for every app the cutover touched, last app first; an app that stays down fails the step."""
     bad = []
-    for app in reversed(s05_cutover._apps(env)):  # noqa: SLF001
+    for app in reversed(s05_cutover._apps(env)):
         aid = app["app_id"]
         if env.ledger.data["apps"].get(aid, {}).get("state") not in CUT_OVER:
             continue
@@ -104,7 +104,7 @@ def _restore_cert_output(env: Env) -> bool:
     except cert_output.CertOutputError as exc:  # each failed dir is logged and checklisted by name already
         env.ctx.log(f"cert output: restore failed ({exc.code}); see the checklist, then run the rollback again")
         return False
-    except Exception as exc:  # noqa: BLE001 - never aborts the rollback; recorded like a failed undo
+    except Exception as exc:  # never aborts the rollback; recorded like a failed undo
         env.ctx.log(f"cert output: restore failed ({type(exc).__name__}); see the checklist")
         env.ledger.add_checklist("v1's cert output could not be restored: copy it back from the run's "
                                  f"v1/{cert_output.SNAP_DIR}/ (see v1/{cert_output.MANIFEST}), then run the rollback again")
@@ -142,7 +142,7 @@ def run_rollback(
             ctx.step(f"undo {step.id} {step.title}")
             try:
                 _undo(env, step.id)
-            except Exception as exc:  # noqa: BLE001 - recorded; the walk goes on
+            except Exception as exc:  # recorded; the walk goes on
                 failed.append(step.id)
                 ctx.log(f"step {step.id}: undo failed ({getattr(exc, 'code', type(exc).__name__)})")
                 continue

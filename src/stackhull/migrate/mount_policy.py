@@ -200,7 +200,7 @@ def probe_dir(path: str) -> tuple[str, str]:
         try:
             real = Path(_realpath(path)).as_posix()
             box.append(("dir" if stat.S_ISDIR(_stat(real).st_mode) else "missing", real))
-        except Exception:  # noqa: BLE001 - any failure to stat reads as missing, never as a hang
+        except Exception:  # any failure to stat reads as missing, never as a hang
             box.append(("missing", real))
 
     worker = threading.Thread(target=work, name="cs-migrate-root-probe", daemon=True)
@@ -351,5 +351,5 @@ def require_guards_off(env: Any) -> None:
     if on:
         hint = disable_hint(on)
         env.ctx.log(f"foreign mount guard still active: {', '.join(on)}; run `{hint}` and re-run --apply")
-        env.ledger.add_checklist(f"run `{hint}` before the cutover (WP-70)")
+        env.ledger.add_checklist(f"run `{hint}` before the cutover")
         raise StepError("foreign_guard_active", hint)

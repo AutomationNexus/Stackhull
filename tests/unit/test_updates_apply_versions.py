@@ -128,7 +128,7 @@ def test_a_major_never_auto_applies_and_a_manual_apply_needs_allow_major(upd):
 
 @pytest.mark.parametrize("upd", [{**V, "tags": ["1.2.3", "2.0.0"]}], indirect=True)
 def test_a_scheduled_major_skip_and_a_manual_refusal_are_recorded_for_the_updates_page(upd):
-    from stackhull.core import activity  # noqa: PLC0415
+    from stackhull.core import activity
 
     upd.reg.answers["example.com/web:2.0.0"] = NEW
     assert upd.run(manual=False, actor="scheduler").status == "succeeded"
@@ -637,7 +637,7 @@ def test_without_an_update_block_a_digest_update_still_auto_applies(upd):
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_an_identified_floating_tags_digest_move_is_manual_only_in_the_app_badge(upd):
-    from stackhull.lifecycle import status  # noqa: PLC0415
+    from stackhull.lifecycle import status
 
     floating(upd, PIN, ["1.2.3"])  # latest matched the pin: updates.tag is now the release, the deployed tag stays latest
     assert row(upd)["tag"] == "1.2.3"

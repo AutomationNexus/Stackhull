@@ -1576,7 +1576,7 @@ check_32() {
 # --- checks 33-34: secrets and modes ----------------------------------------------------------------
 
 check_33() {
-    local n="no secret leaks (S1)" loaded vals="$TMP/secret-values" hits=0 f c
+    local n="no secret leaks" loaded vals="$TMP/secret-values" hits=0 f c
     blocked 33 "$n" 1 && return
     loaded="$(pyrun "$SECVALS_PY" "$STATE_DIR/secrets" "$vals" 2>&1 | sed -n 's/^loaded //p')"
     case "$loaded" in '' | *[!0-9]*) bad 33 "$n" "the value collector failed"; return ;; esac
@@ -1593,7 +1593,7 @@ check_33() {
 }
 
 check_34() {
-    local n="state and backup modes (S2, S17)" reason="" f found s p
+    local n="state and backup modes" reason="" f found s p
     blocked 34 "$n" 1 && return
     # a manager restore keeps the state it replaced in .pre-restore-<ts>/; each moved part keeps its rule
     p="$STATE_DIR/.pre-restore-*"

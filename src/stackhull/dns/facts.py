@@ -78,7 +78,7 @@ def public_v4(rt: Any, fetch: Callable[[str], str] | None = None) -> Fact:
     """Learn the NAT's public IPv4; on any failure return the cached value marked stale."""
     try:
         got = parse_trace((fetch or _fetch_trace)(trace_url()))
-    except Exception:  # noqa: BLE001 - a failed fetch keeps the cached address
+    except Exception:  # a failed fetch keeps the cached address
         got = None
     if got is not None:
         stamp = now_iso()
@@ -181,7 +181,7 @@ def nat4_proof(
             continue  # no live target for this port: nothing was tested, so nothing is counted
         try:
             ok = bool(prober.inside(t, [v4.value], mine, leaves))
-        except Exception:  # noqa: BLE001 - a probe error says nothing about the NAT
+        except Exception:  # a probe error says nothing about the NAT
             if _valid(store.get_state(rt.db, f"nat4:{name}")):
                 out[key] = "ok"
             continue

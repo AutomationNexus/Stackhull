@@ -190,7 +190,7 @@ def doctor(rt: Any, ids: list[str]) -> list[str] | None:
     for a in ids:
         try:
             ports = vpn.main_ports(rt.registry.get(a), shared=True)
-        except Exception:  # noqa: BLE001 - an app without a manifest declares nothing
+        except Exception:  # an app without a manifest declares nothing
             continue
         for p in sorted(ports):
             if taken := sorted({o for o, keys in after.items() if o != a and any(k[1] == p for k in keys)}):

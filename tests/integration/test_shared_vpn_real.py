@@ -4,7 +4,8 @@ Docker pins ``network_mode: container:cs-vpn-gluetun`` to the tunnel's id at cre
 must be recreated, not restarted, once the tunnel is; and a joiner that publishes its own ports must
 free them before ``cs-vpn`` takes them over. A busybox container with a healthcheck stands in for
 gluetun, so no VPN is needed. Needs Linux and Docker (``-m "linux and docker"``) and a test host that
-reaches the container bridge, as ``test_lifecycle_real.py``.
+reaches the container bridge, as ``test_lifecycle_real.py``. Marked ``docker_heavy`` for that reason, so it
+needs ``CS_TEST_DOCKER_HEAVY=1`` on such a host.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from stackhull.lifecycle import records, redeploy, shared_vpn  # noqa: E402
 from stackhull.lifecycle.install import install_app  # noqa: E402
 from stackhull.lifecycle.redeploy import LifecycleError, redeploy_app  # noqa: E402
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 TUNNEL = {"provider": "custom", "type": "wireguard", "endpoint_ip": "192.0.2.10", "endpoint_port": 51820,
           "server_public_key": "A" * 43 + "=", "wireguard_addresses": ["10.64.0.2/32"]}  # fmt: skip
@@ -111,7 +112,6 @@ def test_members_move_onto_a_recreated_shared_tunnel(state_dir, tmp_path, busybo
 
     monkeypatch.setattr(redeploy, "render_app", serve_page)
     monkeypatch.setattr(shared_vpn, "render_shared_vpn", stand_in)
-    monkeypatch.setattr(shared_vpn, "_held", lambda: (shared_vpn.LOCK,))  # the job's lock list holds it
     monkeypatch.setattr(redeploy, "ensure_app_config_dirs", lambda *a, **k: [])
     monkeypatch.setattr(install_mod, "run_checks", lambda *a, **k: [])  # as test_lifecycle_real.py
 
@@ -121,7 +121,7 @@ def test_members_move_onto_a_recreated_shared_tunnel(state_dir, tmp_path, busybo
                            auth_mode=app.auth_mode)  # fmt: skip
         ctx = StubCtx(rt)
         try:
-            with ctx.locked("network", f"app:{app_id}"):
+            with ctx.locked(*redeploy._alloc_lock({"app": app_id}, rt)):  # the app.redeploy job's locks
                 redeploy_app(ctx, app_id)
         except LifecycleError as exc:
             pytest.fail(f"{app_id} could not join: {exc}\n{ctx.text}")
@@ -160,18 +160,20 @@ def test_members_move_onto_a_recreated_shared_tunnel(state_dir, tmp_path, busybo
         records.upsert_app(db, c, options={**app.options, "vpn": SHARED}, exposure=app.exposure,
                            auth_mode=app.auth_mode)  # fmt: skip
         failed = StubCtx(rt)
-        with pytest.raises(Exception, match="unhealthy"), failed.locked("network", f"app:{c}"):
+        with pytest.raises(Exception, match="unhealthy"), failed.locked(*redeploy._alloc_lock({"app": c}, rt)):
             redeploy_app(failed, c)
         box["fail"] = False
         on_tunnel(a, b)
         assert "warning" not in failed.text, failed.text
-        assert shared_vpn.deployed(rt) == sorted([a, b]) and page(ports[c]) == c and not mode(c).startswith("container:")
+        assert shared_vpn.deployed(rt) == sorted([a, b]) and not mode(c).startswith("container:")
+        assert not docker.inspect_container(f"cs-{c}")["State"]["Running"]  # a failed plain joiner stays stopped
+        assert f"{c}: left stopped" in failed.text, failed.text
 
         # healing: the tunnel recreated behind the manager's back leaves both members on a dead namespace
         stack = state_dir.stacks / vpn.SHARED_ID
         assert docker.compose_recreate(ProjectName.for_app(vpn.SHARED_ID), stack, [vpn.SHARED_SERVICE]).ok
         healed = StubCtx(rt)
-        with healed.locked("network", f"app:{a}"):
+        with healed.locked(*redeploy._alloc_lock({"app": a}, rt)):
             redeploy_app(healed, a)  # its own redeploy
         assert "replaced shared VPN" in healed.text
         job = StubCtx(rt)

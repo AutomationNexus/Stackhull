@@ -37,7 +37,7 @@ _FS_WARN = {
     "smb3": "ownership and hardlink semantics depend on the server's mount options",
     "tmpfs": "data is lost on reboot",
 }
-_R13 = "keep data_root on one filesystem, mounted once (ARCH section 11)"
+_ONE_FILESYSTEM_HINT = "keep data_root on one filesystem, mounted once"
 _EXPORT = (
     "the export squashes root; allow root for this host on the server, "
     "or pre-own the tree as 911:911 there"
@@ -192,7 +192,7 @@ def check_same_device(ctx: CheckContext) -> CheckResult:
     devs = {name: _dev(path) for name, path in tree.items()}
     if len(set(devs.values())) > 1:
         return CheckResult(cid, "fail", "torrents/, media/ and cross-seeds/ are on different devices",
-                           f"hardlink imports would silently become copies (R13); {_R13}",
+                           f"hardlink imports would silently become copies; {_ONE_FILESYSTEM_HINT}",
                            {"st_dev": devs})  # fmt: skip
     return CheckResult(cid, "ok", "one shared device", data={"st_dev": devs})
 
@@ -212,11 +212,11 @@ def check_hardlink(ctx: CheckContext) -> CheckResult:
         st = [os.lstat(p) for p in (src, *links)]
         if len({s.st_ino for s in st}) != 1 or st[0].st_nlink != 3:
             return CheckResult(cid, "fail", "links did not share one inode",
-                               _R13, {"nlink": st[0].st_nlink})  # fmt: skip
+                               _ONE_FILESYSTEM_HINT, {"nlink": st[0].st_nlink})  # fmt: skip
     except OSError as exc:
         if exc.errno == errno.EXDEV:
             return CheckResult(cid, "fail", "torrents/ and media/ are on different mounts",
-                               _R13, {"errno": "EXDEV"})  # fmt: skip
+                               _ONE_FILESYSTEM_HINT, {"errno": "EXDEV"})  # fmt: skip
         label = errno.errorcode.get(exc.errno or 0, "OSError")
         return CheckResult(cid, "fail", f"hardlink test failed: {label}",
                            "check that the tree is writable", {"errno": label})  # fmt: skip

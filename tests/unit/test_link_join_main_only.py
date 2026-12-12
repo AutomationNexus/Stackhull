@@ -180,7 +180,7 @@ def test_doctor_a_consumers_exporter_left_on_the_providers_net_is_a_warn_until_t
     res = stack_doctor(vrt)
     assert res.status == "warn", res.summary
     assert res.summary == (f"cs-media carries {EXPORTER} (qbx): a link joins qbx's main only, so this sidecar join "
-                           "is left over (WP-309)")  # fmt: skip
+                           "is left over")  # fmt: skip
     assert res.hint == "removed by the next reconcile; or cs redeploy qbx"
     relink(vrt, "qbx")  # the self-heal: once it is gone nothing is flagged, nothing is missing
     assert stack_doctor(vrt).status == "ok"
@@ -224,7 +224,7 @@ def test_doctor_grants_names_a_sidecar_the_link_left_as_a_leftover_link_join_not
     res = preflight.check_grants(ctx_of(vrt))
     assert res.status == "warn"
     assert res.summary == (f"leftover link join: qbx's link to cs-media joins its main only, but {EXPORTER} is still "
-                           "there (WP-309)")  # fmt: skip
+                           "there")  # fmt: skip
     assert res.hint == "removed by the next reconcile; or cs redeploy qbx"
     vrt.docker.network_disconnect("cs-media", EXPORTER)
     assert preflight.check_grants(ctx_of(vrt)) is None

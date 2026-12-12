@@ -85,7 +85,7 @@ def _privilege_problems(m: AppManifest) -> Iterable[str]:
         if c.link_networks or not c.on_default_network:
             allowed = where in SIDECAR_LINK_NETWORK_ALLOWED if key != "main" else m.id in LINK_NETWORK_ALLOWED
             if custom or not allowed:
-                yield f"{m.id}: containers.{key}.link_networks is not allowed (ADR-093)"
+                yield f"{m.id}: containers.{key}.link_networks is not allowed"
     if m.watches_apps and (custom or m.id not in APP_WATCH_ALLOWED):
         yield f"{m.id}: watches_apps is not allowed"
 
@@ -126,7 +126,7 @@ def _reach_problems(apps: Mapping[str, AppManifest]) -> Iterable[str]:
                           and stack[c.id] != stacknet.CUSTOM else set())
                 if not (own[c.id] | linked) & served(p, cap):
                     yield (f"{c.id}: consumes {cap!r} from {p.id}, but the two share no network "
-                           "(stack networks / link_networks, ADR-093, D50)")  # fmt: skip
+                           "(stack networks / link_networks)")  # fmt: skip
 
 
 class RegistryError(ValueError):

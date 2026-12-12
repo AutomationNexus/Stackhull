@@ -57,8 +57,9 @@ A secret is never taken as a command-line value. Where a verb takes `--secret NA
 | `cs credentials list <app> [--json]` | List an app's secrets (names and facts, never a value) |
 | `cs credentials reveal <app> <name>` | Print one value alone on stdout; the reveal is recorded |
 | `cs credentials rotate <app> <name> [--yes]` | Generate a new value and restart the app with it |
+| `cs credentials verify [app] [--json] [--no-wait]` | Check that each stored login still works against the running app (every installed app with a check when none is named) |
 | `cs credentials reharvest <app> <name>` | Read a value the app generated back from the running app |
-| `cs credentials set <app> <name> (--current\|--reset) [--yes]` | Store a value read from stdin: `--current` is the value the app already uses, `--reset` makes the app use it |
+| `cs credentials set <app> <name> (--current\|--reset) [--yes] [--no-wait]` | Store a value read from stdin: `--current` is the value the app already uses, `--reset` makes the app use it. For an app with a check, `--current` waits for the check it starts and prints the verdict (a rejection exits 1 and the value stays stored; `not checked; run cs credentials verify <app>` when the check could not run); `--no-wait` prints its job id instead |
 | `cs custom list`, `cs custom show <id>` | List or show custom apps (secret values are never shown) |
 | `cs custom preview --file DEF [--json]` | Render a definition's compose and its guardrail warnings; writes nothing |
 | `cs custom add --file DEF [--acknowledge ID]` | Add a custom app; each triggered guardrail must be acknowledged |
@@ -95,6 +96,11 @@ Only `auto` links count: a `manual` or `off` link never changes the exit code.
 | Command | What it does |
 |---|---|
 | `cs net segment [--retry] [--no-wait]` | Run or resume the migration to per-stack networks; lists each app's state |
+| `cs net grant <tool> <app> [--for DUR] [--json]`, `cs net grants`, `cs net revoke` | Give an installed tool timed access to another app's network, list the grants, or revoke one |
+| `cs network grant <tool> <app> [--for DUR]`, `cs network grants`, `cs network revoke` | The same grants under the `network` verb |
+| `cs app close-ports <app> [--no-wait]` | Close the host ports an app still publishes from an earlier layout |
+| `cs app legacy-ports [--json]` | List the apps that still publish host ports from an earlier layout |
+| `cs forwards list [--json]`, `cs forwards confirm [ID ...] [--all] [--undo]` | List the port forwards Stackhull checks, or confirm (or undo the confirmation of) one |
 | `cs network show [--json]` | The static addresses and host binds of every app |
 | `cs network ports [--check PORT/PROTO] [--family v4\|v6\|both] [--host-ip IP] [--json]` | Every host bind; `--check` tests one port and suggests a free one |
 | `cs network set-ip <app> [--container C] [--v4 auto\|ADDR\|none] [--v6 auto\|ADDR\|none]` | Set or clear a container's static address on the bridge |
@@ -165,6 +171,10 @@ See [operator/switch.md](operator/switch.md).
 | `cs update <app> [--dry-run] [--yes]` | Update one app now |
 | `cs update --all [--dry-run] [--yes]` | Update every app that has an update, respecting the toggles |
 | `cs update --all --safe [--dry-run] [--yes]` | Apply only safe version offers: patch/minor/track at or below the tested ceiling, never held, never digest-only |
+| `cs updates ls [app] [--json]` | Show each container's running version, the offer and why it is blocked |
+| `cs updates skip <app> <tag>`, `cs updates hold <app> <tag>`, `cs updates unhold <app>` | Stop offering a version, hold an app at a tag, or release the hold |
+| `cs updates notes <app> [--container C] [--refresh] [--json]` | Show the release notes of the offered version |
+| `cs updates apply <app> [--allow-major] [--allow-untested] [--yes] [--no-wait]` | Apply the offered version |
 | `cs update <app> --rollback [--yes]` | Restore the app's compose project, config and images from before its last update |
 | `cs backup run [--app APP] [--pin] [--label TEXT]` | Run a backup now (`--app` is repeatable) |
 | `cs backup list [--json]` | List the backup sets |
@@ -176,6 +186,19 @@ See [operator/switch.md](operator/switch.md).
 | `cs backup recovery-key [--ack]` | Print the backup recovery key; `--ack` records that you saved it |
 
 See [updates-and-backups.md](updates-and-backups.md).
+
+## DNS
+
+| Command | What it does |
+|---|---|
+| `cs dns status [--json]`, `cs dns plan [--json] [--fresh]`, `cs dns pending [--json]`, `cs dns run` | Show the state, compute a plan, list the review queue, or start a reconcile |
+| `cs dns apply [--all] [id ...]`, `cs dns accept <id>...`, `cs dns reject <id>...` | Apply, accept or reject queued changes |
+| `cs dns verify [--json]`, `cs dns import [--json]` | Verify the records against the resolver, or import existing ones |
+| `cs dns backups [--json]`, `cs dns restore <id> [--force]` | List the backups taken before changes and restore one |
+| `cs dns old-zone [--export FILE] [--forget]` | Show the previous zone StackHull remembers and the records still in it, export them as JSON, or forget it |
+| `cs dns restamp [--apply] [--yes]` | Rewrite the ownership note on records StackHull already owns to the current spelling (a dry run unless `--apply`; nothing else in the zone changes) |
+| `cs dns manual add <name> [--kind host\|cname\|txt\|mx\|srv\|caa] [--value V] [--priority N] [--v4 nat\|none\|IPV4] [--v6-suffix IID] [--lan ADDR] [--enable\|--disable]` | Add a manual record |
+| `cs dns manual ls`, `cs dns manual set <id> [options as add, --name RENAME]`, `cs dns manual rm <id>` | List, change or remove manual records |
 
 ## Notifications, schedules and settings
 

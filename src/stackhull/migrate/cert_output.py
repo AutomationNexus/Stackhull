@@ -63,7 +63,7 @@ POLL = 2.0
 TRIES = 3  # restores of one dir before the dumper counts as rewriting it
 HINT = ("v1's cert output {dir} could not be restored ({code}): copy the files back from {copy} "
         "(their modes and owners are in {manifest}) or run the rollback again, then restart {consumers}")  # fmt: skip
-NO_COPY_HINT = "check the certs Plex/Stalwart serve; this snapshot predates the cert-output copy (WP-183)"
+NO_COPY_HINT = "check the certs Plex/Stalwart serve; this snapshot predates the cert-output copy"
 NOT_SAVED_HINT = ("v1's cert output {dir} was not saved at step 0 ({status}), so the rollback could not write it "
                   "back and a re-run cannot either: check the certs Plex/Stalwart serve")  # fmt: skip
 NO_DUMP_HINT = ("the cert dumper had not re-dumped yet when v1's cert output {dir} was written back; if Plex/Stalwart "
@@ -574,7 +574,7 @@ def restart_consumers(docker: Any, names: list[str], log: Callable[[str], None])
         try:
             docker.v1_stop(name)
             docker.v1_start(name)
-        except Exception:  # noqa: BLE001 - recorded and reported by name
+        except Exception:  # recorded and reported by name
             log(f"cert output: {name} could not be restarted")
             bad.append(name)
             continue
@@ -631,7 +631,7 @@ def restore(env: Any) -> dict[str, Any]:
     snap, say, led = env.ledger.run_dir / "v1", env.ctx.log, env.ledger
     man = load(snap)
     if man is None:
-        say("cert output: the snapshot has no copy (taken before WP-183); v1's cert output is left as it is")
+        say("cert output: the snapshot has no copy (taken before the cert-output copy existed); v1's cert output is left as it is")
         led.add_checklist(NO_COPY_HINT)
         fact = {"status": "no_copy"}
         led.note("cert_output", fact)

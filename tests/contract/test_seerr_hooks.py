@@ -157,7 +157,7 @@ def test_unlink_deletes_only_the_managed_server(pilot):
     run(env)
     refs = [r for r in __import__("stackhull.links.reconcile", fromlist=["x"])._rows(env.rt)]
     assert len(refs) == 1
-    from stackhull.lifecycle.hooks import LinkInfo, ManagedRef  # noqa: PLC0415
+    from stackhull.lifecycle.hooks import LinkInfo, ManagedRef
 
     managed = ManagedRef("sonarr", str(next(i for i, e in env.seerr.servers["sonarr"].items() if e["name"].endswith("(CS)"))), "Sonarr (CS)")
     res = hookctx.run_phase(LinkCtx(env.rt), "seerr", "unlink_arr_tv", mode="reconcile", provider="sonarr",

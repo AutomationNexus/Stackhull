@@ -14,7 +14,7 @@ positional arguments:
     restore             restore the Stackhull records of a backup
     run                 queue a reconcile now
     verify              check the Cloudflare token and the zone
-    old-zone            list the records the previous zone still holds (read-only)
+    old-zone            list the records the previous zone still holds (writes nothing to Cloudflare)
     restamp             re-stamp records a previous owner's note marks (lists; --apply writes)
 
 options:

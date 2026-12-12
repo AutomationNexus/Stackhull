@@ -21,7 +21,7 @@ export function Wizard({ steps = STEPS }: { steps?: WizardStep[] }) {
   const [v1, setV1] = useState<string | null | false>(false) // false: none found; else the v1 version
 
   useEffect(() => {
-    if (at !== null || status === 'loading' || status === 'anon' || status === 'unreachable') return
+    if (at !== null || status === 'loading' || status === 'anon' || status === 'unreachable' || status === 'error') return
     if (status === 'setup') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- start at the first step
       setAt(0)

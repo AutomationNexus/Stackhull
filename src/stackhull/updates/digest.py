@@ -8,6 +8,7 @@ profile announces, and how many of those are in the safe set -- and emits ``upda
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -31,6 +32,7 @@ GRACE = timedelta(hours=12)  # a daily trigger may fire slightly early after a r
 def counts(rt: Any) -> dict[str, int]:
     """Return ``available``, ``safe`` and ``manual`` app counts (offer rows, announcing profiles only)."""
     installed = set(records.installed_apps(rt.db))
+    # every offer counts here, including a held one: a manual update can apply it again any time
     rows = rt.db.connection().execute(
         "SELECT DISTINCT app_id FROM updates WHERE available_digest IS NOT NULL OR available_tag IS NOT NULL"
     ).fetchall()
@@ -61,22 +63,39 @@ def due(rt: Any, now: datetime | None = None) -> bool:
     return now - last >= EVERY - GRACE
 
 
-def send(rt: Any, *, actor: str, job_id: int | None = None) -> dict[str, int]:
-    """Emit the digest and record it; returns the counts (all zero: nothing is sent)."""
+def send(rt: Any, *, actor: str, job_id: int | None = None,
+         log_line: Callable[[str], None] | None = None) -> dict[str, int]:  # fmt: skip
+    """Emit the digest and record it; returns the counts (all zero: nothing is sent).
+
+    Either step may raise; ``log_line`` first says which one, so the job log tells a digest that never reached the
+    notifiers from one that did but was not recorded (and so may be sent again by the next daily run).
+    """
+    say = log_line or (lambda line: None)
     found = counts(rt)
     if found["available"]:
-        emit("update_digest", week=datetime.now(UTC).date().isoformat(), job_id=job_id, **found)
-    activity.record(rt.db, actor=actor, action=ACTION, detail=found)  # fmt: skip
+        try:
+            emit("update_digest", week=datetime.now(UTC).date().isoformat(), job_id=job_id, **found)
+        except Exception as exc:
+            say(f"the update digest could not be handed to every notifier ({type(exc).__name__}); "
+                "the next daily run tries again")  # fmt: skip
+            raise
+    try:
+        activity.record(rt.db, actor=actor, action=ACTION, detail=found)  # fmt: skip
+    except Exception as exc:
+        say(f"the update digest was handed to the notifiers but could not be recorded ({type(exc).__name__}); "
+            "the next daily run may send it again")  # fmt: skip
+        raise
     return found
 
 
 def _job(ctx: JobContext, params: dict[str, Any]) -> None:
-    """Send the digest unless a week has passed since the last one."""
-    try:
-        if due(ctx.runtime, datetime.now(UTC)):
-            send(ctx.runtime, actor="scheduler", job_id=ctx.job_id)
-    except Exception:
-        log.exception("the update digest was not sent")
+    """Send the digest when one is owed; a step that raises fails the job instead of reading as sent.
+
+    ``send`` logs which step failed. Nothing is recorded for a failed run, so the digest stays owed and the next
+    daily trigger tries again.
+    """
+    if due(ctx.runtime, datetime.now(UTC)):
+        send(ctx.runtime, actor="scheduler", job_id=ctx.job_id, log_line=ctx.log)
 
 
 def scheduled(rt: Any) -> int | None:

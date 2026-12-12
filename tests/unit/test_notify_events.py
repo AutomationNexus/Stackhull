@@ -27,7 +27,7 @@ TABLE = ("update_available", "update_digest", "update_applied", "update_failed",
          "cert_failed", "cert_verify_failed", "backup_failed", "health_failed", "docker_unreachable", "link_error",
          "app_login_off", "app_login_ready", "vpn_ipv6_drop", "forward_needed", "forward_broken", "job_failed",
          "self_update", "self_update_available", "vpn_self_heal", "vpn_self_heal_gave_up", "switch_parked",
-         "role_migration_failed")  # fmt: skip
+         "role_migration_failed", "credential_rejected")  # fmt: skip
 
 
 @pytest.fixture

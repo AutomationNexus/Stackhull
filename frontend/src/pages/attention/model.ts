@@ -4,8 +4,8 @@
 import { safeNext, type Schemas } from '../../api/client'
 import type { Tone } from '../../components/ui/Badge'
 import {
-  Activity, AlertTriangle, Bell, Box, CircleCheck, ClipboardList, Database, Download, Globe, HardDrive, Info,
-  Network, OctagonAlert, RefreshCw, Search, ShieldCheck,
+  Activity, AlertTriangle, Bell, Box, CircleCheck, ClipboardList, Clock, Database, Download, Globe, HardDrive, Info,
+  Network, OctagonAlert, RefreshCw, Route, Search, ShieldCheck,
 } from '../../components/ui/icons'
 import type { NavIcon } from '../../nav'
 
@@ -43,9 +43,15 @@ const GENERIC_KIND_ICON: NavIcon = Bell
 const KIND_ICONS: ReadonlyMap<string, NavIcon> = new Map<string, NavIcon>([
   ['app.unhealthy', Activity],
   ['app.exited', Box],
+  ['docker.unreachable', Box],
   ['vpn.namespace', ShieldCheck],
+  ['vpn.tunnel', ShieldCheck],
   ['job.failed', ClipboardList],
+  ['jobs.interrupted', ClipboardList],
+  ['jobs.stalled', Clock],
+  ['jobs.overdue', Clock],
   ['update.available', Download],
+  ['update.interrupted', Download],
   ['selfupdate.available', RefreshCw],
   ['selfupdate.failed', RefreshCw],
   ['cert.expiring', Globe],
@@ -53,6 +59,7 @@ const KIND_ICONS: ReadonlyMap<string, NavIcon> = new Map<string, NavIcon>([
   ['doctor.failing', CircleCheck],
   ['disk.low', HardDrive],
   ['net.segment', Network],
+  ['exposure.rolled_back', Route],
   ['source.error', Search],
 ])
 

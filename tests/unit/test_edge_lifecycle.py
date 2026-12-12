@@ -399,7 +399,7 @@ def test_ping_sources_fall_back_to_the_stored_row_when_docker_is_down(env):
 
 def test_the_plan_renders_the_sources_into_the_middleware(env):
     _observe(env)
-    files, _ = edge._plan(env)  # noqa: SLF001
+    files, _ = edge._plan(env)
     rng = yaml.safe_load(files["dynamic/_middlewares.yml"])["http"]["middlewares"]["cs-ping-allow"]["ipAllowList"]["sourceRange"]
     assert "10.77.0.0/24" in rng and "127.0.0.1/32" in rng
     assert "cs-ping-allow@file" in files["static.yml"].decode()

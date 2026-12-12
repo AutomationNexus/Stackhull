@@ -120,7 +120,7 @@ def _lan_iface(rt: Any) -> tuple[str, ipaddress.IPv4Address, int | None] | None:
                     if ip is not None and (net is None or ip not in net):
                         plen = a.get("prefixlen")
                         return dev, ip, plen if isinstance(plen, int) and 0 < plen <= 32 else None
-    except Exception:  # noqa: BLE001 - unknown: no rewrite at all
+    except Exception:  # unknown: no rewrite at all
         log.info("dns lan: the host's LAN IPv4 could not be read")
     return None
 
@@ -158,7 +158,7 @@ def host_lan_nets(rt: Any) -> list[str]:
                     net6 = str(ipaddress.IPv6Network(f"{ip6}/{plen6}", strict=False))
                     if net6 not in out:
                         out.append(net6)
-    except Exception:  # noqa: BLE001 - IPv6 is optional
+    except Exception:  # IPv6 is optional
         log.info("dns lan: the host's LAN IPv6 could not be read")
     return out
 
@@ -339,11 +339,11 @@ def sync_rewrites(rt: Any, *, ctx: Any = None, survey: Any = None) -> LanResult:
     """
     try:
         return _sync(rt, ctx or SimpleNamespace(runtime=rt, log=lambda _m: None), survey)
-    except Exception as exc:  # noqa: BLE001 - a LAN failure never fails the zone run
+    except Exception as exc:  # a LAN failure never fails the zone run
         log.info("dns lan: the sync failed (%s)", type(exc).__name__)
         try:
             return _store(rt, LanResult("failed", type(exc).__name__))
-        except Exception:  # noqa: BLE001
+        except Exception:
             return LanResult("failed", type(exc).__name__)
 
 

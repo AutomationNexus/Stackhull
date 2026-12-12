@@ -64,5 +64,5 @@ def post(url: str, data: bytes, headers: dict[str, str], timeout: float) -> Send
             resp.read(64 * 1024)
         ok = 200 <= status < 300
         return SendResult(ok, None if ok else "http_error", status)
-    except Exception as exc:  # noqa: BLE001 - classified, never formatted
+    except Exception as exc:  # classified, never formatted
         return classify(exc)

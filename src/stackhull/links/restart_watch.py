@@ -66,7 +66,7 @@ def reseed(rt: Any, app_id: str) -> None:
     """Take the app's container as the baseline now (a restart Stackhull made itself is never a crash restart)."""
     try:
         got = _read(rt, app_id)
-    except Exception:  # noqa: BLE001 - the listener that calls this never fails
+    except Exception:  # the listener that calls this never fails
         log.warning("links restart watch: %s could not be re-seeded", app_id, exc_info=True)
         return
     if got is not None:
@@ -119,7 +119,7 @@ def _watch(rt: Any) -> None:
     """Scheduler callable: the cheap crash check; an error is logged once per distinct message, never raised."""
     try:
         _tick(rt)
-    except Exception as exc:  # noqa: BLE001 - nothing here may kill the scheduler
+    except Exception as exc:  # nothing here may kill the scheduler
         msg = redact(f"{type(exc).__name__}: {exc}")
         with _lock:
             new, _error[0] = _error[0] != msg, msg

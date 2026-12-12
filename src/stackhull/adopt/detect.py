@@ -137,7 +137,7 @@ def read_db(db_path: Path) -> tuple[int | None, tuple[str, ...]]:
     return schema, apps
 
 
-def probe(layout: Layout = Layout(), *, docker: Any = None) -> Probe:  # noqa: ARG001 (seam)
+def probe(layout: Layout = Layout(), *, docker: Any = None) -> Probe:  # (seam)
     """Inspect the host; never writes. ``docker`` is accepted for symmetry with apply and unused."""
     blockers: list[str] = []
     install: Install | None = None

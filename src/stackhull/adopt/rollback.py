@@ -121,7 +121,7 @@ def rollback(
         _verify(ctx)
     except AdoptError:
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise AdoptError(f"rollback stopped: {type(exc).__name__}; inspect {led.run_dir}") from exc
     _link(layout.bin_cs, str(layout.exec_path))
     if layout.alias.is_symlink():

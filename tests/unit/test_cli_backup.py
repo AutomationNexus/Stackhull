@@ -39,14 +39,14 @@ def test_list_table_has_the_encryption_line(cli, capsys):
     assert run_with(cli, fake([row(pinned=True, retention_class="pinned")]), "backup", "list") == 0
     out = capsys.readouterr().out
     assert "20260102T000000Z-aaaa" in out and "pinned" in out and "apps=a,b" in out
-    assert out.rstrip().endswith("encryption: none (see SECURITY S17)")
+    assert out.rstrip().endswith("encryption: none (see docs/updates-and-backups.md)")
 
 
 def test_list_says_when_encryption_is_on(cli, capsys):
     f = fake([row()])
     f.routes[("GET", "/api/settings")] = [jdoc({"backups": {"values": {"encrypt": True}}})]
     assert run_with(cli, f, "backup", "list") == 0
-    assert capsys.readouterr().out.rstrip().endswith("encryption: on, AES-256-GCM (see SECURITY S17)")
+    assert capsys.readouterr().out.rstrip().endswith("encryption: on, AES-256-GCM (see docs/updates-and-backups.md)")
 
 
 def test_an_app_restore_refuses_key_file(cli, capsys, tmp_path):
@@ -58,7 +58,7 @@ def test_an_app_restore_refuses_key_file(cli, capsys, tmp_path):
 def test_an_empty_list_says_so(cli, capsys):
     assert run_with(cli, fake([]), "backup", "list") == 0
     out = capsys.readouterr().out
-    assert "no backups" in out and "encryption: none (see SECURITY S17)" in out
+    assert "no backups" in out and "encryption: none (see docs/updates-and-backups.md)" in out
 
 
 def test_run_posts_the_apps_and_follows_the_job(cli, capsys):

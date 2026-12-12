@@ -159,7 +159,7 @@ def test_rollback_resets_only_the_keys_step_4_set_and_the_operator_did_not_chang
     acme(world.acme, throwaway_bundle(["example.com", "*.example.com"]))
     s04_certs.STEP.do(world.env)
     world.rt.store.update("certs", {"email": "ops@example.com"}, actor="operator")
-    rollback._undo(world.env, "s4")  # noqa: SLF001 - the rollback walk's dispatch
+    rollback._undo(world.env, "s4")  # the rollback walk's dispatch
     c = certs(world)
     assert (c.challenge, c.email, c.wildcard, c.staging) == (None, "ops@example.com", False, True)
     assert any("reset the carried ACME settings" in line for line in world.ctx.lines)

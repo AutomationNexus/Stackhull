@@ -56,7 +56,7 @@ class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
         """The current ``sys.stderr``."""
         return sys.stderr
 
-    def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802 - the stdlib's name
+    def handleError(self, record: logging.LogRecord) -> None:  # the stdlib's name
         """Report a logging failure as one fixed line: logger name and call site, never the message or args.
 
         The message, its arguments and the traceback may hold a secret, and this line bypasses the redactor.
@@ -68,7 +68,7 @@ class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
                 return
             prefix = "<4>" if getattr(self.formatter, "journald", False) is True else ""  # warning, for journalctl -p
             sys.stderr.write(f"{prefix}logging error in {record.name} at {site} (message dropped)" + NL)
-        except Exception:  # noqa: BLE001 - a logging failure must never raise  # nosec B110
+        except Exception:  # a logging failure must never raise  # nosec B110
             pass
 
 

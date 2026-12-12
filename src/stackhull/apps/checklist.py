@@ -58,6 +58,6 @@ def login_unconfirmed(rt: Any, app_id: str) -> bool:
         row = rt.db.connection().execute(
             "SELECT state FROM login_policy WHERE app_id = ?", (app_id,)
         ).fetchone()  # fmt: skip
-    except Exception:  # noqa: BLE001 - a pre-2100 database (or a unit fake) has no policy rows
+    except Exception:  # a pre-2100 database (or a unit fake) has no policy rows
         return False
     return bool(row and row["state"] == "unconfirmed")

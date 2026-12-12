@@ -327,7 +327,7 @@ def fake_journal(rt) -> None:
     def entries() -> list:
         try:
             pw = rt.secrets.get("qbittorrent.webui_password").reveal()
-        except Exception:  # noqa: BLE001 - not installed yet: the line is plain text then
+        except Exception:  # not installed yet: the line is plain text then
             pw = "not-a-secret"
         return [
             (-7200, 6, "nightly cleanup finished: nothing to reclaim"),
@@ -493,7 +493,7 @@ def feed_logs(rt) -> None:
                 lines.append(QBIT_LINE.format(pw=pw))
             try:
                 rt.docker.add_log_lines("cs-qbittorrent", lines)
-            except Exception:  # noqa: BLE001 - the container may not exist yet
+            except Exception:  # the container may not exist yet
                 pass
             time.sleep(1)
 

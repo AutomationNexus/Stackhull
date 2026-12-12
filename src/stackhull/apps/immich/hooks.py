@@ -129,5 +129,5 @@ def login_check(ctx):
         except KeyError:  # SecretNotFound: no account Stackhull can prove, so the proof is "a login is required"
             return "on" if state is True and ctx.http.get(ME).status == 401 else "unknown"
         return "on" if _login(ctx, password) is not None else "unknown"
-    except Exception:  # noqa: BLE001 - no answer is "unknown", never a claim that the login is on
+    except Exception:  # no answer is "unknown", never a claim that the login is on
         return "unknown"

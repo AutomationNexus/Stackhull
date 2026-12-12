@@ -141,7 +141,7 @@ def test_same_device_fails_on_differing_dev(built, monkeypatch):
     assert pf.check_same_device(built).status == "ok"
     monkeypatch.setattr(pf, "_dev", lambda p: 2 if os.path.basename(p) == "media" else 1)
     res = pf.check_same_device(built)
-    assert res.status == "fail" and "R13" in res.hint and res.data["st_dev"]["media"] == 2
+    assert res.status == "fail" and "mounted once" in res.hint and res.data["st_dev"]["media"] == 2
 
 
 def test_hardlink_passes_and_leaves_nothing(built):

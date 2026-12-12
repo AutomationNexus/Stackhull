@@ -92,6 +92,11 @@ def test_a_non_text_autobrr_key_is_read_rather_than_reported_missing(fx):
     assert status == "present" and secret.reveal() == "123456"
 
 
+def test_an_autobrr_key_of_another_type_is_unreadable_not_present(fx, monkeypatch):
+    monkeypatch.setattr(v1_probes, "query", lambda *a, **k: [(v1_probes.NAMES[0], 12345)])  # a number, not text
+    assert v1_probes.read_key("autobrr", dirs(fx, "Autobrr"), fx.tmp) == ("unreadable", None)
+
+
 def test_key_status_missing_and_unreadable(fx):
     (fx.config_root / "Sonarr" / "config.xml").write_text("<Config><ApiKey> </ApiKey></Config>", encoding="utf-8")
     assert v1_probes.read_key("sonarr", dirs(fx, "Sonarr"), fx.tmp) == ("missing", None)
@@ -269,11 +274,11 @@ def test_qbit_check_outcomes_make_no_request(fx, monkeypatch):
     monkeypatch.setattr(socket, "socket", refuse)
     conf = qbit_conf(fx.pw)
     good = {"crossseed": [Secret("a", fx.pw)]}
-    assert v1_probes.check_qbit_candidates(conf, good) == {"result": "verified", "source": "crossseed", "deferred_to": "WP-40"}
+    assert v1_probes.check_qbit_candidates(conf, good) == {"result": "verified", "source": "crossseed", "deferred_to": "apply"}
     bad = v1_probes.check_qbit_candidates(conf, {"crossseed": [Secret("a", "wrong")]})
-    assert bad == {"result": "no_match", "candidates": 1, "deferred_to": "WP-40"}
+    assert bad == {"result": "no_match", "candidates": 1, "deferred_to": "apply"}
     for none in (None, "[Preferences]\n", 'WebUI\\Password_PBKDF2="@ByteArray(!!:!!)"\n'):
-        assert v1_probes.check_qbit_candidates(none, good) == {"result": "unverified", "deferred_to": "WP-40"}
+        assert v1_probes.check_qbit_candidates(none, good) == {"result": "unverified", "deferred_to": "apply"}
 
 
 def test_the_check_module_has_no_login_or_post():

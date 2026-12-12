@@ -216,7 +216,7 @@ def test_the_safety_net_job_verifies_its_consumers_under_the_locks(rt, monkeypat
 
     seen = []
     monkeypatch.setattr(swap, "safety_net", lambda ctx, params=None: seen.append(set(locks.held())))
-    swap._safety_net_job(Ctx(rt), {})  # noqa: SLF001
+    swap._safety_net_job(Ctx(rt), {})
     assert len(seen) == 1 and {"edge", "app:traefik"} <= seen[0]  # the body runs under the swap's locks (audit B)
 
 

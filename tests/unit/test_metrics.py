@@ -144,8 +144,8 @@ def test_scheduler_gauges(api):
                   clock=clock)
     assert s.lag_seconds(now) == 0.0
     s.register("a", Interval(60), lambda rt: None)
-    s._entries["a"].next = now.timestamp() - 42  # noqa: SLF001 - an overdue entry
-    s._entries["b"] = type(s._entries["a"])("b", Interval(60), lambda rt: None, next=now.timestamp() + 5)  # noqa: SLF001
+    s._entries["a"].next = now.timestamp() - 42  # an overdue entry
+    s._entries["b"] = type(s._entries["a"])("b", Interval(60), lambda rt: None, next=now.timestamp() + 5)
     assert s.lag_seconds(now) == pytest.approx(42)
     api.app.state.scheduler = SimpleNamespace(alive=True, lag_seconds=lambda n: 7.0)
     got = _samples(_get(api).text)

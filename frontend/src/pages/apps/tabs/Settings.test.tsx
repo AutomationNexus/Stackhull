@@ -533,7 +533,7 @@ test('an app without grandfathered ports shows no notice', async () => {
   expect(screen.queryByRole('region', { name: 'Legacy host ports' })).toBeNull()
 })
 
-test('the join confirm keeps its restart count next to the notes (ADR-074 regression)', async () => {
+test('the join confirm keeps its restart count next to the notes', async () => {
   stubFetch({ ...routes(), 'GET /api/apps/qbit/options': withVpn({ enabled: false }), 'GET /api/vpn': tunnel })
   render(<MemoryRouter><Settings app={app({ binds: [bind(6881)] })} busy={false} onJob={vi.fn()} onChanged={vi.fn()} /></MemoryRouter>)
   await userEvent.click(await screen.findByLabelText(/Route through the VPN container/))

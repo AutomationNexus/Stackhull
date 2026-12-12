@@ -62,7 +62,7 @@ test('the page lists a certificate with a Staging badge, expiry and days left', 
   expect(await screen.findByLabelText('Domain')).toHaveValue('example.com')
 })
 
-test('with no named certificate the Certificates panel says so (WP-61)', async () => {
+test('with no named certificate the Certificates panel says so', async () => {
   stubFetch(routes([]))
   renderAt(<DomainCerts />, '/settings/domain')
   expect(await screen.findByText('No named certificates yet.')).toBeVisible()

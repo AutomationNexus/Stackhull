@@ -161,7 +161,7 @@ def check_token_scope(ctx: CheckContext) -> CheckResult | None:
                            f"{TOKEN_SET}: {TOKEN_FIX}", {"secret": TOKEN_SECRET})  # fmt: skip
     try:
         status, why = _probe_token(ctx, zone)
-    except Exception as exc:  # noqa: BLE001 - a probe error never fails the check
+    except Exception as exc:  # a probe error never fails the check
         status, why = "error", type(exc).__name__
     data = {"secret": TOKEN_SECRET, "probe": status}
     if status == "error":
@@ -249,7 +249,7 @@ def _reverse(addr: str) -> str | None:
     def work() -> None:
         try:
             out.append(("ok", socket.gethostbyaddr(addr)[0]))
-        except BaseException as exc:  # noqa: BLE001 - handed to the caller below
+        except BaseException as exc:  # handed to the caller below
             out.append(("err", exc))
 
     t = threading.Thread(target=work, name="dns-ptr", daemon=True)
@@ -283,7 +283,7 @@ def check_ptr(ctx: CheckContext) -> CheckResult | None:
             seen[fam] = "match" if got == want else ("none" if got is None else "other")
             if got != want:
                 wrong.append(fam)
-    except Exception as exc:  # noqa: BLE001 - a lookup error never fails the check
+    except Exception as exc:  # a lookup error never fails the check
         return CheckResult(PTR, "warn", f"could not check the PTR records ({type(exc).__name__})", data={"ptr": seen})
     if not seen:
         return CheckResult(PTR, "warn", "could not check the PTR records (no address is known yet)", data={"ptr": seen})
@@ -380,7 +380,7 @@ def check_tlsa(ctx: CheckContext) -> CheckResult | None:
     try:
         cert = tlsa_keys.mail_cert(view, strict=True)
         cur = tlsa_keys.current_spki(view, cert) if cert else None
-    except Exception as exc:  # noqa: BLE001 - a lookup error never fails the check
+    except Exception as exc:  # a lookup error never fails the check
         return CheckResult(TLSA, "warn", f"could not check the TLSA pins ({type(exc).__name__})")
     data = {"live_pins": len(hexes), "live_state": state, "served": cur is not None}
     if state == "absent":

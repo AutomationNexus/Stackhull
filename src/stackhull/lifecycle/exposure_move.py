@@ -164,7 +164,7 @@ def _port_record(m: Any, row: dict[str, Any], *, families: list[str] | None = No
 
 def _published(m: Any, options: Any, settings: Any, exposure: str, *, publish_legacy: bool) -> list[dict[str, Any]]:
     """Return the ports a landing at ``exposure`` publishes (one per port, not per family); ``[]`` for a bad entry."""
-    from stackhull.lifecycle import alloc  # noqa: PLC0415 - status (imported here) imports alloc
+    from stackhull.lifecycle import alloc  # status (imported here) imports alloc
 
     try:
         binds = alloc.desired_binds(m, options or {}, exposure, settings, publish_legacy=publish_legacy)
@@ -208,7 +208,7 @@ def view(rt: Any, m: Any, rec: Any) -> dict[str, Any]:
     says which ports it publishes and which of the current ones it would close (WP-323a), so a move to ``internal``
     shows the closed ports before the operator acknowledges them; the top level lists the grandfathered ports.
     """
-    from stackhull.lifecycle import alloc  # noqa: PLC0415 - status (imported here) imports alloc
+    from stackhull.lifecycle import alloc  # status (imported here) imports alloc
 
     stored = m.effective_auth_mode(rec.auth_mode)
     current = alloc.save_rows(rt.db, m.id)["ports"]

@@ -101,14 +101,14 @@ def active_networks(db: Any, tool: str, now: str | None = None) -> set[str]:
 
 def reachable_apps(rt: Any, network: str) -> list[str]:
     """Return every installed app whose home is ``network`` (what the grant opens, per network)."""
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - stack_net imports this module
+    from stackhull.lifecycle import stack_net  # stack_net imports this module
 
     core = str(rt.settings.network.name)
     out = []
     for app_id in records.installed_apps(rt.db):
         try:
             m = rt.registry.get(app_id)
-        except Exception:  # noqa: BLE001 - a removed catalog entry is simply not reachable
+        except Exception:  # a removed catalog entry is simply not reachable
             continue
         if stack_net.home(rt.db, m, core) == network:
             out.append(app_id)
@@ -128,7 +128,7 @@ def _manifest(rt: Any, app_id: str) -> Any:
         raise GrantRefused(f"{app_id} is not installed")
     try:
         return rt.registry.get(app_id)
-    except Exception:  # noqa: BLE001 - an installed id the registry no longer knows
+    except Exception:  # an installed id the registry no longer knows
         raise GrantRefused(f"{app_id} is not in the catalog any more") from None
 
 
@@ -141,9 +141,9 @@ def _record(db: Any, action: str, r: dict[str, Any], actor: str, **extra: Any) -
 
 def _guards(rt: Any, tool: str, app_id: str, minutes: int) -> tuple[Any, str]:
     """Check every refusal; return the app's manifest and its home network."""
-    from stackhull.lifecycle import shared_vpn, stack_net  # noqa: PLC0415 - circular import
-    from stackhull.lifecycle.edge import TRAEFIK  # noqa: PLC0415
-    from stackhull.apps import stacknet  # noqa: PLC0415
+    from stackhull.lifecycle import shared_vpn, stack_net  # circular import
+    from stackhull.lifecycle.edge import TRAEFIK
+    from stackhull.apps import stacknet
 
     if tool == app_id:
         raise GrantRefused("the tool and the app are the same app")
@@ -181,14 +181,14 @@ def _vpn_carriers(rt: Any, network: str) -> list[str]:
     is still carried by gluetun until the re-render, so the union is what gluetun actually joins (as
     ``shared_vpn.lock_names`` does).
     """
-    from stackhull.lifecycle import shared_vpn, stack_net  # noqa: PLC0415 - circular import
+    from stackhull.lifecycle import shared_vpn, stack_net  # circular import
 
     out = []
     for member in sorted(set(shared_vpn.members(rt)) | set(shared_vpn.deployed(rt))):
         try:
             if network in stack_net.vpn_nets(rt, rt.registry.get(member)):
                 out.append(member)
-        except Exception:  # noqa: BLE001 - a member the catalog no longer knows carries nothing
+        except Exception:  # a member the catalog no longer knows carries nothing
             continue
     return sorted(out)
 
@@ -200,7 +200,7 @@ def _locked_reapply(rt: Any, app_id: str, ctx: Any = None) -> bool:
     ``app:<id>`` with a bounded wait; when that stays busy the grant row is already committed, and one
     ``net.stack_reconcile`` is queued so the next run converges the join (single-flight collapses repeats).
     """
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - stack_net imports this module
+    from stackhull.lifecycle import stack_net  # stack_net imports this module
 
     app = f"app:{app_id}"
     if ctx is not None:
@@ -215,7 +215,7 @@ def _locked_reapply(rt: Any, app_id: str, ctx: Any = None) -> bool:
         log.info("%s is busy; the grant's join is left to the next network reconcile", app_id)
         runner = getattr(rt, "runner", None)
         if runner is not None:
-            from stackhull.core.jobs import JobConflict  # noqa: PLC0415
+            from stackhull.core.jobs import JobConflict
 
             with contextlib.suppress(JobConflict):
                 runner.submit("net.stack_reconcile", {"source": "grant"}, actor="system")
@@ -297,7 +297,7 @@ def _job(ctx: Any, params: dict[str, Any]) -> None:
 
 def start_triggers(rt: Any) -> None:
     """Startup hook: run the expiry once, so a daemon down at expiry never leaves the join forever."""
-    from stackhull.core.jobs import JobConflict  # noqa: PLC0415
+    from stackhull.core.jobs import JobConflict
 
     runner = getattr(rt, "runner", None)
     if runner is None or not getattr(runner, "accepting", True) or not rows(rt.db):
@@ -319,14 +319,14 @@ def _submit_if_due(rt: Any) -> int | None:
     try:
         if not due(rt):
             return None
-    except Exception:  # noqa: BLE001 - when unsure, run the job
+    except Exception:  # when unsure, run the job
         log.debug("net grant expiry precheck failed; submitting", exc_info=True)
     return rt.runner.submit(KIND, {}, actor="scheduler")
 
 
 def register_schedule(scheduler: Any) -> None:
     """Every minute with a few seconds of jitter; the actor is ``scheduler``."""
-    from stackhull.core.scheduler import Interval  # noqa: PLC0415
+    from stackhull.core.scheduler import Interval
 
     scheduler.register(KIND, Interval(EVERY_S, jitter=5), _submit_if_due)
 

@@ -430,9 +430,9 @@ def test_path_continuity_ok_deferred_and_warn(tmp_path, monkeypatch):
     assert {p["path"]: p["result"] for p in sonarr["paths"]} == {
         "/data/media/tv": "deferred", "/homeserver/data/media/tv": "ok", "/mnt/elsewhere/tv": "warn",
     }  # fmt: skip
-    assert sonarr["deferred_to"] == "WP-27"
-    assert s3.data["apps"]["qbittorrent"]["deferred_to"] == "WP-28"
-    assert s3.data["apps"]["crossseed"]["deferred_to"] == "WP-28"
+    assert sonarr["deferred_to"] == "apply"
+    assert s3.data["apps"]["qbittorrent"]["deferred_to"] == "apply"
+    assert s3.data["apps"]["crossseed"]["deferred_to"] == "apply"
     assert any("/mnt/elsewhere/tv is on no v1 mount" in w for w in s3.warnings)
     assert "path_continuity" not in codes(go(fx, tmp_path))
 
@@ -596,7 +596,7 @@ def test_files_are_found_below_the_top_dir_as_v1_mounts_them(tmp_path):
 def test_qbit_candidates_are_checked_offline(tmp_path):
     fx = build_v1(tmp_path, extras=True)
     res = section(go(fx, tmp_path), 6).data["qbittorrent"]
-    assert res == {"result": "verified", "source": "crossseed", "deferred_to": "WP-40"}
+    assert res == {"result": "verified", "source": "crossseed", "deferred_to": "apply"}
     from v1_fixture import qbit_conf
 
     (fx.config_root / "Qbittorrent" / "qBittorrent" / "qBittorrent.conf").write_text(qbit_conf("other"), encoding="utf-8")

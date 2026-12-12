@@ -34,7 +34,7 @@ test('the target and its bump badge are shown; a patch carries no major warning'
   expect(screen.queryByText(/never installed automatically/)).toBeNull()
 })
 
-test('a warning in the target notes is red before the update (WP-249)', async () => {
+test('a warning in the target notes is red before the update', async () => {
   const preview: Schemas['NotesPreviewOut'] = {
     state: 'ready', reason: null, notes: [], risk: { kind: 'migration', note: 'the state root moves' },
   }

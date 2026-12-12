@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { res, stubFetch } from '../../test/helpers'
+import { res, sentCount, stubFetch } from '../../test/helpers'
 import { renderAt } from '../../test/render'
 import { STEPS, type StepProps, type WizardStep } from './steps'
 import { Wizard } from './Wizard'
@@ -51,6 +51,13 @@ test('a finished setup redirects to the dashboard', async () => {
   stubFetch({ 'GET /api/system/setup': res({ admin: true, storage: true, network: true }) })
   renderAt(<Wizard steps={[fake('a'), fake('apps')]} />, '/setup', '/setup')
   expect(await screen.findByTestId('where')).toHaveTextContent('/')
+})
+
+test('a failed session probe shows its problem page without asking for setup', () => {
+  const f = stubFetch({})
+  renderAt(<Wizard steps={[fake('a')]} />, '/setup', '/setup', { status: 'error', error: 'boom' })
+  expect(screen.getByRole('alert')).toHaveTextContent('boom')
+  expect(sentCount(f, 'GET /api/system/setup')).toBe(0)
 })
 
 test('an incomplete step inserted before apps resumes even when the network exists', async () => {

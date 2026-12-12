@@ -89,7 +89,7 @@ def backup_bytes(root: Path, plan: dict[str, Any], registry: Any, include_db: bo
     for app in plan.get("apps") or []:
         try:
             man = registry.get(app["app_id"])
-        except Exception:  # noqa: BLE001 - no manifest: nothing of it is installed or backed up
+        except Exception:  # no manifest: nothing of it is installed or backed up
             continue
         if (base := app_base(cfg, man.name)) is not None:
             apps += m(base, man.snapshot.exclude)

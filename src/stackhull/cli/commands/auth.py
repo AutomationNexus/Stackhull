@@ -34,7 +34,7 @@ def _status(client: LocalClient, a: Any) -> int:
         say_json(state)
         return 0
     if not state["enabled"]:
-        say("TOTP: off; cs doctor warns while the panel is published (ADR-066)")
+        say("TOTP: off; cs doctor warns while the panel is published")
         return 0
     say(f"TOTP: on since {state['enrolled_at']}; recovery codes left: {state['recovery_codes_left']}")
     return 0
@@ -62,7 +62,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     totp_act = t.add_subparsers(dest="totp_action", required=True)
     st = totp_act.add_parser("status", help="whether a factor is enrolled and how many codes are left")
     st.add_argument("--json", action="store_true", help="print the API answer as JSON")
-    d = totp_act.add_parser("disable", help="turn the factor off from the host (the recovery path, R50)")
+    d = totp_act.add_parser("disable", help="turn the factor off from the host (the recovery path)")
     d.add_argument("--yes", action="store_true", help="do not ask for confirmation")
 
 

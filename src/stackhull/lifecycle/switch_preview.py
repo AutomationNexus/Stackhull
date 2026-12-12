@@ -27,7 +27,7 @@ from stackhull.render.traefik import app_hosts
 
 ROLLBACK_NOTE = (
     "A rollback restores {from_app} exactly as it was parked. Anything created on {to_app} after the switch is "
-    "lost: it stays only in {to_app}'s parked config and snapshot until that is finalized (D30)."
+    "lost: it stays only in {to_app}'s parked config and snapshot until that is finalized."
 )
 
 

@@ -198,12 +198,12 @@ def test_a_sidecar_link_network_is_allowlisted_per_app_and_sidecar():
     m = m.model_copy(update={"sidecars": {**m.sidecars,
                                          "helper": m.sidecars["exporter"].model_copy(update={"env": {}, "command": ()})}})
     problems = list(Registry._cross_references({**apps, "sonarr": m}))
-    assert "sonarr: containers.helper.link_networks is not allowed (ADR-093)" in problems
+    assert "sonarr: containers.helper.link_networks is not allowed" in problems
     m = manifest()
     m = m.model_copy(update={"containers": m.containers.model_copy(
         update={"main": m.containers.main.model_copy(update={"link_networks": ("observe",)})})})
     problems = list(Registry._cross_references({**apps, "sonarr": m}))
-    assert "sonarr: containers.main.link_networks is not allowed (ADR-093)" in problems
+    assert "sonarr: containers.main.link_networks is not allowed" in problems
 
 
 def test_linknet_counts_a_sidecars_networks_as_declared_and_as_a_member():
@@ -221,7 +221,7 @@ def test_the_reach_check_judges_the_provide_container_not_main():
                                          "exporter": m.sidecars["exporter"].model_copy(update={"link_networks": ()})}})
     problems = list(Registry._cross_references({**apps, "sonarr": m}))
     assert ("prometheus: consumes 'metrics' from sonarr, but the two share no network "
-            "(stack networks / link_networks, ADR-093, D50)") in problems
+            "(stack networks / link_networks)") in problems
 
 
 def test_a_sidecar_link_network_still_publishes_no_port_and_takes_no_device():

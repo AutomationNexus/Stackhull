@@ -86,7 +86,7 @@ class _Docker:
 
 
 class _Ctx:
-    class app:  # noqa: N801
+    class app:
         id = "bazarr"
 
     def __init__(self, text, running=True):

@@ -66,7 +66,7 @@ def on_apps_changed(ctx: Any) -> list[str]:
         except JobCancelled:  # the job is ending; the next change, install or configure of the watcher catches up
             out.append(f"{app_id}: tiles not refreshed (cancelled)")
             break
-        except Exception as exc:  # noqa: BLE001 - the install or removal that called this must not fail
+        except Exception as exc:  # the install or removal that called this must not fail
             log.warning("watcher %s: %s: %s", app_id, type(exc).__name__, exc)
             out.append(f"{app_id}: tiles not refreshed ({type(exc).__name__})")
             continue
@@ -85,5 +85,5 @@ def after_change(ctx: Any, before: set[str] | None = None) -> None:
             return
         for line in on_apps_changed(ctx):
             ctx.log(line)
-    except Exception as exc:  # noqa: BLE001 - the caller's own outcome stands
+    except Exception as exc:  # the caller's own outcome stands
         log.warning("watchers: %s: %s", type(exc).__name__, exc)

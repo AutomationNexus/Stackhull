@@ -47,7 +47,7 @@ def _drop_proxy_volume(ctx: JobContext, app_id: str) -> None:
     name = dockerapi.volume_name(app_id)
     try:
         gone = ctx.runtime.docker.volume_remove(name)
-    except Exception as exc:  # noqa: BLE001 - the removal must not fail on a leftover socket volume
+    except Exception as exc:  # the removal must not fail on a leftover socket volume
         ctx.log(f"warning: {name} could not be removed: {exc}")
     else:
         ctx.log(f"removed {name}: the socket proxy's volume" if gone else f"{name} was already gone")
@@ -172,13 +172,13 @@ def _remove_job(ctx: JobContext, p: dict[str, Any]) -> None:
     close_open(ctx.runtime, p["app"])
     # the route file must go even if the manager stops while the watchers are rewritten: record and queue it first
     trigger_apply(ctx.runtime)  # drop the app's route file
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     watchers.after_change(ctx)  # a watcher's own tiles drop the app that is gone (WP-272); its lock is in _remove_locks
 
 
 def _remove_locks(p: dict[str, Any], rt: Any) -> list[str]:
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     # a watcher is held for the whole job: its tiles are rewritten after the removal, and an ``app:*`` lock
     # cannot be taken later while a name that sorts after it is held (Homepage need not consume the removed app)

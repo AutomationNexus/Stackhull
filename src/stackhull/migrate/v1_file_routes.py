@@ -467,7 +467,7 @@ def section(ctx: Any, s: Any, plan: Any) -> None:
     """
     try:
         entries, warnings = read_routes(ctx, plan)
-    except Exception as exc:  # noqa: BLE001 - the rest of the dry-run matters more
+    except Exception as exc:  # the rest of the dry-run matters more
         entries, warnings = [], [f"v1 Traefik's file provider could not be read ({type(exc).__name__})"]
     plan.edge["external"] = [{k: v for k, v in e.items() if k != "probe"} for e in entries]
     s.data["external_routes"] = entries

@@ -89,7 +89,7 @@ test('a second tab that loses the start race follows the plan instead of reporti
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-test('a refused start (a missing kernel module, WP-73) shows the server message and no progress view', async () => {
+test('a refused start (a missing kernel module) shows the server message and no progress view', async () => {
   const message = 'kernel modules are not loaded (wg-easy: wireguard): load them with `modprobe wireguard` and add them to `/etc/modules-load.d/`'
   stubFetch({
     'GET /api/system/setup/install': () => res(plan([], null)),

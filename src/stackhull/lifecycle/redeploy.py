@@ -624,7 +624,7 @@ def remove_stale_gluetun(ctx: JobContext, app_id: str) -> bool:
     if info is None:
         return False
     name = gluetun_name(app_id)
-    ctx.log(f"removing {name}: the per-app VPN tunnel is gone, {app_id} uses the shared one (D22)")
+    ctx.log(f"removing {name}: the per-app VPN tunnel is gone, {app_id} uses the shared one")
     if (info.get("State") or {}).get("Running"):
         ctx.runtime.docker.stop_container(name)
     ctx.runtime.docker.remove_container(name)
@@ -853,7 +853,7 @@ def _prepare(ctx: JobContext, m: AppManifest, app: records.AppRecord,
     gpu_gids = gpu.gids(rt, app.options)
     gw_ok = not any(a.gw_priority is not None for a in plan.attachments) or supports_gw_priority(rt.docker)
 
-    from stackhull.lifecycle.edge import render_routes  # noqa: PLC0415 - edge imports this module
+    from stackhull.lifecycle.edge import render_routes  # edge imports this module
 
     # app.fqdn names the host the edge answers on (a certificate's base domain): the one source the dry render reads
     cert, domain = render_routes(rt, m)
@@ -1084,7 +1084,7 @@ def redeploy_app(
         ctx.step("configure hook")
         _hook(ctx, app_id, "configure", mode=mode)
         if app_id == vpn.FORWARD_APP:  # the provider's forwarded port, once the member is healthy (WP-323b)
-            from stackhull.lifecycle import shared_vpn  # noqa: PLC0415 - shared_vpn imports this module
+            from stackhull.lifecycle import shared_vpn  # shared_vpn imports this module
 
             shared_vpn.reconcile_forwarding(rt, ctx, mode=mode)
         ctx.step("record")
@@ -1157,7 +1157,7 @@ def create_stopped(ctx: JobContext, app_id: str, *, network_override: str | None
         ctx.step("render")
         _sw, dep_id = _prepare(ctx, m, app, active, plan)
         ctx.step("create (not started)")
-        _compose(ctx, "create", lambda project, stack_dir, on_line: rt.docker.compose_create(  # noqa: SLF001
+        _compose(ctx, "create", lambda project, stack_dir, on_line: rt.docker.compose_create(
             project, stack_dir, force_recreate=force_recreate, on_line=on_line), app_id)  # fmt: skip
         if dep_id:
             records.activate(rt.db, dep_id)

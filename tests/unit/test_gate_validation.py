@@ -502,11 +502,11 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert md.rstrip().splitlines()[-1] == summary
     apps = {r["app"]: r for r in doc["apps"]}
     assert {a: (r["verdict"], r["adrs"]) for a, r in apps.items()} == {
-        "paperless": ("gap", ["ARCH §7", "D9, ADR-010"]),  # a gap keeps the by-design notes of its other cells
-        "qbittorrent": ("differs-by-design", ["ARCH §7", "D18", "D9, ADR-010"]),
+        "paperless": ("gap", ["one compose project per app", "pinned by digest"]),  # a gap keeps the by-design notes of its other cells
+        "qbittorrent": ("differs-by-design", ["links are automatic", "one compose project per app", "pinned by digest"]),
         "radarr": ("gap", []),
-        "sonarr": ("differs-by-design", ["ARCH §7", "D18", "D19", "D9, ADR-010"]),
-        "traefik": ("differs-by-design", ["ARCH §7", "D9, ADR-010"]),
+        "sonarr": ("differs-by-design", ["911:911 media user", "links are automatic", "one compose project per app", "pinned by digest"]),
+        "traefik": ("differs-by-design", ["one compose project per app", "pinned by digest"]),
     }
     assert apps["paperless"]["cells"]["probe"] == pr.cell("gap", "down or unhealthy on v2, up on v1")
     assert apps["paperless"]["cells"]["ownership"] == pr.missing()
@@ -517,10 +517,10 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert apps["sonarr"]["cells"]["ownership"]["key"] == "puid-pgid"
     extras = {r["name"]: (r["kind"], r["verdict"], r["adrs"]) for r in doc["v1_extras"]}
     assert extras == {
-        "Rarrnomore": ("out_of_set", "differs-by-design", ["D13"]),
-        "Redis": ("leftover", "differs-by-design", ["D17"]),
-        "Traefik_cert_dumper": ("leftover", "differs-by-design", ["D7"]),
-        "Gluetun": ("unknown", "differs-by-design", ["ARCH §18"]),
+        "Rarrnomore": ("out_of_set", "differs-by-design", ["out-of-set apps removed"]),
+        "Redis": ("leftover", "differs-by-design", ["private redis sidecar"]),
+        "Traefik_cert_dumper": ("leftover", "differs-by-design", ["manager-owned ACME"]),
+        "Gluetun": ("unknown", "differs-by-design", ["per-app VPN sidecar"]),
         "Oldtool": ("unknown", "gap", []),
     }
     assert doc["foreign"] == 1
@@ -529,7 +529,7 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert probes == {"paperless.example.com:443": "gap", "sonarr.example.com:443": "ok"}
     assert [(r["name"], r["status"]) for r in doc["certs"]["cs"]] == [("default", "ok")]
     assert "| App | Installed | Image | Ports | Vpn | Links | Probe | Project | Ownership | Verdict |" in md
-    assert "n/a (input missing)" in md and "by design (D19): 0:0 -> 911:911" in md
+    assert "n/a (input missing)" in md and "by design (911:911 media user): 0:0 -> 911:911" in md
     for text in (md, js_path.read_text(encoding="utf-8")):
         assert DOMAIN not in text and HOSTNAME not in text and CANARY not in text
 
@@ -596,10 +596,10 @@ def _link(status: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("kw", "column", "key", "adr"),
     [
-        ({"image": "lscr.io/linuxserver/sonarr@sha256:" + "b" * 64}, "image", "digest-pin", "D9, ADR-010"),
-        ({"project": "cs-sonarr"}, "project", "compose-project", "ARCH §7"),
-        ({"links": [_link("exists-unmanaged")]}, "links", "managed-links", "D18"),
-        ({"ownership": {"sonarr": {"v1": "0:0", "v2": "911:911"}}}, "ownership", "puid-pgid", "D19"),
+        ({"image": "lscr.io/linuxserver/sonarr@sha256:" + "b" * 64}, "image", "digest-pin", "pinned by digest"),
+        ({"project": "cs-sonarr"}, "project", "compose-project", "one compose project per app"),
+        ({"links": [_link("exists-unmanaged")]}, "links", "managed-links", "links are automatic"),
+        ({"ownership": {"sonarr": {"v1": "0:0", "v2": "911:911"}}}, "ownership", "puid-pgid", "911:911 media user"),
     ],
 )
 def test_each_whitelisted_difference_is_by_design(kw: dict[str, Any], column: str, key: str, adr: str) -> None:
@@ -611,8 +611,8 @@ def test_each_whitelisted_difference_is_by_design(kw: dict[str, Any], column: st
 def test_out_of_set_removal_is_by_design() -> None:
     doc = _scenario(v1_extra=[_c("Rarrnomore", "ghcr.io/example/rarrnomore:1.2", state="exited", ports=[])])
     (row,) = doc["v1_extras"]
-    assert (row["kind"], row["verdict"], row["adrs"]) == ("out_of_set", "differs-by-design", ["D13"])
-    assert "MIGRATION §5 step 8" in row["story"] and doc["apps"][0]["verdict"] == "match"
+    assert (row["kind"], row["verdict"], row["adrs"]) == ("out_of_set", "differs-by-design", ["out-of-set apps removed"])
+    assert "Webhook - Rarrnomore" in row["story"] and doc["apps"][0]["verdict"] == "match"
 
 
 def test_an_identical_app_matches() -> None:
@@ -647,7 +647,7 @@ def test_a_real_difference_is_a_gap(kw: dict[str, Any], column: str, detail: str
 
 def test_a_gap_outweighs_by_design_cells() -> None:
     row = _scenario(project="cs-sonarr", health="unhealthy")["apps"][0]
-    assert (row["verdict"], row["adrs"]) == ("gap", ["ARCH §7"])
+    assert (row["verdict"], row["adrs"]) == ("gap", ["one compose project per app"])
 
 
 # --- wheel order ---------------------------------------------------------------------------------

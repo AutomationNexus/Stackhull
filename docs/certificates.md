@@ -130,7 +130,7 @@ its `config.toml` certificate keys.
 ## DNS-over-TLS and DNS-over-QUIC (AdGuard)
 
 AdGuard serves all three encrypted transports through the app's own name, and each device is told apart by a
-ClientID (WP-357):
+ClientID:
 
 - **DoH:** `https://adguard.<domain>/dns-query/<clientid>` (Traefik terminates TLS; the ClientID is the last
   path segment).
@@ -182,7 +182,7 @@ the list holds ClientIDs but no subnet entry, before and after the bind. An unbi
 Stackhull sets AdGuard's encryption settings itself (server name = `adguard.<domain>`, the certificate under
 `/opt/certs/current/`, the web UI and DoH stay behind Traefik). It leaves an encryption setup that has its own
 certificate alone, and it never changes AdGuard's allowed or disallowed clients (it only counts the allowed
-ClientIDs, ADR-082 h): with the allowed clients empty and 853 bound by hand, anyone who reaches port 853 can use
+ClientIDs): with the allowed clients empty and 853 bound by hand, anyone who reaches port 853 can use
 your resolver. `cs doctor` reports the result as `apps.adguard_tls`.
 
 Stackhull enables AdGuard's plain-HTTP DoH (`http.doh.insecure_enabled`) on the configure path, so a fresh install

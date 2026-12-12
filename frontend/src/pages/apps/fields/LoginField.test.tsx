@@ -46,7 +46,7 @@ test('switching on sends the app\'s SSO mode', async () => {
   expect(onSet).toHaveBeenCalledWith('sso+bypass')
 })
 
-test('a domain app asks first (S23) and Keep leaves it alone', async () => {
+test('a domain app asks first and Keep leaves it alone', async () => {
   const onSet = show({ exposure: 'domain' })
   await userEvent.click(screen.getByLabelText('Require Stackhull login'))
   expect(screen.getByRole('alert')).toHaveTextContent('behind its own login only. The Stackhull login is no longer required')

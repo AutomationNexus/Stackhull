@@ -292,11 +292,12 @@ elif mode == "complete":
     if [s.get("n") for s in secs] != list(range(1, 11)):
         bad.append("sections are not numbered 1..10 in order")
     if [s.get("name") for s in secs] != list(SECTION_NAMES):
-        bad.append("section names/order differ from MIGRATION section 3 (SECTION_NAMES)")
+        bad.append("section names/order differ from the report layout (SECTION_NAMES)")
     bad += ["section %s has status error" % s.get("n") for s in secs if s.get("status") == "error"]
     found = []
     deferred(secs, found)
-    bad += ["deferred marker %r does not name a WP-NN" % d for d in found if not re.fullmatch(r"WP-\d+", d)]
+    bad += ["deferred marker %r does not name a known stage" % d
+            for d in found if not re.fullmatch(r"(?:WP-\d+|apply)", d)]
     codes = {b.get("code") for b in r.get("blockers") or []}
     if codes - {"manifest_missing"}:
         bad.append("blocker codes beyond manifest_missing: " + ",".join(sorted(codes - {"manifest_missing"})))
@@ -715,7 +716,7 @@ echo_get() { # <host> <path> <cookie file or -> -> code; body in $TMP/b
 }
 
 check_11() {
-    local n="cookies stripped, sso mode (R12)" code reason
+    local n="cookies stripped, sso mode" code reason
     cookies c_all "$TMP/jar" cs_sso cs_admin cs_csrf gate_keep=1 >/dev/null || { bad 11 "$n" "cookie files could not be built"; return; }
     code="$(echo_get "$ECHO_SSO" / "$TMP/c_all")"
     [ "$code" = 200 ] || { bad 11 "$n" "status ${code}, want 200"; return; }
@@ -724,7 +725,7 @@ check_11() {
 }
 
 check_12() {
-    local n="cookies stripped, app mode (R12)" code
+    local n="cookies stripped, app mode" code
     code="$(echo_get "$ECHO_APP" / "$TMP/c_all")"
     [ "$code" = 200 ] || { bad 12 "$n" "status ${code}, want 200"; return; }
     verdict 12 "$n" "$(reason_of "$(pyrun "$ECHO_PY" exact 'gate_keep=1' <"$TMP/b" 2>&1)")"
@@ -761,7 +762,7 @@ check_14() {
 }
 
 check_15() {
-    local n="cookie scopes and CSRF (S4)" reason="" code
+    local n="cookie scopes and CSRF" reason="" code
     code="$(hreq "$TMP/c_sso" GET "$PANEL" /api/apps)"
     [ "$code" = 401 ] || reason="cs_sso on the panel API: ${code}, want 401; "
     cookies c_admin "$TMP/jar" cs_admin >/dev/null
@@ -794,7 +795,7 @@ check_17() {
 }
 
 check_18() {
-    local n="Traefik hardening (S14)" reason="" img ports p listen
+    local n="Traefik hardening" reason="" img ports p listen
     img="$(docker inspect cs-traefik --format '{{.Config.Image}}' 2>&1)"
     case "$img" in *@sha256:*) ;; *) reason="the image is not digest-pinned; " ;; esac
     docker inspect cs-traefik --format '{{range .Mounts}}{{.Source}}{{println}}{{end}}' 2>&1 | grep -q 'docker\.sock' &&
@@ -843,7 +844,7 @@ check_20() {
 }
 
 check_21() {
-    local n="state perms (S2)" reason="" got gid pk found=0 loose
+    local n="state perms" reason="" got gid pk found=0 loose
     gid="$("$CS" settings show media --json 2>/dev/null | jget media.pgid)"
     got="$(stat -c '%U:%G %a' "$STATE_DIR" 2>&1)"; [ "$got" = "root:root 700" ] || reason="state dir is ${got}; "
     got="$(stat -c '%a' "${STATE_DIR}/cs.db" 2>&1)"; [ "$got" = 600 ] || reason="${reason}cs.db is ${got}; "
@@ -988,7 +989,7 @@ check_29() {
 }
 
 check_30() {
-    local n="no secret value in the output (S1)" loaded vals="$TMP/secret-values" hits=0 f c
+    local n="no secret value in the output" loaded vals="$TMP/secret-values" hits=0 f c
     [ -n "$V1_STATE" ] || V1_STATE="$("$CSPY" -I -c 'import json,sys
 print(json.load(open(sys.argv[1]))["plan"]["v1_state_path"])' "$REPORT_JSON" 2>/dev/null)"
     loaded="$("$CSPY" -I -c "$COLLECT_PY" "$V1_STATE" "$REPORT_JSON" "$vals" 2>&1 | sed -n 's/^loaded //p')"

@@ -141,7 +141,7 @@ def _locked(rt: Any, backup_id: int, client: Any, force: bool, actor: str,
         writes, skipped = plan_restore(payload, live, zone)
         writes, refused = refuse_deletes(rt, writes, live, zone)
         skipped += refused
-    except Exception as exc:  # noqa: BLE001 - nothing was written
+    except Exception as exc:  # nothing was written
         reason = exc.reason if isinstance(exc, R._Skip) else R._why(exc)
         return R._finish(rt, R.RunResult("failed", reason), actor, RESTORED, log_line)
     res = R.RunResult("ok", skipped=len(skipped))
@@ -155,13 +155,13 @@ def _locked(rt: Any, backup_id: int, client: Any, force: bool, actor: str,
     if writes:
         try:
             res.backup_id = R._backup(rt, live, reason="pre-restore")
-        except Exception as exc:  # noqa: BLE001 - no backup, no write
+        except Exception as exc:  # no backup, no write
             return R._finish(rt, R.RunResult("failed", f"backup: {R._why(exc)}"), actor, RESTORED, log_line)
     for action, rec, live_id in writes:
         try:
             R._write(client, zid, action, rec, live_id, None if live_id is None else by_id.get(live_id))
             res.applied += 1
-        except Exception as exc:  # noqa: BLE001 - one failed record never stops the rest
+        except Exception as exc:  # one failed record never stops the rest
             res.failed += 1
             log_line(f"dns restore: {action} {rec.type} at {mask(rec.name, zone)} failed: {R._why(exc)}")
     if res.failed:

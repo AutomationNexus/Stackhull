@@ -165,8 +165,8 @@ def test_shared_vpn_joins_member_stack_nets_and_empty_nets_match_the_golden():
 @pytest.mark.parametrize("state", ["legacy", "segmented"])
 def test_dry_and_real_render_hash_agree_for_the_same_ledger_state(lrt, state):  # noqa: F811
     """``redeploy`` and ``options._hash`` both take ``stack_net`` from ``app_network``: one ledger state, one hash."""
-    from stackhull.lifecycle import options, records, stack_net  # noqa: PLC0415
-    from stackhull.lifecycle.redeploy import redeploy_app  # noqa: PLC0415
+    from stackhull.lifecycle import options, records, stack_net
+    from stackhull.lifecycle.redeploy import redeploy_app
 
     m = lrt.registry.get("grafana")
     stack_net.allocate_all(lrt)

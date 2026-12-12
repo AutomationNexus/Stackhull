@@ -376,12 +376,12 @@ def test_a_dumper_this_run_never_stopped_leaves_the_dir_alone(x):
     assert led.data["facts"]["cert_output"]["folders"] == [{"dir": str(x.out), "status": "untouched"}]
 
 
-def test_a_snapshot_from_before_wp183_rolls_back_as_before(x):
+def test_a_snapshot_from_before_the_cert_output_copy_rolls_back_as_before(x):
     (x.led.run_dir / "v1" / cert_output.MANIFEST).unlink()
     cut_over(x)
     led = run(x)
     assert led.state == "rolled_back"
-    assert any("taken before WP-183" in ln for ln in x.ctx.lines)
+    assert any("taken before the cert-output copy existed" in ln for ln in x.ctx.lines)
     assert led.data["facts"]["cert_output"] == {"status": "no_copy"}
     assert cert_output.NO_COPY_HINT in led.data["checklist"]
 

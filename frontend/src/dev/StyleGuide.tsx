@@ -55,7 +55,7 @@ function Gallery({ theme }: { theme: 'dark' | 'light' }) {
   return (
     <section data-theme={theme} className="styleguide" aria-label={`${theme} theme`} style={{ padding: 'var(--sp-6)' }}>
       <div className="stack">
-        <PageHeader title="Style guide" summary={`Every WP-51b primitive, ${theme} theme.`}
+        <PageHeader title="Style guide" summary={`Every primitive, ${theme} theme.`}
           actions={<><Button variant="ghost" icon={<RefreshCw />}>Refresh</Button><Button variant="primary" icon={<Plus />}>Install</Button></>} />
         <ul className="stat-grid">
           <StatTile as="li" label="Apps running" value="11 / 12" meta="1 stopped"><Meter label="Apps running" value={11} max={12} /></StatTile>

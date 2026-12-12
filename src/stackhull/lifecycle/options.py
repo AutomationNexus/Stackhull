@@ -250,12 +250,12 @@ def _render_hash(rt: Any, m: Any, options: dict[str, Any], exposure: str, *, no_
     plan = alloc.rendered_plan(rt, m, options, exposure)
     # redeploy._prepare's own inputs, read here too so the dry render matches the running deployment: the
     # certificate/route host (a named cert moves the host app.fqdn renders) and the gw_priority gate (WP-272).
-    from stackhull.lifecycle.edge import render_routes  # noqa: PLC0415 - edge imports this module's tree
+    from stackhull.lifecycle.edge import render_routes  # edge imports this module's tree
 
     cert, domain = render_routes(rt, m)
     settings = rt.settings
     if no_domain:  # a deploy with no edge domain: the certificate stays, the route host is its domain only
-        from stackhull.lifecycle.edge import _cert_domain  # noqa: PLC0415, PLC2701
+        from stackhull.lifecycle.edge import _cert_domain
 
         domain = _cert_domain(rt, m.id) or None
         settings = settings.model_copy(update={"edge": settings.edge.model_copy(update={"domain": None})})
@@ -371,7 +371,7 @@ def pending_verdict(rt: Any, m: Any) -> tuple[str | None, str | None]:
         return "definition", None
     try:
         now = _render_hash(rt, m, dict(app.options), app.exposure)
-    except Exception as exc:  # noqa: BLE001 - reported to the caller by type
+    except Exception as exc:  # reported to the caller by type
         log.debug("dry render of %s failed", m.id, exc_info=True)
         return None, type(exc).__name__
     if not now or now == active.render_hash:
@@ -387,7 +387,7 @@ def _default_gateway(rt: Any) -> str | None:
     host = getattr(rt, "host", None)
     try:
         rows = host.ip_json("-4", "route", "show", "default") if host is not None else None
-    except Exception:  # noqa: BLE001 - a warning input only
+    except Exception:  # a warning input only
         return None
     return next((str(r["gateway"]) for r in rows or [] if isinstance(r, dict) and r.get("gateway")), None)
 
@@ -397,7 +397,7 @@ def _default_gateway6(rt: Any) -> str | None:
     host = getattr(rt, "host", None)
     try:
         rows = host.ip_json("-6", "route", "show", "default") if host is not None else None
-    except Exception:  # noqa: BLE001 - a warning input only
+    except Exception:  # a warning input only
         return None
     return next((str(r["gateway"]) for r in rows or [] if isinstance(r, dict) and r.get("gateway")), None)
 

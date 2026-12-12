@@ -156,7 +156,7 @@ def open_runtime(
     """Open the state dir and database, wire the services, and sweep interrupted jobs."""
     bootstrap = bootstrap or load_bootstrap_config()
     from stackhull.adopt.resume import refuse_if_incomplete  # local import: adopt imports this module
-    from stackhull.adopt import legacy_mounts as _legacy_mounts  # noqa: F401, PLC0415  (registers adopt.legacy_mounts)
+    from stackhull.adopt import legacy_mounts as _legacy_mounts  # noqa: F401  (registers adopt.legacy_mounts)
 
     refuse_if_incomplete()
     paths = ensure_state_tree(bootstrap.state_dir)

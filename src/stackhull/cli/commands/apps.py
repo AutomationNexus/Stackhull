@@ -279,7 +279,7 @@ def show_status(client: LocalClient, a: Any) -> int:
 
 def logs(rt: Any, a: Any) -> int:
     """``cs logs <app> [--container NAME]``: the main container, or a sidecar by its key or its ``cs-`` name."""
-    from stackhull.lifecycle.health import container_name  # noqa: PLC0415 - the lifecycle is loaded only here
+    from stackhull.lifecycle.health import container_name  # the lifecycle is loaded only here
 
     if not _known(rt, a.app):
         return 2

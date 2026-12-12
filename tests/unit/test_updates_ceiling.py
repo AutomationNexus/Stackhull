@@ -266,7 +266,7 @@ def test_the_real_stalwart_g0_manifest_keeps_its_block_under_a_ceiling(rt):  # n
 
 
 def test_migration_2150_adds_four_nullable_columns_idempotently(tmp_path):
-    from stackhull.core.db import Database  # noqa: PLC0415
+    from stackhull.core.db import Database
 
     db = Database(tmp_path / "cs.db")
     assert 2150 in db.migrate()

@@ -46,7 +46,7 @@ def placement(m: Any, settings: Any, existing: Any,
     ``options.effective``), so the risk gate judges the ports the request would publish. The install job and the
     request gate both resolve the placement here, so a risk is judged where the app will really land.
     """
-    from stackhull.lifecycle import options  # noqa: PLC0415 - options imports alloc, which imports this module
+    from stackhull.lifecycle import options  # options imports alloc, which imports this module
 
     c = choices or {}
     if "exposure" in c:
@@ -86,7 +86,7 @@ def internal_ports(m: Any, options: Any, settings: Any, exposure: str | None) ->
     """
     if exposure != "internal" or settings is None:
         return ()
-    from stackhull.lifecycle import alloc  # noqa: PLC0415 - alloc imports this module
+    from stackhull.lifecycle import alloc  # alloc imports this module
 
     try:
         return tuple(alloc.desired_binds(m, options or {}, "internal", settings, publish_legacy=True))

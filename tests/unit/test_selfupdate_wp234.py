@@ -36,26 +36,38 @@ ROOT = Path(__file__).resolve().parents[2]
 # --- the release notes file -------------------------------------------------------------------------------
 
 
+def _shipped_version() -> str:
+    cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return cfg["project"]["version"]
+
+
+def _rkey(version: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in version.split("."))
+
+
 def test_the_packaged_notes_parse_with_release_headings_newest_first():
-    """No heading is required for the pyproject version: a release can ship before its section is written."""
     text = release_notes.packaged_text()
     notes = release_notes.parse(text)
     assert notes, "the notes file has at least one ## X.Y.Z section"
-    keys = [tuple(int(x) for x in n.version.split(".")) for n in notes]
+    keys = [_rkey(n.version) for n in notes]
     assert keys == sorted(keys, reverse=True) and len(set(keys)) == len(keys)
     assert release_notes.packaged() == notes
     assert (ROOT / "src" / release_notes.MEMBER.replace("/", "/")).is_file()
 
 
-def test_the_packaged_notes_carry_the_release_sections_in_order_and_open_with_the_redeploy_step():
-    """WP-277 (D49): 1.6.1 opens with the redeploy action; 1.5.6 and 1.5.5 are there for a host coming from 1.5.4."""
-    by = {n.version: n.text for n in release_notes.packaged()}
-    assert {"1.6.1", "1.5.6", "1.5.5", "1.5.4"} <= set(by)
-    assert by["1.6.1"].startswith("- After updating, redeploy the apps `cs doctor` lists")
-    assert "apps.pending_redeploy" in by["1.6.1"] and "502" in by["1.5.6"]
-    assert [n.version for n in release_notes.between(release_notes.packaged(), "1.5.4", "1.6.1")] == [
-        "1.6.1", "1.5.6", "1.5.5"]  # the sections an update from 1.5.4 shows, newest first
-    assert release_notes.risk(by["1.6.1"]) is None  # no line is a Breaking/Migration warning
+def test_the_packaged_notes_cover_the_shipped_version_and_nothing_newer():
+    shipped = _shipped_version()
+    notes = release_notes.packaged()
+    assert shipped in {n.version for n in notes}, "the shipped version needs its own notes section"
+    assert all(_rkey(n.version) <= _rkey(shipped) for n in notes), "a packaged section is newer than the release"
+
+
+@pytest.mark.parametrize("old", [None, "1.0.1", "1.0.0"])
+def test_the_notes_range_is_never_empty_on_a_hop_inside_the_shipped_line(old):
+    shipped = _shipped_version()
+    got = release_notes.between(release_notes.packaged(), old, shipped)
+    assert got and got[0].version == shipped
+    assert release_notes.risk(got[0].text) is None  # no line is a Breaking/Migration warning
 
 
 def test_the_notes_file_is_packaged_in_the_wheel_and_the_sdist():

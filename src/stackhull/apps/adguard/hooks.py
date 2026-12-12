@@ -63,7 +63,7 @@ TLS = "adguard.tls"
 TLS_FAILED = "cs-tls.failed"
 # WP-173 (ADR-082 g): written only on the wizard path of post_install; certs/adguard_dot.py reads it
 FRESH = "adguard.fresh"
-# D5: the doctor's ``apps.adguard_doh`` check reads the newest ``hook.adguard.doh`` row (insecure_enabled + probe)
+# the doctor's ``apps.adguard_doh`` check reads the newest ``hook.adguard.doh`` row (insecure_enabled + probe)
 DOH = "adguard.doh"
 DOH_PATH = "/dns-query"
 # a minimal RFC 1035 query for example.com A (id 0, RD): a 200 proves AdGuard serves the plain-HTTP DoH endpoint
@@ -253,7 +253,7 @@ def _doh_probe(ctx):
                           headers={"Content-Type": "application/dns-message"}, auth=True)  # fmt: skip
     except (HookRevoked, ScopeError):
         raise
-    except Exception:  # noqa: BLE001 - refused, reset or a timeout: DoH did not answer
+    except Exception:  # refused, reset or a timeout: DoH did not answer
         return False, None
     return r.status == 200, r.status
 
@@ -291,21 +291,21 @@ def _doh_logged(ctx):
         detail = _doh(ctx)
     except (HookRevoked, ScopeError):
         raise
-    except Exception as exc:  # noqa: BLE001 - DNS on 53 and DoT/DoQ matter more than this setting
+    except Exception as exc:  # DNS on 53 and DoT/DoQ matter more than this setting
         error = ctx.scrub(str(exc))
         ctx.progress(f"adguard: the DoH setting was not applied: {error}")
         try:
             ctx.activity.log(DOH, {"insecure_enabled": None, "error": error})
         except (HookRevoked, ScopeError):
             raise
-        except Exception as again:  # noqa: BLE001 - nothing else to report it through
+        except Exception as again:  # nothing else to report it through
             ctx.progress(f"adguard: the DoH state could not be recorded: {again}")
         return
     ctx.activity.log(DOH, detail)
 
 
 def configure(ctx):
-    """Apply plain-HTTP DoH and Traefik trust (D5), then DoT/DoQ on the Stackhull certificate (WP-170)."""
+    """Apply plain-HTTP DoH and Traefik trust, then DoT/DoQ on the Stackhull certificate (WP-170)."""
     _doh_logged(ctx)
     _tls_logged(ctx)
 
@@ -333,7 +333,7 @@ def _wait_up(ctx):
             s = ctx.http.get("/").status
         except (HookRevoked, ScopeError):
             raise
-        except Exception:  # noqa: BLE001 - refused, reset or no bridge address yet: not up
+        except Exception:  # refused, reset or no bridge address yet: not up
             return None
         return s if s < 500 else None
 
@@ -546,7 +546,7 @@ def _tls_logged(ctx, *, wait=False):
         detail = _tls(ctx, wait=wait)
     except (HookRevoked, ScopeError):
         raise
-    except Exception as exc:  # noqa: BLE001 - DNS on 53 and DoH matter more than DoT/DoQ
+    except Exception as exc:  # DNS on 53 and DoH matter more than DoT/DoQ
         foreign = isinstance(exc, ForeignTLS)
         error = ctx.scrub(str(exc))
         msg = f"DoT/DoQ were not set: {error}"
@@ -561,7 +561,7 @@ def _tls_logged(ctx, *, wait=False):
             ctx.files.write("config", TLS_FAILED, ctx.scrub(msg))
         except (HookRevoked, ScopeError):
             raise
-        except Exception as again:  # noqa: BLE001 - nothing else to report it through
+        except Exception as again:  # nothing else to report it through
             ctx.progress(f"adguard: the failure could not be recorded: {again}")
         return
     if detail is None:

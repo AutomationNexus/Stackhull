@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R2 gate probe (WP-347a): one OP per call over canned tool output, standalone and stdlib only.
+"""R2 gate probe: one OP per call over canned tool output, standalone and stdlib only.
 
 The driver (``audit_r2_gate.sh``) always runs this file with ``python3 -I`` so a planted module beside the
 working directory cannot shadow anything. Every answer is a short line; the exit code is the verdict (0 pass,
@@ -253,7 +253,7 @@ def _csv(values: list[str]) -> list[str]:
 
 def main(argv: list[str]) -> int:
     """Run one OP; print its answer; return the exit code."""
-    ap = argparse.ArgumentParser(description="R2 gate probe (WP-347a): parse one tool's output, print a verdict")
+    ap = argparse.ArgumentParser(description="R2 gate probe: parse one tool's output, print a verdict")
     sub = ap.add_subparsers(dest="op", required=True)
 
     lc = sub.add_parser("listen-check", help="flag a public listener outside the allowed set (ss -H -lntup on stdin)")

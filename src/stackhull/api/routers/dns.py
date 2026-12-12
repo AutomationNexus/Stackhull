@@ -388,7 +388,7 @@ def dns_verify(rt: Runtime) -> dict[str, Any]:
         name = tlsa_keys.mail_cert(rt)
         if name:
             cur, nxt = tlsa_keys.current_spki(rt, name), tlsa_keys.next_spki(rt, name)
-    except Exception:  # noqa: BLE001 - a key lookup never fails the verification
+    except Exception:  # a key lookup never fails the verification
         pass
     state, records = live.tlsa_records(extras.tlsa_name(zone))
     hexes = {h for (usage, sel, match, h) in records if (usage, sel, match) == (3, 1, 1)}

@@ -153,18 +153,19 @@ test('the enter form clears its input after submit and never shows the value, al
   expect(document.body).not.toHaveTextContent('test-value-2')
 })
 
-test('reset is offered only for rotatable preseed secrets and its job is handed over', async () => {
+test('reset is offered for every rotatable secret, preseed or hooked harvest-none, and its job is handed over', async () => {
   stubFetch({
     ...auth,
-    'GET /api/apps/sonarr/credentials': list(cred('api_key'), cred('made', { harvest: 'readback', rotatable: false })),
+    'GET /api/apps/sonarr/credentials': list(cred('api_key'), cred('seeded', { harvest: 'none' }),
+      cred('made', { harvest: 'readback', rotatable: false })),
     'PUT /api/apps/sonarr/secrets/api_key': res({ app: 'sonarr', secret: 'api_key', action: 'reset', job_id: 6 }, 202),
   })
   const onJob = vi.fn()
   show(false, onJob)
   await screen.findByLabelText('made')
-  expect(screen.getAllByRole('button', { name: 'Reset to this value' })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: 'Reset to this value' })).toHaveLength(2)
   await userEvent.type(screen.getByLabelText('New value for api_key'), 'test-value-1')
-  await userEvent.click(screen.getByRole('button', { name: 'Reset to this value' }))
+  await userEvent.click(screen.getAllByRole('button', { name: 'Reset to this value' })[0])
   await vi.waitFor(() => expect(onJob).toHaveBeenCalledWith(6))
 })
 
@@ -207,7 +208,7 @@ test('a revealed value is never written to the console', async () => {
   }
 })
 
-test('the label is the header and the technical id stays beside it, small (WP-190)', async () => {
+test('the label is the header and the technical id stays beside it, small', async () => {
   stubFetch({ ...auth, 'GET /api/apps/sonarr/credentials': list(cred('api_key', { label: 'API key' })) })
   const { container } = show()
   const row = await screen.findByLabelText('api_key')
@@ -217,7 +218,7 @@ test('the label is the header and the technical id stays beside it, small (WP-19
   expect(container.querySelector('[role="note"]')).toBeNull() // in use: nothing to warn about
 })
 
-test('a password the app does not use says so; reveal still works and is labelled (WP-190)', async () => {
+test('a password the app does not use says so; reveal still works and is labelled', async () => {
   stubFetch({ ...auth,
     'GET /api/apps/sonarr/credentials': list(cred('admin_password', { kind: 'password', label: 'Admin password', in_use: false })),
     'POST /api/apps/sonarr/credentials/admin_password/reveal': res({ name: 'admin_password', value: 'test-value-1', in_use: false }) })
@@ -232,7 +233,7 @@ test('a password the app does not use says so; reveal still works and is labelle
   expect(shown).toHaveAttribute('aria-describedby', note.id)
 })
 
-test('an unconfirmed password gets the softer note; a confirmed one none (WP-190)', async () => {
+test('an unconfirmed password gets the softer note; a confirmed one none', async () => {
   stubFetch({ ...auth, 'GET /api/apps/sonarr/credentials': list(
     cred('pw', { kind: 'password', in_use: null }), cred('ok', { kind: 'password', in_use: true })) })
   show()
@@ -241,7 +242,7 @@ test('an unconfirmed password gets the softer note; a confirmed one none (WP-190
   expect(screen.queryByText(/still uses its own password/)).toBeNull()
 })
 
-test('Reveal and Hide share one button and one fixed value box, so nothing moves (WP-190)', async () => {
+test('Reveal and Hide share one button and one fixed value box, so nothing moves', async () => {
   stubFetch({ ...auth, 'GET /api/apps/sonarr/credentials': list(cred('api_key')),
     'POST /api/apps/sonarr/credentials/api_key/reveal': res({ name: 'api_key', value: 'a-very-long-test-value-that-must-not-widen-the-box' }) })
   show()
@@ -263,7 +264,7 @@ test('Reveal and Hide share one button and one fixed value box, so nothing moves
   expect(after[0]).toHaveClass('app-cred-value')
 })
 
-test('Check queues a credentials verify job and hands it to the job view (WP-192)', async () => {
+test('Check queues a credentials verify job and hands it to the job view', async () => {
   const onJob = vi.fn()
   const f = stubFetch({
     ...auth,

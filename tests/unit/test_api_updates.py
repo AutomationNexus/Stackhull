@@ -36,11 +36,13 @@ def browser(api):
 def put_row(rt, app="a", container="main", **kw):
     row = {"app_id": app, "container": container, "image": "example.test/a", "tag": "1",
            "current_digest": OLD, "available_digest": None, "checked_at": "2026-01-01T00:00:00Z",
-           "last_result": "up_to_date", **kw}  # fmt: skip
+           "last_result": "up_to_date", "held_digest": None, "available_tag": None, "held_tag": None,
+           **kw}  # fmt: skip
     with rt.db.transaction() as conn:
         conn.execute("INSERT OR REPLACE INTO updates(app_id, container, image, tag, current_digest,"
-                     " available_digest, checked_at, last_result) VALUES (:app_id, :container, :image,"
-                     " :tag, :current_digest, :available_digest, :checked_at, :last_result)", row)
+                     " available_digest, checked_at, last_result, held_digest, available_tag, held_tag)"
+                     " VALUES (:app_id, :container, :image, :tag, :current_digest, :available_digest,"
+                     " :checked_at, :last_result, :held_digest, :available_tag, :held_tag)", row)
 
 
 def test_list_has_the_row_fields_and_the_policy(api):
@@ -124,12 +126,19 @@ def test_a_session_with_csrf_may_set_the_policy(browser):
     assert r.status_code == 200
 
 
+def test_a_held_offer_is_not_reported_as_available(api):
+    put_row(api.rt, available_digest=NEW, held_digest=NEW, last_result="available")
+    assert {a["id"]: a for a in api.client().get("/api/apps").json()["apps"]}["a"]["update_available"] is False
+    put_row(api.rt, available_tag=NEW, held_tag=NEW, last_result="available")
+    assert {a["id"]: a for a in api.client().get("/api/apps").json()["apps"]}["a"]["update_available"] is False
+
+
 def test_the_apps_list_carries_update_available_and_source(api):
     apps = {a["id"]: a for a in api.client().get("/api/apps").json()["apps"]}
     assert apps["a"]["update_available"] is False and apps["a"]["source"] == "bundled"
     put_row(api.rt, available_digest=NEW, last_result="available")
     assert {a["id"]: a for a in api.client().get("/api/apps").json()["apps"]}["a"]["update_available"] is True
-    # an errored later check keeps the digest, so the badge stays (the non-null digest rule)
+    # an errored later check keeps the digest, so the badge stays (the pending-offer rule)
     put_row(api.rt, available_digest=NEW, last_result="error:network")
     assert {a["id"]: a for a in api.client().get("/api/apps").json()["apps"]}["a"]["update_available"] is True
     assert apps["b"]["update_available"] is False

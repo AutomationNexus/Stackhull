@@ -324,3 +324,236 @@ def test_the_schedule_runs_daily_and_checks_every_app(world, monkeypatch):
 def test_status_class():
     assert cv.status_class(401) == "4xx" and cv.status_class(204) == "2xx"
     assert cv.status_class(None) is None and cv.status_class("401") is None and cv.status_class(99) is None
+
+
+# -- #31: a stored value that stopped working is reported ----------------------------------------------------------
+
+
+@pytest.fixture
+def sunk(monkeypatch):
+    from stackhull.notify import events
+
+    got = []
+    monkeypatch.setattr(events, "emit", lambda event, **f: got.append((event, f)))
+    return got
+
+
+def test_an_automatic_refusal_sends_one_credential_rejected_notice(world, sunk):
+    world.answer = answer(pw=Verdict("rejected", "login refused", 401), fixed=Verdict("accepted", "ok", 200))
+    world.run()
+    assert sunk == [("credential_rejected", {"app": "withsec", "name": "pw", "status": "4xx"})]
+    assert FAKE not in str(sunk)
+    world.run()  # the next automatic run sends no login for a refused value, so no second notice either
+    assert len(sunk) == 1
+
+
+def test_a_manual_check_reports_in_the_job_not_as_a_notice(world, sunk):
+    world.answer = answer(pw=Verdict("rejected", "login refused", 401))
+    world.check()
+    assert sunk == [] and rows(world.rt)[0]["verdict"] == "rejected"
+
+
+def test_a_link_scoped_sync_of_the_app_is_waited_for(world, monkeypatch):
+    """A sync for one link restarts its two apps, so a check waits for it like an app-scoped one."""
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('withsec', 'other', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    link_id = conn.execute("SELECT id FROM links").fetchone()["id"]
+    sync = reconcile.request_sync(world.rt, {"link_id": link_id}, actor="operator")
+    assert not conn.execute("SELECT app_id FROM jobs WHERE id = ?", (sync,)).fetchone()["app_id"]
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    ticked = []
+
+    def tick(_seconds):
+        if not ticked:
+            ticked.append(1)  # the link worker finishes while the check waits
+            world.rt.db.connection().execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync,))
+            world.rt.db.connection().commit()
+
+    monkeypatch.setattr(cv.time, "sleep", tick)
+    job = world.check()
+    assert ticked, job_log(world.rt, job)
+    assert rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_link_sync_that_never_finishes_skips_the_check_as_busy(world, monkeypatch):
+    # B1 bounds the wait: a sync that never ends keeps the check from parking a worker behind it forever.
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('other', 'withsec', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    reconcile.request_sync(world.rt, {"provider": "withsec"}, actor="system")
+    monkeypatch.setattr(cv, "LINK_WAIT_S", 0.0)
+    job = world.check()
+    assert job.status == "succeeded" and not rows(world.rt)
+    assert "not checked" in job_log(world.rt, job)
+
+
+def test_a_link_scoped_sync_of_another_link_is_not_waited_for(world, monkeypatch):
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('otherone', 'othertwo', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    link_id = conn.execute("SELECT id FROM links").fetchone()["id"]
+    sync = reconcile.request_sync(world.rt, {"link_id": link_id}, actor="operator")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    monkeypatch.setattr(cv.time, "sleep", lambda s: pytest.fail("the check waited for another link's sync"))
+    job = world.check()
+    assert job.status == "succeeded"
+    conn.execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync,))
+    conn.commit()
+    assert rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_an_unscoped_sync_of_apps_without_links_is_not_waited_for(world, monkeypatch):
+    # a full sync iterates the stored links, so an app no link names is not restarted by it.
+    from stackhull.links import reconcile
+
+    reconcile.request_sync(world.rt, actor="system")  # every link; withsec has none
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    monkeypatch.setattr(cv.time, "sleep", lambda s: pytest.fail("the check waited for an unscoped sync"))
+    job = world.check()
+    assert job.status == "succeeded" and rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_an_unscoped_sync_of_an_app_with_a_link_is_waited_for(world, monkeypatch):
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('withsec', 'other', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    sync = reconcile.request_sync(world.rt, actor="system")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    ticked = []
+
+    def tick(_seconds):
+        if not ticked:
+            ticked.append(1)  # the sync finishes while the check waits
+            world.rt.db.connection().execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync,))
+            world.rt.db.connection().commit()
+
+    monkeypatch.setattr(cv.time, "sleep", tick)
+    job = world.check()
+    assert ticked, job_log(world.rt, job)
+    assert rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_sync_scoped_to_the_provider_is_waited_for_by_its_consumer(world, monkeypatch):
+    # S2'': a provider-scoped (or app-scoped) sync restarts a consumer whose link hook wrote files, so the
+    # consumer's check waits too -- otherwise a good value is logged in beside the restart and reads as rejected.
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('withsec', 'other', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    sync = reconcile.request_sync(world.rt, {"provider": "other"}, actor="system")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    ticked = []
+
+    def tick(_seconds):
+        if not ticked:
+            ticked.append(1)  # the provider's sync finishes while the consumer's check waits
+            world.rt.db.connection().execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync,))
+            world.rt.db.connection().commit()
+
+    monkeypatch.setattr(cv.time, "sleep", tick)
+    job = world.check()
+    assert ticked, job_log(world.rt, job)
+    assert rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_sync_scoped_to_the_consumer_is_waited_for_by_its_provider(world, monkeypatch):
+    # an app-scoped sync configures that app's rows, and a provider's ``configure`` hook can cycle it, so the
+    # provider's check waits too.
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('other', 'withsec', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    sync = reconcile.request_sync(world.rt, {"app": "other"}, actor="operator")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    ticked = []
+
+    def tick(_seconds):
+        if not ticked:
+            ticked.append(1)  # the consumer's sync finishes while its provider's check waits
+            world.rt.db.connection().execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync,))
+            world.rt.db.connection().commit()
+
+    monkeypatch.setattr(cv.time, "sleep", tick)
+    job = world.check()
+    assert ticked, job_log(world.rt, job)
+    assert rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_consumer_on_an_off_link_does_not_wait_for_the_provider_sync(world, monkeypatch):
+    # a link that is off is not re-synced, so it restarts nothing and must not hold the check.
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('withsec', 'other', 'api', 'off', 'ok')"
+    )
+    conn.commit()
+    reconcile.request_sync(world.rt, {"provider": "other"}, actor="system")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    monkeypatch.setattr(cv.time, "sleep", lambda s: pytest.fail("the check waited for an off link's sync"))
+    job = world.check()
+    assert job.status == "succeeded" and rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_sync_scoped_to_an_unrelated_app_is_not_waited_for(world, monkeypatch):
+    from stackhull.links import reconcile
+
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('otherone', 'othertwo', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    reconcile.request_sync(world.rt, {"app": "otherone"}, actor="operator")
+    world.answer = answer(pw=Verdict("accepted", "login accepted", 200))
+    monkeypatch.setattr(cv.time, "sleep", lambda s: pytest.fail("the check waited for an unrelated app's sync"))
+    job = world.check()
+    assert job.status == "succeeded" and rows(world.rt)[0]["verdict"] == "accepted"
+
+
+def test_a_value_held_after_a_refusal_does_not_wait_for_a_sync(world, monkeypatch):
+    # the refusal check runs before the wait: a refused value sends no login anyway, so it must not wait.
+    from stackhull.links import reconcile
+
+    world.answer = answer(pw=Verdict("rejected", "login refused", 401), fixed=Verdict("accepted", "ok", 200))
+    world.run()
+    conn = world.rt.db.connection()
+    conn.execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('other', 'withsec', 'api', 'auto', 'ok')"
+    )
+    conn.commit()
+    reconcile.request_sync(world.rt, {"provider": "withsec"}, actor="system")
+    monkeypatch.setattr(cv.time, "sleep", lambda s: pytest.fail("a refused value waited for a sync"))
+    got = {r["name"]: r["verdict"] for r in cv.verify_app(_ctx(world), "withsec")}
+    assert got == {"pw": "rejected", "fixed": "unknown", "made": "unknown"}

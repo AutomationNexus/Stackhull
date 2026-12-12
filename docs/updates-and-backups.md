@@ -392,7 +392,10 @@ at its recorded path looks for it under the configured target and records the ne
 
 An app that keeps SQLite databases is copied online, without stopping it. The copy runs in an
 isolated child process. When it cannot prove that the database files belong to the app, or the copy
-times out, the app is stopped for the copy instead and started again afterwards. That set stays `ok`;
+times out, the app is stopped for the copy instead and started again afterwards. An app recorded as
+stopped whose main container was already down (only a sidecar was still up) stays stopped; an app
+whose main container was running is always started again, and so is an app whose main container
+Docker could not report on. That set stays `ok`;
 the index records the method `stop` for those files. The set is marked `partial` only when the stop
 itself fails (no copy is taken) or the app does not come back healthy after it. A symlinked app
 config root is never followed: that app's archive fails with an `ArchiveError`.

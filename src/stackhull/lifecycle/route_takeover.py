@@ -134,7 +134,7 @@ def recover(rt: Any) -> None:
             continue
         try:
             why = _restore(rt, row)
-        except Exception as exc:  # noqa: BLE001 - one row never stops the others or the daemon
+        except Exception as exc:  # one row never stops the others or the daemon
             log.warning("route takeover recovery for %s failed: %s", row["host"], exc)
             continue
         log.warning("external route %s %s", row["host"], "restored after an interrupted install" if why is None
@@ -157,13 +157,13 @@ def rollback(ctx: JobContext, app_id: str, host: str, exc: BaseException, takeov
                                          (takeover_id,)).fetchone()
         try:
             remove_app(ctx, app_id)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             ctx.log(f"warning: removing the half-installed {app_id} failed: {err}")
             return LifecycleError(f"{exc}; app {app_id} could not be removed ({err}); "
                                   f"external route {host} NOT restored ({again})")  # fmt: skip
         try:
             why = _restore(rt, row)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             ctx.log(f"warning: restoring the external route {host} failed: {err}")
             return LifecycleError(f"{exc}; restoring external route {host} failed: {err} ({again})")
     if why is not None:
@@ -191,7 +191,7 @@ def check_undo(rt: Any, app_id: str) -> Any:
 
 
 def _undo_job(ctx: JobContext, p: dict[str, Any]) -> None:
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
     from stackhull.lifecycle.edge import trigger_apply
     from stackhull.lifecycle.remove import remove_app
 

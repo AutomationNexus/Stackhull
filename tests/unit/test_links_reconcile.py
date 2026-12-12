@@ -642,7 +642,7 @@ def test_an_unlink_without_an_unlink_hook_fails_and_needs_attention(rt, tmp_path
     link = link_of(rt, "lonelink")
     ctx = LinkCtx(rt)
     with pytest.raises(LinkError, match="unlink failed"):
-        reconcile._unlink_job(ctx, link["id"])  # noqa: SLF001 - the job's own unlink path
+        reconcile._unlink_job(ctx, link["id"])  # the job's own unlink path
     assert any("has no working unlink hook" in step for step in ctx.steps)  # the job log says what stays
     row = link_of(rt, "lonelink")
     assert row["mode"] == "auto"  # it could not be turned off cleanly, so it stays on
@@ -885,6 +885,37 @@ def test_a_v1_line_consumer_defers_its_links_until_it_is_off_the_image(rt, monke
     assert job is not None and params_of(rt, job) == {"app": "linkapi"}
     assert {r.consumer: r.status for r in sync(LinkCtx(rt)).results} == {"linkapi": "ok", "linkfile": "ok"}
     assert link_of(rt, "linkapi")["last_error"] is None
+
+
+def test_an_unlink_on_a_v1_line_image_fails_and_leaves_the_row_on(rt, monkeypatch):
+    monkeypatch.setattr(hookctx, "on_v1_image", lambda rt, m: m.id == "linkapi")
+    monkeypatch.setattr(reconcile, "on_v1_image", lambda rt, m: m.id == "linkapi")
+    sync(LinkCtx(rt))
+    link = link_of(rt, "linkapi")
+    ctx = LinkCtx(rt)
+    with pytest.raises(LinkError, match="unlink failed"):
+        reconcile._unlink_job(ctx, link["id"])
+    row = link_of(rt, "linkapi")
+    assert row["status"] == "error" and row["mode"] == "auto"
+    assert "was skipped on this host" in row["last_error"] and "nothing was deleted" in row["last_error"]
+    assert "v1 image" in row["last_error"], "the failure text names why the hook was skipped"
+    n = rt.db.connection().execute("SELECT COUNT(*) FROM activity WHERE action = 'link.unlink_failed'")
+    assert n.fetchone()[0] == 1
+
+
+def test_a_failing_unlink_hook_records_one_unlink_failed_row(rt, monkeypatch):
+    sync(LinkCtx(rt))
+    fake_phase(monkeypatch, failed(RuntimeError("consumer down")))
+    link = link_of(rt, "linkapi")
+    ctx = LinkCtx(rt)
+    with pytest.raises(LinkError, match="unlink failed"):
+        reconcile._unlink_job(ctx, link["id"])
+    found = rt.db.connection().execute(
+        "SELECT target, detail_json FROM activity WHERE action = 'link.unlink_failed'").fetchall()
+    assert len(found) == 1 and found[0][0] == "linkapi"
+    assert json.loads(found[0][1]) == {
+        "provider": "linkprov", "capability": "arr:tv", "error": "RuntimeError: consumer down"}
+    assert link_of(rt, "linkapi")["status"] == "error"
 
 
 def _cycling(monkeypatch, log):

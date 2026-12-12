@@ -75,7 +75,7 @@ class FakeDocker:
         self.error_on_inspect = error_on_inspect
         self.filters: list[dict] = []
 
-    def list_containers(self, labels: dict, all: bool = False) -> list[_Container]:  # noqa: A002
+    def list_containers(self, labels: dict, all: bool = False) -> list[_Container]:
         if self.down:
             raise DockerUnavailable("down")
         self.filters.append({"labels": dict(labels), "all": all})

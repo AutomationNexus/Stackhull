@@ -415,7 +415,7 @@ the VPN.
   it is on that network to reach the app: another container in the same stack can read an Arr's library and history
   counts and health issues, SABnzbd's speed and queue length, and qBittorrent's transfer rates and torrent states.
   Reading `/metrics`
-  needs no credential; the one an exporter holds stays in its own environment. See [security.md](security.md#documented-exceptions) and ADR-093.
+  needs no credential; the one an exporter holds stays in its own environment. See [security.md](security.md#documented-exceptions).
 - **The doctor** checks every stack net with `net.stack_networks`: it fails when a net is missing, is not Stackhull's,
   holds a container that is not a member, a member is not on it, or a consumer is on a provider net with no
   active link; the hint is `cs redeploy <app>`. When the app has **not been redeployed since a Stackhull update** that
@@ -522,7 +522,7 @@ qBittorrent and Chrome on the VPN can open each other, qBittorrent reaching Chro
 the tunnel only: a member can still connect out to any port of any container on a network the tunnel
 joined. See [security.md](security.md#network-isolation) for the
 boundary; whether to tighten it was an operator decision, taken 2026-12-06: today's behaviour is
-documented and accepted (ADR-097). An
+documented and accepted. An
 IPv4-only tunnel gets no IPv6 rules and IPv6 is off inside its namespace; an IPv6-only tunnel is
 refused. `cs doctor` checks the live filter (`vpn.port_filter`).
 

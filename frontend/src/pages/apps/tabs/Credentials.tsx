@@ -187,7 +187,7 @@ function Secret({ appId, cred: c, busy, reload, onJob }: {
               </label>
               <span className="actions row">
                 <Button size="sm" type="submit" disabled={busy || input === ''}>Use as current value</Button>
-                {c.rotatable && c.harvest === 'preseed' && (
+                {c.rotatable && (c.harvest === 'preseed' || c.harvest === 'none') && (
                   <Button size="sm" disabled={busy || input === ''} onClick={() => void enter('reset')}>Reset to this value</Button>
                 )}
               </span>

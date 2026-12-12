@@ -55,7 +55,7 @@ NETS = ["10.0.0.0/24", "2001:db8::/64"]
 
 def cs_of(v1: bytes, *, certs: bool = True) -> bytes:
     """What step 5's ``configure`` leaves in v1's file: the hook's own edit."""
-    return stalwart_hooks._managed(v1.decode(), NETS, certs).encode()  # noqa: SLF001
+    return stalwart_hooks._managed(v1.decode(), NETS, certs).encode()
 
 
 def doc(raw: bytes) -> dict:
@@ -219,7 +219,7 @@ def test_a_full_rollback_restores_the_keys_before_v1_stalwart_starts(x, monkeypa
     seen = []
     monkeypatch.setattr(cutover, "targets", lambda env, app: [])
     monkeypatch.setattr(cutover, "restore", lambda env, app, tgts: seen.append(doc(x.path.read_bytes())) or True)
-    rollback._undo_apps(x.env)  # noqa: SLF001
+    rollback._undo_apps(x.env)
     assert seen == [doc(V1)] and x.led.data["apps"]["stalwart"]["state"] == "reverted"
     no_secret(x)
 
@@ -235,7 +235,7 @@ def test_no_restore_path_leaves_cs_stalwart_and_its_config_alone(x, monkeypatch)
 
     monkeypatch.setattr(cutover, "targets", no_path)
     with pytest.raises(rollback.StepError):
-        rollback._undo_apps(x.env)  # noqa: SLF001
+        rollback._undo_apps(x.env)
     assert x.path.read_bytes() == cs
 
 
@@ -248,7 +248,7 @@ def test_other_apps_never_touch_stalwarts_config(x, monkeypatch):
     monkeypatch.setattr(cutover, "restore", lambda env, app, tgts: True)
     monkeypatch.setattr(rollback, "_forget", lambda rt, aid: None)
     monkeypatch.setattr(x.ctx, "locked", lambda *names: contextlib.nullcontext(), raising=False)
-    rollback._undo_apps(x.env)  # noqa: SLF001  alpha only: stalwart is not in the order
+    rollback._undo_apps(x.env)  # alpha only: stalwart is not in the order
     assert x.path.read_bytes() == cs
 
 

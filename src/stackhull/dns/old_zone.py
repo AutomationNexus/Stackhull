@@ -1,19 +1,22 @@
-"""``stackhull dns old-zone``: what the zone left behind by a domain change still holds (read-only).
+"""``stackhull dns old-zone``: what the zone left behind by a domain change still holds.
+
+Reads Cloudflare and writes only a local export, when asked.
 
 A domain change makes ``dns.reconcile`` manage the new zone; the records Stackhull created in the old one stay
 there. ``reconcile`` remembers the old zone (name, id, time) in ``dns_state``; this module lists the records of
-it whose note parses as ours. It only ever reads: there is no delete, no update, no create. The operator removes
-what they want in Cloudflare. ``forget`` clears the note.
+it whose note parses as ours. It only ever reads from Cloudflare: there is no delete, no update, no create. The
+operator removes what they want in Cloudflare. ``forget`` clears the note. ``export`` writes the listing to a
+local file and touches nothing in the zone.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any
 
+from stackhull.core.atomic import atomic_write
 from stackhull.dns import reconcile, store
 from stackhull.dns.cloudflare import TOKEN_SECRET, CloudflareClient, CloudflareError, LiveRecord
 from stackhull.dns.model import fqdn, is_ours
@@ -78,17 +81,12 @@ def read(rt: Any, client: CloudflareClient | None = None) -> dict[str, Any] | No
 
 
 def export(path: str | Path, result: dict[str, Any]) -> None:
-    """Write the listing as JSON, mode 0600 (it carries the zone and record names); never a token."""
+    """Write the listing as JSON, mode 0600 (it carries the zone and record names); never a token.
+
+    The document is serialised first and written through the shared atomic writer, so a serialisation or write
+    error leaves an existing export byte-identical instead of truncating it.
+    """
     doc = {"zone": result["zone"], "zone_id": result["zone_id"], "noted_at": result["at"],
            "records": result["records"]}  # fmt: skip
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    try:
-        if hasattr(os, "fchmod"):
-            os.fchmod(fd, 0o600)  # a file that already existed keeps its old mode otherwise
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fd = -1
-            json.dump(doc, fh, indent=2, sort_keys=True)
-            fh.write("\n")
-    finally:
-        if fd != -1:
-            os.close(fd)
+    data = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    atomic_write(path, data)

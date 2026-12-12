@@ -48,7 +48,7 @@ def _would_issue(ctx: CheckContext, name: str) -> bool:
                            paths=ctx.paths or SimpleNamespace(root=Path()))  # names() never reads the disk
     try:
         return bool(CertStore(view).names(name))
-    except Exception:  # noqa: BLE001 - a check never fails on its own probe; warn rather than hide a gap
+    except Exception:  # a check never fails on its own probe; warn rather than hide a gap
         return True
 
 

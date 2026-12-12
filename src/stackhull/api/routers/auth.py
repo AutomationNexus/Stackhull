@@ -231,7 +231,7 @@ def setup(body: SetupBody, request: Request, response: Response, rt: Runtime) ->
 
 def _fresh_host_networks(rt: Any) -> None:
     """Create a fresh host's stack networks and mark the migration ``done`` before its first install (WP-291)."""
-    from stackhull.lifecycle import segment  # noqa: PLC0415 - the lifecycle tree imports the API's deps
+    from stackhull.lifecycle import segment  # the lifecycle tree imports the API's deps
 
     segment.fresh_install(rt)
 

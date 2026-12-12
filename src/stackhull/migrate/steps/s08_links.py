@@ -209,7 +209,7 @@ def do(env: Env) -> None:
         env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) failed")
     deferred = [r for r in report.results if r.status == "deferred"]  # a v1-line consumer (WP-116)
     for r in deferred:
-        env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) deferred until its upgrade (MIGRATION section 9)")
+        env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) deferred until its upgrade")
     if bad:
         raise StepError("links_error")
     _check_results(env)

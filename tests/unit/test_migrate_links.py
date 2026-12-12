@@ -338,7 +338,7 @@ def test_the_client_authenticates_with_the_api_key_and_remembers_it_for_scrubbin
 def test_a_deferred_link_is_logged_and_noted_never_a_failure(x):  # WP-116: its consumer runs a v1-line image
     x.results.append(SimpleNamespace(status="deferred", consumer="maintainerr", provider="plex", capability="media_server"))
     s8.do(x.env)
-    assert "links: maintainerr <- plex (media_server) deferred until its upgrade (MIGRATION section 9)" in x.ctx.lines
+    assert "links: maintainerr <- plex (media_server) deferred until its upgrade" in x.ctx.lines
     assert x.led.data["facts"]["links"]["deferred"] == 1
 
 

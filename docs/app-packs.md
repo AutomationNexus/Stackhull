@@ -156,3 +156,74 @@ Once loaded, a pack app is indistinguishable from a bundled one in the panel and
 participates in updates (the same digest poll, ceilings and rollback), links, backups, doctor
 checks and the store. It is listed with its pack on the App packs page; `cs pack list` names the
 apps each pack provides.
+
+## Credentials a pack seeds itself
+
+Stackhull keeps every secret an app declares in its own store and checks it against the app. A pack can use
+three hooks in its `hooks.py` for that; each is optional, and Stackhull never calls one a pack does not define.
+
+- **`verify_credentials(ctx)`** checks the stored values with one login each and returns
+  `{name: Verdict}`. It runs after every install, redeploy, start, restart and rotation of the app, once a day
+  (05:20) and when the operator asks (`cs credentials verify <app>`, the panel's Check). After
+  `cs credentials set <app> <name> --current` the command waits for this check and prints the app's verdict:
+  `stored and verified`, `stored, but the app rejects it` (exit 1; the value stays stored) or `not confirmed`.
+  When the check could not run, the command says `not checked; run cs credentials verify <app>`; when it failed,
+  `the check did not finish`. Either way the command exits 0 and the value stays stored.
+  When an automatic check finds a value the app now refuses, Stackhull sends one `credential_rejected`
+  notification and sends no further login for that value until it is changed or checked by hand.
+- **`login_check(ctx)`** answers whether the app's own login is on (`login_check: hook` in `app.yml`).
+- **`rotate(ctx, name)`** runs when Stackhull rotates the app's secret `name` (`cs credentials rotate`, or
+  `cs credentials set --reset`). `ctx.secrets.get(name)` returns the **new** value; the hook writes it
+  wherever the app keeps its own copy, for example a password hash the pack's `pre_install` seeded into the
+  app's database. It must be idempotent. It must return `True` once it has handled a name: any other return
+  (including `None`) means "not handled", the job fails and the old value is put back. Raise for a name you
+  do not handle from a dedicated check; a bare `return` is read the same way.
+
+A rotation runs in this order: stop the app, `harvest` hook (`ctx.stage == "rotate"`), render, start, health
+gate, `rotate` hook (a second health gate if the hook restarted a container itself), then the new value is
+stored and links re-sync, and the credentials check runs. The new value is stored as the app's confirmed value
+only after every step has passed, the `rotate` hook returning `True` included; a failed rotation may still keep it,
+marked unconfirmed (see below). If the hook fails, times out (120 s by default, `TIMEOUTS = {"rotate": ...}` changes it), returns
+anything but `True`, or any step or gate fails, the job fails and the old value is put back the same way: the app
+is stopped again (a `harvest` hook writes into the app's own config, which a running app may save over), the old
+value is harvested, rendered and started, and the health gate runs. The `rotate` hook runs once more, with the old
+value, only when it had returned `True`, since only then had it written the new value into the app's own copy; a
+hook that declined the name (a bare return, any other answer, or a raise) is not run again.
+
+Stackhull then keeps the value the app most likely holds. The new value can reach these places: the app's
+configuration (where a `harvest` hook writes it); the stack's environment file and its rendered files (the render,
+but only for a secret the stack carries: an `env:` mapping puts it in the environment file, a `secret()` call in a
+template puts it in a file, and either one does the same for a `derived` secret made from it, such as a hash); the
+app's containers (the start that recreates them, only for a value in the environment file, which a container keeps
+from its creation); and the app's own copy (a `rotate` hook that returned `True`). A step that failed counts as
+having placed nothing. For a `harvest: none` secret only the app's own copy counts, since the app reads neither its
+configuration nor its environment for that value after its first start (see below).
+
+- If the new value reached none of them, it is discarded and the stored value is left exactly as it was.
+- If the restore put the old value back everywhere the new one reached, the stored old value stays as it is.
+- Otherwise (a step of the restore failed, or the secret had no stored value to go back to), the new value is
+  kept as the stored value, marked unconfirmed, and the job says where it may still be. Recover it with
+  `cs credentials reveal <app> <name>` and record it with `cs credentials set <app> <name> --current`, or reset
+  the password inside the app and record that value the same way. If even that store fails, the job says so and
+  only the reset inside the app is left.
+
+A fresh check is queued whenever a place may still hold the new value, and after a `rotate` hook that failed (it
+raised or timed out), since it may have written the value before failing. The job log has a line of its own that
+says where the value is now and whether the app is up (whether its last start passed the health gate). When the
+restore finished, the job fails with the rotation's own error; when it did not, or there was no earlier value, the
+job's error starts with that same text and gives the causes after it. An app left down or unhealthy, or one the
+restore could not stop (its state is then unknown), needs the operator.
+
+A `rotate` hook alone does not make a `harvest: none` secret rotatable: that secret must also set
+`rotatable: true` **explicitly** in `app.yml`. Stackhull does not place a `harvest: none` value into the app's
+own copy, and even when the secret maps an environment variable nothing shows the app reads a changed value
+after its first start; only the hook can carry the new value there, and only the pack knows which names its
+hook handles. Without the explicit `true` the secret stays
+not-rotatable even with a hook, so a hook that handles one name cannot silently make every other name rotatable.
+A `readback` secret is made by the app and is still changed inside the app, then re-harvested.
+
+A hooked `harvest: none` secret with no stored value is refused before the app stops: there is no earlier value
+to put back if the hook fails. Record the app's value first with `cs credentials set <app> <name> --current`.
+
+**Version.** A Stackhull older than 1.1.0 does not know `rotate` and refuses to load a `hooks.py` that defines
+it, so none of that app's hooks run. A pack that ships a `rotate` hook sets `min_manager: 1.1.0` in `pack.yml`.

@@ -17,6 +17,8 @@ from stackhull.adopt.ledger import Ledger
 from stackhull.adopt.purge import purge
 from stackhull.adopt.resume import resume
 from stackhull.adopt.rollback import rollback
+from stackhull.cli import adopt_links
+from stackhull.cli.client import LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.output import say, warn
 
@@ -38,6 +40,14 @@ def _typed(a: Any, key: str, tty: bool, prompt: Callable[[str], str]) -> bool:
         return prompt(f'Type "{phrase}" to continue: ').strip() == phrase
     except EOFError:
         return False
+
+
+def _links(out: Callable[[str], None], held: list[str] | None) -> bool:
+    """Sync and check the app links through the running service after an apply or a resume.
+
+    ``held`` (apps, else containers, still on the old state dir, ``None`` when unknown) turns it into a read-only report.
+    """
+    return adopt_links.check(LocalClient.from_state, out, held=held)
 
 
 def adopt(a: Any) -> int:
@@ -62,7 +72,7 @@ def adopt(a: Any) -> int:
         if a.yes:
             warn("--yes does not apply to --resume; pass the typed phrase when a step asks for one")
         try:
-            resume(layout=layout, docker=_common.make_docker(), out=say)
+            resume(layout=layout, docker=_common.make_docker(), out=say, links=_links)
         except AdoptError as exc:
             warn(str(exc))
             return 1
@@ -75,7 +85,7 @@ def adopt(a: Any) -> int:
         return 2
     try:
         if mode == "apply":
-            apply(layout=layout, docker=_common.make_docker(), out=say)
+            apply(layout=layout, docker=_common.make_docker(), out=say, links=_links)
         elif mode == "rollback":
             rollback(layout=layout, out=say, docker=_common.make_docker())
         else:

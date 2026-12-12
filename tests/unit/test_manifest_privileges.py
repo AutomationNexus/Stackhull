@@ -35,7 +35,7 @@ def test_docker_api_read_parses():
     ("docker_socket", "maybe"),
 ])
 def test_bad_shapes_are_refused(field, value):
-    with pytest.raises(Exception):  # noqa: B017,PT011 - the message differs per field
+    with pytest.raises(Exception):  # noqa: B017 - the message differs per field
         ok(make(containers=main_with(**{field: value})))
 
 

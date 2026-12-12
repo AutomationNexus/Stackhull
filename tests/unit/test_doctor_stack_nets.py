@@ -195,7 +195,7 @@ health: { http: { container: main, port: 8080, path: / }, timeout: 3 }
 @pytest.fixture
 def vrt(tmp_path, request, monkeypatch):
     """``srt`` plus ``qbx``: a downloads app whose exporter sidecar is on cs-observe (as qBittorrent's, WP-267)."""
-    from stackhull.apps import registry  # noqa: PLC0415
+    from stackhull.apps import registry
 
     monkeypatch.setattr(registry, "SIDECAR_LINK_NETWORK_ALLOWED",
                         frozenset(registry.SIDECAR_LINK_NETWORK_ALLOWED) | {("qbx", "exporter")})  # fmt: skip

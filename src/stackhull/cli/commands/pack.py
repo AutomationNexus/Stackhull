@@ -36,7 +36,7 @@ from stackhull.core import locks
 from stackhull.core.systemd import Systemd, SystemdError
 from stackhull.core.unit import UNIT_NAME
 from stackhull.lifecycle import options, records
-from stackhull.lifecycle.redeploy import _same_repo  # noqa: PLC2701 - the rule a redeploy keeps a tag by
+from stackhull.lifecycle.redeploy import _same_repo  # the rule a redeploy keeps a tag by
 from stackhull.updates import versions
 
 RESTART = "Restart the service to load it: systemctl restart stackhull"
@@ -205,7 +205,7 @@ def _report(rt: Any, app_id: str) -> None:
     try:
         m = rt.registry.get(app_id)
         reason, error = options.pending_verdict(rt, m)
-    except Exception:  # noqa: BLE001 - a report line only; a redeploy after the restart has the final word
+    except Exception:  # a report line only; a redeploy after the restart has the final word
         say(f"{app_id}: cannot tell whether a redeploy is pending; `cs redeploy {app_id}` after the restart shows why")
         return
     if error is not None:

@@ -908,5 +908,5 @@ def _trusted(root: Path, pack_id: str, digest: str) -> bool:
     """Whether the trust file already records ``digest`` for ``pack_id``; a read that fails counts as no."""
     try:
         return read_trust(root).get(pack_id) == digest
-    except Exception:  # noqa: BLE001 - only decides roll forward or back; a failure must not skip the undo
+    except Exception:  # only decides roll forward or back; a failure must not skip the undo
         return False

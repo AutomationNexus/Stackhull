@@ -650,7 +650,7 @@ class _Exact(io.RawIOBase):
 # -- the archive ------------------------------------------------------------------------------
 
 
-def archive_dir(  # noqa: PLR0912, PLR0913, PLR0915
+def archive_dir(
     src: Path, dest: Path, *, excludes: Sequence[str] = (), sqlite_globs: Sequence[str] = (),
     stop: Stop | None = None, force_stop: bool = False, encrypt: bool = False,
     key: bytes | None = None, skip_roots: Sequence[Path] = (), label: str = "",

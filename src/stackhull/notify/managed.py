@@ -52,7 +52,7 @@ def _server(rt: Any) -> tuple[str | None, str]:
         return None, NOT_INSTALLED
     if rec.exposure != "domain":
         return None, f"ntfy is exposed on {rec.exposure}, not on the domain"
-    from stackhull.lifecycle import edge  # noqa: PLC0415 - edge imports the lifecycle that calls this module
+    from stackhull.lifecycle import edge  # edge imports the lifecycle that calls this module
 
     try:
         host = edge.app_fqdn(rt, rt.registry.get(APP))
@@ -102,7 +102,7 @@ def sync_ntfy(rt: Any) -> str:
     """Make the ``ntfy-local`` row match the app (create, restore, or remove it); return a line for the job log."""
     try:
         return _sync(rt)
-    except Exception as exc:  # noqa: BLE001 - the caller's install, edge change or sync must not fail on this
+    except Exception as exc:  # the caller's install, edge change or sync must not fail on this
         log.warning("managed ntfy channel: %s: %s", type(exc).__name__, exc)
         return f"{CHANNEL} not synced: {type(exc).__name__}"
 
@@ -111,6 +111,6 @@ def drop_ntfy(rt: Any) -> str:
     """Delete the ``ntfy-local`` row and its secrets (the app is being removed); return a line for the job log."""
     try:
         return _remove(rt, "ntfy was removed", installed=False)
-    except Exception as exc:  # noqa: BLE001 - never fail a removal on a notification row
+    except Exception as exc:  # never fail a removal on a notification row
         log.warning("managed ntfy channel: %s: %s", type(exc).__name__, exc)
         return f"{CHANNEL} not removed: {type(exc).__name__}"

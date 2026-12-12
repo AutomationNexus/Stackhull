@@ -18,7 +18,7 @@ def ctx_for(*modules):
 
 def test_the_manifest_field_defaults_to_empty_and_checks_names():
     assert ok(make()).preflight.kernel_modules == ()
-    with pytest.raises(Exception):  # noqa: B017,PT011 - a path-like name is refused
+    with pytest.raises(Exception):  # noqa: B017 - a path-like name is refused
         ok(make(preflight={"kernel_modules": ["../x"]}))
 
 

@@ -1,14 +1,15 @@
-/* One reader for both log streams (WP-329, UI-1/UI-11/UI-14). Frames are parsed by WP-318's guarded parser,
+/* One reader for both log streams. Frames are parsed by the shared guarded parser,
    batched into one commit per animation frame (with a 250 ms timer for a hidden tab), capped with a count of
    what was dropped, and never keyed by array index. The app log tab, the job view and the Logs page share this
-   one hook; a daemon-journal frame (WP-340b) also carries a timestamp and a journald priority.
+   one hook; a daemon-journal frame also carries a timestamp and a journald priority.
 
    An app or daemon stream that drops is reopened by the hook itself, with the delays a job stream uses (1 s, 2 s,
    4 s), and shows `reconnecting` meanwhile. The delays are a real budget: a connection must stay up for
    `RECONNECT_STABLE_MS` before it counts as healthy and starts them over, so a proxy that relays the fresh tail
    and then drops every connection ends in the stopped state instead of reopening every second. Only a job
-   stream's server replays (`Last-Event-ID`), and a native EventSource cannot send that header, so a reopen asks
-   for a fresh tail and the lines start over. A stream the route refused on its first connection is not retried:
+   stream's server replays (`Last-Event-ID`); a freshly constructed native EventSource cannot set that header, as
+   the browser resends it only on its own automatic reconnect, so a reopen asks for a fresh tail and the lines
+   start over. A stream the route refused on its first connection is not retried:
    the probe says why. */
 import { useEffect, useRef, useState } from 'react'
 import { RECONNECT_MS, RECONNECT_STABLE_MS, UNREADABLE, guardedParser } from '../api/sse'

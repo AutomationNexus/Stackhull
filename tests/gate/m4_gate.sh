@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# WP-38 M4 gate, run as root on the local sandbox VM after the setup wizard and the operator inputs
-# (see new_design/work-packages/WP-38-m4-gate.md). Two modes:
+# M4 gate, run as root on the local sandbox VM after the setup wizard and the operator inputs.
+# The behaviour is documented in this header and in the script itself. Two modes:
 #   m4_gate.sh [flags]    checks 1-27: 25 single checks plus one probe.<app> and one probe_down.<app> line
 #                         per registry app (check 5 and 6): 25 + 2 x N lines, N derived from the registry
-#                         (every src/stackhull/apps/*/app.yml, 35 on the WP-175 branch, so 95 lines;
+#                         (every src/stackhull/apps/*/app.yml, 35 when this gate was written, so 95 lines;
 #                         the list is never hardcoded). Plex is tested unclaimed: Plex-dependent link checks
 #                         print an INFO "SKIP ... plex is unclaimed" reason and never fail.
 #                         The forward-notice and AdGuard auto-DoT checks (ADR-082) live in forwards_gate.sh.
@@ -374,7 +374,7 @@ for r in rows:
     elif st in ("error", "conflict", "exists-unmanaged"):
         print("BAD link %s is %s" % (name, st))
     elif mode == "auto" and st == "checklist" and r.get("error") in SEC8:
-        print("INFO link %s is checklist %s (a LINKS section 8 manual step)" % (name, r.get("error")))
+        print("INFO link %s is checklist %s (a manual step)" % (name, r.get("error")))
     elif mode == "auto" and st != "ok":
         print("BAD link %s (auto) is %s, want ok" % (name, st))
     elif mode != "auto" and st not in ("ok", "checklist"):
@@ -1606,8 +1606,8 @@ check_10() {
     [ "${tc:-0}" -ge 1 ] || reason="${reason}no torrentClients entry; "
     # ADR-054: with qBittorrent linked, crossseed reads torrents through the client, never the BT_backup dir
     if [ "${tc:-0}" -ge 1 ]; then
-        [ "$(printf '%s\n' "$out" | sed -n 's/^USECLIENT //p')" = true ] || reason="${reason}useClientTorrents is not true with a client linked (ADR-054); "
-        [ "$(printf '%s\n' "$out" | sed -n 's/^TORRENTDIR //p')" = null ] || reason="${reason}torrentDir is not null with a client linked (ADR-054); "
+        [ "$(printf '%s\n' "$out" | sed -n 's/^USECLIENT //p')" = true ] || reason="${reason}useClientTorrents is not true with a client linked; "
+        [ "$(printf '%s\n' "$out" | sed -n 's/^TORRENTDIR //p')" = null ] || reason="${reason}torrentDir is not null with a client linked; "
     fi
     [ "${sn:-0}" -ge 1 ] || reason="${reason}no sonarr entry; "
     [ "${rd:-0}" -ge 1 ] || reason="${reason}no radarr entry; "
@@ -1631,7 +1631,7 @@ for m in json.load(sys.stdin)[0].get("Mounts") or []:
         [ "$rw" = False ] || reason="${reason}the BT_backup mount is read-write; "
         info "BT_backup mount: ${mnt}"
     else
-        info "crossseed has no BT_backup mount (the WP-28 form without it)"
+        info "crossseed has no BT_backup mount (the form without it)"
     fi
     local now
     now="$("$PY3" -I -c "$CROSS_PY" "$cf" 2>/dev/null | sed -n 's/^OUT //p')"
@@ -1770,7 +1770,7 @@ check_12() {
         return
     fi
     v6="$(printf '%s' "$line" | sed -n 's/^ANNOUNCE ipv6=\([^ ]*\) .*/\1/p')"
-    info "announce ipv6= parameter: ${v6} (a documentation-prefix value means: open WP-38.<n>-r6-announce and an ADR, RISKS R6)"
+    info "announce ipv6= parameter: ${v6} (a documentation-prefix value means: the announce address needs a follow-up decision)"
     ok 12 "$n (ipv6=${v6})"
 }
 
@@ -1848,7 +1848,7 @@ ipv6_off() {
 ipv6_reason() {
     vpn_ipv4_only || return 0
     ipv6_off && return 0
-    printf 'the sidecar namespace does not have net.ipv6.conf.all.disable_ipv6=1 (ADR-064); '
+    printf 'the sidecar namespace does not have net.ipv6.conf.all.disable_ipv6=1; '
 }
 
 # --- check 13: VPN egress ---------------------------------------------------------------------------------

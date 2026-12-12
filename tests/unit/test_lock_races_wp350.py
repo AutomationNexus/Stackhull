@@ -96,12 +96,12 @@ def test_install_with_a_churning_plan_fails_clean_without_installing(install_job
 
 
 def _edge_fn(kind):
-    return jobs._KINDS[kind].fn  # noqa: SLF001
+    return jobs._KINDS[kind].fn
 
 
 def test_edge_kinds_take_their_locks_in_the_job_and_none_from_the_runner():
     for kind in ("edge.apply", "edge.reconcile", "edge.set_app", "app.close_ports"):
-        assert jobs._KINDS[kind].locks({"app": "a"}, None) == []  # noqa: SLF001
+        assert jobs._KINDS[kind].locks({"app": "a"}, None) == []
 
 
 def test_edge_apply_with_links_retakes_the_locks_when_a_watcher_appears_during_the_wait(srt, monkeypatch):
@@ -110,7 +110,7 @@ def test_edge_apply_with_links_retakes_the_locks_when_a_watcher_appears_during_t
     names = []
     monkeypatch.setattr(watchers, "lock_names", lambda rt: ["app:autobrr", *names])
     monkeypatch.setattr(edge, "_apply_job", lambda ctx, p: locks.held())
-    wrapped = edge._verified(edge._apply_job, edge._edge_locks)  # noqa: SLF001
+    wrapped = edge._verified(edge._apply_job, edge._edge_locks)
     ctx = RacingCtx(srt, lambda: names.append("app:zwatch"))
     out = wrapped(ctx, {"links": True})
     assert ctx.waits == 2 and {"network", "edge", "app:traefik", "app:autobrr", "app:zwatch"} <= set(out)
@@ -123,7 +123,7 @@ def test_edge_set_app_fails_clean_when_the_set_never_settles(srt, monkeypatch):
     names, n = [], iter(range(100))
     monkeypatch.setattr(watchers, "lock_names", lambda rt: list(names))
     ran = []
-    wrapped = edge._verified(lambda ctx, p: ran.append(1), edge._set_locks)  # noqa: SLF001
+    wrapped = edge._verified(lambda ctx, p: ran.append(1), edge._set_locks)
     ctx = RacingCtx(srt, lambda: names.append(f"app:w{next(n)}"), races=9)
     with pytest.raises(LifecycleError, match="kept changing"):
         wrapped(ctx, {"app": "a"})
@@ -141,13 +141,13 @@ def _expected_locks(kind, rt):
     from stackhull.updates import selfupdate
 
     return {
-        "edge.apply": lambda: edge._edge_locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "edge.reconcile": lambda: edge._edge_locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "edge.set_app": lambda: edge._set_locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "app.close_ports": lambda: edge._set_locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "vpn.redeploy": lambda: shared_vpn._locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "vpn.boot_check": lambda: shared_vpn._locks(_KIND_PARAMS, rt),  # noqa: SLF001
-        "system.self_update": lambda: selfupdate._locks(_KIND_PARAMS, rt),  # noqa: SLF001
+        "edge.apply": lambda: edge._edge_locks(_KIND_PARAMS, rt),
+        "edge.reconcile": lambda: edge._edge_locks(_KIND_PARAMS, rt),
+        "edge.set_app": lambda: edge._set_locks(_KIND_PARAMS, rt),
+        "app.close_ports": lambda: edge._set_locks(_KIND_PARAMS, rt),
+        "vpn.redeploy": lambda: shared_vpn._locks(_KIND_PARAMS, rt),
+        "vpn.boot_check": lambda: shared_vpn._locks(_KIND_PARAMS, rt),
+        "system.self_update": lambda: selfupdate._locks(_KIND_PARAMS, rt),
         "cert.safety_net": lambda: swap.locks(rt),
     }[kind]()
 
@@ -174,6 +174,6 @@ def test_each_converted_kind_resolves_its_locks_with_its_own_helper(srt, kind):
 
     member(srt, "a")
     ctx = _ResolveOnlyCtx(srt)
-    jobs._KINDS[kind].fn(ctx, dict(_KIND_PARAMS))  # noqa: SLF001
+    jobs._KINDS[kind].fn(ctx, dict(_KIND_PARAMS))
     assert len(ctx.resolved) == 1
     assert ctx.resolved[0] == _expected_locks(kind, srt)

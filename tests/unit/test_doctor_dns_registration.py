@@ -48,3 +48,13 @@ def test_importing_the_runtime_registers_the_dns_doctor_checks():
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.split() == ["True"] * len(IDS), done.stderr
+
+
+def test_the_pinned_list_names_every_check_the_dns_module_registers():
+    """A check added to ``dns/doctor.py`` must join ``IDS``, or the probe above would never look for it."""
+    import stackhull.dns.doctor as dns_doctor
+    from stackhull.core import checks
+
+    registered = {c.id for c in checks._REGISTRY.values() if c.fn.__module__ == dns_doctor.__name__}
+    assert registered == set(IDS)
+    assert len(IDS) == len(set(IDS))

@@ -46,7 +46,10 @@ def atomic_write(path: Path | str, data: bytes, mode: int = 0o600, *, owner: tup
         os.chmod(tmp, mode)
         _replace(tmp, path)
     except BaseException:
-        tmp.unlink(missing_ok=True)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass  # a failed cleanup must not replace the original error
         raise
     if os.name == "posix":
         dfd = os.open(path.parent, os.O_RDONLY)

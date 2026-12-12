@@ -451,8 +451,9 @@ def test_clients_emptied_after_the_bind_warn_and_853_stays_bound(rt, caplog):
     res = doctor(rt)
     assert res.status == "warn" and res.data == {"state": "bound_no_clients"} and "unbind 853" in res.hint
     assert dot.reconcile(rt) == "done" and len(binds(rt)) == 2 and len(rt.run.jobs) == 1  # never auto-unbound
-    conf(rt, ["192.168.1.10"])  # an IP entry is no ClientID
-    assert doctor(rt).data == {"state": "bound_no_clients"}
+    conf(rt, ["192.168.1.10"])  # an IP entry is no ClientID: only that network can use 853, not any client
+    res = doctor(rt)
+    assert res.status == "warn" and res.data == {"state": "bound_networks_only"} and "only those networks" in res.summary
     rec = records.get_app(rt.db, "adguard")
     (Path(dot.config_dir(rt.registry.get("adguard"), rt.settings.paths.config_root, rec.options)) / dot.CONF).unlink()
     assert doctor(rt) is None  # unreadable is not 0: no claim either way

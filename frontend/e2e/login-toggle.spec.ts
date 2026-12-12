@@ -4,7 +4,7 @@ const WARNING = /reachable from the internet behind its own login only/
 
 // WP-261i: the seeded sonarr has its own login, so it starts with the CS sign-in off (and its S23 warning). This turns
 // the CS sign-in on, then off again (the warning is acknowledged in the dialog, and the request re-authenticates).
-test('@fake-only sonarr login: CS sign-in on, then off (S23 warning, re-auth)', async ({ browser, baseURL }) => {
+test('@fake-only sonarr login: StackHull sign-in on, then off (risk warning, re-auth)', async ({ browser, baseURL }) => {
   const page = await freshSession(browser, baseURL) // empty re-auth window, so the dialog really opens
   await page.goto('/apps/sonarr')
   await page.getByRole('tab', { name: 'Settings' }).click()

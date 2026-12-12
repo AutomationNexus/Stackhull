@@ -167,7 +167,7 @@ def disk_check(env: Env) -> list[tuple[Path, int]]:
     backups = space.backup_bytes(Path(rt.paths.root), env.plan, rt.registry, include_db, m)
     try:
         found = reclaimable(rt.paths.root, lambda: live_labels(rt.docker), current=led.run_dir)
-    except Exception:  # noqa: BLE001 - labels unreadable: nothing may be pruned
+    except Exception:  # labels unreadable: nothing may be pruned
         found = []
     own = measure(led.run_dir / "v1")[0]  # a retried step 0 replaces its own snapshot first
     v = space.verdict(snap, backups, state_dir=rt.paths.root, target=backup_target(rt), free=env.seams.free_bytes or _free,

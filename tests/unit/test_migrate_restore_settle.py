@@ -46,7 +46,7 @@ def clock(monkeypatch):
 
 def test_a_container_that_stays_up_through_the_window_passes(clock):
     env, calls = _env([_info()])
-    assert cutover._probe(env, "crossseed") is True  # noqa: SLF001
+    assert cutover._probe(env, "crossseed") is True
     assert clock.now >= 10.0 and len(calls) > 2
 
 
@@ -59,21 +59,21 @@ def test_a_container_that_stays_up_through_the_window_passes(clock):
 ])  # fmt: skip
 def test_a_crash_looping_container_fails_the_probe(clock, later):
     env, _ = _env([_info(), _info(), later])
-    assert cutover._probe(env, "crossseed") is False  # noqa: SLF001
+    assert cutover._probe(env, "crossseed") is False
 
 
 def test_a_restarting_container_never_counts_as_running(clock):
     env, _ = _env([_info(restarting=True)])
-    assert cutover._probe(env, "crossseed") is False  # noqa: SLF001
+    assert cutover._probe(env, "crossseed") is False
 
 
 def test_a_starting_healthcheck_is_waited_out_then_settles(clock):
     env, _ = _env([_info(health="starting"), _info(health="healthy")])
-    assert cutover._probe(env, "crossseed") is True  # noqa: SLF001
+    assert cutover._probe(env, "crossseed") is True
 
 
 def test_without_a_settle_window_a_running_container_passes_at_once(clock, monkeypatch):
     monkeypatch.setattr(cutover, "RESTORE_SETTLE", 0.0)
     env, calls = _env([_info()])
-    assert cutover._probe(env, "crossseed") is True  # noqa: SLF001
+    assert cutover._probe(env, "crossseed") is True
     assert calls == ["crossseed"]

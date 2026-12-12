@@ -55,7 +55,7 @@ test('an unreadable stream reports its own problem instead of the generic lost-c
 })
 
 /* WP-2: the named steps in order with the last one marked as running, and the health gate's live line. */
-test('the log names the steps so far and the health gate\'s live result (WP-2)', () => {
+test('the log names the steps so far and the health gate\'s live result', () => {
   const frames = stubFrames()
   render(<JobView jobId={11} />)
   const es = ES.instances[0]

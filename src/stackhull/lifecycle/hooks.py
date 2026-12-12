@@ -41,6 +41,7 @@ PHASES: dict[str, tuple[tuple[str, ...], int]] = {
     "exchange": (("enable",), 300),  # WP-348b: Stalwart's Exchange (ActiveSync) service on or off, role step first
     "exchange_status": ((), 30),  # WP-348b: Exchange flag, role marker and Autodiscover answer, returned; read-only
     "dns_rewrites": (("action", "pairs"), 60),  # WP-202: AdGuard's rewrites: list, add or delete ``pairs``
+    "rotate": (("name",), 120),  # #31: after a rotation's gate, refresh the app's own copy of secret ``name``
 }
 VERIFY_HTTP_TIMEOUT = 10.0  # WP-192: one attempt per request, never longer than this
 

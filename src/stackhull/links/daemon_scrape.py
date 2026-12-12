@@ -84,7 +84,7 @@ def run(jctx: Any) -> bool:
 
 def _run_locked(jctx: Any) -> bool:
     """Sync the daemon's scrape files when Prometheus is installed; remove them (and generate nothing) when it is not."""
-    from stackhull.lifecycle.hookctx import build_context  # noqa: PLC0415 - hookctx imports the link tree
+    from stackhull.lifecycle.hookctx import build_context  # hookctx imports the link tree
 
     rt = jctx.runtime
     if APP not in records.installed_apps(rt.db):

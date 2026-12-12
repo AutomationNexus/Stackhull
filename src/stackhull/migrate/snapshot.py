@@ -72,7 +72,7 @@ def _dump(path: Path, obj: Any) -> None:
 def _excludes(registry: Any, app_id: str) -> tuple[list[str], list[str]]:
     try:
         spec = registry.get(app_id).snapshot
-    except Exception:  # noqa: BLE001 - an app without a manifest still gets its tarball
+    except Exception:  # an app without a manifest still gets its tarball
         return [], []
     return list(spec.exclude), list(spec.sqlite)
 
@@ -80,7 +80,7 @@ def _excludes(registry: Any, app_id: str) -> tuple[list[str], list[str]]:
 def _manifest_name(registry: Any, app_id: str) -> str | None:
     try:
         return str(registry.get(app_id).name)
-    except Exception:  # noqa: BLE001 - as _excludes
+    except Exception:  # as _excludes
         return None
 
 

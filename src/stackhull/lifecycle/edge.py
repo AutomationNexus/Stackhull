@@ -89,7 +89,7 @@ def _cert_domain(rt: Any, app_id: str) -> str | None:
     ``certs.store`` imports this module, so the import is function-local. A pre-``0620`` database,
     an unknown certificate name or a damaged assignment row degrades to today's ``edge.domain``.
     """
-    from stackhull.certs.store import DEFAULT, CertStore  # noqa: PLC0415 - imports this module
+    from stackhull.certs.store import DEFAULT, CertStore  # imports this module
 
     try:
         store = CertStore(rt)
@@ -98,7 +98,7 @@ def _cert_domain(rt: Any, app_id: str) -> str | None:
             log.warning("app %s: certificate %s has no base domain; rendering on edge.domain",
                         app_id, assigned)  # fmt: skip
         return domain
-    except Exception:  # noqa: BLE001 - rendering the rest of the edge matters more
+    except Exception:  # rendering the rest of the edge matters more
         log.warning("app %s: certificate assignment unreadable; rendering on edge.domain", app_id)
         return None
 
@@ -120,7 +120,7 @@ def render_routes(rt: Any, m: Any) -> tuple[str | None, str | None]:
     assigned a certificate never matched the running deployment, so ``options.has_pending`` stayed true (WP-272).
     ``certs.swap`` imports this module, so the import is function-local.
     """
-    from stackhull.certs import swap  # noqa: PLC0415 - swap imports this module
+    from stackhull.certs import swap  # swap imports this module
 
     return swap.cert_for(rt, m), route_domain(rt, m.id)
 
@@ -160,8 +160,8 @@ def ping_sources(rt: Any) -> list[str]:
     (Prometheus scrapes from there): read live from Docker, else from the stored row, else nothing. Never a
     stack net.
     """
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - function-local, as ``_plan`` does for runtime
-    from stackhull.net import ipam  # noqa: PLC0415
+    from stackhull.lifecycle import stack_net  # function-local, as ``_plan`` does for runtime
+    from stackhull.net import ipam
 
     net = rt.settings.network
     out: list[str] = []
@@ -441,7 +441,7 @@ def _best_effort(ctx: JobContext, what: str, fn: Callable[..., Any], *args: Any)
     """Run one restore step; return what failed (logged too), so the job can say the rollback was incomplete."""
     try:
         fn(*args)
-    except Exception as exc:  # noqa: BLE001 - the restore goes on; the original failure is what the job reports
+    except Exception as exc:  # the restore goes on; the original failure is what the job reports
         why = f"{what} failed while putting it back ({type(exc).__name__}: {exc})"
         ctx.log(f"warning: {why}")
         return why
@@ -452,7 +452,7 @@ def _residual(rt: Any, m: Any, before: Any, *, redeploy: bool) -> list[str]:
     """Return what is still wrong after a restore: one read-back of the files and, after a redeploy, the ports."""
     try:
         return check_app_edge(rt, m, before.exposure, m.effective_auth_mode(before.auth_mode), ports=redeploy)
-    except Exception as exc:  # noqa: BLE001 - the report of a failed rollback never hides the original failure
+    except Exception as exc:  # the report of a failed rollback never hides the original failure
         return [f"its edge could not be checked after the rollback ({type(exc).__name__}: {exc})"]
 
 
@@ -500,7 +500,7 @@ def _settled_auth(ctx: JobContext, m: Any, move: exposure_move.MovePlan) -> str:
     """
     if move.auth_to != "app" or (m.login_check is None and not m.staged_signin):
         return move.auth_to
-    from stackhull.lifecycle import login_guard  # noqa: PLC0415 - login_guard imports this module
+    from stackhull.lifecycle import login_guard  # login_guard imports this module
 
     if move.exposure_to == "lan":
         if not (m.login_policy or m.install_auth is not None):
@@ -521,7 +521,7 @@ def _settled_auth(ctx: JobContext, m: Any, move: exposure_move.MovePlan) -> str:
 def _actor(ctx: JobContext) -> str:
     try:
         return ctx.runtime.runner.get(ctx.job_id).actor
-    except Exception:  # noqa: BLE001 - a label for the activity row never fails a move that happened
+    except Exception:  # a label for the activity row never fails a move that happened
         return "system"
 
 
@@ -535,12 +535,12 @@ def _after_move(ctx: JobContext, app_id: str, before: Any) -> None:
     runner = getattr(rt, "runner", None)
     if runner is None or not runner.accepting:
         return
-    from stackhull.links import reconcile as links  # noqa: PLC0415 - links imports the lifecycle
+    from stackhull.links import reconcile as links  # links imports the lifecycle
 
     try:
         job = links.request_sync(rt, {"app": app_id}, actor="system")
         ctx.log(f"{app_id}: queued links sync job {job}")
-    except Exception as exc:  # noqa: BLE001 - the nightly links sync still catches up
+    except Exception as exc:  # the nightly links sync still catches up
         ctx.log(f"warning: the links sync could not be queued: {type(exc).__name__}: {exc}")
 
 
@@ -747,14 +747,14 @@ def set_app_edge(
         raise LifecycleError(f"{m.name} was put back on {rec.exposure}: " + "; ".join(problems))
     kept = _clear_or_keep(ctx, app_id, journal) if narrows else None  # a narrowing change stays either way
     if app_id == "ntfy":  # the managed ntfy-local channel follows its exposure (a redeploy never reaches the links hooks)
-        from stackhull.notify import managed  # noqa: PLC0415 - the notify package imports the lifecycle
+        from stackhull.notify import managed  # the notify package imports the lifecycle
 
         ctx.log(managed.sync_ntfy(rt))
     if moved:
         _after_move(ctx, app_id, rec)
     if kept is not None:
         if moved:  # the tile's href follows the exposure; the raise below skips the job's own refresh
-            from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+            from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
             try:
                 watchers.after_change(ctx)  # the job's lock set holds each watcher
@@ -1131,16 +1131,16 @@ def _apply_job(ctx: JobContext, p: dict[str, Any]) -> EdgeResult:
     result = apply_edge(ctx)
     if p.get("links"):
         from stackhull.links import reconcile as links  # links imports the lifecycle
-        from stackhull.notify import managed  # noqa: PLC0415 - the notify package imports the lifecycle
+        from stackhull.notify import managed  # the notify package imports the lifecycle
 
         ctx.log(managed.sync_ntfy(ctx.runtime))  # a new domain gives ntfy a host: its channel exists even with no links
 
         try:
             if (job := links.on_domain_changed(ctx.runtime)) is not None:
                 ctx.log(f"edge.domain changed: queued links sync job {job}")
-        except Exception as exc:  # noqa: BLE001 - the nightly links sync still catches up
+        except Exception as exc:  # the nightly links sync still catches up
             ctx.log(f"warning: the links sync could not be queued: {type(exc).__name__}: {exc}")
-        from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+        from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
         watchers.after_change(ctx)  # every tile's href is on the new domain; the lock set holds each watcher
     _settle_pending(ctx.runtime, seen, links=bool(p.get("links")))
@@ -1269,7 +1269,7 @@ def check_raw_tcp(ctx: CheckContext) -> CheckResult:
 
 
 def _edge_locks(params: dict[str, Any], rt: Any) -> list[str]:
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     held = ["network", "edge", f"app:{TRAEFIK}"]  # redeploying Traefik allocates its edge ports
     if params.get("links"):  # a new domain changes every tile's href: the watchers are rewritten under their locks
@@ -1307,7 +1307,7 @@ register_kind("edge.reconcile", _verified(_reconcile_job, _edge_locks), locks=la
 
 def _set_job(ctx: JobContext, p: dict[str, Any]) -> None:
     """``edge.set_app``: ``exposure`` and ``acknowledge`` (the apps whose risk was shown) are for a move (WP-261j)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     rt = ctx.runtime
     ack = {"acknowledge": p["acknowledge"]} if p.get("acknowledge") else {}

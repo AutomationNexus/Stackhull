@@ -6,6 +6,7 @@ Every answer is ``Cache-Control: no-store`` (the API middleware does it; the rev
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -26,6 +27,7 @@ from stackhull.migrate.ledger import UNFINALIZED, Ledger, migration_root
 from stackhull.migrate.reports import get_report, latest_report
 from stackhull.render.compose import config_dir
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")  # the full path lives on the router; see app.ROUTERS
 Runtime = Annotated[Any, Depends(get_runtime)]
 SENSITIVE = {"x-sensitive": True}
@@ -44,12 +46,13 @@ class LinkUse(BaseModel):
 
 
 class CredentialCheckOut(BaseModel):
-    """The latest ``credentials.verify`` answer for one secret (WP-192): a verdict and a reason keyword only."""
+    """The latest ``credentials.verify`` answer for one secret (WP-192): a verdict, a reason keyword and the check job."""
 
     verdict: Literal["accepted", "rejected", "unknown"]
     reason: str
     status: str | None = None  # the HTTP status class of the reply, e.g. ``4xx``
     at: str
+    job_id: int | None = None  # #31: the check that wrote this row, so a caller can tell it from an earlier one
 
 
 class CredentialOut(BaseModel):
@@ -95,7 +98,7 @@ class SecretIn(BaseModel):
 
 
 class SecretSaved(BaseModel):
-    """The result of a ``PUT``; ``job_id`` is set for ``reset``."""
+    """The result of a ``PUT``; ``job_id`` is the reset job for ``reset``, the queued credential check for ``current``."""
 
     app: str
     secret: str
@@ -157,8 +160,8 @@ def _before_apply(rt: Any, app_id: str, name: str) -> dict[str, Any] | None:
     return _plan_entry(latest_report(rt.db), app_id)
 
 
-def _need_rotatable(spec: Any, app_id: str) -> None:
-    if not rotate.rotatable(spec):
+def _need_rotatable(rt: Any, spec: Any, app_id: str) -> None:
+    if not rotate.rotatable(spec, rotate.has_rotate_hook(rt, app_id)):
         raise ApiError(ErrorCode.NOT_ROTATABLE, f"{app_id}.{spec.name} cannot be rotated by Stackhull")
     if spec.harvest == "readback":
         raise ApiError(ErrorCode.CONFLICT, f"{spec.name} is made by the app: rotate it inside the app, then Re-harvest")
@@ -186,13 +189,14 @@ def list_credentials(app_id: str, rt: Runtime) -> dict[str, Any]:
     meta = {s.name: s for s in rt.secrets.list()}
     rows = [r for r in reconcile.rows(rt, app_id) if r["provider"] == app_id]
     checks = credentials_verify.last_checks(rt.db, app_id)
+    hook = rotate.has_rotate_hook(rt, app_id)
     out = []
     for s in m.secrets:
         full = f"{app_id}.{s.name}"
         carried = {p.capability for p in m.provides if p.auth and p.auth.secret == s.name}
         out.append({
             "name": s.name, "label": secret_label(s.name, s.label), "kind": s.kind, "harvest": s.harvest,
-            "rotatable": rotate.rotatable(s),
+            "rotatable": rotate.rotatable(s, hook),
             "set": full in meta, "rotated_at": meta[full].rotated_at if full in meta else None,
             "in_use": meta[full].in_use if full in meta else None,
             "source": meta[full].source if full in meta else None,
@@ -208,7 +212,13 @@ def list_credentials(app_id: str, rt: Runtime) -> dict[str, Any]:
 def _check(row: dict[str, Any] | None) -> dict[str, Any] | None:
     if not row or row.get("verdict") not in ("accepted", "rejected", "unknown") or not isinstance(row.get("reason"), str):
         return None
-    return {"verdict": row["verdict"], "reason": row["reason"], "status": row.get("status"), "at": row["ts"]}
+    return {
+        "verdict": row["verdict"],
+        "reason": row["reason"],
+        "status": row.get("status"),
+        "at": row["ts"],
+        "job_id": row.get("job_id"),
+    }
 
 
 @router.post("/apps/{app_id}/credentials/verify", response_model=JobAccepted)
@@ -253,7 +263,7 @@ def reveal(app_id: str, name: str, rt: Runtime, response: Response) -> dict[str,
 def rotate_credential(app_id: str, name: str, rt: Runtime, response: Response) -> dict[str, int]:
     """Queue a rotation: a new generated value, the app restarted and proven healthy with it."""
     m, spec = _spec(rt, app_id, name)
-    _need_rotatable(spec, app_id)
+    _need_rotatable(rt, spec, app_id)
     _no_pending(rt, m)
     job = rt.runner.submit("secret.rotate", {"app": app_id, "secret": name}, app_id=app_id, actor="operator")
     activity.record(rt.db, actor="operator", action="secret.rotate", target=app_id, detail={"name": name})
@@ -328,8 +338,15 @@ def put_secret(app_id: str, name: str, body: SecretIn, rt: Runtime, response: Re
             raise ApiError(ErrorCode.VALIDATION_ERROR, "invalid secret value",
                            {"errors": [{"loc": ["value"], "msg": why, "type": "value_error"}]})  # fmt: skip
         rotate.store_current(rt, m, name, value, audit=audit)
+        # #31: check the stored value against the running app at once (one login, like the panel's Check);
+        # job_id lets the caller follow it. A check that cannot be queued never undoes the store.
+        if v1 is None and credentials_verify.has_verifier(rt, app_id):
+            try:
+                job = credentials_verify.request(rt, app_id, actor="operator", manual=True)
+            except Exception:
+                log.warning("credentials verify of %s after a stored value not queued", app_id, exc_info=True)
     else:
-        _need_rotatable(spec, app_id)
+        _need_rotatable(rt, spec, app_id)
         _no_pending(rt, m)
         token = rotate.hold(value)
         try:

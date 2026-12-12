@@ -388,7 +388,7 @@ test('the plan without the domain-risk app sends no acknowledge', async () => {
   expect(JSON.parse(sent(f, 'POST /api/stacks/media/install')?.body as string)).toEqual({ apps: ['plex'] })
 })
 
-test('a member with a manifest install note shows it in its row, and one without shows none (WP-271)', () => {
+test('a member with a manifest install note shows it in its row, and one without shows none', () => {
   show(stack('files', 'Files', 3, [
     member('immich', { name: 'Immich', install_note: 'Immich needs about 2 GB of RAM.' }),
     member('sftpgo', { name: 'Sftpgo' }),
@@ -400,7 +400,7 @@ test('a member with a manifest install note shows it in its row, and one without
 })
 
 /* WP-2: the dialog asks the install preview what the batch would clash over and names each clash with its app. */
-test('a clash on a member is named with its app and what the install will do (WP-2)', async () => {
+test('a clash on a member is named with its app and what the install will do', async () => {
   stubFetch({
     'POST /api/stacks/manage/install/preview': res({ stack: 'manage', members: [
       { app: 'homarr', port_conflicts: [
@@ -417,7 +417,7 @@ test('a clash on a member is named with its app and what the install will do (WP
   expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ports' })).toBeInTheDocument()
 })
 
-test('a preview that cannot be read shows no ports section, and the install still works (WP-2)', async () => {
+test('a preview that cannot be read shows no ports section, and the install still works', async () => {
   const f = stubFetch({ 'POST /api/stacks/manage/install': res({ job_id: 9 }, 202) })
   show()
   await waitFor(() => expect(screen.queryByRole('list', { name: 'Port clashes' })).toBeNull())

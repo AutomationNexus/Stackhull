@@ -315,7 +315,7 @@ def test_the_schedule_is_inline_and_adds_no_job_kind():
     shared_vpn.register_schedule(scheduler)
     name, trigger, fn = calls[0]
     assert isinstance(trigger, Interval) and trigger.seconds == 120 and fn is shared_vpn._watch
-    from stackhull.core.jobs import _KINDS  # noqa: PLC0415
+    from stackhull.core.jobs import _KINDS
 
     assert name not in _KINDS
 

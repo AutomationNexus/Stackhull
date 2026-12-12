@@ -413,7 +413,7 @@ class CertStore:
         if name != DEFAULT and (app_id in self.rt.settings.certs.consumers
                                 or "certs" in m.capabilities):  # fmt: skip
             raise ValueError(f"{app_id} is a certificate consumer and stays on {DEFAULT} "
-                             f"until R57's follow-up")  # fmt: skip
+                             f"(moving a consumer to another certificate is not supported)")  # fmt: skip
         if not (base := self.spec(name).base_domain):
             raise ValueError(f"certificate {name} has no base domain")
         names = [f"{h}.{base}" for h in [*app_hosts(m), *group_hosts(self.rt, app_id)]]

@@ -333,7 +333,7 @@ class Verifier:
         """Check that each sidecar has no default route and (``connect``) no direct connect."""
         try:
             keys = list(self.rt.registry.get(app).vpn_sidecars)
-        except Exception:  # noqa: BLE001 - an app without a manifest has no sidecars to check
+        except Exception:  # an app without a manifest has no sidecars to check
             return []
         # only the connect needs a target: the cheap row reads no env and resolves nothing (REV-166 M1)
         targets = self._targets(gluetun_of(self.rt, app)) if connect else "not probed"

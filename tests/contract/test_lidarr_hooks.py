@@ -142,7 +142,7 @@ def plex_env(pilot, monkeypatch):
     return e
 
 
-def test_the_plex_notification_uses_onReleaseImport_and_matches_the_golden(plex_env):  # noqa: N802
+def test_the_plex_notification_uses_onReleaseImport_and_matches_the_golden(plex_env):
     assert [r.status for r in run(plex_env).results] == ["ok"]
     (entry,) = plex_env.notif.items.values()
     fields = {f["name"]: f["value"] for f in entry["fields"]}

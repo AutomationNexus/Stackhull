@@ -286,7 +286,7 @@ def go(env, **params):
     ctx = Ctx(env.rt)
     try:
         run(env, ctx, **params)
-    except BaseException as exc:  # noqa: BLE001 - returned to the test
+    except BaseException as exc:  # returned to the test
         return ctx, exc
     return ctx, None
 

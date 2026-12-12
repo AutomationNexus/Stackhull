@@ -35,7 +35,7 @@ def test_the_audited_hidden_listeners_are_declared(app_id, hidden):
 @pytest.mark.parametrize(("first", "second"), [PHP_FPM, PHP_FPM[::-1]])
 def test_heimdall_and_snappymail_are_refused_on_9000_in_either_order(first, second):
     bad = vpn.clashes(manifest(second), {first: shared(first)})
-    assert bad == [("vpn.mode", f"port 9000 is also used by {first}, which is on the shared VPN; {second} cannot join it: use the app's alternate port (vpn_shared.ports, ADR-077) or turn this app's VPN off")]
+    assert bad == [("vpn.mode", f"port 9000 is also used by {first}, which is on the shared VPN; {second} cannot join it: use the app's alternate port (vpn_shared.ports) or turn this app's VPN off")]
 
 
 @pytest.mark.parametrize("other", PHP_FPM)

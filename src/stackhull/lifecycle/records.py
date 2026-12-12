@@ -303,7 +303,7 @@ def app_config_dirs(db: Database, registry: Registry) -> list[str]:
     with an explicit ``owner`` (Stalwart generation 1, WP-278: ``ownership.media_owned``). Part b binds the
     arguments and passes the result to ``set_app_dirs_provider``.
     """
-    from stackhull.apps.generations import installed_manifest  # noqa: PLC0415 - generations imports records
+    from stackhull.apps.generations import installed_manifest  # generations imports records
 
     dirs = []
     for app_id in installed_apps(db):

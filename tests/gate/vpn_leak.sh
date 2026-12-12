@@ -870,7 +870,7 @@ check_7_refused() { # <check name> <record json> <IPv4-only body>
         printf '%s' "$before" >"$GATE_HOME/wgaddr.saved"
         chmod 600 "$GATE_HOME/wgaddr.saved"
         r_wg || reason="${reason}the saved WireGuard address list could not be restored; "
-        reason="${reason}the API saved an IPv4-only list for an IPv6 endpoint (want 422, ADR-075); "
+        reason="${reason}the API saved an IPv4-only list for an IPv6 endpoint (want 422); "
     elif [ "$API_CODE" != 422 ]; then
         reason="${reason}saving the IPv4-only list answered ${API_CODE}, want 422; "
     elif ! grep -q "IPv6 endpoint" "$TMP/api.body" 2>/dev/null; then
@@ -878,7 +878,7 @@ check_7_refused() { # <check name> <record json> <IPv4-only body>
     fi
     after="$(cs_api GET "/api/vpn" | jget options.wireguard_addresses)"
     [ "$before" = "$after" ] || reason="${reason}the WireGuard address list changed after the refused save; "
-    info "the shared tunnel's endpoint is IPv6: an IPv4-only tunnel is refused (ADR-075); --v4-endpoint runs the IPv4-only probe"
+    info "the shared tunnel's endpoint is IPv6: an IPv4-only tunnel is refused; --v4-endpoint runs the IPv4-only probe"
     run_verify "$(all_apps)"
     reason="${reason}${VERIFY_REASON}"
     verdict 7 "$n" "$reason"

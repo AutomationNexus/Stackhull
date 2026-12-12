@@ -34,7 +34,7 @@ test('shows the header icon, the tab frame, status and containers', async () => 
   expect(screen.getByText('heimdall: running (healthy)')).toBeInTheDocument()
 })
 
-test('the summary and the Overview name the stack by its title (WP-255)', async () => {
+test('the summary and the Overview name the stack by its title', async () => {
   stubFetch({
     'GET /api/apps/heimdall': detail, 'GET /api/apps/heimdall/checklist': none,
     'GET /api/stacks': res({ stacks: [stack('manage', 'Management', 9, [member('heimdall', { installed: true })])] }),

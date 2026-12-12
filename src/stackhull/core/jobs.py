@@ -38,6 +38,17 @@ RETRIABLE = frozenset({
     "edge.apply", "edge.reconcile", "edge.recover_move", "edge.set_app", "health.sweep", "links.sync",
     "system.drift_check", "update.apply", "update.check", "vpn.redeploy",
 })  # fmt: skip
+# A job kind that should never run longer than this is reported as overdue while it is still running (report only:
+# nothing cancels it). The limits are deliberately generous and count only the time the job worked: time spent
+# waiting for a lock is left out (``lock_wait_s``). A kind whose runtime grows with data size or link speed has no
+# limit: installs, redeploys and update applies pull image layers; backups, verifies, restores and migrations read
+# whole archives.
+DEADLINES_S = {
+    "health.sweep": 900, "links.sync": 900, "system.drift_check": 900,
+    "cert.issue": 1500, "update.check": 1800, "edge.apply": 1800,
+}
+LOCK_WAIT = "waiting for lock "  # the job log line a lock wait starts with ...
+LOCK_HELD = "got lock "  # ... and the one it ends with once the lock is held
 # Kinds whose still-queued system rows survive a manager restart and run at the next start. Each re-reads live state
 # and converges, so running it late is the same as running it on time. Only a scheduler or system row is replayed:
 # an operator's row of any kind (a link switch or unlink, a forced certificate issue) is a decision made by someone
@@ -145,6 +156,33 @@ def _take_file_lock(path: Path) -> int | None:
     return None
 
 
+def lock_wait_s(lines: list[str], now: datetime) -> float:
+    """Return the seconds a job log shows the job waiting for a lock; a wait still open counts up to ``now``.
+
+    Each line is ``<ISO time> <text>`` as ``JobContext.log`` writes it. A wait starts at a ``LOCK_WAIT`` line and ends
+    at the next ``LOCK_HELD`` (or give-up) line; a line whose time does not parse is ignored.
+    """
+
+    def when(stamp: str) -> datetime | None:
+        try:
+            t = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return t.replace(tzinfo=UTC) if t.tzinfo is None else t
+
+    total, since = 0.0, None
+    for line in lines:
+        stamp, _, text = line.partition(" ")
+        if since is None and text.startswith(LOCK_WAIT):
+            since = when(stamp)
+        elif since is not None and text.startswith((LOCK_HELD, "gave up " + LOCK_WAIT)) and (end := when(stamp)):
+            total += max(0.0, (end - since).total_seconds())
+            since = None
+    if since is not None:
+        total += max(0.0, (now - since).total_seconds())
+    return total
+
+
 class JobContext:
     """What a job function sees: log, steps, progress, cancel token, runtime."""
 
@@ -219,12 +257,14 @@ class JobContext:
                     break
                 except LockBusy:
                     if not waited:
-                        self.log(f"waiting for lock {', '.join(sorted(names))}")
+                        self.log(f"{LOCK_WAIT}{', '.join(sorted(names))}")
                         waited = True
                     self.check_cancel()
                     if self._shield and time.monotonic() > deadline:
                         self.log(f"gave up waiting for lock {', '.join(sorted(names))} in a shielded step")
                         raise
+            if waited:  # closes the wait in the log, so the overdue check can leave it out
+                self.log(f"{LOCK_HELD}{', '.join(sorted(names))}")
             self.check_cancel()
             yield
 
@@ -746,6 +786,10 @@ class JobRunner:
             return [], offset
         data = data[: data.rfind(b"\n") + 1]
         return data.decode("utf-8", "replace").splitlines(), offset + len(data)
+
+    def runs_here(self, job_id: int) -> bool:
+        """Return whether this process runs the job, so ``cancel`` reaches it (a command-line run lives elsewhere)."""
+        return job_id in self._running or job_id in self._starting
 
 
 def _record(r) -> JobRecord:
