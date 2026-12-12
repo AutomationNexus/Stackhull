@@ -1,4 +1,4 @@
-"""WP-34a2: the category/library editor (``PUT /api/settings/media`` creates folders, syncs the torrent client, never deletes)."""
+"""The category/library editor (``PUT /api/settings/media`` creates folders, syncs the torrent client, never deletes)."""
 
 from __future__ import annotations
 

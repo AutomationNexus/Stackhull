@@ -1,4 +1,4 @@
-"""The CLI's client for the local API (ARCH section 2): bearer token, loopback only."""
+"""The CLI's client for the local API: bearer token, loopback only."""
 
 from __future__ import annotations
 

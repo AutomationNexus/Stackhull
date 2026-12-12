@@ -1,4 +1,4 @@
-"""WP-24 part b: the ``/api/updates`` routes and the update fields of ``/api/apps``."""
+"""The ``/api/updates`` routes and the update fields of ``/api/apps``."""
 
 from __future__ import annotations
 

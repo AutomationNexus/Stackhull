@@ -1,4 +1,4 @@
-"""WP-286 (D50): the render puts an app's own containers on its stack network; ``stack_net=None`` is 1.6.1 as it was."""
+"""The render puts an app's own containers on its stack network; ``stack_net=None`` is 1.6.1 as it was."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def test_static_address_lands_on_the_stack_net_only():
 
 
 def test_static_address_off_its_own_net_is_still_refused():
-    with pytest.raises(RenderError, match="off the Stackhull network"):
+    with pytest.raises(RenderError, match="off the StackHull network"):
         render("loki", "internal", stack_net=ARR, addresses={"main": {"v4": "172.30.5.10"}})
 
 
@@ -92,7 +92,7 @@ def test_exporter_sits_on_stack_net_and_observe_main_on_stack_net_only():
 
 
 def test_a_segmented_exporter_pins_cs_observe_below_the_home_default_route():
-    """WP-303: the exporter joins cs-observe beside the home stack net, so cs-observe gets gw_priority -1."""
+    """The exporter joins cs-observe beside the home stack net, so cs-observe gets gw_priority -1."""
     nets = {k: v["networks"] for k, v in doc(render("sonarr", "internal", stack_net=ARR))["services"].items()}
     assert "gw_priority" not in nets["sonarr"][ARR]
     assert "gw_priority" not in nets["sonarr-exporter"][ARR]
@@ -100,7 +100,7 @@ def test_a_segmented_exporter_pins_cs_observe_below_the_home_default_route():
 
 
 def test_a_segmented_extra_hosts_net_is_pinned_below_the_home_default_route():
-    """WP-303: an extra_hosts target's home net (WP-295) is joined in compose, so it too gets -1."""
+    """An extra_hosts target's home net is joined in compose, so it too gets -1."""
     out = doc(render("sonarr", "internal", stack_net=ARR, extra_nets={"main": ("cs-media",)}))
     nets = out["services"]["sonarr"]["networks"]
     assert "gw_priority" not in nets[ARR]
@@ -109,7 +109,7 @@ def test_a_segmented_extra_hosts_net_is_pinned_below_the_home_default_route():
 
 
 def test_a_segmented_join_needs_gw_priority_support():
-    """WP-303: the same RenderError the edge path raises when the host cannot set gw_priority."""
+    """The same RenderError the edge path raises when the host cannot set gw_priority."""
     with pytest.raises(RenderError, match="gw_priority"):
         render("sonarr", "internal", stack_net=ARR, supports_gw_priority=False)
     # with nothing below the home net, no gw_priority is written and no support is needed
@@ -165,8 +165,8 @@ def test_shared_vpn_joins_member_stack_nets_and_empty_nets_match_the_golden():
 @pytest.mark.parametrize("state", ["legacy", "segmented"])
 def test_dry_and_real_render_hash_agree_for_the_same_ledger_state(lrt, state):  # noqa: F811
     """``redeploy`` and ``options._hash`` both take ``stack_net`` from ``app_network``: one ledger state, one hash."""
-    from stackhull.lifecycle import options, records, stack_net  # noqa: PLC0415
-    from stackhull.lifecycle.redeploy import redeploy_app  # noqa: PLC0415
+    from stackhull.lifecycle import options, records, stack_net
+    from stackhull.lifecycle.redeploy import redeploy_app
 
     m = lrt.registry.get("grafana")
     stack_net.allocate_all(lrt)
@@ -183,7 +183,7 @@ def test_dry_and_real_render_hash_agree_for_the_same_ledger_state(lrt, state):  
 
 
 def test_an_observe_apps_home_attachment_keeps_its_static_address():
-    """WP-305: an observe app's link net is its home stack net; the link loop must not overwrite the home attachment."""
+    """An observe app's link net is its home stack net; the link loop must not overwrite the home attachment."""
     addr = {"main": {"v4": "172.30.6.10", "v6": "2001:db8:30:6::10"}}
     nets = doc(render("grafana", "internal", stack_net=OBS, addresses=addr))["services"]["grafana"]["networks"]
     assert set(nets) == {OBS}

@@ -1,4 +1,4 @@
-"""Operator-editable environment of an app: manifest ``settings`` and opt-in free-form ``extra_env`` (WP-238).
+"""Operator-editable environment of an app: manifest ``settings`` and opt-in free-form ``extra_env``.
 
 ``options.settings`` is ``{key: value}`` (a key with no entry uses the manifest default, or no variable at all).
 ``options.extra_env`` is a list of ``{name, secret, value?}``; a secret entry keeps its value in the SecretStore as
@@ -12,17 +12,18 @@ from collections.abc import Callable
 from typing import Any
 
 from stackhull.apps.manifest import GENERATED_ENV, AppManifest, SettingSpec
+from stackhull.core import naming
 from stackhull.render.compose import extra_secret_name as secret_name
 
 MAX_ENTRIES = 50
 MAX_VALUE = 4096
 _NAME_RE = re.compile(r"[A-Z_][A-Z0-9_]{0,127}")
 _OWNED = frozenset({
-    "PATH", "HOME", "TZ", *GENERATED_ENV,  # Stackhull sets these
+    "PATH", "HOME", "TZ", *GENERATED_ENV,  # StackHull sets these
     "NODE_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "BASH_ENV", "ENV", "PERL5OPT", "RUBYOPT",  # code injection
     "GCONV_PATH", "HOSTALIASES", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"})  # fmt: skip
-_OWNED_PREFIX = ("LD_", "DOCKER_", "COMPOSE_", "CS_", "PYTHON", "SSL_CERT_")
+_OWNED_PREFIX = ("LD_", "DOCKER_", "COMPOSE_", naming.ENV_PREFIX, "PYTHON", "SSL_CERT_")
 _OWNED_SUFFIX = ("_PROXY",)
 SECRET_NAME_MAX = 128  # the SecretStore's cap on a name
 Bad = Callable[[str, str], None]
@@ -54,7 +55,7 @@ def name_problem(m: AppManifest, name: str) -> str | None:
     if not _NAME_RE.fullmatch(name):
         return "must be an environment variable name (capital letters, digits, underscore)"
     if name in _OWNED or name.startswith(_OWNED_PREFIX) or name.endswith(_OWNED_SUFFIX):
-        return f"{name} is managed by Stackhull"
+        return f"{name} is managed by StackHull"
     c = m.all_containers[m.settings_extra_env.container]
     taken = {*c.env, *(s.env for s in m.secrets if s.env and m.settings_extra_env.container in s.containers),
              *(x.env for x in m.settings if x.container == m.settings_extra_env.container),

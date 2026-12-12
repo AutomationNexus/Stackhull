@@ -1,4 +1,4 @@
-"""WP-32: the rendered ``devices`` and ``group_add`` make /dev/dri readable as uid 911 (real Linux + Docker).
+"""The rendered ``devices`` and ``group_add`` make /dev/dri readable as uid 911 (real Linux + Docker).
 
 Skips on a host without a /dev/dri render node. The device list and groups come from rendering plex with the
 facts ``detect_gpu_facts`` finds, so the test proves the renderer's output, not hand-written flags.

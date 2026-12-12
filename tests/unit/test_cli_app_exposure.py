@@ -1,4 +1,4 @@
-"""WP-261j: ``cs app settings <app> --exposure`` shows the move's risks, asks, and queues the ``edge.set_app`` job."""
+"""``cs app settings <app> --exposure`` shows the move's risks, asks, and queues the ``edge.set_app`` job."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_on_a_terminal_a_no_sends_nothing(world, monkeypatch, capsys):
 
 
 def test_a_move_to_internal_names_internal_and_asks_for_the_closed_ports(world, capsys):
-    """WP-323a: the lead-in noun follows the exposure; the sentence is the closed ports' own."""
+    """The lead-in noun follows the exposure; the sentence is the closed ports' own."""
     install(world, "plex", "lan")
     assert world.run("app", "settings", "plex", "--exposure", "internal") == 2
     err = capsys.readouterr().err
@@ -92,7 +92,7 @@ def test_a_move_with_no_risk_needs_no_acknowledgement(world):
 
 
 def test_a_refused_exposure_prints_the_policy_sentence(world, capsys):
-    """WP-261i: heimdall has no login of its own, and its manifest now lists only internal and domain."""
+    """Heimdall has no login of its own, and its manifest now lists only internal and domain."""
     install(world, "heimdall", "domain")
     assert world.run("app", "settings", "heimdall", "--exposure", "lan", "--yes-risk") == 2
     err = capsys.readouterr().err

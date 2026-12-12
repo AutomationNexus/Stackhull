@@ -1,4 +1,4 @@
-"""WP-33a1: channel rows, secret names and write-only secret handling."""
+"""Channel rows, secret names and write-only secret handling."""
 
 from __future__ import annotations
 

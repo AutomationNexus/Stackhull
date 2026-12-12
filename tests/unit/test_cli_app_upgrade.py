@@ -1,4 +1,4 @@
-"""WP-233c: ``cs app upgrade <app>`` (through the local API) and its ``cs stalwart upgrade`` alias."""
+"""``cs app upgrade <app>`` (through the local API) and its ``cs stalwart upgrade`` alias."""
 
 from __future__ import annotations
 

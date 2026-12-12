@@ -1,4 +1,4 @@
-"""The host port allocator: DB rows, Docker-published ports and host listeners (WP-18, D8).
+"""The host port allocator: DB rows, Docker-published ports and host listeners.
 
 The conflict key is ``(proto, host_port, family, host_ip)``: tcp and udp never clash, a v4 and a
 v6 bind never clash (except against a dual-stack ``*:<port>`` host listener), and a wildcard host
@@ -158,7 +158,7 @@ def parse_proc(files: Mapping[str, str], bindv6only: bool = False) -> list[Liste
 
 
 class HostListenerProbe:
-    """The default probe, over a ``HostProbe`` (WP-06): ``ss`` with a ``/proc/net`` fallback."""
+    """The default probe, over a ``HostProbe``: ``ss`` with a ``/proc/net`` fallback."""
 
     def __init__(self, host: Any) -> None:
         self.host = host
@@ -361,7 +361,7 @@ def _conflicts(binds: list[HostBind], app_id: str, rows: list[tuple[str, HostBin
                     or not _overlap(pub.ip, ip):
                 continue
             if pub.app == app_id or (pub.app == "vpn" and (pub.proto, pub.port) in backed):
-                continue  # the shared tunnel publishes its members' rows; those rows are checked above (ADR-074)
+                continue  # the shared tunnel publishes its members' rows; those rows are checked above
             if pub.app:
                 add(b, "app", pub.app, f"is published by {pub.app} ({pub.container})")
             else:

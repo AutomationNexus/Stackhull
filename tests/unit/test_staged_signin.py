@@ -1,4 +1,4 @@
-"""D1 staged sign-in: the setup-state probe, the switch job and the one-time policy row."""
+"""Staged sign-in: the setup-state probe, the switch job and the one-time policy row."""
 
 from __future__ import annotations
 

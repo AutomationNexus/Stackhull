@@ -7,7 +7,7 @@ type Plan = Schemas['StackPlan']
 export const planLive = (p: Plan | null | undefined) => !!p && (p.job_id != null || p.rows.some((r) => r.status === 'failed'))
 
 /**
- * The stack install plan for a page (WP-255): read once on mount, then re-read every `pollMs` only while it is
+ * The stack install plan for a page: read once on mount, then re-read every `pollMs` only while it is
  * live, so an idle page makes no extra request. `show` stays true after the plan ends, until the operator
  * dismisses it, when this page has seen the plan live (or started it with `follow`): the result is worth reading.
  * A dismissal holds even if this hook's own read still says "live" for a moment (the progress view saw the end

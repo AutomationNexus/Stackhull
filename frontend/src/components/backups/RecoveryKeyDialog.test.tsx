@@ -1,4 +1,4 @@
-/* WP-337(d): the recovery key dialog cannot be dismissed before the ack route took; a failed ack keeps it open
+/* the recovery key dialog cannot be dismissed before the ack route took; a failed ack keeps it open
    with its message, and Escape never drops the key without the ack. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

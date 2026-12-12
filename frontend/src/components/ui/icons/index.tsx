@@ -1,4 +1,4 @@
-// Vendored Lucide icons (WP-51b, ADR-065): the 43 icons the panel uses, as TSX, ISC licence in LICENSE.
+// Vendored Lucide icons: the 43 icons the panel uses, as TSX, ISC licence in LICENSE.
 // Shapes are byte-for-byte lucide-static v0.468.0 (24 px grid, 2 px round strokes); every icon defaults to
 // 16 px and aria-hidden unless the caller passes aria-label/role. No package dependency, no network.
 import type { ReactNode, SVGProps } from 'react'

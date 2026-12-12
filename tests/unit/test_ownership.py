@@ -1,4 +1,4 @@
-"""WP-07: the ownership scan and apply (ownership.py, SECURITY S11, RISKS R23)."""
+"""The ownership scan and apply (ownership.py)."""
 
 import errno
 import os
@@ -288,7 +288,7 @@ def _st(mode, uid, gid):
 
 
 def test_managed_secret_rule():
-    """WP-74: exactly a regular file 0:<pgid> mode 0640 is a manager-rendered secret."""
+    """Exactly a regular file 0:<pgid> mode 0640 is a manager-rendered secret."""
     reg = stat.S_IFREG
     assert own.managed_secret(_st(reg | 0o640, 0, GID), GID)
     assert not own.managed_secret(_st(reg | 0o640, 0, GID + 1), GID)  # another group
@@ -324,7 +324,7 @@ def secret_tree(tmp_path):
 
 @linux
 def test_scan_and_apply_skip_a_managed_secret_render(tmp_path, monkeypatch):
-    """WP-74: a 0:<pgid> 0640 secret render is neither counted nor chowned; the rest is."""
+    """A 0:<pgid> 0640 secret render is neither counted nor chowned; the rest is."""
     root = secret_tree(tmp_path)
     uid, gid = os.getuid(), os.getgid()
     owned_as(monkeypatch, {"config.js"}, 0, gid)

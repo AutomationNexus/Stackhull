@@ -1,4 +1,4 @@
-"""WP-15a2: the ``/api/certs`` routes and the ``domain`` field of ``/api/system/setup``."""
+"""The ``/api/certs`` routes and the ``domain`` field of ``/api/system/setup``."""
 
 from __future__ import annotations
 
@@ -119,7 +119,7 @@ def test_setup_status_domain_is_true_when_skipped(api):
     assert api.client().get("/api/system/setup").json()["domain"] is True
 
 
-# ---- WP-22a: renew and verify
+# ---- renew and verify
 
 
 def seed_cert(api, days=60):
@@ -188,7 +188,7 @@ def test_verify_returns_what_the_swap_reports(api, monkeypatch):
 
 @pytest.mark.parametrize("query", ["", "?name=apps"])
 def test_setting_a_cloudflare_token_needs_a_recent_reauth(api, monkeypatch, query):
-    """AUD-5/F1: the shared and the per-certificate token are secret values (S8)."""
+    """The shared and the per-certificate token are secret values."""
     set_domain(api)
     if query:
         from stackhull.certs.store import CertStore

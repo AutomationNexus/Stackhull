@@ -1,4 +1,4 @@
-"""WP-289: runtime readers see the network an app is actually on (health address, hook context, extra_hosts peers)."""
+"""Runtime readers see the network an app is actually on (health address, hook context, extra_hosts peers)."""
 
 from __future__ import annotations
 

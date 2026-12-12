@@ -1,4 +1,4 @@
-"""WP-177: start, restart and rollback recreate a stopped shared member whose tunnel was replaced (ARCH 18)."""
+"""Start, restart and rollback recreate a stopped shared member whose tunnel was replaced."""
 
 from __future__ import annotations
 

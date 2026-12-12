@@ -1,4 +1,4 @@
-"""WP-276, D48: a first install moves a taken lan web port to the next free one; nothing else ever moves.
+"""A first install moves a taken lan web port to the next free one; nothing else ever moves.
 
 The VM gate's stack plan "downloads" put qBittorrent and SABnzbd on a LAN port (no domain), both on 8080, and the
 second one dead-ended: a plan has no screen to choose a port.
@@ -81,7 +81,7 @@ def operator(port):
 
 
 def moved(port):
-    """The options a first install stores for a moved web port: the same bind, marked ``auto`` (D48)."""
+    """The options a first install stores for a moved web port: the same bind, marked ``auto``."""
     return {"network": {"binds": [{**BOUND, "host_port": port, "auto": True}]}}
 
 
@@ -119,7 +119,7 @@ def test_an_installed_apps_redeploy_never_moves_a_web_port(build):
     assert stored(rt, "a") == {} and host_ports(rt, "a") == [(8080, "tcp")]  # the rows are put back, nothing moved
 
 
-# -- WP-2: the install preview reads the same clash, before anything is installed ---------------------
+# -- the install preview reads the same clash, before anything is installed ---------------------
 
 
 def test_the_preview_names_the_held_web_port_and_the_port_it_will_move_to(build):
@@ -246,8 +246,8 @@ def test_an_operators_own_web_port_bind_is_published_wherever_the_exposure_publi
     rt = build(a=8080)
     for exposure in ("lan", "domain"):
         assert web_ports(rt, operator(8081), exposure) == [8081]  # unchanged: only an `auto` entry is conditional
-    assert web_ports(rt, operator(8081), "internal") == []  # WP-323a (D52): nothing is published on internal
-    assert web_ports(rt, operator(8081), "internal", legacy=True) == [8081]  # but a grandfathered app keeps it (D49)
+    assert web_ports(rt, operator(8081), "internal") == []  # nothing is published on internal
+    assert web_ports(rt, operator(8081), "internal", legacy=True) == [8081]  # but a grandfathered app keeps it
 
 
 def test_a_moved_app_switched_to_a_domain_drops_its_host_port_and_back_to_lan_gets_it_again(build):

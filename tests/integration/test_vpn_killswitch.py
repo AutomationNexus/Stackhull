@@ -1,11 +1,12 @@
-"""WP-31 kill-switch proof on a real daemon (Linux + Docker, run as root). Skipped in CI.
+"""Kill-switch proof on a real daemon (Linux + Docker, run as root). Marked ``docker_heavy``,
+so it needs ``CS_TEST_DOCKER_HEAVY=1`` and is skipped in CI.
 
 A busybox probe joins gluetun's namespace (``container:<gluetun>``), the way a VPN-routed app does.
 The first test points gluetun at an RFC 5737 endpoint that never connects: the probe must reach only
 the bridge, and no DNS query may leave. The second runs a throwaway WireGuard server on the test
 bridge (alpine with ``wireguard-tools``, so it needs the registry and an apk mirror): with the tunnel
 up, bridge aliases and external names resolve; with the server's ``wg0`` down, external names fail
-and the alias still resolves (ADR-046). Keys are generated for the run; no address is printed.
+and the alias still resolves. Keys are generated for the run; no address is printed.
 """
 
 import base64
@@ -20,7 +21,7 @@ from stackhull.apps import vpn
 from stackhull.docker.controller import Docker
 from stackhull.docker.images import helper_image
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 SUBNET = "10.250.78.0/24"
 # Test-only digest-pinned alpine (alpine:3.22 index digest, checked 2026-10-18) for the WireGuard server.

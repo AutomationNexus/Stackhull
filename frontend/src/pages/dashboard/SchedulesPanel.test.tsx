@@ -1,4 +1,4 @@
-/* WP-337(d): the schedule table: every trigger as one short phrase, the next run in the shared UTC stamp, and
+/* the schedule table: every trigger as one short phrase, the next run in the shared UTC stamp, and
    read-only rendering (no button that acts). */
 import { render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'

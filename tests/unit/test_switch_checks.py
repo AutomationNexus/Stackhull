@@ -1,4 +1,4 @@
-"""WP-321b: the ``switch.relink_degraded`` doctor check."""
+"""The ``switch.relink_degraded`` doctor check."""
 
 from __future__ import annotations
 

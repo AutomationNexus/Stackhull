@@ -1,4 +1,4 @@
-"""Builders for the WP-09 CLI tests: a real ``open_runtime`` over fakes."""
+"""Builders for the CLI tests: a real ``open_runtime`` over fakes."""
 
 from __future__ import annotations
 

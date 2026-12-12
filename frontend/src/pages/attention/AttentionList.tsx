@@ -1,4 +1,4 @@
-/* One list renderer for the dashboard panel and the `/attention` page (WP-333). A row is a severity icon and its
+/* One list renderer for the dashboard panel and the `/attention` page. A row is a severity icon and its
    word (never colour alone), the kind's own small glyph, the server's title and detail as plain text, and then
    the app, the age and the action as links. The action passes `safeAction`, or the row has no link at all. Links
    are router `Link`s to in-app paths only; nothing here mutates anything. */

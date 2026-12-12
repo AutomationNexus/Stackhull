@@ -1,4 +1,4 @@
-/* The dashboard's "Needs attention" block (WP-333). The provider owns the request, so every test states its
+/* The dashboard's "Needs attention" block. The provider owns the request, so every test states its
    own `/api/system/attention` answer and drives the clock itself. */
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -131,7 +131,7 @@ test('a first-load failure shows the message and a Retry button, and never claim
   expect(within(region).queryByRole('alert')).toBeNull()
 })
 
-// N3: a failed refresh after an EMPTY answer is a failed refresh, not a failed first load.
+// a failed refresh after an EMPTY answer is a failed refresh, not a failed first load.
 test('a failed refresh after a quiet answer keeps the quiet line and warns beside it, with no Retry', async () => {
   let n = 0
   stubFetch({ [URL]: () => (n++ === 0 ? res(attentionDoc(manyItems(2, 'info'))) : res(FAILURE, 500)) })
@@ -151,7 +151,7 @@ test('a failed refresh after a quiet answer keeps the quiet line and warns besid
   expect(within(region).queryByRole('button', { name: 'Retry' })).toBeNull()
 })
 
-// N4: the retry of a failed first load is a request in flight like any other.
+// the retry of a failed first load is a request in flight like any other.
 test('Retry is disabled while the retry request is open, and the answer replaces the error', async () => {
   let n = 0
   let release: (() => void) | undefined

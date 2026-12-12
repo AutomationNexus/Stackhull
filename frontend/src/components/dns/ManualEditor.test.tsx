@@ -1,4 +1,4 @@
-/* WP-337(d): manual rows: the empty state, the row's composed value, the IPv6 preview, and a save that posts the
+/* manual rows: the empty state, the row's composed value, the IPv6 preview, and a save that posts the
    trimmed body (blank optional fields as null). */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

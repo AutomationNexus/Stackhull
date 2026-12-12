@@ -1,4 +1,4 @@
-"""WP-32: gpu.dri / gpu.nvidia checks, and the install, options and redeploy guard."""
+"""Gpu.dri / gpu.nvidia checks, and the install, options and redeploy guard."""
 
 from __future__ import annotations
 

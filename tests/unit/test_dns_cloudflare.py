@@ -1,4 +1,4 @@
-"""WP-196: the Cloudflare client against a fake opener (no network)."""
+"""The Cloudflare client against a fake opener (no network)."""
 
 from __future__ import annotations
 
@@ -202,7 +202,7 @@ def test_repr_masks_token():
 
 @pytest.mark.parametrize("status", [301, 302, 307, 308])
 def test_a_redirect_is_an_error_and_never_followed(status):
-    # WP-205 S5: the API never redirects; a hop would carry the bearer token to another host
+    # the API never redirects; a hop would carry the bearer token to another host
     c, fake = client((status, {}), {"success": True, "result": {"status": "active"}})
     with pytest.raises(CloudflareError) as exc:
         c.verify_token()

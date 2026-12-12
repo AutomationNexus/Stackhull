@@ -1,4 +1,4 @@
-"""WP-34a1: app icons (naming rule, route headers, size cap, bundled-only) and the 15-minute update schedule."""
+"""App icons (naming rule, route headers, size cap, bundled-only) and the 15-minute update schedule."""
 
 from __future__ import annotations
 

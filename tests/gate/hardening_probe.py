@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""R2 gate probe (WP-347a): one OP per call over canned tool output, standalone and stdlib only.
+"""Hardening gate probe: one OP per call over canned tool output, standalone and stdlib only.
 
-The driver (``audit_r2_gate.sh``) always runs this file with ``python3 -I`` so a planted module beside the
+The driver (``hardening_gate.sh``) always runs this file with ``python3 -I`` so a planted module beside the
 working directory cannot shadow anything. Every answer is a short line; the exit code is the verdict (0 pass,
 1 fail). Hosts, ports and column names are read from what the driver passes in, never from this file:
 
-    audit_r2_probe.py listen-check --static FILE --cs-toml FILE [--allow tcp/25 ...]   (ss -H -lntup on stdin)
-    audit_r2_probe.py inspect-hardening --default-pids N [--opt-outs FILE]             (docker inspect JSON on stdin)
-    audit_r2_probe.py jobs --db FILE --kind KIND --since TS [--status succeeded ...]
-    audit_r2_probe.py pending                                                          (doctor JSON on stdin;
+    hardening_probe.py listen-check --static FILE --cs-toml FILE [--allow tcp/25 ...]   (ss -H -lntup on stdin)
+    hardening_probe.py inspect-hardening --default-pids N [--opt-outs FILE]             (docker inspect JSON on stdin)
+    hardening_probe.py jobs --db FILE --kind KIND --since TS [--status succeeded ...]
+    hardening_probe.py pending                                                          (doctor JSON on stdin;
                                                                                        PENDING <json> + APPS <ids>)
-    audit_r2_probe.py activity --db FILE --action ACTION --since TS
-    audit_r2_probe.py namespace                                                        ({"tunnel", "members"} on stdin;
+    hardening_probe.py activity --db FILE --action ACTION --since TS
+    hardening_probe.py namespace                                                        ({"tunnel", "members"} on stdin;
                                                                                        ok needs StartedAt after the tunnel's)
-    audit_r2_probe.py scan-parse --expect-closed 42069,2222 --expect-open 80,443       (nmap -oG - on stdin)
-    audit_r2_probe.py targets                                                          (Prometheus /api/v1/targets on stdin)
+    hardening_probe.py scan-parse --expect-closed 42069,2222 --expect-open 80,443       (nmap -oG - on stdin)
+    hardening_probe.py targets                                                          (Prometheus /api/v1/targets on stdin)
 
 ``listen-check`` allows only what the rendered Traefik static config opens, sshd, the manager's own port from
 ``cs.toml``, and ``--allow`` extras; any other listener on a non-loopback address is ``UNEXPECTED``. The SQLite
@@ -70,11 +70,11 @@ def _public(local: str) -> bool:
     return not (addr.startswith("127.") or addr == "::1" or addr.startswith("::ffff:127."))
 
 
-def listen_check(lines: list[str], *, static_path: Path, cs_toml: Path,
+def listen_check(lines: list[str], *, static_path: Path, config_path: Path,
                  allow: list[str]) -> list[str]:
     """Return one ``UNEXPECTED`` line per public listener outside the allowed set (empty means pass)."""
     allowed = {("tcp", p) for p in static_ports(static_path)}
-    port = daemon_port(cs_toml)
+    port = daemon_port(config_path)
     if port:
         allowed.add(("tcp", port))
     allowed |= {_allow(a) for a in allow}
@@ -98,11 +98,11 @@ def listen_check(lines: list[str], *, static_path: Path, cs_toml: Path,
 
 
 def inspect_hardening(docs: list[dict], *, opt_outs: dict[str, dict], default_pids: int) -> tuple[list[str], bool]:
-    """Return ``(bad lines, any bad)`` for the WP-325a defaults, honouring the per-manifest opt-outs.
+    """Return ``(bad lines, any bad)`` for the hardening defaults, honouring the per-manifest opt-outs.
 
     An opt-out is ``{"pids_limit": N | null, "no_new_privileges": bool}`` keyed by container name (the driver
     renders it from the manifests). ``null`` pids means no limit; ``0``/``null`` from Docker mean unlimited.
-    A privileged container or one on ``network_mode: host`` renders neither default (WP-325) and is skipped.
+    A privileged container or one on ``network_mode: host`` renders neither default and is skipped.
     """
     bad: list[str] = []
     for doc in docs:
@@ -188,7 +188,7 @@ def namespace(tunnel: dict, members: dict[str, dict]) -> tuple[list[str], bool]:
     """Return ``(one MEMBER line per member: ok / stale / gone / down, all ok)``.
 
     ``ok``: the member's ``NetworkMode`` points at the current gluetun (by container id or by name) and it
-    started after the tunnel did -- the WP-314 definition (``lifecycle/health.py:namespace_stale`` and the
+    started after the tunnel did -- the self-heal definition (``lifecycle/health.py:namespace_stale`` and the
     ``_stuck`` tick in ``lifecycle/shared_vpn.py``). ``stale``: it points at another container id, or it
     started before the tunnel's current start and so still holds the dead namespace. ``gone``: it is not a
     ``container:`` mode at all. ``down``: it is not running while the tunnel is.
@@ -253,12 +253,12 @@ def _csv(values: list[str]) -> list[str]:
 
 def main(argv: list[str]) -> int:
     """Run one OP; print its answer; return the exit code."""
-    ap = argparse.ArgumentParser(description="R2 gate probe (WP-347a): parse one tool's output, print a verdict")
+    ap = argparse.ArgumentParser(description="Hardening gate probe: parse one tool's output, print a verdict")
     sub = ap.add_subparsers(dest="op", required=True)
 
     lc = sub.add_parser("listen-check", help="flag a public listener outside the allowed set (ss -H -lntup on stdin)")
     lc.add_argument("--static", required=True, type=Path, help="the rendered Traefik static.yml")
-    lc.add_argument("--cs-toml", required=True, type=Path, help="the cs.toml with the manager's own port")
+    lc.add_argument("--config-path", required=True, type=Path, help="the cs.toml with the manager's own port")
     lc.add_argument("--allow", action="append", default=[], help="an extra allowed listener, e.g. tcp/25")
 
     ih = sub.add_parser("inspect-hardening", help="check pids_limit, no-new-privileges and health (inspect JSON on stdin)")
@@ -288,7 +288,7 @@ def main(argv: list[str]) -> int:
 
     a = ap.parse_args(argv)
     if a.op == "listen-check":
-        lines = listen_check(sys.stdin.read().splitlines(), static_path=a.static, cs_toml=a.cs_toml,
+        lines = listen_check(sys.stdin.read().splitlines(), static_path=a.static, config_path=a.config_path,
                              allow=a.allow)
         report(lines, bool(lines))
         return 1 if lines else 0

@@ -1,9 +1,9 @@
-"""v1 Traefik's ACME resolver, read for the migration's certificate settings (WP-189, MIGRATION section 5 step 4).
+"""v1 Traefik's ACME resolver, read for the migration's certificate settings.
 
 v1 renewed its certificate through a Traefik ``certificatesResolvers`` entry: a DNS-01 challenge through
 Cloudflare (the ``wildcard`` variant) or TLS-ALPN-01 (the ``websecure`` variant), with the ACME account
 email in the same resolver. Step 4 imports v1's certificate; without the resolver's challenge and email
-carried into the ``certs`` settings group, Stackhull could never renew it (the daily check's issue fails its
+carried into the ``certs`` settings group, StackHull could never renew it (the daily check's issue fails its
 preflight). Traefik takes its static config from one source: the config file when it finds one
 (``--configFile``, else ``/etc/traefik/traefik.{yml,yaml,toml}``), else the CLI flags. This module
 reads the same source, through the container's mounts (``read_file``): a YAML file, else the flags
@@ -27,17 +27,17 @@ from stackhull.migrate.v1_file_routes import _STATIC, _STATIC_TOML, _argv, _ci, 
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")  # the settings model's own rule (core.settings)
 _EP_RESOLVER = "entrypoints.websecure.http.tls.certresolver"
 
-#: what each v1 challenge kind becomes in ``certs.challenge``; a kind Stackhull has no equivalent for maps to None
+#: what each v1 challenge kind becomes in ``certs.challenge``; a kind StackHull has no equivalent for maps to None
 CHALLENGES = {"dns:cloudflare": "dns01_cloudflare", "http": "http01"}
 
 
 @dataclass(frozen=True)
 class V1Acme:
-    """What v1's resolver says: its name, challenge kind, Stackhull challenge, email (in process only) and why not."""
+    """What v1's resolver says: its name, challenge kind, StackHull challenge, email (in process only) and why not."""
 
     resolver: str | None = None
     kind: str | None = None  # ``dns:<provider>``, ``http`` or ``tls``
-    challenge: str | None = None  # the ``certs.challenge`` value, or None when Stackhull has no equivalent
+    challenge: str | None = None  # the ``certs.challenge`` value, or None when StackHull has no equivalent
     email: str | None = field(default=None, repr=False)  # in process only: never in a repr, log or traceback
     reason: str | None = None  # why nothing (or no challenge) was derived; names only
 
@@ -148,8 +148,8 @@ def derive(info: dict[str, Any] | None, mounts: list[dict[str, Any]] | None = No
     if kind is None:
         reason = "the resolver names no challenge"
     elif challenge is None:
-        reason = ("TLS-ALPN-01 has no Stackhull equivalent" if kind == "tls"
-                  else f"the {kind[4:]} DNS provider has no Stackhull equivalent")  # fmt: skip
+        reason = ("TLS-ALPN-01 has no StackHull equivalent" if kind == "tls"
+                  else f"the {kind[4:]} DNS provider has no StackHull equivalent")  # fmt: skip
     return V1Acme(name, kind, challenge, email_ok, reason)
 
 

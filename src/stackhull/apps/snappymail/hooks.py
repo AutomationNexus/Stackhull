@@ -1,18 +1,18 @@
-"""SnappyMail hooks: the ``mail-server`` domain file, the first admin password and the admin-login check (WP-30 c).
+"""SnappyMail hooks: the ``mail-server`` domain file, the first admin password and the admin-login check.
 
 Notes
 -----
-WP-261i: SnappyMail makes its first admin password itself and writes it to ``_data/_default_/admin_password.txt``
+SnappyMail makes its first admin password itself and writes it to ``_data/_default_/admin_password.txt``
 (``ActionsAdmin::AdminAppData`` at v3.1.4-1: an unauthenticated admin page with ``security.admin_password`` unset
-generates a 12-character password, saves its hash and writes the plain value to that file, newline-terminated). Stackhull
+generates a 12-character password, saves its hash and writes the plain value to that file, newline-terminated). StackHull
 reads it once at the install's readback, stores it as ``admin_password`` (Credentials) and never prints it. An
 existing install whose password the operator already changed has no file: nothing is stored or overwritten.
 
-Expected, unverified (WP-38 proves them on the pinned image; sources: the SnappyMail wiki "Domains" page and
+Expected, unverified (not yet proven on the pinned image; sources: the SnappyMail wiki "Domains" page and
 the stock ``_data_/_default_/domains/default.json``): one JSON file per mail domain under
 ``_data_/_default_/domains``; the connection type codes ``0`` none, ``1`` SSL/TLS, ``2`` STARTTLS; the
 ``IMAP``/``SMTP`` objects carry ``host``, ``port``, ``type`` and an ``ssl`` object; SMTP carries ``useAuth``;
-``configs/application.ini`` has ``[security] allow_admin_panel`` and ``admin_password``; the image runs as root (runs_as: image, WP-38a).
+``configs/application.ini`` has ``[security] allow_admin_panel`` and ``admin_password``; the image runs as root (runs_as: image).
 The hook only writes: the reconciler restarts SnappyMail once after a changed sync (LINKS rule 11).
 """
 
@@ -30,7 +30,7 @@ PASSFILE = "_data_/_default_/admin_password.txt"  # the first admin password, pl
 ADMIN = "/?admin/AdminAppData"  # the unauthenticated admin page that makes the app generate it
 STARTTLS = 2
 IMAP_PORT = 143  # stalwart's provides port; ProviderView.port is its HTTP port, not this
-SMTP_PORT = 587  # the submission port LINKS section 1 names for mail-server; 143 and 587 take no PROXY header
+SMTP_PORT = 587  # the mail-server submission port; 143 and 587 take no PROXY header
 SSL = {"verify_peer": False, "verify_peer_name": False, "allow_self_signed": True}  # "stalwart" is not on the cert
 _DOMAIN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
@@ -88,7 +88,7 @@ def unlink_mail_server(ctx, provider):
 
 
 def harvest(ctx):
-    """Read SnappyMail's first admin password once and store it; it is never printed (WP-261i).
+    """Read SnappyMail's first admin password once and store it; it is never printed.
 
     The file exists only while the password is still the generated one: once the operator changes it the app deletes
     the file (``ActionsAdmin::AdminAppData``), so a reinstall stores and overwrites nothing.
@@ -100,13 +100,13 @@ def harvest(ctx):
         ctx.http.get(ADMIN)
         raw = ctx.files.read("config", PASSFILE)
     if raw is None:
-        return  # the operator's own password: nothing of Stackhull's to keep
+        return  # the operator's own password: nothing of StackHull's to keep
     password = raw.decode("utf-8", "replace").strip()
     if password:
         ctx.secrets.put("admin_password", password)
-        # WP-273a (audit L6): the app keeps the hash in ``application.ini`` and never reads this file again (it
+        # the app keeps the hash in ``application.ini`` and never reads this file again (it
         # deletes it itself when the operator changes the password), so the plain value does not stay on disk.
-        # The WSL smoke logs in with the stored password after a restart with the file gone.
+        # A smoke run logs in with the stored password after a restart with the file gone.
         ctx.files.remove("config", PASSFILE)
 
 

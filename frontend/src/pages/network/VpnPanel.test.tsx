@@ -1,4 +1,4 @@
-/* WP-337(d): the shared VPN panel: an undeployed, unused VPN is one sentence; otherwise its facts, members as
+/* the shared VPN panel: an undeployed, unused VPN is one sentence; otherwise its facts, members as
    links, and a flag never printed as a null. */
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'

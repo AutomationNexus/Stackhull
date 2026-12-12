@@ -1,4 +1,4 @@
-"""WP-34a2: every bundled icon is listed in ``ICONS.md`` with its source, and no SVG can run script or load anything."""
+"""Every bundled icon is listed in ``ICONS.md`` with its source, and no SVG can run script or load anything."""
 
 from __future__ import annotations
 

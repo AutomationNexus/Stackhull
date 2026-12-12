@@ -1,4 +1,4 @@
-"""SABnzbd hooks: the preseeded ``sabnzbd.ini``, the host whitelist, a seeded login, one category per ``media.categories`` entry (WP-265).
+"""SABnzbd hooks: the preseeded ``sabnzbd.ini``, the host whitelist, a seeded login, one category per ``media.categories`` entry.
 
 Notes
 -----
@@ -7,7 +7,7 @@ Notes
 ``username``, ``password`` (plain, SABnzbd's own form), ``host_whitelist``, ``download_dir``, ``complete_dir`` and
 ``inet_exposure`` (preseeded when the ini has none; ``configure`` repairs the stock ``0`` an older install never
 replaced, and any other value is the operator's or SABnzbd's own and stays); every key name and value shape here was
-proved against the pinned image (the WP-265 smoke).
+proved against the pinned image (the smoke test).
 
 A stock ``inet_exposure`` of 0 is raised to 4 on the next ``configure``: at 0 a local client gets the UI without
 signing in (a 200, which the login probe reads as "no login"). An operator who deliberately wants no external web
@@ -21,7 +21,7 @@ answered 303 to ``/login/``), so Traefik's address gets no pass and the manifest
 
 ``host_whitelist`` is not a nicety. While a login is set SABnzbd skips its hostname check (every ``Host`` passed in the
 smoke); the moment the login is off the list is enforced, and an empty one refuses even ``sabnzbd`` with a 403 "Hostname
-verification failed" (a bare IP still passes). Every arr reaches SABnzbd as ``sabnzbd``, so the list always holds the Stackhull
+verification failed" (a bare IP still passes). Every arr reaches SABnzbd as ``sabnzbd``, so the list always holds the StackHull
 alias, the alias with its port and the public host (``ctx.app.host``, ``None`` without a domain). Entries are only ever
 added, never removed: the operator's own names stay, and an old FQDN stays after a domain change. A domain change with no
 linked consumer reaches the whitelist at the next ``configure``.
@@ -50,7 +50,7 @@ VERSION = "/api?mode=version&output=json"  # needs no API key
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 CATEGORY = re.compile(r"[A-Za-z0-9._-]+")
 # the ini holds the UI password and the API key: 0660 (owner + media group) instead of the config default 0664, and
-# SABnzbd writes it as 911:911 itself (WP-273a, audit L2)
+# SABnzbd writes it as 911:911 itself
 MODE = 0o660
 # SABnzbd's own default (0) denies the web UI to any request whose ``X-Forwarded-For`` names a public address, and Traefik
 # always sets that header, so a domain exposure would answer 403 "External internet access denied" before the login page.
@@ -65,7 +65,7 @@ def _bare(value):
 
 
 def _names(ctx):
-    """Return the host names the whitelist must hold: the Stackhull alias, the alias with its port, the public host."""
+    """Return the host names the whitelist must hold: the StackHull alias, the alias with its port, the public host."""
     out = ["sabnzbd", f"sabnzbd:{PORT}"]
     if ctx.app.host:
         out.append(ctx.app.host.lower())
@@ -193,7 +193,7 @@ def configure(ctx):
         return _login(text, password, seen)
 
     changed = edit_config(ctx, CFG, edit)
-    if seen.get("ours", True):  # WP-190: ours, or seeded now
+    if seen.get("ours", True):  # ours, or seeded now
         ctx.secrets.applied("ui_password")
     else:
         ctx.secrets.kept("ui_password")
@@ -207,7 +207,7 @@ def configure(ctx):
 
 
 def verify_credentials(ctx):
-    """One API call with the stored key, one sign-in with the stored password; never a retry (WP-192)."""
+    """One API call with the stored key, one sign-in with the stored password; never a retry."""
 
     def run():
         out = {}

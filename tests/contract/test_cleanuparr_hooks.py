@@ -1,4 +1,4 @@
-"""WP-266: Cleanuparr's setup claim, key readback, dry run, download client, Arr instances and login check (LINKS sections 3 and 5)."""
+"""Cleanuparr's setup claim, key readback, dry run, download client, Arr instances and login check."""
 
 from __future__ import annotations
 
@@ -223,7 +223,7 @@ def test_cs_never_turns_a_cleaning_rule_on_or_touches_the_auth_bypass(cu_env):
 
 
 def test_the_login_check_is_off_while_the_setup_is_open_and_on_once_it_is_closed(cu_env):
-    """WP-273a (audit M1): /api/account answers 401 either way, so only /api/auth/status can prove the setup closed."""
+    """/api/account answers 401 either way, so only /api/auth/status can prove the setup closed."""
     env = cu_env()
     assert env.rt.registry.get("cleanuparr").login_check == "hook"
     assert phase(env, "login_check", mode="check").value == "off"  # a fresh install: a first visitor could claim it
@@ -246,7 +246,7 @@ def test_the_login_check_is_unknown_when_cleanuparr_does_not_answer(cu_env, monk
     assert phase(env, "login_check", mode="check").value == "unknown"
 
 
-# -- WP-265: Lidarr (arr:music) and SABnzbd (usenet-client) --------------------------------------------------------------
+# -- Lidarr (arr:music) and SABnzbd (usenet-client) --------------------------------------------------------------
 
 
 def seed_sab(env):

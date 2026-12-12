@@ -1,4 +1,4 @@
-"""WP-78: plex's configure waits out a fresh claim's 401/403 (A-F6); a met one-shot input is not asked again (A-F7)."""
+"""Plex's configure waits out a fresh claim's 401/403; a met one-shot input is not asked again."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from stackhull.lifecycle.install import install_app, one_shot_inputs
 from stackhull.lifecycle.redeploy import LifecycleError
 
 PLEX = Path(__file__).parents[2] / "src" / "stackhull" / "apps" / "plex"
-_spec = importlib.util.spec_from_file_location("wp78_plex_hooks", PLEX / "hooks.py")
+_spec = importlib.util.spec_from_file_location("plex_hooks_under_test", PLEX / "hooks.py")
 hooks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hooks)
 

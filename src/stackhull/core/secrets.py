@@ -1,4 +1,4 @@
-"""Secret values and their on-disk store (S1, S2): one 0600 file per secret.
+"""Secret values and their on-disk store: one 0600 file per secret.
 
 This module is named ``secrets`` inside the ``core`` package. ``import secrets``
 below resolves to the stdlib under absolute imports; do not "fix" it.
@@ -27,11 +27,11 @@ from stackhull.core.paths import StatePaths
 log = logging.getLogger(__name__)
 
 KINDS = ("api_key", "password", "token", "registry", "derived")
-# Who wrote a value (WP-190); NULL in the index = written before WP-190, unrecorded.
+# Who wrote a value; NULL in the index = written before sources were recorded.
 SOURCES = ("generated", "adopted", "harvested", "operator", "rotated", "derived")
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,127}$")
 _BAD_VALUE_CHARS = ("\0", "\r", "\n")
-# WP-274: the shape exportarr v2.3.0 accepts for an API key (``regex: api-key must be a 20-32 character alphanumeric
+# the shape exportarr v2.3.0 accepts for an API key (``regex: api-key must be a 20-32 character alphanumeric
 # string``); the arrs' own keys are 24 or 32 hex characters.
 API_KEY_RE = re.compile(r"[A-Za-z0-9]{20,32}")
 
@@ -40,7 +40,7 @@ def generated_value(kind: str, nbytes: int = 32) -> str:
     """Return a fresh value for ``kind``: 32 hex characters for an ``api_key``, else a URL-safe string.
 
     exportarr v2.3.0 refuses at startup any API key that is not 20-32 alphanumeric, so the 43-character URL-safe
-    default would make every Arr's metrics exporter crash-loop (WP-274).
+    default would make every Arr's metrics exporter crash-loop.
     """
     if kind == "api_key":
         return secrets.token_hex(16)
@@ -119,9 +119,9 @@ class SecretMeta:
     owner_app: str | None
     created_at: str
     rotated_at: str | None
-    source: str | None = None  # WP-190: SOURCES, or None (unrecorded)
-    in_use: bool | None = None  # WP-190: known live (True), known not (False), unknown (None)
-    verified_at: str | None = None  # WP-192: the last accepted/rejected login check of this value
+    source: str | None = None  # SOURCES, or None (unrecorded)
+    in_use: bool | None = None  # known live (True), known not (False), unknown (None)
+    verified_at: str | None = None  # the last accepted/rejected login check of this value
 
 
 @dataclass(frozen=True)
@@ -180,7 +180,7 @@ class SecretStore:
     ) -> None:  # fmt: skip
         """Write the secret file, then upsert its index row (``rotated_at`` on update).
 
-        ``source`` and ``in_use`` (WP-190) say who wrote the value and whether it is known to be the
+        ``source`` and ``in_use`` say who wrote the value and whether it is known to be the
         app's live credential; the default is an operator-entered value the app was given.
         """
         path = self._path(name)
@@ -250,7 +250,7 @@ class SecretStore:
         """Create a random secret and store it (``generated``; in use: unknown until applied).
 
         An ``api_key`` gets ``generated_value``'s 32 hex characters (exportarr refuses any other shape); every other
-        kind keeps the URL-safe form (WP-274).
+        kind keeps the URL-safe form.
         """
         value = generated_value(kind, nbytes)
         self.set(name, value, kind=kind, owner_app=owner_app, source="generated", in_use=None)
@@ -260,7 +260,7 @@ class SecretStore:
         """Record whether ``name`` is the app's live value; True when a row changed.
 
         ``only_unknown_generated`` limits the change to a value nobody has confirmed yet: a generated one
-        (source ``generated``, in_use unknown) or a legacy pre-WP-190 one never touched since it was
+        (source ``generated``, in_use unknown) or a legacy unrecorded one never touched since it was
         first written (source NULL, rotated_at NULL, in_use unknown). A "kept" verdict never downgrades
         an adopted, harvested, operator-entered, rotated or already confirmed value.
         """
@@ -272,7 +272,7 @@ class SecretStore:
             return bool(conn.execute(sql, (_flag(in_use), name)).rowcount)
 
     def verified(self, name: str, in_use: bool, *, if_rotated_at: Any = ...) -> bool:
-        """Record a login check with the stored value (WP-192): authoritative both ways, stamps ``verified_at``.
+        """Record a login check with the stored value: authoritative both ways, stamps ``verified_at``.
 
         Unlike ``mark``, a rejected login downgrades any source: the running app said no. ``if_rotated_at``
         (the ``rotated_at`` read before the check) skips the update when the value changed meanwhile.
@@ -294,7 +294,7 @@ class SecretStore:
         rows = self._db.connection().execute(f"SELECT {_COLUMNS} FROM secrets_index ORDER BY name")  # nosec B608 - fixed column list
         return [_meta(r) for r in rows]
 
-    # Manager-owned files in ``secrets/`` that never get an index row: the ADR-067 backup key
+    # Manager-owned files in ``secrets/`` that never get an index row: the backup key
     # is never a secret-store value. Its absence is not reported either (no admin yet, no key).
     NON_INDEX_FILES = frozenset({BACKUP_KEY_NAME})
 

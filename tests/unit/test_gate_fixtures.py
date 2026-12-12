@@ -1,4 +1,4 @@
-"""WP-26: static checks of the M3 gate script and its tls-echo fixture (the gate itself needs a VM)."""
+"""Static checks of the gate script and its tls-echo fixture (the gate itself needs a VM)."""
 
 from __future__ import annotations
 

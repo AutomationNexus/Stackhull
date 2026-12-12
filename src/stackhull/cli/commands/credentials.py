@@ -1,9 +1,10 @@
-"""``cs credentials``: an app's secrets over the credential routes (WP-55c, ADR-068).
+"""``cs credentials``: an app's secrets over the credential routes.
 
 ``list`` shows facts only. ``reveal`` prints the one value alone on stdout (the server writes the ``secret.reveal``
 activity row). ``verify`` checks the stored values with one login each against the running apps and prints the
-verdicts (WP-192). ``rotate`` and ``set`` are destructive: ``[y/N]`` on a terminal, ``--yes`` off one. ``set`` reads
-the value from stdin off a terminal, or from an echo-off prompt asked twice on one, never from an argument (S1).
+verdicts. ``rotate`` and ``set`` are destructive: ``[y/N]`` on a terminal, ``--yes`` off one. ``set`` reads
+the value from stdin off a terminal, or from an echo-off prompt asked twice on one, never from an argument.
+``set --current`` then follows the check the server queues and prints the app's verdict on the stored value (#31).
 The API words every refusal; the CLI prints it as it comes.
 """
 
@@ -50,7 +51,7 @@ def _list(client: LocalClient, a: Any) -> int:
 
 
 def state(c: dict[str, Any]) -> str:
-    """Return the STATE column (WP-190): whether the stored value is the app's live one."""
+    """Return the STATE column: whether the stored value is the app's live one."""
     if not c.get("set"):
         return "-"
     return {True: "in use", False: "not in use"}.get(c.get("in_use"), "unknown")  # type: ignore[arg-type]
@@ -86,9 +87,46 @@ def _set(client: LocalClient, a: Any) -> int:
     value = prompt_secret(f"{a.app} {a.name}", twice=True) if on_tty else stdin_line()
     out = client.put(f"/api/apps/{a.app}/secrets/{a.name}", {"value": value, "action": action})
     if a.current:
-        say(f"{a.app} {a.name} stored as the current value")
-        return 0
+        return _stored(client, a, out.get("job_id"))
     return _show_job(client, {"job_id": out["job_id"]}, "secret.rotate", a)
+
+
+def _stored(client: LocalClient, a: Any, job_id: int | None) -> int:
+    """#31: after ``--current``, follow the check the server queued and say whether the app accepts the value.
+
+    Exit 1 only when the app refused it (the value stays stored); an app without a check prints the plain line.
+    """
+    line = f"{a.app} {a.name} stored as the current value"
+    if job_id is None:
+        say(line)
+        return 0
+    if a.no_wait:
+        say(f"{line}; checking it against the app")
+        say(job_id)
+        return 0
+    status = follow(client, job_id, quiet=True)
+    if status != "succeeded":
+        say(f"{line}; the check did not finish ({status or 'interrupted'}): cs credentials verify {a.app}")
+        return 0
+    doc = client.get(f"/api/apps/{a.app}/credentials")
+    last = next((c.get("last_check") for c in doc["credentials"] if c["name"] == a.name), None) or {}
+    if last.get("job_id") != job_id:
+        # #31: a skipped check writes no row (a log line only, never an error on a job that succeeded), and a row
+        # from an earlier check is not this job's answer.
+        say(f"{line}; not checked; run cs credentials verify {a.app}")
+        return 0
+    verdict, reason = last.get("verdict"), last.get("reason") or "-"
+    if verdict == "accepted":
+        say(f"{a.app} {a.name} stored and verified: the app accepts it")
+        return 0
+    if verdict == "rejected":
+        say(f"{a.app} {a.name} stored, but the app rejects it ({reason})")
+        return 1
+    if verdict == "unknown":
+        say(f"{line}; not confirmed ({reason})")
+        return 0
+    say(f"{line}; not checked")
+    return 0
 
 
 def _checked_apps(client: LocalClient, app: str | None) -> list[dict[str, Any]]:
@@ -185,7 +223,7 @@ def register(sub: argparse._SubParsersAction) -> None:
         if verb in ("rotate", "set"):
             p.add_argument("--yes", action="store_true", help=f"confirm the {verb}; required when not on a terminal")
         if verb == "set":
-            p.add_argument("value", nargs="?", help=argparse.SUPPRESS)  # refused, unechoed (S1)
+            p.add_argument("value", nargs="?", help=argparse.SUPPRESS)  # refused, unechoed
             mode = p.add_mutually_exclusive_group(required=True)
             mode.add_argument("--current", action="store_true", help="the value the app already uses")
             mode.add_argument("--reset", action="store_true", help="make the app use this value (a rotate job)")

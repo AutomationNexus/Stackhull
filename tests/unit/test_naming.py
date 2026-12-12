@@ -69,6 +69,7 @@ FIXED = {
     "INSTALL_TARGET": "/opt/stackhull/current/bin/stackhull",
     "LABEL_PREFIX": "io.stackhull.",
     "PANEL_HOST_DEFAULT": "cs",
+    "DOCKERAPI_KEY": "dockerapi",
 }
 SOURCE = Path(naming.__file__)
 
@@ -96,8 +97,10 @@ def test_names_are_built_from_one_tag():
         for t in node.targets if isinstance(t, ast.Name)
     }
     assert literals & set(DERIVED) == set()
-    assert literals >= {"TAG", "PACKAGE", "LABEL_PREFIX", "PANEL_HOST_DEFAULT"}
-    assert _assigned_names() >= set(DERIVED) | set(FIXED)
+    assert literals >= {"TAG", "PACKAGE", "LABEL_PREFIX", "PANEL_HOST_DEFAULT"}  # INTERNAL_EXEC is PACKAGE
+    # Every module constant is pinned either as derived or as fixed; TAG, the id cap, the pattern, the
+    # archive magic and DB_SIDE are asserted on their own.
+    assert _assigned_names() == set(DERIVED) | set(FIXED) | {"TAG", "PROJECT_ID_MAX", "PROJECT_RE", "BACKUP_MAGIC", "DB_SIDE"}
     # The builders follow the same tag.
     assert naming.env("STATE_DIR") == "CS_STATE_DIR"
     assert naming.cmd("doctor", "--fix", "install.cli_link") == "cs doctor --fix install.cli_link"

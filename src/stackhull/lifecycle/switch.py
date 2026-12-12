@@ -1,16 +1,16 @@
-"""The ``app.switch`` job (WP-220a, D28): replace one member of a switch group with another, audited.
+"""The ``app.switch`` job: replace one member of a switch group with another, audited.
 
 Phases (each recorded with ``switch_state.advance`` and a ``switch.phase`` activity row):
 
 0. ``preflight``: no mutation. ``to`` is not installed, the group holds no other member or switch, the
    recipe exists, kernel modules, free space, ``preview_hash`` is fresh, ``to``'s images are pulled while
    ``from`` still runs.
-1. ``stop``: ``stop_app(from)`` (intent ``stopped``, ADR-072); an already stopped ``from`` is skipped.
+1. ``stop``: ``stop_app(from)`` (intent ``stopped``); an already stopped ``from`` is skipped.
    No ``from`` container may still run.
 2. ``snapshot``: a pinned ``switch:<from>-><to>`` set of ``from``.
 3. ``record``: options, exposure, image refs and the sha256 of the recipe's required files.
 4. ``remove``: ``remove_app(from)`` (config and secrets kept, links unlinked, ports released).
-5. ``install``: ``to`` through the install path with ``pre_up`` = the transfer (WP-219).
+5. ``install``: ``to`` through the install path with ``pre_up`` = the transfer.
 6. ``verify``: after the health gate the carried key files are re-hashed; any change fails.
 7. ``relink``: ``on_app_installed`` for ``to`` and ``from``'s former consumers (a failure is a warning).
 8. ``follow-through``: the alias, unverified forwards, ``net.forward_check`` and ``dns.reconcile``.
@@ -18,7 +18,7 @@ Phases (each recorded with ``switch_state.advance`` and a ``switch.phase`` activ
 
 A failure in 1..3 starts ``from`` again if it was running. A failure in 4..6 removes what ran of ``to``,
 deletes a ``to`` config dir this job created, then reinstalls ``from`` from the row on its recorded image
-refs (the full rollback job is WP-221). A cancel or a manager shutdown takes the same paths: they run
+refs (the full rollback is its own job). A cancel or a manager shutdown takes the same paths: they run
 ``ctx.shielded()``, so the job ends cancelled only once ``from`` is back. A restore that leaves ``from``
 not installed (or ``to`` still installed) ends ``interrupted``, which keeps the group held; otherwise the row
 ends ``failed``. Once ``to`` passed phase 6 the switch always parks: a failure or a cancel in 7..8 is a
@@ -40,7 +40,7 @@ from typing import Any
 
 from stackhull.apps import switch as groups
 from stackhull.backups import run as backup_run
-from stackhull.core import activity, locks
+from stackhull.core import activity, locks, naming
 from stackhull.core.jobs import JobCancelled, JobConflict, JobContext, register_kind
 from stackhull.lifecycle import (
     exposure_default,
@@ -63,7 +63,7 @@ from stackhull.notify import emit
 from stackhull.render.traefik import app_hosts
 
 KIND = "app.switch"
-DEFAULT_KEEP_DAYS = 7  # D28: the Phase E rollback window
+DEFAULT_KEEP_DAYS = 7  # the Phase E rollback window
 PHASES = ("preflight", "stop", "snapshot", "record", "remove", "install", "verify", "relink",
           "follow-through", "parked")  # fmt: skip
 FORWARD_KIND, DNS_KIND = "net.forward_check", "dns.reconcile"
@@ -89,7 +89,7 @@ class _Run:
     key: dict[str, str] = field(default_factory=dict)  # src -> sha256 of the required files
     report: dict[str, Any] = field(default_factory=dict)
     restored: bool = False
-    acknowledged: tuple[str, ...] = ()  # the apps whose risk the confirm acknowledged (WP-261g)
+    acknowledged: tuple[str, ...] = ()  # the apps whose risk the confirm acknowledged
 
 
 def _why(exc: BaseException) -> str:
@@ -103,7 +103,7 @@ def _iso(dt: datetime) -> str:
 
 
 def preview_hash(rt: Any, from_id: str, to_id: str, keep_days: int = DEFAULT_KEEP_DAYS) -> str:
-    """Return the hash a confirm must echo: ``switch_preview.build``'s (WP-220b).
+    """Return the hash a confirm must echo: ``switch_preview.build``'s.
 
     It covers every field the preview shows plus the installed state it read (``from``'s options without
     ``records.PRIVATE_OPTIONS``, exposure, image refs, the installed set), so a confirm made against a changed
@@ -126,7 +126,7 @@ def _roots(rt: Any, from_id: str, to_id: str) -> tuple[Path, Path]:
 
 
 def _running(rt: Any, app_id: str) -> list[str]:
-    return sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}) if c.state == "running")
+    return sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}) if c.state == "running")
 
 
 def _probe(path: Path) -> Path:
@@ -201,7 +201,7 @@ def _install_refusals(rt: Any, to_id: str, acknowledged: Iterable[str] = ()) -> 
     """Refuse now what ``install._install_one`` and the render would refuse after ``from`` is removed.
 
     Side-effect free: a missing one-shot input (a token the operator must enter), a GPU mode the host lost, a
-    target that needs a domain (WP-262) and a target on a risky placement the confirm did not acknowledge (WP-261g):
+    target that needs a domain and a target on a risky placement the confirm did not acknowledge:
     the install would refuse each only after ``from`` is gone.
     """
     m = rt.registry.get(to_id)
@@ -311,7 +311,7 @@ def _record(ctx: JobContext, run: _Run, snapshot_id: str) -> None:
     rec = records.get_app(rt.db, run.from_id)
     dep = records.active_deployment(rt.db, run.from_id)
     required = [f.src for f in run.recipe.files if f.required and f.kind == "file"]
-    run.key = _hash(rt, run.from_id, required)  # where from's containers read them (WP-230)
+    run.key = _hash(rt, run.from_id, required)  # where from's containers read them
     if missing := [s for s in required if s not in run.key]:
         raise LifecycleError(f"{run.from_id}: required file(s) missing in its config: {', '.join(missing)}")
     run.report = {
@@ -328,7 +328,7 @@ def _record(ctx: JobContext, run: _Run, snapshot_id: str) -> None:
 def _transfer(ctx: JobContext, run: _Run) -> None:
     """Copy the recipe cold as ``to``'s owner (the ``pre_up`` seam); no ``from`` container may run."""
     rt = ctx.runtime
-    if running := _running(rt, run.from_id):  # one key holder at a time (D28)
+    if running := _running(rt, run.from_id):  # one key holder at a time
         raise LifecycleError(f"{run.from_id} is running ({', '.join(running)}); refusing to copy its files")
     if not run.recipe.files:
         ctx.log("transfer: the recipe carries no files")
@@ -376,16 +376,16 @@ def _restart_from(ctx: JobContext, run: _Run) -> list[str]:
 
 
 def _restore_from(ctx: JobContext, run: _Run) -> list[str]:
-    """Undo phases 4..6 until WP-221's rollback: remove ``to``, then reinstall ``from`` from the row.
+    """Undo phases 4..6: remove ``to``, then reinstall ``from`` from the row.
 
-    Call it shielded from a cancel (B1). ``from`` comes back on exactly the recorded image refs.
+    Call it shielded from a cancel. ``from`` comes back on exactly the recorded image refs.
     """
     rt = ctx.runtime
     errors: list[str] = []
     ctx.step(f"switch: restore {run.from_id}")
     try:
         rec = records.get_app(rt.db, run.to_id)
-        if (rec and rec.installed) or rt.docker.list_containers({PROJECT_LABEL: f"cs-{run.to_id}"}) \
+        if (rec and rec.installed) or rt.docker.list_containers({PROJECT_LABEL: naming.project(run.to_id)}) \
                 or (rt.paths.stacks / run.to_id).exists():  # fmt: skip
             remove_app(ctx, run.to_id)
     except Exception as exc:
@@ -424,7 +424,7 @@ def _held(rt: Any, run: _Run) -> bool:
 
 
 def _attempt(ctx: JobContext, what: str, fn: Any) -> bool:
-    """Run one bookkeeping write; log a failure instead of raising (S4: each write on its own)."""
+    """Run one bookkeeping write; log a failure instead of raising (each write on its own)."""
     try:
         fn()
     except Exception as exc:
@@ -491,7 +491,7 @@ def _core(ctx: JobContext, run: _Run) -> None:
 
 
 def _alias(rt: Any, run: _Run) -> list[str]:
-    """Keep every name DNS published for ``from`` (its host labels) as an alias of the group (D31).
+    """Keep every name DNS published for ``from`` (its host labels) as an alias of the group.
 
     ``dns/desired.py`` publishes ``app_hosts`` for each installed app that is not internal, with or without a
     web route (the bundled betterdesk has none), so the alias covers exactly those labels until the operator
@@ -616,7 +616,7 @@ def _locks(p: dict[str, Any], rt: Any) -> list[str]:
 
 def _switch_job(ctx: JobContext, p: dict[str, Any]) -> None:
     """Run the switch, then refresh the watchers' tiles whatever happened (their locks are free by then)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     before = set(records.installed_apps(ctx.runtime.db))
     try:
@@ -635,7 +635,7 @@ def _switch(ctx: JobContext, p: dict[str, Any]) -> None:
     consumers = reconcile.consumers_of(rt, p["from"])  # before the unlink drops their rows
     run: _Run | None = None
     try:
-        with ctx.locked(*_locks(p, rt)):  # held through the relink and the park (WP-321b)
+        with ctx.locked(*_locks(p, rt)):  # held through the relink and the park
             run = _preflight(ctx, p)
             late = sorted(set(_locks(p, rt)) - set(locks.held()))
             if late:  # a link appeared since the lock set was computed (queued or in preflight): abort before any change
@@ -666,7 +666,7 @@ def _switch(ctx: JobContext, p: dict[str, Any]) -> None:
 register_kind(KIND, _switch_job, locks=lambda p, rt: [])  # _switch_job locks
 
 
-# -- rollback (WP-221, D30) ---------------------------------------------------------------------------------
+# -- rollback ---------------------------------------------------------------------------------
 #
 # 1. verify: ``from`` is restorable (its retained dir with the recorded key digests, else the pinned snapshot
 #    passes ``restore.check``), not installed again, and nothing else holds the group; else refuse, ``to`` runs on.
@@ -794,7 +794,7 @@ def _park_to(ctx: JobContext, back: _Back) -> None:
     rt = ctx.runtime
     sw = back.sw
     to_live = records.get_app(rt.db, sw.to_app)
-    if not ((to_live and to_live.installed) or rt.docker.list_containers({PROJECT_LABEL: f"cs-{sw.to_app}"})):
+    if not ((to_live and to_live.installed) or rt.docker.list_containers({PROJECT_LABEL: naming.project(sw.to_app)})):
         ctx.log(f"{sw.to_app} is not installed: nothing to park")
         return
     _back_phase(ctx, back, "stop")
@@ -884,7 +884,7 @@ def _bring_back(ctx: JobContext, back: _Back) -> None:
 def _drop_aliases(rt: Any, back: _Back) -> list[str]:
     """Remove the aliases this switch gave ``from``: its labels are its own app names again (the DNS name stays).
 
-    An alias an earlier switch kept is the operator's to remove (D31), even when it names the same app.
+    An alias an earlier switch kept is the operator's to remove, even when it names the same app.
     """
     sw = back.sw
     dropped = []
@@ -990,7 +990,7 @@ def _rollback_locks(rt: Any, sw: switch_state.Switch) -> list[str]:
 
 def _rollback_job(ctx: JobContext, p: dict[str, Any]) -> None:
     """Run the rollback, then refresh the watchers' tiles (``to`` left and ``from`` came back)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     before = set(records.installed_apps(ctx.runtime.db))
     try:
@@ -1012,7 +1012,7 @@ def _rollback(ctx: JobContext, p: dict[str, Any]) -> None:
     ctx.check_cancel()
 
 
-# -- finalize (WP-221, D28) ---------------------------------------------------------------------------------
+# -- finalize ---------------------------------------------------------------------------------
 
 
 def parked_side(sw: switch_state.Switch) -> str:
@@ -1115,7 +1115,7 @@ def _finalize_job(ctx: JobContext, p: dict[str, Any]) -> None:
         ctx.log(f"{'deleted' if deleted else 'found no'} parked config of {side}")
         kept = _kept_overrides(rt, side)
         for where in kept:
-            ctx.log(f"kept {where}: an operator mount_sources dir of {side}, never deleted by Stackhull; remove it by hand")
+            ctx.log(f"kept {where}: an operator mount_sources dir of {side}, never deleted by StackHull; remove it by hand")
         ctx.step("finalize: snapshot")
         sets = [sw.snapshot_id] if sw.state == "parked" else [sw.to_snapshot_id, sw.snapshot_id]
         unpinned = [s for s in sets if s and _unpin(rt, s)]
@@ -1131,17 +1131,17 @@ def _finalize_job(ctx: JobContext, p: dict[str, Any]) -> None:
             activity.record(rt.db, actor="operator", action="switch.finalized", target=side,
                             detail={"switch_id": sw.id, "config_deleted": deleted, "unpinned": unpinned,
                                     "secrets_retired": len(retired)})  # fmt: skip
-    ctx.log(f"finalized switch {sw.id}: {side}'s parked data is gone; aliases are kept (D31)")
+    ctx.log(f"finalized switch {sw.id}: {side}'s parked data is gone; aliases are kept")
 
 
-# -- expiry (WP-221) ----------------------------------------------------------------------------------------
+# -- expiry ----------------------------------------------------------------------------------------
 
 
 expired = switch_state.window_expired  # one rule for the sweep, the doctor, the preview and the API
 
 
 def expiry_sweep(rt: Any) -> None:
-    """Daily: mark each parked switch past its window once (report and activity). Deletes nothing (D28)."""
+    """Daily: mark each parked switch past its window once (report and activity). Deletes nothing."""
     for sw in switch_state.list_(rt.db, state="parked"):
         if expired(sw.window_end) and not sw.report.get("window_expired_at"):
             switch_state.set_report(rt.db, sw.id, {**sw.report, "window_expired_at": _iso(datetime.now(UTC))})

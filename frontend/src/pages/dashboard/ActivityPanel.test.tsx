@@ -1,4 +1,4 @@
-/* WP-337(d): the dashboard's activity panel: the newest ten rows with the shared UTC stamp, a way to the full
+/* the dashboard's activity panel: the newest ten rows with the shared UTC stamp, a way to the full
    audit log, and the empty/error answers. */
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

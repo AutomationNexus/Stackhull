@@ -1,4 +1,4 @@
-"""WP-70 (ADR-073, R63): a migrated host keeps its mount contract.
+"""A migrated host keeps its mount contract.
 
 The dry-run proposes, the operator confirms in the ``--mounts`` answers file, step 2 writes the
 confirmed declarations before any app is registered, and cutover refuses the first new container
@@ -65,7 +65,7 @@ def codes(doc):
 
 @pytest.fixture
 def fx(tmp_path):
-    fx = build_v1(Path(os.path.realpath(tmp_path)))  # WP-169 records resolved roots: no 8.3 short names
+    fx = build_v1(Path(os.path.realpath(tmp_path)))  # resolved roots are recorded: no 8.3 short names
     add_mountinfo(fx, (fx.data_root.as_posix(), "nfs4", NAS))
     return fx
 
@@ -108,7 +108,7 @@ def test_the_dry_run_proposes_a_dedicated_mount_and_declares_nothing_unconfirmed
     assert f"mount proposal: data_root {fx.data_root.as_posix()} (nfs4 {NAS})" in lines
     assert not any(line.startswith("mount proposal: config_root") for line in lines)  # on the root fs
     assert mount_policy.LEGACY in lines
-    assert doc["plan"]["mounts"] == {"declarations": {}, "foreign_guards": [], "roots": {  # WP-169
+    assert doc["plan"]["mounts"] == {"declarations": {}, "foreign_guards": [], "roots": {
         "config_root": {"path": fx.config_root.as_posix(), "resolved": fx.config_root.as_posix(), "mount_point": "/",
                         "fstype": "ext4", "source_digest": mount_policy.source_digest("rootfs"), "exists": True},
         "data_root": {"path": fx.data_root.as_posix(), "resolved": fx.data_root.as_posix(),
@@ -356,7 +356,7 @@ def test_no_production_code_runs_a_mutating_systemctl_verb_on_a_named_guard():
     assert '"systemctl disable --now "' in src
 
 
-# ------------------------------------------------------------------ WP-69 carry items
+# ------------------------------------------------------------------ carry items
 
 
 def test_s10_undo_recreates_with_the_snapshot_env_file(life, tmp_path, monkeypatch):

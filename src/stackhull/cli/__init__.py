@@ -12,6 +12,7 @@ from stackhull.cli import commands
 from stackhull.cli.client import ApiFailure, CallTimeout, DaemonDown, LocalClient
 from stackhull.cli.output import warn
 from stackhull.cli.parser import build_parser
+from stackhull.core import naming
 from stackhull.core.logsetup import configure_logging
 from stackhull.core.runtime import BootstrapError, open_runtime
 from stackhull.docker.controller import DockerUnavailable
@@ -53,7 +54,7 @@ DAEMON_DOWN = "the stackhull service is not running; start it with: systemctl st
 
 def _timeout_message(exc: CallTimeout) -> str:
     return (f"the stackhull service did not answer within {exc.timeout:.0f}s; it may be busy and may still finish "
-            "the request: check with cs status, then try again")
+            f"the request: check with {naming.CLI} status, then try again")
 
 
 def main(
@@ -74,7 +75,7 @@ def main(
             warn("Run as root (sudo).")
             return 1
         try:
-            if (refused := commands.v1_guard(raw)) is not None:  # v1's venv upgraded to Stackhull (R26)
+            if (refused := commands.v1_guard(raw)) is not None:  # v1's venv upgraded to StackHull
                 return refused
             if args.command == "_install-unit":
                 return commands.install_unit(args)
@@ -94,7 +95,7 @@ def main(
                 return commands.adopt(args)
             if args.command == "backup" and args.action == "restore" and args.manager:
                 return commands.restore_manager(args)  # in-process: the restore stops the service itself
-            if args.command == "dns" and args.action == "old-zone":  # read-only, in-process: no API route
+            if args.command == "dns" and args.action == "old-zone":  # in-process: no API route
                 rt = runtime_factory()
                 return commands.dns_old_zone(rt, args)
             if args.command in commands.CLIENT_HANDLERS:  # no in-process fallback: two runners race

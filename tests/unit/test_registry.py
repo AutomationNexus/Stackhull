@@ -148,7 +148,7 @@ def test_unknown_app_lookup(tmp_path):
         r.install_order(["nope"])
 
 
-# WP-261d (ADR-093): the link-network allowlist and the reachability check
+# the link-network allowlist and the reachability check
 LINKED = """
 id: {id}
 name: {id}
@@ -191,7 +191,7 @@ def test_leaving_the_cs_network_is_allowlisted_too(tmp_path):
 
 
 def test_a_custom_provider_contributes_no_cross_stack_join(tmp_path):
-    """D50: off the Stackhull network, the consumer shares nothing with a custom provider (a custom app cannot be linked)."""
+    """Off the StackHull network, the consumer shares nothing with a custom provider (a custom app cannot be linked)."""
     write_linked(tmp_path, "alloy", net=OBSERVE_ONLY, consumes=["log-store"])
     write_linked(tmp_path, "store", group="custom",
                  provides=[{"capability": "log-store", "port": 3100, "path": "/"}])
@@ -203,7 +203,7 @@ def test_a_custom_provider_contributes_no_cross_stack_join(tmp_path):
 
 
 def test_a_cross_stack_pair_passes_without_a_declared_link_network(tmp_path):
-    """D50: the consumer joins the provider's stack net while linked, so no link network is needed."""
+    """The consumer joins the provider's stack net while linked, so no link network is needed."""
     write_linked(tmp_path, "alloy", net=OBSERVE_ONLY, consumes=["log-store"])
     write_linked(tmp_path, "store", group="files",
                  provides=[{"capability": "log-store", "port": 3100, "path": "/"}])
@@ -217,7 +217,7 @@ def test_a_provider_on_the_shared_link_network_passes(tmp_path):
 
 
 def test_the_builtin_app_is_reachable_from_an_app_off_the_cs_network(tmp_path):
-    """D50: Traefik (group builtin, the core stack) joins every stack network, so any consumer reaches it."""
+    """Traefik (group builtin, the core stack) joins every stack network, so any consumer reaches it."""
     write_linked(tmp_path, "alloy", net=OBSERVE_ONLY, consumes=["metrics"])
     write_linked(tmp_path, "edge", group="builtin",
                  provides=[{"capability": "metrics", "port": 8082, "path": "/metrics"}])
@@ -232,7 +232,7 @@ def test_the_real_catalog_passes_the_link_network_checks():
 
 
 def test_only_the_four_arrs_mark_a_strict_api_key_format():
-    # WP-274: exportarr parses the key strictly only in its arr subcommands; SABnzbd's exporter takes any key
+    # exportarr parses the key strictly only in its arr subcommands; SABnzbd's exporter takes any key
     assert {m.id for m in Registry.load().all() if any(s.format == "api_key_alnum" for s in m.secrets)} == {
         "lidarr", "prowlarr", "radarr", "sonarr"}
 

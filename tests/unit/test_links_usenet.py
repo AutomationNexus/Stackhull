@@ -1,4 +1,4 @@
-"""WP-265: ``links/usenet.ensure_dirs`` — SABnzbd's two data folders on a host whose tree predates it."""
+"""``links/usenet.ensure_dirs`` — SABnzbd's two data folders on a host whose tree predates it."""
 
 from __future__ import annotations
 

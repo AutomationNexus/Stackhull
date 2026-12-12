@@ -1,4 +1,4 @@
-/* What the app tab's Logs and the /logs page share (WP-340b): the line cap, the Tail and Since choices, the
+/* What the app tab's Logs and the /logs page share: the line cap, the Tail and Since choices, the
    query a stream adds to its base address, and the one explanation for a refused stream. */
 import { ApiError, api } from '../api/client'
 

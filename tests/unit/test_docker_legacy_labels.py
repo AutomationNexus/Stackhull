@@ -1,4 +1,4 @@
-"""WP-3: Docker labels are immutable, so an adopted container or network keeps the predecessor's namespace.
+"""Docker labels are immutable, so an adopted container or network keeps the predecessor's namespace.
 
 Every read accepts either namespace; every write keeps ours. These tests pin the helpers and both controllers
 (the real one merges a second, legacy-twin query by container id, because Docker's label filter is an AND).

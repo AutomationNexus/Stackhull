@@ -1,4 +1,4 @@
-"""WP-271: Immich's admin claim, login and one-time API key (LINKS section 3)."""
+"""Immich's admin claim, login and one-time API key."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_harvest_claims_the_admin_and_stores_one_api_key(im_env):
     assert harvest(env).ok
     assert env.im.initialized and env.im.password == env.key("immich", "admin_password")
     assert stored(env) == "fake-immich-key-1"
-    # the admin Stackhull makes carries the fixed address, so a re-harvest can log in again
+    # the admin StackHull makes carries the fixed address, so a re-harvest can log in again
     sign_up = next(body for _m, p, _h, body in env.im.requests if p == "/api/auth/admin-sign-up")
     assert b'"email": "admin@cs.invalid"' in sign_up
 
@@ -132,15 +132,15 @@ def test_login_check_is_on_once_cs_claims_the_admin_and_can_sign_in(im_env):
 
 def test_login_check_is_unknown_when_someone_else_holds_the_admin(im_env):
     env = im_env()
-    env.im.add_admin("an-operator-changed-this")  # Stackhull's stored password no longer signs in
+    env.im.add_admin("an-operator-changed-this")  # StackHull's stored password no longer signs in
     assert check(env).value == "unknown"
 
 
 def test_login_check_is_on_when_cs_holds_no_password_and_the_server_needs_a_login(im_env):
-    """WP-300: an admin made outside Stackhull leaves nothing to sign in with; an unauthenticated 401 proves a login."""
+    """An admin made outside StackHull leaves nothing to sign in with; an unauthenticated 401 proves a login."""
     env = im_env()
     assert harvest(env).ok
-    env.rt.secrets.delete("immich.admin_password")  # nothing Stackhull could prove itself with
+    env.rt.secrets.delete("immich.admin_password")  # nothing StackHull could prove itself with
     env.im.requests.clear()
     assert check(env).value == "on"
     assert [(m, urlsplit(p).path) for m, p, _h, _b in env.im.requests] == [
@@ -176,7 +176,7 @@ def test_login_check_with_no_password_is_unknown_when_the_config_does_not_say_in
 
 
 def test_a_hardened_public_config_still_gets_the_admin_claimed(im_env):
-    # a proxy can put /api/server/config behind a 401 on a fresh server: Stackhull must not take that for "initialized",
+    # a proxy can put /api/server/config behind a 401 on a fresh server: StackHull must not take that for "initialized",
     # or the sign-up is skipped, no key is made and the first visitor could become admin
     env = im_env()
     env.im.hardened = True

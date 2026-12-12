@@ -1,6 +1,6 @@
-"""WP-29a: ``cap_add``, ``sysctls`` and ``docker_socket`` are schema fields and a registry allowlist (ADR-016, ADR-017).
+"""``cap_add``, ``sysctls`` and ``docker_socket`` are schema fields and a registry allowlist.
 
-WP-256 adds ``docker_api: read`` (ADR-091): main only, never with ``docker_socket``, its own allowlist.
+``docker_api: read``: main only, never with ``docker_socket``, its own allowlist.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def test_docker_api_read_parses():
     ("docker_socket", "maybe"),
 ])
 def test_bad_shapes_are_refused(field, value):
-    with pytest.raises(Exception):  # noqa: B017,PT011 - the message differs per field
+    with pytest.raises(Exception):  # noqa: B017 - the message differs per field
         ok(make(containers=main_with(**{field: value})))
 
 
@@ -86,7 +86,7 @@ def test_watches_apps_defaults_off_and_parses():
 
 
 def test_watches_apps_is_refused_for_a_bundled_namesake_outside_the_allowlist(tmp_path):
-    """WP-272: only the named app may ask Stackhull to run its ``configure`` hook on every install and removal."""
+    """Only the named app may ask StackHull to run its ``configure`` hook on every install and removal."""
     d = tmp_path / "other"
     d.mkdir()
     (d / "app.yml").write_text(yaml.safe_dump(make(id="other", watches_apps=True)), encoding="utf-8")
@@ -140,8 +140,8 @@ def test_only_the_allowlisted_bundled_apps_declare_privileges():
     assert found == {
         ("wg-easy", "main"): ("cap_add", "sysctls"),
         ("portainer", "main"): ("docker_socket",),
-        ("alloy", "main"): ("docker_api",),  # ADR-091: the first bundled reader of the Docker API (WP-259)
-        ("homepage", "main"): ("docker_api",),  # the second, stats only (ADR-091 amendment, WP-272)
+        ("alloy", "main"): ("docker_api",),  # the first bundled reader of the Docker API
+        ("homepage", "main"): ("docker_api",),  # the second, stats only
     }
 
 
@@ -150,8 +150,8 @@ def test_none_of_the_infra_apps_declares_vpn_gpu_or_certs():
     for app in ("adguard", "wg-easy", "portainer", "heimdall"):
         m = reg.get(app)
         assert "gpu" not in m.capabilities, app
-        # adguard reads the certificate for DoT/DoQ since WP-170 (ADR-081), with no handshake port
+        # adguard reads the certificate for DoT/DoQ, with no handshake port
         assert m.certs is None if app != "adguard" else m.certs.verify_ports == (), app
-    for app in ("adguard", "wg-easy"):  # portainer and heimdall take a VPN since ADR-077; these two say why not
+    for app in ("adguard", "wg-easy"):  # portainer and heimdall take a VPN; these two say why not
         m = reg.get(app)
         assert "vpn" not in m.capabilities and m.vpn_unsupported, app

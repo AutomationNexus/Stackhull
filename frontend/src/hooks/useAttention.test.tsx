@@ -1,4 +1,4 @@
-/* The one shell-wide attention reader (WP-333): a single poller, derived counts, and the rules that keep it
+/* The one shell-wide attention reader: a single poller, derived counts, and the rules that keep it
    quiet (hidden tab, request in flight, unmounted). The pages that read it have their own suites. */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -178,7 +178,7 @@ test('loading, then a first-load failure with no badge, then recovery on the nex
   expect(probe()).toHaveAttribute('data-badge', '2')
 })
 
-// N4: with no answer on screen the retry of a failed first load is still a request in flight.
+// with no answer on screen the retry of a failed first load is still a request in flight.
 test('a retry after a failed first load is busy, so no tick starts a second request behind it', async () => {
   let release: (() => void) | undefined
   let n = 0

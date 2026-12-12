@@ -21,19 +21,30 @@ jobs:
     name: lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: python -m pip install "ruff==0.16.2"
       - run: ruff check src tests
       - run: ruff --version
 
+  bandit:
+    name: bandit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "bandit==1.9.4"
+      - run: bandit -ll -r src
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: gitleaks
@@ -52,13 +63,59 @@ jobs:
       matrix:
         python: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
           cache: pip
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest tests/unit tests/contract tests/golden -q --no-cov -p no:randomly
+      # Coverage is enforced here via [tool.coverage.report] fail_under in pyproject.toml.
+      - run: python -m pytest tests/unit tests/contract tests/golden -q -p no:randomly
+
+  integration:
+    name: integration (docker)
+    # GitHub's ubuntu runners provide a Docker daemon; the integration tier is the
+    # Docker-network coverage the fake-runtime unit tests cannot exercise. Tests
+    # marked docker_heavy (root, iptables, long image pulls) skip unless
+    # CS_TEST_DOCKER_HEAVY=1, which this job deliberately does not set.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CS_TEST_DOCKER: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest tests/integration -q --no-cov -p no:randomly
+
+  lock:
+    name: host lock
+    # Hosts install the hash-pinned requirements.lock, not the floor-only
+    # resolution the test job uses. The lock goes into an empty venv with
+    # --no-deps, as on a host, so a dependency the lock is missing fails
+    # pip check or the import instead of being supplied by the dev install.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: install the locked set into an empty venv
+        run: |
+          python -m venv "$RUNNER_TEMP/lock"
+          "$RUNNER_TEMP/lock/bin/python" -m pip install --require-hashes --no-deps -r src/stackhull/updates/requirements.lock
+          "$RUNNER_TEMP/lock/bin/python" -m pip install --no-deps .
+      - name: smoke the locked set
+        run: |
+          "$RUNNER_TEMP/lock/bin/python" -m pip check
+          "$RUNNER_TEMP/lock/bin/python" -c "import stackhull, stackhull.cli, stackhull.updates; from stackhull.api.app import create_app; import websockets, httptools, uvloop, watchfiles, dotenv; print(stackhull.__version__)"
+          "$RUNNER_TEMP/lock/bin/stackhull" --version
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest tests/unit/test_lock_current.py -q --no-cov -p no:randomly
 
   frontend:
     name: frontend
@@ -67,8 +124,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -76,25 +133,25 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
 
   e2e:
     name: e2e
-    # ubuntu-latest now resolves to 26.04, which Playwright 1.60 has no
-    # chromium build for; pin 24.04 until the Playwright bump is tested.
+    # ubuntu-latest resolves to 26.04; the Playwright 1.65 chromium install has
+    # not been validated there yet, so e2e stays on 24.04 until it is.
     runs-on: ubuntu-24.04
     needs: frontend
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
@@ -103,7 +160,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: playwright-report
@@ -115,24 +172,24 @@ jobs:
     runs-on: ubuntu-latest
     needs: [lint, test]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: python -m pip install build
+      - run: python -m pip install "build==1.6.1"
       - run: python -m build
       - run: |
           python -m venv /tmp/smoke
           /tmp/smoke/bin/pip install dist/*.whl
           /tmp/smoke/bin/stackhull --version
           /tmp/smoke/bin/cs --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist/

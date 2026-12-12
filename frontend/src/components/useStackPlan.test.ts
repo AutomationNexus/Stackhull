@@ -1,4 +1,4 @@
-/* The stack plan hook (WP-255): when the banner shows, and that a Dismiss sticks even when this hook's own read
+/* The stack plan hook: when the banner shows, and that a Dismiss sticks even when this hook's own read
    still says "live" for a moment because the progress view saw the plan end first. */
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

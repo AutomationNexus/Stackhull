@@ -1,4 +1,4 @@
-"""WP-11 part b: the ``jobs`` routes and the SSE stream."""
+"""The ``jobs`` routes and the SSE stream."""
 
 from __future__ import annotations
 

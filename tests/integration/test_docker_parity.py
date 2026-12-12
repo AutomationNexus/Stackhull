@@ -1,4 +1,4 @@
-"""One scenario, run against the fake always and the real daemon when available (RISKS R2)."""
+"""One scenario, run against the fake always and the real daemon when available."""
 
 import secrets
 import time
@@ -69,7 +69,7 @@ def test_docker_parity_scenario(kind, busybox, tmp_path):
         started = first["State"]["StartedAt"]
         assert network in first["NetworkSettings"]["Networks"]
 
-        # 4. an unchanged up must not restart anything (R10)
+        # 4. an unchanged up must not restart anything
         assert docker.compose_up(project, stack).ok
         assert docker.inspect_container(container)["State"]["StartedAt"] == started
 
@@ -103,7 +103,7 @@ def test_docker_parity_scenario(kind, busybox, tmp_path):
 @pytest.mark.docker
 @pytest.mark.linux
 def test_real_exec_deadline_holds_for_a_silent_command(busybox, tmp_path):
-    """A command that prints nothing and never exits is cut at the deadline (WP-327c); needs a daemon."""
+    """A command that prints nothing and never exits is cut at the deadline; needs a daemon."""
     docker = Docker()
     tag = secrets.token_hex(3)
     project = ProjectName(f"cs-execdeadline{tag}")

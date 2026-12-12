@@ -1,4 +1,4 @@
-"""WP-36 part a2: the container log SSE route and its stream plumbing."""
+"""The container log SSE route and its stream plumbing."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def test_disconnect_closes_the_stream_and_joins_the_worker(api):
     asyncio.run(run())
     _until(lambda: released == [1])
     assert d.log_streams[-1][1].closed
-    _until(lambda: not any(t.name.startswith("cs-logs") for t in threading.enumerate()))
+    _until(lambda: not any(t.name.startswith("hull-logs") for t in threading.enumerate()))
 
 
 def test_a_stream_dropped_before_its_first_step_frees_its_slot():
@@ -163,7 +163,7 @@ def test_closing_a_stream_never_blocks_the_event_loop():
     finally:
         gate.set()
     _until(lambda: released == [1])
-    _until(lambda: not any(t.name.startswith("cs-logs") for t in threading.enumerate()))
+    _until(lambda: not any(t.name.startswith("hull-logs") for t in threading.enumerate()))
 
 
 class _Late:
@@ -188,12 +188,12 @@ def test_a_line_read_after_the_client_left_is_dropped_quietly(recwarn):
 
     asyncio.run(run())  # the loop is closed when the worker reads its next line
     gate.set()
-    _until(lambda: not any(t.name.startswith("cs-logs") for t in threading.enumerate()))
+    _until(lambda: not any(t.name.startswith("hull-logs") for t in threading.enumerate()))
     gc.collect()
     assert not [w for w in recwarn if "never awaited" in str(w.message)]
 
 
-# -- WP-340a: the daemon log route, since and grep ---------------------------------------------
+# -- the daemon log route, since and grep ---------------------------------------------
 
 class _JProc:
     """A fake ``journalctl`` for the route: scripted stdout, then EOF."""

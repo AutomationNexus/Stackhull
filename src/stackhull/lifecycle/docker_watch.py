@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Any
 
 from stackhull.core.scheduler import Interval
@@ -19,9 +20,12 @@ log = logging.getLogger(__name__)
 
 KIND = "docker.watch"
 EVERY_S = 60
-CRITICAL_AT = 3  # consecutive failed checks before the loss turns critical
+CRITICAL_AT = 3  # scheduled checks an episode must outlast before the loss turns critical
+CRITICAL_AFTER_S = CRITICAL_AT * EVERY_S  # by time, so a busy panel (one build per 15 s) does not escalate it sooner
 _LOCK = threading.Lock()  # the scheduler thread and request threads share one episode
-_STATE = {"fails": 0, "episode": 0, "alerted": False}  # the current episode; a reachable check ends it
+# the current episode; a reachable check ends it. ``since`` is the monotonic time the episode opened.
+_STATE: dict[str, Any] = {"fails": 0, "episode": 0, "alerted": False, "since": None}
+_clock = time.monotonic  # replaced in tests
 
 
 def down() -> bool:
@@ -31,23 +35,31 @@ def down() -> bool:
 
 
 def severity() -> str:
-    """Return the attention severity of the current episode: critical once it outlasts ``CRITICAL_AT`` checks."""
+    """Return the attention severity of the current episode: critical once it has lasted ``CRITICAL_AFTER_S``.
+
+    The episode's age decides, not how many checks failed: the panel's own builds also record failures, and they
+    come far more often than the scheduled check.
+    """
     with _LOCK:
-        return "critical" if _STATE["fails"] >= CRITICAL_AT else "warning"
+        since = _STATE["since"]
+        lasted = since is not None and _STATE["fails"] > 0 and _clock() - since >= CRITICAL_AFTER_S
+        return "critical" if lasted else "warning"
 
 
 def note_ok() -> None:
     """Record a check that reached the daemon; any episode ends here."""
     with _LOCK:
-        _STATE["fails"], _STATE["alerted"] = 0, False
+        _STATE["fails"], _STATE["alerted"], _STATE["since"] = 0, False, None
 
 
 def note_down() -> None:
     """Record a check that could not reach the daemon; open the episode and notify once when it starts."""
-    from stackhull.notify import events  # noqa: PLC0415 - notify imports lifecycle elsewhere
+    from stackhull.notify import events  # notify imports lifecycle elsewhere
 
     with _LOCK:
         _STATE["fails"] += 1
+        if _STATE["since"] is None:
+            _STATE["since"] = _clock()
         if _STATE["alerted"]:
             return  # the same episode is already notified
         _STATE["episode"] += 1
@@ -59,7 +71,7 @@ def note_down() -> None:
 def reset() -> None:
     """Forget the episode and its counter (tests)."""
     with _LOCK:
-        _STATE.update(fails=0, episode=0, alerted=False)
+        _STATE.update(fails=0, episode=0, alerted=False, since=None)
 
 
 def tick(rt: Any) -> None:

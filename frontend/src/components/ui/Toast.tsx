@@ -1,4 +1,4 @@
-// Toast and Toasts (WP-51b): a polite status, or an alert for a failure; dismissible by name.
+// Toast and Toasts: a polite status, or an alert for a failure; dismissible by name.
 import type { ReactNode } from 'react'
 import { StatusDot, type Tone } from './Badge'
 import { X } from './icons'

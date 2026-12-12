@@ -1,4 +1,4 @@
-"""WP-28c: autobrr's onboarding claim, key, download clients and login check (R9, R17, LINKS sections 3 and 5)."""
+"""Autobrr's onboarding claim, key, download clients and login check."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def test_a_host_without_a_key_makes_every_link_wait_on_the_checklist(pilot):
 
 
 def test_a_key_the_operator_saved_is_used_for_the_links(pilot):
-    # the checklist path on a host Stackhull cannot claim: the operator makes a key and saves it as this app's secret
+    # the checklist path on a host StackHull cannot claim: the operator makes a key and saves it as this app's secret
     env = pilot("autobrr", "sonarr")
     env.ab.user = ("someone", "theirs")
     harvest(env)
@@ -143,7 +143,7 @@ def test_a_drifted_client_is_put_back_by_id(pilot):
 
 
 def test_the_routes_are_downloaders_and_a_redacted_secret_is_not_a_difference(pilot):
-    # autobrr v1.86.0 renamed /api/download_clients; a GET redacts the password and apikey (WP-38b)
+    # autobrr v1.86.0 renamed /api/download_clients; a GET redacts the password and apikey
     env = pilot("autobrr", "qbittorrent", "sonarr")
     harvest(env)
     for provider in ("qbittorrent", "sonarr"):
@@ -218,7 +218,7 @@ def test_login_check_expects_a_refusal_without_a_session(pilot):
 
 
 def test_setup_check_reads_onboarding_open_until_the_first_account_exists(pilot):
-    """D1: onboarding is open (204) until the first account exists, then 503 with the "already registered" marker."""
+    """Onboarding is open (204) until the first account exists, then 503 with the "already registered" marker."""
     env = pilot("autobrr")
     assert phase(env, "setup_check").value == "off"  # 204: onboarding is still open
     harvest(env)

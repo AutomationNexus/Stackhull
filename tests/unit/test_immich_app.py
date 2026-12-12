@@ -1,7 +1,7 @@
-"""WP-271: Immich's login policy. Its install window is the pure Stackhull sign-in, with no unauthenticated path.
+"""Immich's login policy. Its install window is the pure StackHull sign-in, with no unauthenticated path.
 
 Immich's API holds the first-run claim (``POST /api/auth/admin-sign-up``, open until an admin exists), so the manifest
-declares no bypass path: the install renders ``sso`` and nothing is reachable without the Stackhull sign-in until the hook
+declares no bypass path: the install renders ``sso`` and nothing is reachable without the StackHull sign-in until the hook
 has claimed the admin and ``login_check`` lets the policy move it to Immich's own login.
 """
 
@@ -39,7 +39,7 @@ def test_the_install_mode_renders_one_router_behind_the_cs_sign_in_and_no_bypass
 
 
 def test_its_own_login_mode_renders_the_strip_router_and_still_no_bypass_router():
-    rs = routers("app")  # where the login policy moves it once the hook proves Stackhull holds the admin
+    rs = routers("app")  # where the login policy moves it once the hook proves StackHull holds the admin
     assert set(rs) == {"app-immich"} and rs["app-immich"]["middlewares"] == ["cs-hsts@file", "cs-strip@file"]
 
 

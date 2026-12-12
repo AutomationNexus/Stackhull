@@ -1,4 +1,4 @@
-"""The phases of ``stalwart.upgrade`` (WP-215e): P1 snapshot + dump, P2 convert, P3 migrate, P4 cutover, P5 verify, R.
+"""The phases of ``stalwart.upgrade``: P1 snapshot + dump, P2 convert, P3 migrate, P4 cutover, P5 verify, R.
 
 Directories. ``live`` is the generation-0 mount (``/opt/stalwart``: ``etc/config.toml`` and ``data/``) and is
 never written from P1 to P5. ``work`` is ``<config_root>/.cs-stalwart-upgrade`` (0700: the dump holds secrets;
@@ -11,7 +11,7 @@ is byte-for-byte what it was.
 
 Secrets. The 0.15 admin password is the stored ``stalwart.admin_password`` (the fallback ``admin``); the 0.16
 recovery password is random, in memory only, and goes to the daemon as the env of the one-shot 0.16 container and
-of the CLI container (D33). Both are registered for redaction before any log line can carry them.
+of the CLI container. Both are registered for redaction before any log line can carry them.
 
 Network and HTTP are module-level seams (``_dump_015``, ``_wait_ready``, ``_verify_g1``) so the job is tested
 against the fake controller; the real ones run on the VM gate.
@@ -36,7 +36,7 @@ from typing import Any
 
 from stackhull.apps import generations
 from stackhull.apps import stalwart_upgrade as su
-from stackhull.apps.generation_upgrade.guards import tree_hash  # the 0.15 dir proof (shared, WP-233a)
+from stackhull.apps.generation_upgrade.guards import tree_hash  # the 0.15 dir proof (shared)
 from stackhull.apps.stalwart.hooks import CERT_FILES, STORE_CONFIG
 from stackhull.core import redaction
 from stackhull.docker.controller import OneshotMount
@@ -97,7 +97,7 @@ class Dirs:
 
     @classmethod
     def at(cls, live: str | Path, root: str | Path) -> Dirs:
-        """Return the layout for the generation-0 dir ``live``, the work dir under the config ``root`` (S1).
+        """Return the layout for the generation-0 dir ``live``, the work dir under the config ``root``.
 
         Raises ``UpgradeError`` when ``live`` is empty or the work dir is a symlink or resolves outside ``root``.
         """
@@ -205,7 +205,7 @@ MACRO_FIX = ("replace the macro in the Stalwart 0.15 settings with its value (or
              "file under /opt/stalwart), then try again")  # fmt: skip
 
 
-CERT_MOUNT = PurePosixPath(CERT_FILES[0]).parents[1]  # ``/opt/certs``: the Stackhull-managed certificate mount
+CERT_MOUNT = PurePosixPath(CERT_FILES[0]).parents[1]  # ``/opt/certs``: the StackHull-managed certificate mount
 
 
 def classify_macro(kind: str, arg: str) -> str:
@@ -216,12 +216,12 @@ def classify_macro(kind: str, arg: str) -> str:
     (the caller still checks its real path).
     """
     if kind == "env":
-        return f"%{{env:{arg}}}% would read the Stackhull process environment"
+        return f"%{{env:{arg}}}% would read the StackHull process environment"
     if arg in CERT_FILES:
         return "skip"
     p = PurePosixPath(arg)
     if p.is_absolute() and ".." not in p.parts and CERT_MOUNT in p.parents:
-        return "skip"  # a leftover certificate file in the Stackhull certificate mount
+        return "skip"  # a leftover certificate file in the StackHull certificate mount
     if not p.is_absolute() or ".." in p.parts or OPT_015 not in p.parents:
         return f"%{{file:{arg}}}% is outside /opt/stalwart"
     return "ok"
@@ -231,8 +231,8 @@ def guard_macros(mod: Any, opt: Path, refusals: list[str], log: Any = None) -> N
     """Replace ``mod.resolve_macros`` so ``convert`` can neither read the environment nor a file outside the copy.
 
     ``%{env:...}%`` refuses. ``%{file:PATH}%`` reads only a PATH under ``/opt/stalwart``, from the work copy ``opt``,
-    and only when its real path stays inside that copy. A certificate file under ``/opt/certs`` (the two Stackhull-managed
-    ones or a leftover from v1) is skipped: the 1.2.x ``configure`` installs the Stackhull certificate itself. Every refusal is appended to ``refusals``; the
+    and only when its real path stays inside that copy. A certificate file under ``/opt/certs`` (the two StackHull-managed
+    ones or a leftover from v1) is skipped: the 1.2.x ``configure`` installs the StackHull certificate itself. Every refusal is appended to ``refusals``; the
     upstream code then skips that value, and ``p2_convert`` fails before the cutover.
     """
     base = opt.resolve()
@@ -260,9 +260,9 @@ def guard_macros(mod: Any, opt: Path, refusals: list[str], log: Any = None) -> N
                 return nested or ""
             verdict = classify_macro(kind, arg)
             if verdict == "skip":
-                errors.append("a certificate file in the Stackhull certificate mount; the 1.2.x configure replaces it")
+                errors.append("a certificate file in the StackHull certificate mount; the 1.2.x configure replaces it")
                 log(f"skipped a certificate macro ({PurePosixPath(arg).name}): the 1.2.x configure installs the "
-                    "Stackhull certificate")  # fmt: skip
+                    "StackHull certificate")  # fmt: skip
                 return ""
             if verdict != "ok":
                 return refuse(errors, verdict)
@@ -330,13 +330,13 @@ def _verify_g1(rt: Any, base_url: str, zone: str, password: str, expect: dict[st
     host = base_url.split("//", 1)[1].rsplit(":", 1)[0]
     want = _leaf(cert_pem) if cert_pem else None
     if cert_pem is not None and want is None:
-        problems.append("the Stackhull certificate (fullchain.pem) cannot be read, so the served one cannot be compared")
+        problems.append("the StackHull certificate (fullchain.pem) cannot be read, so the served one cannot be compared")
     for port in (465, 993):
         got = _served(host, port, f"mail.{zone}")
         if got is None:
             problems.append(f"no TLS on {port}")
         elif want is not None and got != want:
-            problems.append(f"port {port} serves another certificate than the Stackhull one")
+            problems.append(f"port {port} serves another certificate than the StackHull one")
     return problems
 
 
@@ -355,13 +355,13 @@ PROXY_V2_LOCAL = b"\r\n\r\n\x00\r\nQUIT\n\x20\x00\x00\x00"  # PROXY v2 signature
 def _served(host: str, port: int, sni: str) -> bytes | None:
     """Return the leaf served on ``port``, first behind a PROXY v2 LOCAL header, then plain.
 
-    465 and 993 trust PROXY v2 from the Stackhull networks (``PROXIED``), and Stackhull reaches them from inside one, so Stalwart
+    465 and 993 trust PROXY v2 from the StackHull networks (``PROXIED``), and StackHull reaches them from inside one, so Stalwart
     1.x resets a bare TLS hello there (proven on the pinned image); a listener without PROXY takes the plain one.
     """
     for header in (PROXY_V2_LOCAL, b""):
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE  # the leaf is compared to the Stackhull certificate byte for byte instead
+        ctx.verify_mode = ssl.CERT_NONE  # the leaf is compared to the StackHull certificate byte for byte instead
         try:
             with socket.create_connection((host, port), timeout=10) as raw:
                 if header:
@@ -467,7 +467,7 @@ CLI_LOG_LINES = 30  # the last lines of a failed ``stalwart-cli apply`` that go 
 
 
 def apply_016(ctx: Any, d: Dirs) -> None:
-    """Apply the converted export to 0.16.27 in recovery mode, on the copy (D33: the admin is only its env)."""
+    """Apply the converted export to 0.16.27 in recovery mode, on the copy (the admin is only its env)."""
     rt = ctx.runtime
     ctx.step("apply to 0.16.27 (recovery mode, on the copy)")
     password = secrets.token_urlsafe(32)
@@ -574,7 +574,7 @@ def cutover_images(rt: Any) -> dict[str, dict[str, str]]:
 
 
 def p4_cutover(ctx: Any, images: dict[str, dict[str, str]]) -> None:
-    """Record generation 1 and deploy the 1.2.x manifest: its ``configure`` (WP-215c) and the Stackhull admin (WP-215d)."""
+    """Record generation 1 and deploy the 1.2.x manifest: its ``configure`` and the StackHull admin."""
     from stackhull.lifecycle import redeploy
 
     generations.set_generation(ctx.runtime.db, APP, 1, job_id=str(ctx.job_id))
@@ -584,7 +584,7 @@ def p4_cutover(ctx: Any, images: dict[str, dict[str, str]]) -> None:
 
 
 def _cert_expected(rt: Any) -> bool:
-    """Whether a Stackhull certificate exists for the app, so a 1.2.x render carries the ``/opt/certs`` mount.
+    """Whether a StackHull certificate exists for the app, so a 1.2.x render carries the ``/opt/certs`` mount.
 
     A host that never issued a certificate has no mount to require: its mail TLS is not managed here, and the
     upgrade must not roll back over it (the gate's fresh host, 2026-12-07).
@@ -611,7 +611,7 @@ def p5_verify(ctx: Any, password: str, expect: dict[str, Any]) -> list[str]:
     mounts = (rt.docker.inspect_container(MAIN) or {}).get("Mounts") or []
     src = next((m.get("Source") for m in mounts if m.get("Destination") == "/opt/certs"), None)
     cert = _cert_expected(rt)
-    problems = [] if src or not cert else ["the 1.2.x container has no /opt/certs mount: the Stackhull certificate is not served"]  # fmt: skip
+    problems = [] if src or not cert else ["the 1.2.x container has no /opt/certs mount: the StackHull certificate is not served"]  # fmt: skip
     pem = Path(src) / "current" / "fullchain.pem" if src else None
     if src and cert and (pem is None or not pem.is_file()):
         problems.append("the 1.2.x container mounts /opt/certs but its fullchain.pem is missing")
@@ -639,7 +639,7 @@ def rollback_before(ctx: Any, d: Dirs, before: str | None) -> bool | None:
     """Exact rollback before the cutover: drop the work dir and ``g1``, prove the 0.15 dir, then start 0.15.5.
 
     ``before`` is the ``tree_hash`` taken right after the P1 stop (``None`` when the failure came earlier). The
-    hash is compared before 0.15.5 starts (S5): ``True`` unchanged and started, ``None`` never stopped (started
+    hash is compared before 0.15.5 starts: ``True`` unchanged and started, ``None`` never stopped (started
     again), ``False`` changed: 0.15.5 is NOT started and the caller asks for the snapshot restore.
     """
     from stackhull.lifecycle import redeploy
@@ -666,7 +666,7 @@ def restore_message(set_id: str) -> str:
 
 def _restore(ctx: Any, restore: Any, set_id: str) -> None:
     """Run the ``backup.restore`` job body in this job (it takes ``app:stalwart`` itself, so none is held here)."""
-    restore._job(ctx, {"set": set_id, "app": APP, "actor": "operator"})  # noqa: SLF001 - the same code path
+    restore._job(ctx, {"set": set_id, "app": APP, "actor": "operator"})  # the same code path
 
 
 def rollback_after(ctx: Any, d: Dirs, set_id: str, locks: tuple[str, ...], images: dict[str, Any]) -> None:
@@ -688,7 +688,7 @@ def rollback_after(ctx: Any, d: Dirs, set_id: str, locks: tuple[str, ...], image
         generations.clear_generation(rt.db, APP)
     _restore(ctx, restore, set_id)
     with ctx.locked(*locks):
-        # S6: the restore ran unlocked, so an update or redeploy may have landed since the first block. Only the
+        # the restore ran unlocked, so an update or redeploy may have landed since the first block. Only the
         # generation part of the recheck applies: the 1.2.x tag is still the active one until the redeploy below.
         from stackhull.apps.stalwart_upgrade import preflight as pf
 
@@ -698,7 +698,7 @@ def rollback_after(ctx: Any, d: Dirs, set_id: str, locks: tuple[str, ...], image
         from stackhull.lifecycle import records
 
         # the stop above (or P1's) recorded `stopped`: a cancel before the cutover re-rendered leaves the 0.15.5
-        # render unchanged, and an unchanged render of a stopped app is a no-op (WP-215g clone drill A)
+        # render unchanged, and an unchanged render of a stopped app is a no-op
         records.set_desired_state(rt.db, APP, "running")
         redeploy.redeploy_app(ctx, APP, images=images)  # re-render 0.15.5 (generation 0) and start it
     drop_work(d)

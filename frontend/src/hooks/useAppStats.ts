@@ -1,4 +1,4 @@
-/* One poller for an app's live container figures (WP-57a): a 10 s `GET /api/apps/{id}/stats`, paused while
+/* One poller for an app's live container figures: a 10 s `GET /api/apps/{id}/stats`, paused while
    the tab is hidden, one request in flight at a time, cleaned up on unmount, and a failure kept as state
    instead of thrown. The route answers from the sampler's cache and never waits on the Docker daemon. */
 import { useEffect, useRef, useState } from 'react'

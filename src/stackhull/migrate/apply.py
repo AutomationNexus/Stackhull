@@ -1,4 +1,4 @@
-"""The migration apply driver (MIGRATION section 5, WP-40).
+"""The migration apply driver.
 
 ``STEPS`` is the ordered step list; parts b-d add steps with ``register_step`` and the driver
 never changes. A step is ``Step(id, title, do, undo)`` where ``do(env)`` and ``undo(env)`` take an
@@ -31,7 +31,7 @@ KIND = "migrate.apply"
 LOCKS = ("network", "edge")
 RUN_IN_PROGRESS = ("an unfinished migration run exists for another report: resume it with --apply "
                    "(the report of the unfinished run is used), or roll back first")
-REPORT_USED = "this dry-run report was used by an earlier run: run the dry-run again"  # WP-123
+REPORT_USED = "this dry-run report was used by an earlier run: run the dry-run again"
 UNFINISHED = ("running", "stopped")  # a run that resumes; ``running`` without a job was interrupted
 
 
@@ -114,7 +114,7 @@ def _revert(env: Env, step: Step) -> None:
         return
     try:
         step.undo(env)
-    except Exception as exc:  # noqa: BLE001 - undo failures are recorded, never raised over the cause
+    except Exception as exc:  # undo failures are recorded, never raised over the cause
         env.ctx.log(f"step {step.id}: undo failed ({_code(exc)})")
         return
     env.ledger.set_step(step.id, "reverted", env.ledger.step(step.id)["error"])
@@ -135,7 +135,7 @@ def refuse_retired(rt: Any, led: Ledger | None, host: HostEnv) -> None:
         return
     try:
         retired = retired_v1_at(detect_v1(ReadOnlyDocker(rt.docker), host), host, rt.paths.root) is not None
-    except Exception:  # noqa: BLE001 - a failing probe must not turn into a 500 or block a real migration
+    except Exception:  # a failing probe must not turn into a 500 or block a real migration
         log.debug("retired-v1 check could not run; treating v1 as live", exc_info=True)
         return
     if retired:

@@ -1,4 +1,4 @@
-"""WP-39 part b: self-update by venv swap, the finisher's rollback, and the result events."""
+"""Self-update by venv swap, the finisher's rollback, and the result events."""
 
 from __future__ import annotations
 
@@ -587,8 +587,8 @@ def test_the_job_refuses_while_a_migration_runs(opt, state_dir, monkeypatch):
 
 def test_the_job_kind_is_single_flight_and_holds_the_self_update_lock():
     spec = jobs._KINDS[su.KIND]
-    # WP-350: ``_job`` takes its locks itself (resolved, acquired, verified); the update path's set is still [LOCK]
-    assert spec.single_flight and spec.locks({}, None) == [] and su._locks({}, None) == [su.LOCK]  # noqa: SLF001
+    # ``_job`` takes its locks itself (resolved, acquired, verified); the update path's set is still [LOCK]
+    assert spec.single_flight and spec.locks({}, None) == [] and su._locks({}, None) == [su.LOCK]
 
 
 def test_start_records_the_plan_and_launches_the_finisher_from_the_old_venv(opt, state_dir):
@@ -601,7 +601,7 @@ def test_start_records_the_plan_and_launches_the_finisher_from_the_old_venv(opt,
     assert (doc["state"], doc["from"], doc["to"], doc["had_db"]) == ("pending", "1.0.0", "1.1.0", False)
 
 
-# --- WP-168: a release minutes old -----------------------------------------------------------
+# --- a release minutes old -----------------------------------------------------------
 
 
 class LaggingIndex(Uv):
@@ -760,7 +760,7 @@ def test_both_sources_down_raises(monkeypatch):
         su.latest_version()
 
 
-# --- WP-327b: the probe prefers readiness and falls back to liveness ------------------------------
+# --- the probe prefers readiness and falls back to liveness ------------------------------
 
 
 def _wait(health, wait: float = 20) -> str | None:

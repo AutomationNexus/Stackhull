@@ -1,4 +1,4 @@
-/* WP-337(d): the plan's records: status words, owner labels and family badges, the two filters, and the empty
+/* the plan's records: status words, owner labels and family badges, the two filters, and the empty
    answer. A fresh preview reads Cloudflare only on request and is refused while DNS is off. */
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -24,7 +24,7 @@ test('the last plan says when it ran, the row has its status and owner, and a ke
   expect(screen.getByRole('table', { name: 'DNS records' })).toHaveTextContent('waits for review')
   expect(screen.getByText(/The last run's plan, 10:00\. 3 records are in sync\./)).toBeInTheDocument()
   const table = screen.getByRole('table', { name: 'DNS records' })
-  expect(within(table).getByText('Stackhull')).toBeInTheDocument()
+  expect(within(table).getByText('StackHull')).toBeInTheDocument()
   expect(within(table).getByText('v4')).toBeInTheDocument()
 })
 

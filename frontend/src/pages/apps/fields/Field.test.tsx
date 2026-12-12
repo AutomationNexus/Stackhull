@@ -1,4 +1,4 @@
-/* WP-337(d): the API-error-aware Field wrapper: a message for its exact path appears, tied to the control. */
+/* the API-error-aware Field wrapper: a message for its exact path appears, tied to the control. */
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { Input } from '../../../components/ui/Field'

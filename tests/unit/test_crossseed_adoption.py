@@ -1,4 +1,4 @@
-"""WP-118: crossseed's adopted dirs, the no-client ``seasonFromEpisodes`` shadow and the link directory."""
+"""Crossseed's adopted dirs, the no-client ``seasonFromEpisodes`` shadow and the link directory."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def test_without_a_season_the_fresh_block_is_unchanged():
     cfg.settle(block, "module.exports = { delay: 30 };")
     assert block == cfg.fresh("k")
     with pytest.raises(ValueError):
-        _merged({cfg.SEASON: 0.8}, cfg.fresh("k"))  # what host B hit before WP-118
+        _merged({cfg.SEASON: 0.8}, cfg.fresh("k"))  # what host B hit before the fix
 
 
 def test_ensure_link_dir_creates_it_as_the_app_user(tmp_path, monkeypatch):

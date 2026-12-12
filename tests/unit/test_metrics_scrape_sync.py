@@ -1,4 +1,4 @@
-"""WP-339b: ``sync_daemon_scrape`` writes the daemon's scrape file, the credential, and never leaks the token."""
+"""``sync_daemon_scrape`` writes the daemon's scrape file, the credential, and never leaks the token."""
 
 from __future__ import annotations
 

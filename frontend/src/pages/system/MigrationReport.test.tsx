@@ -1,4 +1,4 @@
-/* WP-337(d): the dry-run report as the operator reviews it: blockers and warnings in words, the plan and edge
+/* the dry-run report as the operator reviews it: blockers and warnings in words, the plan and edge
    mapping rows, the removal/ownership/downtime sections, a stale or used stamp, and a failed collector's notice. */
 import { render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'

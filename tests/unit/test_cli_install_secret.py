@@ -1,4 +1,4 @@
-"""WP-107 (WP-42 S-2): ``cs install --secret`` takes a one-shot value from stdin or an echo-off prompt, never argv."""
+"""``cs install --secret`` takes a one-shot value from stdin or an echo-off prompt, never argv."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from test_cli_client import Fake, jdoc, run_with
 from stackhull.cli import commands
 from stackhull.core import redaction
 
-CLAIM = "wp107-claim-value-1"
-ARG_VALUE = "wp107-argument-value-2"
+CLAIM = "claim-value-1"
+ARG_VALUE = "argument-value-2"
 PREVIEW = ("POST", "/api/apps/plex/install/preview")
 INSTALL = ("POST", "/api/apps/plex/install")
 

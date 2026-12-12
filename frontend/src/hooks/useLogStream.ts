@@ -1,7 +1,7 @@
-/* One reader for both log streams (WP-329, UI-1/UI-11/UI-14). Frames are parsed by WP-318's guarded parser,
+/* One reader for both log streams. Frames are parsed by the shared guarded parser,
    batched into one commit per animation frame (with a 250 ms timer for a hidden tab), capped with a count of
    what was dropped, and never keyed by array index. The app log tab, the job view and the Logs page share this
-   one hook; a daemon-journal frame (WP-340b) also carries a timestamp and a journald priority.
+   one hook; a daemon-journal frame also carries a timestamp and a journald priority.
 
    An app or daemon stream that drops is reopened by the hook itself, with the delays a job stream uses (1 s, 2 s,
    4 s), and shows `reconnecting` meanwhile. The delays are a real budget: a connection must stay up for

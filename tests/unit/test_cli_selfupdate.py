@@ -1,4 +1,4 @@
-"""WP-39 part b: ``cs self-update``, ``cs selftest`` and the hidden ``cs _selfupdate-finish``."""
+"""``cs self-update``, ``cs selftest`` and the hidden ``cs _selfupdate-finish``."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_without_yes_a_script_is_refused_and_nothing_is_posted(cli, capsys):
 def test_yes_posts_follows_the_job_and_reports_the_finishers_result(cli, capsys):
     t = fake(last("running"), last("ok"))
     assert run_with(cli, t, "self-update", "--yes") == 0
-    assert json.loads(next(c[3] for c in t.calls if c[0] == "POST")) == {"version": "1.1.0"}  # pinned (D34)
+    assert json.loads(next(c[3] for c in t.calls if c[0] == "POST")) == {"version": "1.1.0"}  # pinned
     assert "self-update ok: 1.0.0 -> 1.1.0" in capsys.readouterr().out
 
 
@@ -159,7 +159,7 @@ def test_an_unreachable_pypi_still_queues_the_job(cli):
     assert json.loads(next(c[3] for c in t.calls if c[0] == "POST")) == {}  # nothing to pin: the job resolves it
 
 
-# --- WP-234 (D34): the exact target, its notes, what's new and the manual rollback -------------------------
+# --- the exact target, its notes, what's new and the manual rollback -------------------------
 
 ROLLBACK = ("POST", "/api/system/self-update/rollback")
 SEEN = ("POST", "/api/system/self-update/whats-new/seen")

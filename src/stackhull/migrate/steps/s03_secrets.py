@@ -1,11 +1,11 @@
-"""Step 3, import secrets, keys and registry auths (MIGRATION section 5, LINKS section 3 and 3.1).
+"""Step 3, import secrets, keys and registry auths.
 
 Values go from v1 straight into the secret store; the ledger and the log get names and counts
-only (S1). Existing secrets are never overwritten, so a re-run is safe. Each app's own config
+only. Existing secrets are never overwritten, so a re-run is safe. Each app's own config
 wins over the v1 state. qBittorrent is confirmed with ONE live login using the offline-verified
 password; a failed login stops the step. There is no undo: nothing here changes v1, and the
 secrets are what the cutover adopts. Secrets come from ``state.json`` only; v1's live ``.env`` files
-are not imported here. A live host can differ from what v1 would render (RISKS R62), so the
+are not imported here. A live host can differ from what v1 would render, so the
 snapshot copies the live compose and ``.env`` files byte-for-byte and rollback restores those
 copies; nothing re-renders a v1 file.
 """
@@ -62,7 +62,7 @@ def _kind(name: str) -> str:
 def _put(env: Env, name: str, value: Any, kind: str | None = None, *, verified: bool = True) -> bool:
     """Store ``value`` under ``name`` unless it exists or is empty; True when written.
 
-    WP-190: the value comes from the v1 install (``adopted``). ``verified=False`` (a v1 state row nobody
+    the value comes from the v1 install (``adopted``). ``verified=False`` (a v1 state row nobody
     checked against the app) leaves a password's in-use state unknown rather than claiming it works.
     """
     sec = env.rt.secrets
@@ -91,7 +91,7 @@ def import_state(env: Env) -> int:
 
 
 def adopt_keys(env: Env) -> list[str]:
-    """Adopt each app's own API key (LINKS section 3), never regenerating one."""
+    """Adopt each app's own API key, never regenerating one."""
     got: list[str] = []
     with tempfile.TemporaryDirectory(prefix="cs-adopt-") as tmp:
         for app in env.plan.get("apps", []):
@@ -181,16 +181,16 @@ QBIT_CHECKLIST = ("qbittorrent: no v1 password candidate matched; record the Web
 def adopt_qbit(env: Env) -> str:
     """Offline-verify the candidates, then confirm the first match with one login.
 
-    A ``qbittorrent.webui_password`` the operator already stored with ``--current`` (WP-115) that
+    A ``qbittorrent.webui_password`` the operator already stored with ``--current`` that
     verifies against the stored hash is kept (``stored``); no candidate and no such value is a
     checklist item naming that command (``no_match``). A qbittorrent that v1 had stopped is not migrated, so
-    nothing is checked (``stopped``; WP-134).
+    nothing is checked (``stopped``).
     """
     apps = env.plan.get("apps", [])
     app = next((a for a in apps if a["app_id"] == "qbittorrent"), None)
     if app is None:
         return "absent"
-    if not app.get("was_running"):  # step 5 skips it too, so nothing would answer the login (WP-134)
+    if not app.get("was_running"):  # step 5 skips it too, so nothing would answer the login
         env.ctx.log("qbittorrent: stopped in v1, not migrated; credentials not checked")
         return "stopped"
     dirs = {a["app_id"]: _dirs(a) for a in apps if a["app_id"] in ("crossseed", "sonarr", "radarr")}
@@ -199,7 +199,7 @@ def adopt_qbit(env: Env) -> str:
     sec = env.rt.secrets
     if stored and sec.exists("qbittorrent.webui_password") and qbit_verify(sec.get("qbittorrent.webui_password").reveal(), stored):
         _put(env, "qbittorrent.webui_username", conf.get(USER_KEY) or "admin", "password")
-        sec.mark("qbittorrent.webui_password", True)  # it verifies against v1's own hash (WP-190)
+        sec.mark("qbittorrent.webui_password", True)  # it verifies against v1's own hash
         return "stored"
     with tempfile.TemporaryDirectory(prefix="cs-qbit-") as tmp:
         found = v1_probes.qbit_candidates(dirs, Path(tmp))
@@ -218,7 +218,7 @@ def adopt_qbit(env: Env) -> str:
 
 
 def _refuse_shared_names(env: Env, entries: list[dict[str, Any]], logins: list[tuple[str, str, str, str]]) -> None:
-    """Stop before any registry write when two hosts map to one secret name (WP-42 S-3).
+    """Stop before any registry write when two hosts map to one secret name.
 
     Otherwise one host would log in with the other's password. A saved entry's name counts too. The
     error and the log name the hosts only, never a value.

@@ -1,7 +1,7 @@
-/* WP-337(a): the visual gate cannot silently miss a nav route. `e2e/visual.spec.ts` keeps its own ROUTES table
+/* the visual gate cannot silently miss a nav route. `e2e/visual.spec.ts` keeps its own ROUTES table
    (a Playwright spec cannot import `nav.ts`, which pulls in the icon components), so this guard reads that file
    as text and fails, naming the path, when a NAV path is not a route there. It also re-runs the backfill
-   inventory from the WP-337 spec: every module the inventory lists has a co-located test unless it sits on
+   inventory from the spec: every module the inventory lists has a co-located test unless it sits on
    EXEMPT with a reason. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -60,7 +60,7 @@ function walk(dir: string, match: RegExp): string[] {
   return out
 }
 
-/** The same module set the WP-337 inventory command emits (`git ls-files` globs minus tests/types/schema). */
+/** The same module set the inventory command emits (`git ls-files` globs minus tests/types/schema). */
 function inventory(): string[] {
   const out = [
     ...walk('src/hooks', /\.(ts|tsx)$/),

@@ -1,4 +1,4 @@
-"""Manual checklist steps of an app (LINKS section 8): what is shown and which are done (WP-34a2).
+"""Manual checklist steps of an app: what is shown and which are done.
 
 The done state is the activity log: the newest ``checklist.done``/``checklist.undone`` row for
 ``<app>:<item>`` written since the app's current install. Removing the app ends that install, so a
@@ -35,7 +35,7 @@ def is_done(rt: Any, app_id: str, item_id: str, since: str | None = None) -> boo
     return bool(row and row["action"] == DONE)
 
 
-LOGIN_UNCONFIRMED = "own-login-unconfirmed"  # WP-261i: shown while the app waits for its own login to be confirmed
+LOGIN_UNCONFIRMED = "own-login-unconfirmed"  # shown while the app waits for its own login to be confirmed
 
 
 def items(rt: Any, manifest: Any) -> list[dict[str, Any]]:
@@ -48,16 +48,16 @@ def items(rt: Any, manifest: Any) -> list[dict[str, Any]]:
     ]  # fmt: skip
     if login_unconfirmed(rt, manifest.id):
         out.insert(0, {"id": LOGIN_UNCONFIRMED, "url": None, "done": is_done(rt, manifest.id, LOGIN_UNCONFIRMED, since),
-                       "title": f"Stackhull could not confirm {manifest.name}'s own login; Stackhull sign-in stays on"})  # fmt: skip
+                       "title": f"StackHull could not confirm {manifest.name}'s own login; StackHull sign-in stays on"})  # fmt: skip
     return out
 
 
 def login_unconfirmed(rt: Any, app_id: str) -> bool:
-    """Report whether the app waits for its own login to be confirmed (WP-261i); a database without the table says no."""
+    """Report whether the app waits for its own login to be confirmed; a database without the table says no."""
     try:
         row = rt.db.connection().execute(
             "SELECT state FROM login_policy WHERE app_id = ?", (app_id,)
         ).fetchone()  # fmt: skip
-    except Exception:  # noqa: BLE001 - a pre-2100 database (or a unit fake) has no policy rows
+    except Exception:  # a pre-2100 database (or a unit fake) has no policy rows
         return False
     return bool(row and row["state"] == "unconfirmed")

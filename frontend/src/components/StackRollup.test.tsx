@@ -1,4 +1,4 @@
-/* WP-337(d): a stack's roll-up line: every figure has its word, and the dots are decorative. */
+/* a stack's roll-up line: every figure has its word, and the dots are decorative. */
 import { render } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Schemas } from '../api/client'

@@ -1,4 +1,4 @@
-"""WP-256: the docker_api proxy counts as part of the app's lifecycle without being a manifest sidecar (ADR-091).
+"""The docker_api proxy counts as part of the app's lifecycle without being a manifest sidecar.
 
 An installed app whose main sets ``docker_api: read`` has a second container, ``cs-<app>-dockerapi``, in its
 compose project. Install brings it up, stop/start and remove cover it, health and status see it, and the nightly
@@ -75,7 +75,7 @@ def test_stop_and_start_cover_the_proxy(rt):
 
 
 def test_start_recreates_a_proxy_that_is_gone(rt):
-    """The rendered stack is the declaration (WP-72), so a removed proxy comes back with ``compose up``."""
+    """The rendered stack is the declaration, so a removed proxy comes back with ``compose up``."""
     rt.docker.remove_container(PROXY, force=True)
     ctx = StubCtx(rt)
     start_app(ctx, "web")
@@ -91,7 +91,7 @@ def test_remove_takes_the_proxy_down_with_the_app(rt):
 def test_install_makes_the_socket_volume_and_compose_down_alone_keeps_it(rt):
     assert VOLUME in rt.docker.volumes
     rt.docker.compose_down(ProjectName.for_app("web"), rt.paths.stacks / "web")
-    assert VOLUME in rt.docker.volumes  # the leftover WP-261b removes
+    assert VOLUME in rt.docker.volumes  # the leftover the app removal removes
 
 
 def test_remove_takes_the_socket_volume_with_the_app_and_says_so(rt):

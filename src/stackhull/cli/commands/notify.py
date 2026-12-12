@@ -1,8 +1,8 @@
-"""``cs notify``: notification channels and the event catalogue over ``/api/notifications`` (WP-55c, ADR-068).
+"""``cs notify``: notification channels and the event catalogue over ``/api/notifications``.
 
 A channel's secret fields (``KINDS[kind][0]``) are write-only. A value is read from stdin (``--secret NAME=-``, one
 line per occurrence, in the order given) or an echo-off prompt on a terminal, never from an argument, and it never
-reaches stdout, stderr, an error or a log record (S1, rule 4). ``edit`` is ``GET``, a local merge and a full
+reaches stdout, stderr, an error or a log record. ``edit`` is ``GET``, a local merge and a full
 ``PUT``; a secret it does not name keeps its stored value (the API's rule).
 """
 

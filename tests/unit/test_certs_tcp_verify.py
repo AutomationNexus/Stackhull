@@ -1,4 +1,4 @@
-"""WP-22b: passthrough PROXY-v2 verify endpoints, ``swap.locked``, per-cert safety-net problems, a stopped Traefik."""
+"""Passthrough PROXY-v2 verify endpoints, ``swap.locked``, per-cert safety-net problems, a stopped Traefik."""
 
 from __future__ import annotations
 

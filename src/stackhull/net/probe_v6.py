@@ -1,4 +1,4 @@
-"""The doctor IPv6 probe: a real egress test in a musl and a glibc container (RISKS R5)."""
+"""The doctor IPv6 probe: a real egress test in a musl and a glibc container."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def host_v6_egress(target: str | None) -> bool:
 
 
 def classify(run: ProbeRun, v6_mode: str, host_egress: bool | None = None) -> CheckResult:
-    """Map a probe run to the ``ipv6.probe.<libc>`` check result (table in WP-06).
+    """Map a probe run to the ``ipv6.probe.<libc>`` check result.
 
     ``host_egress`` is the host's own IPv6 egress (``None`` when not tested); it only matters when the
     container has none, to tell a host without IPv6 from a broken container path.
@@ -186,7 +186,7 @@ def classify(run: ProbeRun, v6_mode: str, host_egress: bool | None = None) -> Ch
         if v6_mode == "ula":
             return CheckResult(cid, "ok", f"IPv6 egress works; {ULA_WARNING}", data=data)
         return CheckResult(cid, "warn", "IPv6 egress works but containers prefer IPv4 (RFC 6724)",
-                           "see RISKS R5", data)  # fmt: skip
+                           "preferring IPv4 is harmless: see ipv6.probe in docs/troubleshooting.md", data)  # fmt: skip
     return CheckResult(cid, "ok", "IPv6 egress works and IPv6 is preferred", data=data)
 
 

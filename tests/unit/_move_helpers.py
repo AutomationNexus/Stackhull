@@ -1,4 +1,4 @@
-"""Helpers for the WP-261j exposure-move tests: a runtime whose redeploy only allocates ports, and readers of what a move left."""
+"""Helpers for the exposure-move tests: a runtime whose redeploy only allocates ports, and readers of what a move left."""
 
 from __future__ import annotations
 

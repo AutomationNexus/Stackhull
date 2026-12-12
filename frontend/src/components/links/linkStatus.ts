@@ -1,4 +1,4 @@
-/* The status word a link shows (WP-120). The reconciler keeps a link it deferred (WP-116: the consumer still runs
+/* The status word a link shows. The reconciler keeps a link it deferred (the consumer still runs
    its adopted v1 image) as `pending` with LINK_DEFERRED as its last error (`reconcile.is_deferred`); the panel
    names it "deferred" instead, since it waits for the app's first update and is not a failure. */
 import type { Schemas } from '../../api/client'

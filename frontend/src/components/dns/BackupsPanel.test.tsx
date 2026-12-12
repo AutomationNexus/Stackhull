@@ -1,4 +1,4 @@
-/* WP-337(d): zone backups: the empty state, restore confirmation, the result counts, and the write-cap refusal's
+/* zone backups: the empty state, restore confirmation, the result counts, and the write-cap refusal's
    "Restore anyway" (force) path. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -28,7 +28,7 @@ test('restore asks first, then reports applied/failed/skipped and reloads the pa
   render(<BackupsPanel onChanged={onChanged} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Restore 2026-12-01 10:00' }))
   const ask = screen.getByRole('alertdialog', { name: 'Restore 2026-12-01 10:00?' })
-  expect(ask).toHaveTextContent(/Records not owned by Stackhull are left alone/)
+  expect(ask).toHaveTextContent(/Records not owned by StackHull are left alone/)
   fireEvent.click(screen.getByRole('button', { name: 'Confirm restore' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Restored: 2 applied, 0 failed, 1 skipped.')
   expect(onChanged).toHaveBeenCalledTimes(1)

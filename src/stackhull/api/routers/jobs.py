@@ -1,4 +1,4 @@
-"""``jobs`` routes: list, get, cancel and the event stream (ARCH sections 9 and 21)."""
+"""``jobs`` routes: list, get, cancel and the event stream."""
 
 from __future__ import annotations
 

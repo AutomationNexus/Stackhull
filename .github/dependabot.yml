@@ -1,7 +1,8 @@
 version: 2
-# One grouped minor/patch PR per ecosystem each week; majors are held back
-# until they have been tested deliberately (the 1.0.0 pin set is gated on a
-# real host). Security updates do not depend on this file.
+# One grouped minor/patch PR per ecosystem each week. pip and npm majors are held
+# back until they have been tested deliberately (the 1.0.0 pin set is gated on a
+# real host). Action majors arrive on the same weekly schedule for a deliberate
+# review and are never auto-merged. Security updates do not depend on this file.
 updates:
   - package-ecosystem: pip
     directory: /
@@ -42,8 +43,8 @@ updates:
       actions-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    ignore:
-      # Action majors (checkout v4 -> v7 etc.) are deliberate upgrades, not
-      # weekly noise; security fixes still arrive as security updates.
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+    # Action majors are proposed on the weekly schedule so each one gets a
+    # deliberate review rather than being held indefinitely. They are never
+    # merged automatically: the repository has no auto-merge for them, and a
+    # major is upgraded in a separate, tested change (a SHA-pinned action moves
+    # its commit pin and version comment together).

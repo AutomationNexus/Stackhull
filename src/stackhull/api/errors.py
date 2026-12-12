@@ -1,4 +1,4 @@
-"""The one error body, the closed code list and the exception handlers (SECURITY S1)."""
+"""The one error body, the closed code list and the exception handlers."""
 
 from __future__ import annotations
 
@@ -52,9 +52,9 @@ class ErrorCode(StrEnum):
     NOT_ROTATABLE = "not_rotatable"
     DERIVED_SECRET = "derived_secret"
     GUARDRAIL_CONFIRMATION_REQUIRED = "guardrail_confirmation_required"
-    GROUP_CONFLICT = "group_conflict"  # WP-217: a second member of an exclusive switch group
-    PREVIEW_STALE = "preview_stale"  # WP-220b: a switch confirm against a changed preview
-    DNS_OFF = "dns_off"  # WP-214: a Cloudflare read was asked for while dns.mode is off
+    GROUP_CONFLICT = "group_conflict"  # a second member of an exclusive switch group
+    PREVIEW_STALE = "preview_stale"  # a switch confirm against a changed preview
+    DNS_OFF = "dns_off"  # a Cloudflare read was asked for while dns.mode is off
     UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
 
@@ -106,7 +106,7 @@ def field_errors(errors: dict[str, list[str]], what: str) -> ApiError:
 
 
 def lan_risk_error(exc: Any) -> ApiError:
-    """Build the 422 of a ``LanRiskUnacknowledged``: the apps, the risk codes of each and the sentence of each (WP-261c)."""
+    """Build the 422 of a ``LanRiskUnacknowledged``: the apps, the risk codes of each and the sentence of each."""
     return ApiError(ErrorCode.VALIDATION_ERROR, str(exc),
                     {"apps": exc.apps, "risks": exc.risks, "messages": exc.messages})  # fmt: skip
 
@@ -163,7 +163,7 @@ async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
 
 
 def _raised_by_us(exc: BaseException) -> bool:
-    """Tell whether the frame that raised ``exc`` is Stackhull code (not a library's)."""
+    """Tell whether the frame that raised ``exc`` is StackHull code (not a library's)."""
     tb = exc.__traceback__
     if tb is None:
         return False
@@ -184,10 +184,10 @@ async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
             return error_response(code, message or str(exc))
     error_id = secrets.token_hex(6)
     log.error("unhandled %s error_id=%s", type(exc).__name__, error_id, exc_info=exc)
-    from stackhull.api.auth import hsts_headers  # noqa: PLC0415
+    from stackhull.api.auth import hsts_headers  # deferred: auth imports this module at load time
 
     headers = {**SECURITY_HEADERS, **hsts_headers(request)}  # the outer ServerErrorMiddleware skips our middleware
-    if (req := logctx.current("req")) is not None:  # WP-338: RequestId does not reset on this path
+    if (req := logctx.current("req")) is not None:  # RequestId does not reset on this path
         headers["X-Request-Id"] = str(req)
     if request.url.path.startswith("/api/"):
         headers["Cache-Control"] = "no-store"

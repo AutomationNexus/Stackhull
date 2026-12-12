@@ -21,7 +21,7 @@ def db(state_dir):
 
 
 def test_a_new_connection_caps_the_wal_with_journal_size_limit(db):
-    # WP-341: a per-connection pragma, so every connection after the update carries it
+    # A per-connection pragma, so every connection after the update carries it
     assert int(db.connection().execute("PRAGMA journal_size_limit").fetchone()[0]) == 67108864
 
 

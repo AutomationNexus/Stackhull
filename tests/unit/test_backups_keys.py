@@ -1,4 +1,4 @@
-"""WP-23 part c: the backup key file, its id and the recovery-key text (ADR-014)."""
+"""The backup key file, its id and the recovery-key text."""
 
 from __future__ import annotations
 

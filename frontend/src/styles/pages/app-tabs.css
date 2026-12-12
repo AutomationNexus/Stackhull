@@ -1,4 +1,4 @@
-/* App detail tabs, their fields and the shared app dialogs (WP-57b): only what the shared blocks in
+/* App detail tabs, their fields and the shared app dialogs: only what the shared blocks in
    components.css do not already cover. That means the Settings panels and field groups, the host-port
    table, the log and shell toolbars, the terminal frame, the job meter, and the install, remove,
    guardrail and phrase dialog bodies. Tokens only; no new colour or spacing values. See docs/design-system.md. */
@@ -16,7 +16,7 @@
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 var(--sp-4); }
 .choices { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
 .choices label { display: inline-flex; align-items: center; gap: var(--sp-1); }
-/* The Address control (WP-261j): a radio and its label on one line, the meaning under both. */
+/* The Address control: a radio and its label on one line, the meaning under both. */
 .address-options { display: grid; gap: var(--sp-2); }
 .address-option { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-2); align-items: baseline; }
 .address-option > input { align-self: center; }
@@ -24,7 +24,7 @@
 .confirm-box { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--status-warn); border-radius: var(--r-sm); background: var(--status-warn-tint); }
 .confirm-box p { margin: 0; }
 .confirm-box .actions { margin: 0; }
-/* Ports an option publishes or stops publishing, and the grandfathered-ports notice (WP-324): text lists, tokens only. */
+/* Ports an option publishes or stops publishing, and the grandfathered-ports notice: text lists, tokens only. */
 .address-option > .port-facts, .address-option > .port-note { grid-column: 2; }
 .port-facts .field-help, .port-note { margin: 0; }
 .port-list { margin: 0; padding-left: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-sm); overflow-wrap: anywhere; }

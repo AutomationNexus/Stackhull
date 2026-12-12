@@ -1,4 +1,4 @@
-"""WP-30c: ``ctx.files.remove`` is confined like ``write`` and keeps ``.hook-files`` honest."""
+"""``ctx.files.remove`` is confined like ``write`` and keeps ``.hook-files`` honest."""
 
 from __future__ import annotations
 

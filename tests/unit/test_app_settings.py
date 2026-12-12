@@ -1,4 +1,4 @@
-"""WP-238: manifest ``settings`` / ``settings_extra_env``, the options groups, the API round trip and the CLI."""
+"""Manifest ``settings`` / ``settings_extra_env``, the options groups, the API round trip and the CLI."""
 
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def test_extra_env_rules(tuned):
                  "NODE_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "BASH_ENV", "ENV", "PERL5OPT", "RUBYOPT", "GCONV_PATH",
                  "HOSTALIASES", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES", "PYTHONPATH", "PYTHONSTARTUP",
                  "SSL_CERT_FILE", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "FTP_PROXY"):
-        assert "managed by Stackhull" in put({"name": name, "value": "x"})["extra_env.0.name"], name
+        assert "managed by StackHull" in put({"name": name, "value": "x"})["extra_env.0.name"], name
     for name in ("LB_STRATEGY", "TUNED_KEY"):  # a declared setting env, a secret env
         assert "already set by the manifest" in put({"name": name, "value": "x"})["extra_env.0.name"]
     assert "environment variable name" in put({"name": "lower", "value": "x"})["extra_env.0.name"]

@@ -1,4 +1,4 @@
-"""The read-only guards (WP-16, RISKS R14)."""
+"""The read-only guards."""
 
 from __future__ import annotations
 

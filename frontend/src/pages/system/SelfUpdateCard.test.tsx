@@ -5,7 +5,7 @@ import type { Schemas } from '../../api/client'
 import { res, sent, stubEventSource, stubFetch } from '../../test/helpers'
 import { SelfUpdate } from './SelfUpdate'
 
-// WP-234b: target and bump, automatic updates, release notes, what's new, rollback.
+// target and bump, automatic updates, release notes, what's new, rollback.
 beforeEach(() => {
   document.cookie = 'cs_csrf=tok'
   stubEventSource()
@@ -34,7 +34,7 @@ test('the target and its bump badge are shown; a patch carries no major warning'
   expect(screen.queryByText(/never installed automatically/)).toBeNull()
 })
 
-test('a warning in the target notes is red before the update (WP-249)', async () => {
+test('a warning in the target notes is red before the update', async () => {
   const preview: Schemas['NotesPreviewOut'] = {
     state: 'ready', reason: null, notes: [], risk: { kind: 'migration', note: 'the state root moves' },
   }

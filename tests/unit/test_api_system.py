@@ -1,4 +1,4 @@
-"""WP-11 part a: the ``system`` and ``activity`` routes."""
+"""The ``system`` and ``activity`` routes."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def test_health_is_public_and_unchanged(cli):
     assert r.json() == {"status": "ok", "version": version("stackhull")}
 
 
-# -- WP-327b: readiness --------------------------------------------------------------------------
+# -- readiness --------------------------------------------------------------------------
 
 
 @pytest.fixture

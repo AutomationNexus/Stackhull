@@ -1,4 +1,4 @@
-"""WP-27c: ``data {read_only}`` renders ``:ro``; the default renders as before."""
+"""``data {read_only}`` renders ``:ro``; the default renders as before."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def test_stash_mounts_data_read_only_and_sonarr_does_not():
 
 
 def _data_volume(app_id):
-    import yaml  # noqa: PLC0415
+    import yaml
 
     doc = yaml.safe_load((Path(__file__).parents[1] / "golden" / app_id / "compose.yml").read_text(encoding="utf-8"))
     vols = next(iter(doc["services"].values()))["volumes"]

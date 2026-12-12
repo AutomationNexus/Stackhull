@@ -1,4 +1,4 @@
-"""v1.5 M1: the login lockout survives a restart (``login_limit``, migration 2063).
+"""The login lockout survives a restart (``login_limit``, migration 2063).
 
 The limiter kept its records in memory, so restarting the service refunded an attacker's
 failures. These tests drive one limiter, build a second one on the same database (a restart in

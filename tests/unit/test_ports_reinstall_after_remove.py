@@ -1,4 +1,4 @@
-"""WP-323a: a reinstall is a fresh install, so it never inherits the grandfather flag of the install before it.
+"""A reinstall is a fresh install, so it never inherits the grandfather flag of the install before it.
 
 ``mark_removed`` keeps the app's row, and with it ``publish_legacy``; ``upsert_app`` never writes the flag. The one
 seam that clears it is ``install._install_one``, before the redeploy allocates, so a reinstall on ``internal``

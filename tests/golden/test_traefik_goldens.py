@@ -37,8 +37,8 @@ def render_all() -> dict[str, bytes]:
 
 def test_traefik_goldens():
     actual = render_all()
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         for old in EXPECTED.glob("*.yml"):
             if not old.name.startswith(("tcp-", "raw-")):  # those belong to their own tests
                 old.unlink()
@@ -80,8 +80,8 @@ def test_a_raw_app_changes_nothing_while_the_setting_is_off():
 
 def test_traefik_raw_goldens():
     actual = render_raw()
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         for name, data in actual.items():
             (EXPECTED / name).write_bytes(data)
         return

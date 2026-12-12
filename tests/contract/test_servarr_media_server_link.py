@@ -1,4 +1,4 @@
-"""WP-27b: the ``Plex (CS)`` notification that sonarr and radarr get from a ``media-server`` provider."""
+"""The ``Plex (CS)`` notification that sonarr and radarr get from a ``media-server`` provider."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def test_unlink_deletes_only_the_managed_entry(env):
 
 
 def test_a_jellyfin_provider_writes_no_plex_notification(pilot, monkeypatch):
-    """WP-269: the notification is Plex's; a Jellyfin media-server link is ok with nothing to write."""
+    """The notification is Plex's; a Jellyfin media-server link is ok with nothing to write."""
     env = pilot("sonarr", "jellyfin")
     assert hookctx.run_phase(LinkCtx(env.rt), "jellyfin", "harvest", stage="readback").ok
     notif = FakeServarr("/api/v3", env.key("sonarr", "api_key"), "notification", PLEX_SCHEMA)

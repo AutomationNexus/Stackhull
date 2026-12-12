@@ -1,4 +1,4 @@
-"""WP-30a: the flat-key TOML line editor (``toml_get`` / ``toml_set`` / ``toml_del``)."""
+"""The flat-key TOML line editor (``toml_get`` / ``toml_set`` / ``toml_del``)."""
 
 from __future__ import annotations
 

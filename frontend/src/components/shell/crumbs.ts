@@ -1,4 +1,4 @@
-/* The topbar's breadcrumb (WP-52): derived from the matched route and nav.ts, never from the page body.
+/* The topbar's breadcrumb: derived from the matched route and nav.ts, never from the page body.
    The section crumb links to that section's first page, then the nav entry, then any deeper segments —
    so `/store/custom/new` reads "Apps / Store / Custom / New" and the last crumb is the page title. */
 import { NAV } from '../../nav'

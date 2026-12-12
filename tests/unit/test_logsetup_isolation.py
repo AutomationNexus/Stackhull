@@ -1,4 +1,4 @@
-"""WP-312b A3: the suite's ``isolate_logging`` fixture resets rate-limit state between tests."""
+"""The suite's ``isolate_logging`` fixture resets rate-limit state between tests."""
 
 from __future__ import annotations
 

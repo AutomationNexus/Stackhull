@@ -1,4 +1,4 @@
-"""Certificate routes (ARCH section 21): the rows, what is due, the DNS preflight, issue and the token."""
+"""Certificate routes: the rows, what is due, the DNS preflight, issue and the token."""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ def issue(response: Response, rt: Runtime, body: IssueBody | None = None) -> dic
 @router.put(
     "/certs/cloudflare-token", status_code=204,
     dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True},
-)  # the shared and the per-certificate token (WP-62b) are both a secret value (S8, AUD-5)
+)  # the shared and the per-certificate token are both a secret value
 def put_token(body: TokenBody, rt: Runtime, name: str | None = None) -> None:
     """Store a shared or per-certificate Cloudflare token; never return its value."""
     store = CertStore(rt)

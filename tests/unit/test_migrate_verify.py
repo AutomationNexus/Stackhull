@@ -1,4 +1,4 @@
-"""WP-40 part d: step 11, verify (every check is faked at the step's seams)."""
+"""Step 11, verify (every check is faked at the step's seams)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def x(life, tmp_path, monkeypatch):
         return SimpleNamespace(ok=ok, fatal=False, detail="10.0.0.9:6767: ConnectionRefusedError")
 
     monkeypatch.setattr(v.health, "probe_once", probe)
-    monkeypatch.setattr(v, "_clock", lambda: w.now[0])  # a fake clock: no test really sleeps (WP-135)
+    monkeypatch.setattr(v, "_clock", lambda: w.now[0])  # a fake clock: no test really sleeps
     monkeypatch.setattr(v, "_sleep", lambda s: w.now.__setitem__(0, w.now[0] + s))
     monkeypatch.setattr(v.reconcile, "rows", lambda rt: w.rows)
     monkeypatch.setattr(v, "CertStore", lambda rt: object())
@@ -81,7 +81,7 @@ def test_verify_has_no_undo_and_makes_no_docker_call(x):
     assert len(x.docker.calls) == x.mark
 
 
-def test_a_deferred_link_passes_a_real_error_still_fails(x):  # WP-116
+def test_a_deferred_link_passes_a_real_error_still_fails(x):
     from stackhull.lifecycle.hooks import LINK_DEFERRED
 
     x.rows = [{"consumer": "maintainerr", "status": "pending", "last_error": LINK_DEFERRED}]
@@ -94,21 +94,21 @@ def test_a_deferred_link_passes_a_real_error_still_fails(x):  # WP-116
     assert failed(x) == ["link.profilarr.error", "link.sonarr.pending"]
 
 
-def test_an_app_healthy_at_the_first_probe_is_probed_once_and_never_waits(x):  # WP-135
+def test_an_app_healthy_at_the_first_probe_is_probed_once_and_never_waits(x):
     v.do(x.env)
     assert x.probes == [("alpha", 0.0)] and "waiting for" not in x.ctx.text
 
 
-def test_an_app_a_link_hook_just_restarted_is_waited_for(x):  # WP-135: bazarr, 13 s after its restart
+def test_an_app_a_link_hook_just_restarted_is_waited_for(x):  # bazarr, 13 s after its restart
     x.probe_ok = lambda n: n > 3  # refused three times, then up
     v.do(x.env)
     assert failed(x) == [] and "verify: waiting for alpha (starting)" in x.ctx.text
     assert len(x.probes) == 4 and x.probes[-1][1] == 2 * v.health.POLL_S  # the gate's poll, on the fake clock
     assert "verify: alpha is healthy after 4s" in x.ctx.text
-    assert "10.0.0.9" not in x.ctx.text  # names and classes only (S1)
+    assert "10.0.0.9" not in x.ctx.text  # names and classes only
 
 
-def test_an_app_still_down_at_its_health_timeout_fails(x):  # WP-135
+def test_an_app_still_down_at_its_health_timeout_fails(x):
     x.probe_ok = False
     with pytest.raises(StepError):
         v.do(x.env)
@@ -116,7 +116,7 @@ def test_an_app_still_down_at_its_health_timeout_fails(x):  # WP-135
     assert 120 <= x.now[0] < 120 + v.health.POLL_S + 1  # the app's own health.timeout, not a second policy
 
 
-def test_starting_apps_share_one_wait_counted_from_the_first_app_probe(x):  # WP-135
+def test_starting_apps_share_one_wait_counted_from_the_first_app_probe(x):
     x.led.set_app("beta", "configured")
     x.probe_ok = False
     with pytest.raises(StepError):

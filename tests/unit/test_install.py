@@ -1,4 +1,4 @@
-"""WP-08b: install (render, config dirs, up, gate, record), idempotence and failure cleanup."""
+"""Install (render, config dirs, up, gate, record), idempotence and failure cleanup."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def test_install_passes_the_render_config_dirs_to_ensure(life, server, monkeypat
 
 
 def test_an_override_outside_config_root_installs_and_redeploys(life, server, monkeypatch):
-    """WP-63 B: only the manager-owned source is passed on; the operator's override never is."""
+    """Only the manager-owned source is passed on; the operator's override never is."""
     mounts = [{"kind": "config", "target": "/config"}, {"kind": "config", "subpath": "extra", "target": "/extra"}]
     rt = life.build(web={"port": server.port, "mounts": mounts})
     monkeypatch.setattr(redeploy, "_stat", lambda _p: os.stat(rt.paths.root))  # it exists on the host
@@ -220,11 +220,11 @@ def test_a_seeded_api_key_is_one_exportarr_accepts_and_an_existing_one_is_kept(l
 
 
 def test_a_reinstall_replaces_a_kept_strict_key_its_exporter_refuses(life, server):
-    # WP-274 review: a removed app keeps its secrets; its reinstall would gate on an exporter refusing the old key,
+    # a removed app keeps its secrets; its reinstall would gate on an exporter refusing the old key,
     # and rotation needs an installed app, so the reinstall replaces it. An installed app's key is never replaced.
     from stackhull.lifecycle.remove import remove_app
 
-    old = "a" * 21 + "-" + "b" * 21  # the 43-character URL-safe form an older Stackhull generated
+    old = "a" * 21 + "-" + "b" * 21  # the 43-character URL-safe form an older StackHull generated
     spec = [{"name": "api_key", "kind": "api_key", "harvest": "preseed", "format": "api_key_alnum"},
             {"name": "loose", "kind": "api_key", "harvest": "preseed"}]  # fmt: skip
     rt = life.build(web={"port": server.port, "secrets": spec})
@@ -252,7 +252,7 @@ def test_the_job_kind_locks_every_app_of_the_plan_and_runs(life, server):
     from stackhull.core import jobs
 
     rt = life.build(web={"port": server.port, "requires": ["dep"]}, dep={"port": server.port})
-    assert jobs._KINDS["app.install"].locks({"app": "web"}, rt) == []  # the job locks (WP-21)
+    assert jobs._KINDS["app.install"].locks({"app": "web"}, rt) == []  # the job locks
     locks = install_module._locks
     assert locks({"app": "web"}, rt) == ["network", "app:web"]
     assert locks({"app": "web", "with_requires": True}, rt) == ["network", "app:dep", "app:web"]

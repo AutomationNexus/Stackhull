@@ -1,4 +1,4 @@
-"""WP-40 part b: step 4, the certificate import from the v1 ``acme.json`` (no ACME request, no write)."""
+"""Step 4, the certificate import from the v1 ``acme.json`` (no ACME request, no write)."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def acme(path: Path, *bundles) -> None:
 
 
 class _Store:
-    """The runtime's settings store, reduced to ``update`` (WP-189: step 4 carries v1's ACME settings)."""
+    """The runtime's settings store, reduced to ``update`` (step 4 carries v1's ACME settings)."""
 
     def __init__(self, rt):
         self.rt = rt
@@ -90,7 +90,7 @@ def test_staging_and_foreign_certs_are_skipped_and_the_latest_expiry_wins(world)
 
 
 def test_a_stale_cert_in_an_older_resolver_never_beats_the_valid_one(world):
-    """WP-142: v1's resolver 0 holds an expired copy, resolver 1 the live one."""
+    """v1's resolver 0 holds an expired copy, resolver 1 the live one."""
     stale = throwaway_bundle(["example.com", "*.example.com"], days=-30)
     live = throwaway_bundle(["example.com", "*.example.com"], days=80)
     enc = base64.b64encode

@@ -1,4 +1,4 @@
-"""WP-261c, WP-261g: the risks of a new install (one function, one sentence each) and the manifest flag behind them."""
+"""The risks of a new install (one function, one sentence each) and the manifest flag behind them."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ from stackhull.apps.manifest import ManifestError, parse_manifest
 from stackhull.apps.registry import Registry
 from stackhull.lifecycle import exposure_default as ed
 
-# the audit of WP-261c: no preseeded admin, first visitor wins; better-ccflare joined in WP-261f (open until its first key)
+# no preseeded admin, first visitor wins; better-ccflare joined later (open until its first key)
 FIRST_VISITOR_ADMIN = {"uptime-kuma", "wizarr", "seerr", "better-ccflare"}
-# WP-261i moved heimdall, maintainerr and threadfin to internal/domain: an app with a web port and no login of its own
-# may not allow a LAN port, so an install without a domain cannot land them where the Stackhull sign-in is skipped
+# heimdall, maintainerr and threadfin moved to internal/domain: an app with a web port and no login of its own
+# may not allow a LAN port, so an install without a domain cannot land them where the StackHull sign-in is skipped
 NO_LOGIN_ON_A_LAN_PORT = set()  # only traefik still allows a LAN port, and it serves no web UI of its own
 NEEDS_HTTPS_ON_A_LAN_PORT = {"snappymail", "vaultwarden"}
 
@@ -49,7 +49,7 @@ def test_only_a_lan_port_has_risks_unless_a_domain_has_no_sso_in_front(exposure)
 
 
 def test_a_domain_with_no_sso_in_front_has_the_first_visitor_risk_only():
-    """WP-261g: whoever opens a first-visitor app on a domain with ``auth: app`` first takes control, anywhere."""
+    """Whoever opens a first-visitor app on a domain with ``auth: app`` first takes control, anywhere."""
     assert ed.exposure_risks(fake(first=True), "domain", "app") == ("first_visitor_admin",)
     assert ed.exposure_risks(fake(first=True, https=True, own_login=False), "domain", "app") == ("first_visitor_admin",)
     assert ed.exposure_risks(fake(first=False), "domain", "app") == ()  # an own login that has no first-visitor window
@@ -99,7 +99,7 @@ def test_each_risk_has_one_sentence_that_names_the_app_and_the_cure():
     assert "own login is not set up yet" in said["first_visitor_admin"] and "whoever opens it first takes control" in said["first_visitor_admin"]
     assert "set it up right after the install" in said["first_visitor_admin"]
     assert "needs https" in said["needs_https"] and "set a domain" in said["needs_https"]
-    # WP-323a: the landing that closes host ports names them, and says which one cannot work while internal
+    # the landing that closes host ports names them, and says which one cannot work while internal
     closed = ed.risk_message(m, "internal_ports_closed", "internal", ports=[SimpleNamespace(host_port=8096, proto="tcp")])
     assert "8096/tcp" in closed and "Demo" in closed and closed.endswith(".")
 
@@ -195,7 +195,7 @@ def test_the_placement_takes_the_choice_then_the_stored_row_then_the_install_def
     assert ed.placement(m, s, row("lan", "sso"), None) == ("lan", "sso", {})  # a stale row still decides
     assert ed.placement(m, s, row("lan", "sso"), {"exposure": "domain"}) == ("domain", "sso", {})  # the choice wins
     assert ed.placement(m, s, row("lan", "sso"), {"auth_mode": "app"}) == ("lan", "app", {})
-    # WP-323a: the third element is the merge the install will store, so the risk gate judges the ports it would publish
+    # the third element is the merge the install will store, so the risk gate judges the ports it would publish
     assert ed.placement(m, s, row("lan", "sso"), {"options": {"network": {"binds": []}}}) == \
         ("lan", "sso", {"network": {"binds": []}})  # fmt: skip
 
@@ -209,7 +209,7 @@ def test_the_placement_with_no_domain_is_the_lan_fallback_or_none():
 
 
 def test_domain_risk_messages_are_those_of_an_app_that_can_use_its_own_login(catalog):
-    assert set(catalog["seerr"].auth_allowed) == {"app", "sso"}  # D1 stages it; "app" stays a real choice
+    assert set(catalog["seerr"].auth_allowed) == {"app", "sso"}  # staged sign-in covers it; "app" stays a real choice
     assert set(ed.domain_risk_messages(catalog["seerr"])) == {"first_visitor_admin"}
     assert set(ed.domain_risk_messages(catalog["uptime-kuma"])) == {"first_visitor_admin"}  # when its login is switched on
     assert ed.domain_risk_messages(catalog["grafana"]) == {} and ed.domain_risk_messages(catalog["heimdall"]) == {}
@@ -262,28 +262,28 @@ def test_a_custom_app_never_carries_the_flag_and_the_form_cannot_say_it():
     assert ed.exposure_risks(custom.to_manifest(definition()), "lan") == ("no_login",)  # no login of its own: the other risk
 
 
-def test_the_flag_is_set_on_the_audited_apps_only(catalog):
+def test_the_flag_is_set_on_the_reviewed_apps_only(catalog):
     assert {i for i, m in catalog.items() if m.first_visitor_admin} == FIRST_VISITOR_ADMIN
     assert all(catalog[i].own_login for i in FIRST_VISITOR_ADMIN)
 
 
 def test_the_apps_on_a_risky_domain_default_are_the_ones_with_no_sso_in_front(catalog):
-    """WP-261g: Seerr and Wizarr have no Stackhull sign-in (``auth: app``), so on their default domain the first visitor is admin.
+    """Seerr and Wizarr have no StackHull sign-in (``auth: app``), so on their default domain the first visitor is admin.
 
-    WP-261i: a new install of a login-policy app renders its SSO mode first (``install_auth_mode``), so Uptime Kuma and
-    better-ccflare, which default to ``app``, need no acknowledgement on the domain: the Stackhull sign-in stands in front.
+    a new install of a login-policy app renders its SSO mode first (``install_auth_mode``), so Uptime Kuma and
+    better-ccflare, which default to ``app``, need no acknowledgement on the domain: the StackHull sign-in stands in front.
     """
     by_default = {i for i, m in catalog.items() if ed.exposure_risks(m, "domain", m.install_auth_mode)}
-    assert by_default == set()  # D1: Seerr, Wizarr and Autobrr start behind the Stackhull sign-in on a first install
+    assert by_default == set()  # Seerr, Wizarr and Autobrr start behind the StackHull sign-in on a first install
     assert {i for i, m in catalog.items() if ed.exposure_risks(m, "domain", "sso")} == set()  # behind SSO: none
     # an app whose login can be switched on has the risk once it is: Uptime Kuma and better-ccflare
     assert {i for i, m in catalog.items() if ed.exposure_risks(m, "domain", "app")} == FIRST_VISITOR_ADMIN
 
 
-def test_the_apps_that_can_land_on_a_risky_lan_port_are_the_audited_ones(catalog):
+def test_the_apps_that_can_land_on_a_risky_lan_port_are_the_reviewed_ones(catalog):
     risky = {i: ed.exposure_risks(m, "lan") for i, m in catalog.items() if "lan" in m.exposure.allowed and ed.exposure_risks(m, "lan")}
     assert {i for i, codes in risky.items() if "no_login" in codes} == NO_LOGIN_ON_A_LAN_PORT | {"traefik"}
-    # WP-261i: the three apps with no login of their own no longer allow a LAN port at all
+    # the three apps with no login of their own no longer allow a LAN port at all
     assert all("lan" not in catalog[i].exposure.allowed for i in ("heimdall", "maintainerr", "threadfin"))
     assert {i for i, codes in risky.items() if "first_visitor_admin" in codes} == FIRST_VISITOR_ADMIN
     assert {i for i, codes in risky.items() if "needs_https" in codes} == NEEDS_HTTPS_ON_A_LAN_PORT

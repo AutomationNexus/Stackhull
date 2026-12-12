@@ -1,4 +1,4 @@
-/* WP-337(d): the one stop/restart decision: Restart queues directly unless the API says something depends on it;
+/* the one stop/restart decision: Restart queues directly unless the API says something depends on it;
    Stop always opens the dialog, which sends `confirm=true` and reports the accepted job. A failed dependents read
    is the page's error, not a thrown render. */
 import { fireEvent, render, screen } from '@testing-library/react'

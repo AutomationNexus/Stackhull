@@ -1,4 +1,4 @@
-"""WP-215d review: the generation a fresh install pinned is given back by a failed install and by a remove (D32)."""
+"""The generation a fresh install pinned is given back by a failed install and by a remove."""
 
 from __future__ import annotations
 

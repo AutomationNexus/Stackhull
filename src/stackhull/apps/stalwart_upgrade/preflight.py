@@ -1,9 +1,9 @@
-"""P0 of the Stalwart generation upgrade (WP-215e): every Stalwart check that must hold before anything is touched.
+"""P0 of the Stalwart generation upgrade: every Stalwart check that must hold before anything is touched.
 
 Nothing here mutates: it reads settings, records and the filesystem, and asks the registry for three digests.
 Every refusal carries the fix the operator applies before trying again. The checks every generation upgrade
 shares (a v1 migration not finalized, the app not installed, the host on another generation) are the
-framework's (``generation_upgrade.preflight``, WP-233a); ``recheck`` still runs the generation one under the locks.
+framework's (``generation_upgrade.preflight``); ``recheck`` still runs the generation one under the locks.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ __all__ = ["Refusal", "Report", "preflight", "recheck"]
 
 @dataclass(frozen=True)
 class Report:
-    """The preflight result; ``ok`` only without refusals. ``data_dir`` is for the job, never shown (N9)."""
+    """The preflight result; ``ok`` only without refusals. ``data_dir`` is for the job, never shown."""
 
     refusals: list[Refusal]
     data_dir: str | None
@@ -115,7 +115,7 @@ def _registry(rt: Any) -> list[Refusal]:
             continue
         if got != digest:
             out.append(Refusal("registry", f"{repo}:{tag} now resolves to {got}, not the pinned {digest}",
-                               "the upstream tag moved: update Stackhull for a re-checked pin"))  # fmt: skip
+                               "the upstream tag moved: update StackHull for a re-checked pin"))  # fmt: skip
     return out
 
 
@@ -130,7 +130,7 @@ def tag_refusals(rt: Any) -> list[Refusal]:
 
 
 def recheck(rt: Any) -> list[Refusal]:
-    """Return the generation (the framework's) and tag refusals; the job runs this under its locks (S6)."""
+    """Return the generation (the framework's) and tag refusals; the job runs this under its locks."""
     return [*gpf.generation_refusals(rt, APP, su.FROM_GENERATION), *tag_refusals(rt)]
 
 
@@ -162,7 +162,7 @@ def macro_refusals(config: Path) -> list[Refusal]:
     why: set[str] = set()
     for key, val in flat.items():
         if CS_WRITTEN.get(key) == val:
-            continue  # Stackhull's own key (the fallback-admin hash env macro): the convert never reads it
+            continue  # StackHull's own key (the fallback-admin hash env macro): the convert never reads it
         for kind, arg in ((m.group(1), m.group(2).strip()) for m in MACRO.finditer(val)):
             if kind == "cfg":
                 if arg == key or f"%{{cfg:{key}}}%" in flat.get(arg, ""):
@@ -189,10 +189,10 @@ def preflight(rt: Any) -> Report:
     path, size, free = None, 0, 0
     try:
         path = data_dir(rt) if app is not None else None
-    except Exception:  # noqa: BLE001 - a manifest problem is a refusal, not a crash
+    except Exception:  # a manifest problem is a refusal, not a crash
         path = None
     if path and Path(path).is_dir():
-        # the work copy lives under the config root (S1) and g1 under the data dir: check the work dir's filesystem
+        # the work copy lives under the config root and g1 under the data dir: check the work dir's filesystem
         size, free = tree_size(path), _free(s.paths.config_root)
         if free < DISK_FACTOR * size:
             need = int(DISK_FACTOR * size)
@@ -206,12 +206,12 @@ def preflight(rt: Any) -> Report:
     missing = [n for n in PINS if n not in HELPER_IMAGES]
     if missing:
         refusals.append(Refusal("pin_missing", f"helper pins missing: {', '.join(missing)}",
-                                "reinstall Stackhull (the package is incomplete)"))  # fmt: skip
+                                "reinstall StackHull (the package is incomplete)"))  # fmt: skip
     refusals.extend(_registry(rt))
     why = su.check_download()  # the only egress besides the registry: in memory, nothing is written
     if why is not None:
         refusals.append(Refusal("script", f"the pinned migrate_v016.py (Stalwart v0.16.27) {why}",
-                                "let the host reach raw.githubusercontent.com, or update Stackhull if "
+                                "let the host reach raw.githubusercontent.com, or update StackHull if "
                                 "the pinned file changed upstream"))  # fmt: skip
     domain = mail_domain(rt)
     if not domain:

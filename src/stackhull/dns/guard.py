@@ -1,4 +1,4 @@
-"""The safety rails applied to a plan before any write (ADR-085): each one only moves ``auto`` items to ``review``."""
+"""The safety rails applied to a plan before any write: each one only moves ``auto`` items to ``review``."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def apply(plan: Plan, *, settings: Any, facts: Facts) -> Plan:
             if i.cls == AUTO and test(i):
                 items[n] = _hold(i, why)
 
-    # stale facts: an address Stackhull cannot vouch for this run is never written on its own
+    # stale facts: an address StackHull cannot vouch for this run is never written on its own
     if not facts.public_v4.fresh:
         each(lambda i: i.record.type == "A" and i.action in WRITE_ACTIONS, "the public IPv4 is stale or unknown")
     if facts.host_v6 is None:

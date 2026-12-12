@@ -1,4 +1,4 @@
-"""The MTA-STS policy Stackhull keeps in Stalwart and publishes the id of (WP-200): one source for both sides.
+"""The MTA-STS policy StackHull keeps in Stalwart and publishes the id of: one source for both sides.
 
 Notes
 -----
@@ -41,11 +41,11 @@ def mta_sts_policy(zone: str, mode: str | None = None) -> str:
 
 
 def mta_sts_jmap(zone: str, mode: str | None = None) -> dict[str, str | list[str] | int]:
-    """Return the same policy as the generation-1 ``MtaSts`` singleton fields (WP-215c).
+    """Return the same policy as the generation-1 ``MtaSts`` singleton fields.
 
-    ``mode`` is validated like ``mta_sts_keys``; ``mxHosts`` is the one MX host; ``maxAge`` is milliseconds
-    (STALWART-SPEC section 7 U5: the unit is proven in WP-215g). Both mappings carry the same mode, host and
-    age, so ``mta_sts_policy`` (and the id Stackhull publishes) stays valid for either generation.
+    ``mode`` is validated like ``mta_sts_keys``; ``mxHosts`` is the one MX host; ``maxAge`` is milliseconds.
+    Both mappings carry the same mode, host and
+    age, so ``mta_sts_policy`` (and the id StackHull publishes) stays valid for either generation.
     """
     keys = mta_sts_keys(zone, mode)
     return {"mode": keys["session.mta-sts.mode"], "mxHosts": list(keys["session.mta-sts.mx"]),

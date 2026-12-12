@@ -1,4 +1,4 @@
-"""WP-323a: the install risk gate judges the options the install will really run with.
+"""The install risk gate judges the options the install will really run with.
 
 An operator bind can be stored before the install (``PUT options``) or kept from a removed install, so an install
 body with no ``options`` can still close a port at ``internal``. The route and the job merge the stored options

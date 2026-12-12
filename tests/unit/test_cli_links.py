@@ -1,4 +1,4 @@
-"""WP-21 part a2: ``cs links list|sync`` through the local API."""
+"""``cs links list|sync`` through the local API."""
 
 from __future__ import annotations
 

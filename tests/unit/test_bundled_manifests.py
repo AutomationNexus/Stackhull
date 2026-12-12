@@ -6,7 +6,7 @@ from stackhull.apps.registry import Registry
 from stackhull.apps.switch import GROUPS, members
 from stackhull.links.capabilities import Capability
 
-# Capabilities whose first provider ships in a later WP: {capability: "WP-nn"}. Empty: Loki (WP-259) shipped the last.
+# Capabilities whose first provider ships in a later WP: {capability: "WP-nn"}. Empty: Loki shipped the last.
 _PROVIDERS_PENDING: dict[Capability, str] = {}
 
 
@@ -59,21 +59,21 @@ def test_the_media_stack_is_complete():
 
 
 def test_the_own_login_pack_declares_logins():
-    """ADR-009: the pack's apps have their own login, so ``app`` is allowed and ``login_check`` is declared."""
+    """The pack's apps have their own login, so ``app`` is allowed and ``login_check`` is declared."""
     reg = Registry.load()
     pack = ("stalwart", "paperless", "code-server", "snappymail", "vaultwarden", "sftpgo")
     for app_id in pack:
         m = reg.get(app_id)
         assert m.own_login is True, app_id
         assert "app" in m.auth_allowed and m.login_check is not None, app_id
-    for app_id in ("snappymail", "vaultwarden", "sftpgo"):  # no explicit ``auth.allowed``: the ADR-009 default
-        assert reg.get(app_id).auth_allowed == ("sso", "app"), app_id  # WP-244: one SSO mode
+    for app_id in ("snappymail", "vaultwarden", "sftpgo"):  # no explicit ``auth.allowed``: the default
+        assert reg.get(app_id).auth_allowed == ("sso", "app"), app_id  # one SSO mode
 
 
 # Apps that set ``own_login`` with no probe of the login (no ``login_check``, no staged ``setup_check``), each with why.
 _OWN_LOGIN_WITHOUT_PROBE = {
     "plex": "the sign-in is the plex.tv account claim; Plex has no local password for a probe to try",
-    "rustdesk": "no web UI: own_login is its client password, which Stackhull never claims",
+    "rustdesk": "no web UI: own_login is its client password, which StackHull never claims",
 }
 
 
@@ -106,7 +106,7 @@ def test_the_env_an_app_declares_is_one_its_image_reads():
 
 
 def test_the_staged_signin_apps_declare_their_first_install_and_setup_check():
-    """D1: Seerr, Wizarr and Autobrr have no login until their setup is finished, so a first install stages them."""
+    """Seerr, Wizarr and Autobrr have no login until their setup is finished, so a first install stages them."""
     reg = Registry.load()
     assert {m.id for m in reg.all() if m.install_auth is not None} == {"autobrr", "seerr", "wizarr"}
     for app_id in ("autobrr", "seerr", "wizarr"):
@@ -129,7 +129,7 @@ def test_every_bundled_switch_group_is_known():
 def test_the_remote_desktop_group_lists_every_member_with_key_pair_only_recipes():
     reg = Registry.load()
     assert set(members(reg, "remote-desktop")) == {"betterdesk", "cortendesk", "rustdesk"}
-    # D29 amended 2026-11-21: every recipe carries the server key pair, required, and never a peer database
+    # Every recipe carries the server key pair, required, and never a peer database
     for target in ("cortendesk", "rustdesk"):
         for source, r in reg.get(target).switch.from_.items():
             assert r.hook is False, (source, target)

@@ -1,4 +1,4 @@
-/* WP-337(d): the message a closed shell shows, from the server's reason or the close code. */
+/* the message a closed shell shows, from the server's reason or the close code. */
 import { expect, test } from 'vitest'
 import { closedMessage } from './shellClose'
 

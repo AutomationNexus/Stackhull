@@ -56,12 +56,12 @@ checklist:
       group's DNS name at the host as a DNS-only record. Without a domain the ID and relay addresses are empty
       and clients need the host address by hand. Ports 21118 and 21119 stay closed.
 # the console database and the server's peer database sit in different directories of /data, which one
-# config-relative glob cannot declare, so a backup stops the app briefly (ADR-020)
+# config-relative glob cannot declare, so a backup stops the app briefly
 snapshot: { stop: true }
 auto_update: { default: true }
 vpn_unsupported: "Remote RustDesk clients connect straight to its ports 21115-21117; behind a VPN its replies would leave through the tunnel."
 
-# switchable group (D27): one remote desktop server at a time
+# switchable group: one remote desktop server at a time
 switch:
   group: remote-desktop
   exclusive: true
@@ -71,7 +71,7 @@ switch:
       drops: [device list (devices re-register), console accounts, address book, audit logs]
       files:
         # keep the key so configured clients trust the server again; the mode is preserved (0600 / 0644) and the
-        # owner comes from the target. BetterDesk's db_v2.sqlite3 is NOT carried (D29 amended): it also holds
+        # owner comes from the target. BetterDesk's db_v2.sqlite3 is NOT carried: it also holds
         # console users' password hashes, TOTP secrets and API tokens, and CortenDesk keeps its own peer table.
         - { src: server/id_ed25519, dst: rustdesk/id_ed25519, required: true }
         - { src: server/id_ed25519.pub, dst: rustdesk/id_ed25519.pub, required: true }
@@ -79,6 +79,6 @@ switch:
       carries: [server key pair]
       drops: [device list (devices re-register)]
       files:
-        # RustDesk Server keeps the pair in its config dir's server/ directory; its peer database is NOT carried (D29)
+        # RustDesk Server keeps the pair in its config dir's server/ directory; its peer database is NOT carried
         - { src: server/id_ed25519, dst: rustdesk/id_ed25519, required: true }
         - { src: server/id_ed25519.pub, dst: rustdesk/id_ed25519.pub, required: true }

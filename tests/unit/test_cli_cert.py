@@ -1,4 +1,4 @@
-"""WP-15a2: the ``cs cert`` verbs."""
+"""The ``cs cert`` verbs."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def test_a_token_argument_is_refused_by_the_parser(cli, capsys):
 
 
 def test_status_text_shows_the_last_error_of_an_active_certificate(cli, capsys):
-    """WP-189: a failed renewal keeps the valid certificate active; the error is still shown."""
+    """A failed renewal keeps the valid certificate active; the error is still shown."""
     row = {**ROW, "last_error": "PreflightError: No ACME challenge is chosen."}
     fake = Fake({("GET", "/api/certs"): [jdoc([row])], ("GET", "/api/certs/status"): [jdoc(STATUS)]})
     assert run_with(cli, fake, "cert", "status") == 0

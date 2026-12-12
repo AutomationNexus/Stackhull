@@ -1,4 +1,4 @@
-"""WP-14a: Traefik static config and dynamic files (pure render, no Docker, no network)."""
+"""Traefik static config and dynamic files (pure render, no Docker, no network)."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def with_host(m, host):
 
 @pytest.mark.parametrize("exposure", ["internal", "lan", "domain"])
 def test_traefik_is_on_the_cs_network_and_cs_observe(exposure):
-    """WP-261d (ADR-093): Prometheus scrapes Traefik on 8082 over cs-observe; its routes stay on the Stackhull network."""
+    """Prometheus scrapes Traefik on 8082 over cs-observe; its routes stay on the StackHull network."""
     m = load_manifest(ROOT / "src/stackhull/apps/traefik/app.yml")
     doc = yaml.safe_load(render_app(m, ctx(exposure=exposure), {}).compose_yaml)
     nets = doc["services"]["traefik"]["networks"]
@@ -85,7 +85,7 @@ def dashboard(**edge_over):
 
 
 def test_traefik_api_dashboard_off_by_default():
-    """S14 with ``edge.traefik_dashboard`` off (the default): no API, no dashboard, nothing on ``:8080``."""
+    """With ``edge.traefik_dashboard`` off (the default): no API, no dashboard, nothing on ``:8080``."""
     assert make_settings().edge.traefik_dashboard is False
     files, _ = edge([AppEdge(app("appsso"), "domain", "sso")])
     static = yaml.safe_load(files["static.yml"])
@@ -97,7 +97,7 @@ def test_traefik_api_dashboard_off_by_default():
 
 
 def test_traefik_dashboard_on_is_one_router_behind_cs_sso():
-    """WP-261h (S14 amended): ``api: {dashboard: true}`` only, reachable through one forwardAuth router."""
+    """``api: {dashboard: true}`` only, reachable through one forwardAuth router."""
     files, _ = edge([AppEdge(app("appsso"), "domain", "sso")], dashboard())
     static = yaml.safe_load(files["static.yml"])
     assert static["api"] == {"dashboard": True}  # never insecure, never debug
@@ -138,7 +138,7 @@ def test_ping_entrypoint_is_internal_and_never_published():
     static = yaml.safe_load(render_static(make_settings()))
     assert static["ping"] == {"entryPoint": "ping"}
     assert static["entryPoints"]["ping"]["address"] == ":8082"
-    assert static["entryPoints"]["ping"]["http"] == {"middlewares": ["cs-ping-allow@file"]}  # WP-326
+    assert static["entryPoints"]["ping"]["http"] == {"middlewares": ["cs-ping-allow@file"]}
     m = load_manifest(ROOT / "src/stackhull/apps/traefik/app.yml")
     c = ctx()
     c = replace(c, binds=desired_binds(m, c.options, c.exposure, c.settings))
@@ -148,7 +148,7 @@ def test_ping_entrypoint_is_internal_and_never_published():
 
 
 def test_prometheus_metrics_ride_the_internal_ping_entrypoint():
-    """WP-257: ``/metrics`` beside ``/ping`` on ``:8082``: no new entrypoint, port or router labels."""
+    """``/metrics`` beside ``/ping`` on ``:8082``: no new entrypoint, port or router labels."""
     for tcp in (None, {"imaps": 993}):
         static = yaml.safe_load(render_static(make_settings(), tcp))
         assert static["metrics"] == {
@@ -406,7 +406,7 @@ def test_a_failing_app_renders_nothing():
 
 @pytest.mark.usefixtures("cheap_hash")
 def test_cs_cookies_stripped_before_upstream(cli, monkeypatch):
-    """S5: every app router's guard replaces Cookie with the filtered one, whichever verifier it names."""
+    """Every app router's guard replaces Cookie with the filtered one, whichever verifier it names."""
     from urllib.parse import urlsplit
 
     from _api_helpers import BRIDGE, make_api
@@ -441,7 +441,7 @@ def test_cs_cookies_stripped_before_upstream(cli, monkeypatch):
 
 
 def test_ping_allow_middleware_is_sorted_deduplicated_and_always_has_loopback():
-    """WP-326: the middleware the static file names exists in the dynamic set; its range is never empty."""
+    """The middleware the static file names exists in the dynamic set; its range is never empty."""
     static = yaml.safe_load(render_static(make_settings()))
     name = static["entryPoints"]["ping"]["http"]["middlewares"][0]
     assert name.endswith("@file")

@@ -1,4 +1,4 @@
-/* The pure side of the network map (WP-336): the retry rule, the tone and label tables and the groupings. The
+/* The pure side of the network map: the retry rule, the tone and label tables and the groupings. The
    server's vocabularies (`kind`, `via`, `family`, `proto`, `status`, `phase`) are plain strings that later work
    packages extend, so every lookup has a fallback that shows the raw text, and nothing here throws on a value this
    build has not seen or on a null where the schema says there is none. */

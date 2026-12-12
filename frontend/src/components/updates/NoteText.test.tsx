@@ -1,4 +1,4 @@
-/* WP-337(d): release notes are plain text: control characters are dropped, only https URLs become links, and a
+/* release notes are plain text: control characters are dropped, only https URLs become links, and a
    breaking change or migration reads as an alert while a plain warning stays amber. */
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'

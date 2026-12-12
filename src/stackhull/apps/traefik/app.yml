@@ -15,7 +15,7 @@ containers:
       notes:
         repo: traefik/traefik
     runs_as: image
-    # ADR-093: on the private cs-observe network (Prometheus scrapes its metrics port 8082 there)
+    # on the private cs-observe network (Prometheus scrapes its metrics port 8082 there)
     link_networks: [observe]
     command: ["--configFile=/etc/traefik/static.yml"]
     mounts:
@@ -28,7 +28,7 @@ containers:
 exposure: { default: lan, allowed: [lan] }
 auth: { default: sso, allowed: [sso] }
 health: { http: { container: main, port: 8082, path: /ping }, timeout: 60 }
-# WP-257: Prometheus text on the internal ping entrypoint (render/traefik.py render_static); no auth, so no secret is exposed
+# Prometheus text on the internal ping entrypoint (render/traefik.py render_static); no auth, so no secret is exposed
 provides: [{ capability: metrics, port: 8082, path: /metrics }]
 auto_update: { default: false }
 v1: { container_names: [Traefik] }

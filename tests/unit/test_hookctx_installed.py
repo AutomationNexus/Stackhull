@@ -1,4 +1,4 @@
-"""WP-272: the installed-apps view a hook reads (ids, stacks, the address a browser opens)."""
+"""The installed-apps view a hook reads (ids, stacks, the address a browser opens)."""
 
 from __future__ import annotations
 

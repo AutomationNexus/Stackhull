@@ -1,4 +1,4 @@
-"""WP-36 part c: the shell toggle, the exec ticket route and the ticket store (acceptance c 4)."""
+"""The shell toggle, the exec ticket route and the ticket store."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def test_turning_the_shell_on_needs_a_recent_reauth_and_writes_a_row(sh):
 
 @pytest.mark.parametrize("key", ["reauth_window", "session_ttl", "session_idle"])
 def test_changing_the_session_policy_needs_a_recent_reauth(sh, key):
-    """AUD-1: a stolen cookie must not widen the re-auth window (or the session) for itself."""
+    """A stolen cookie must not widen the re-auth window (or the session) for itself."""
     sh.clock.advance(seconds=400)
     before = getattr(sh.rt.settings.auth, key)
     r = sh.browser.request("PUT", "/api/settings/auth", json={key: 3000})

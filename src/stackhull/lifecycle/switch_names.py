@@ -1,7 +1,7 @@
-"""Names of a switch group (D31): the stable ``desk.<zone>`` label and the temporary aliases.
+"""Names of a switch group: the stable ``desk.<zone>`` label and the temporary aliases.
 
 An installed member of a group that has a ``name`` is also reached on that label, and on every alias the
-operator has not yet removed (WP-220a adds one after a switch). Nothing here removes an alias except
+operator has not yet removed (a switch adds one). Nothing here removes an alias except
 ``release_alias_for``: an app that installs under an alias's own label takes it back.
 """
 

@@ -1,4 +1,4 @@
-// Toolbar and Segmented (WP-51b): a labelled toolbar row; the segmented control's buttons carry
+// Toolbar and Segmented: a labelled toolbar row; the segmented control's buttons carry
 // aria-pressed so the current choice is exposed without relying on colour.
 import type { ReactNode } from 'react'
 

@@ -40,7 +40,7 @@ test('with a domain the switch saves its new value and says what it bypasses', a
   const box = await screen.findByLabelText('Raw TCP routes')
   expect(box).toBeEnabled()
   expect(box).not.toBeChecked()
-  expect(screen.getByText(/no Stackhull sign-in and Stackhull does not terminate TLS/)).toBeInTheDocument()
+  expect(screen.getByText(/no StackHull sign-in and StackHull does not terminate TLS/)).toBeInTheDocument()
   expect(screen.getByText(/Forward those ports at your router/)).toBeInTheDocument()
   expect(screen.getByText(/restarts Traefik once; apps are not redeployed/)).toBeInTheDocument()
 

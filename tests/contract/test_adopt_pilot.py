@@ -1,4 +1,4 @@
-"""WP-21c: the trio's read-only ``adopt`` hooks."""
+"""The trio's read-only ``adopt`` hooks."""
 
 from __future__ import annotations
 

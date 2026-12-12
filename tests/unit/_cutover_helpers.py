@@ -1,4 +1,4 @@
-"""A fake-daemon world for the WP-40 part b cutover tests (synthetic names, example.com, RFC 1918, 2001:db8)."""
+"""A fake-daemon world for the cutover tests (synthetic names, example.com, RFC 1918, 2001:db8)."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def entry(app_id, name, tmp, *, ips=True, ports=(), sidecars=()):
 
 
 SIDE_DIGEST = "sha256:" + "5d" * 32
-# a manifest sidecar ``side`` the v1 sidecar AlphaSide maps to (WP-114)
+# a manifest sidecar ``side`` the v1 sidecar AlphaSide maps to
 SIDE_MANIFEST = (
     "v1: { container_names: [Alpha], sidecars: { side: [AlphaSide] } }\n"
     "sidecars:\n  side:\n    image: example.com/alphaside\n    tag: \"2\"\n    runs_as: image\n"

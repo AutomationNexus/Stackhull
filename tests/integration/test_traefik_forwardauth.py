@@ -1,9 +1,9 @@
-"""WP-14b: the pinned Traefik with the rendered files in front of a stub verifier and an echo upstream.
+"""The pinned Traefik with the rendered files in front of a stub verifier and an echo upstream.
 
-An early warning on a Linux dev box (the binding proof is WP-17's gate): Traefik runs on the
+An early warning on a Linux dev box (the binding proof is the gate run): Traefik runs on the
 host network with the rendered ``static.yml`` and dynamic files, high ports and 127.0.0.1
 upstreams substituted. The verifier is the real ``filter_cookie_header``; the echo upstream
-reports the ``Cookie`` header it received, which must carry no ``cs_*`` pair (S5).
+reports the ``Cookie`` header it received, which must carry no ``cs_*`` pair.
 Needs Linux and Docker (``-m "linux and docker"``).
 """
 
@@ -46,7 +46,7 @@ class Verifier(BaseHTTPRequestHandler):
     def do_GET(self):
         cookie = filter_cookie_header(self.headers.get_all("Cookie") or [])
         self.send_response(200)
-        if cookie:  # like the real verify: no header when nothing is left (R12: Traefik must still drop it)
+        if cookie:  # like the real verify: no header when nothing is left (Traefik must still drop it)
             self.send_header("Cookie", cookie)
         self.end_headers()
 
@@ -169,7 +169,7 @@ def _run_traefik(tmp_path, sources):
 
 
 def test_ping_and_metrics_refuse_a_source_outside_the_list(tmp_path):
-    """WP-326a: entrypoint middlewares apply to ``ping@internal`` and ``prometheus@internal``."""
+    """Entrypoint middlewares apply to ``ping@internal`` and ``prometheus@internal``."""
     outside = _own_address()
     if outside is None:
         pytest.skip("this host has no non-loopback IPv4 address to use as the outside source")

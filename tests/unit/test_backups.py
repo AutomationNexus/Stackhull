@@ -1,4 +1,4 @@
-"""WP-23 part a2: backup sets, preflights, retention, reindex, the schedule and the job."""
+"""Backup sets, preflights, retention, reindex, the schedule and the job."""
 
 from __future__ import annotations
 
@@ -25,7 +25,8 @@ from stackhull.core.jobs import JobCancelled
 from stackhull.core.locks import LockBusy
 from stackhull.core.scheduler import Daily
 from stackhull.core.settings import Retention, Settings
-from stackhull.docker.controller import ComposeResult, ContainerSummary
+from stackhull.docker.controller import ComposeResult, ContainerSummary, DockerUnavailable
+from stackhull.lifecycle import records
 from stackhull.lifecycle.health import HealthGateFailed
 
 KEY = b"synthetic-backups-key-bytes-0001"
@@ -55,7 +56,7 @@ def world(cli, tmp_path, monkeypatch):
     monkeypatch.setattr(type(rt), "settings", property(lambda self: settings))
     w = World(rt, tmp_path, settings)
     w.conf("paths", config_root=str(w.cfg), data_root=str(w.data), backup_target=str(w.target))
-    # WP-54a flipped the default to on (ADR-067); these cases are about the plain path, and the
+    # The default is now on; these cases are about the plain path, and the
     # encrypted ones set the flag themselves.
     w.conf("backups", encrypt=False)
     for app, name in (("alpha", "Alpha"), ("beta", "Beta")):
@@ -573,7 +574,7 @@ def test_a_failing_sink_does_not_break_the_job_and_still_marks_it(world, monkeyp
 
 @pytest.mark.parametrize(("refused", "partial"), [("app.db", True), ("logs/app.log", False)])
 def test_a_database_refused_even_on_the_stop_path_makes_the_set_partial(world, events, monkeypatch, refused, partial):
-    """WP-106 N-2: a database left out of the archive is a run error; a refused log file is not."""
+    """A database left out of the archive is a run error; a refused log file is not."""
     real = archive.archive_dir
 
     def refusing(*a, **k):
@@ -652,7 +653,7 @@ class Docker:
         self.stop_result = stop_result or ComposeResult(True, 0, (), 0.0)
 
     def inspect_container(self, name, **kw):
-        return {"State": {"Running": self.running}}
+        return {"State": {"Running": self.running}} if name == "cs-alpha" else None
 
     def list_containers(self, labels, all=True):
         states = ["running" if self.running else "exited"]
@@ -665,6 +666,8 @@ class Docker:
         self.calls.append(("stop", str(project)))
         if self.stop_fails:
             raise RuntimeError("compose stop failed part-way")
+        if self.stop_result.ok:
+            self.running = self.sidecar_running = False
         return self.stop_result
 
     def compose_start(self, project, stack_dir, **kw):
@@ -754,6 +757,44 @@ def test_a_running_sidecar_counts_as_the_app_running(world, monkeypatch):
     rec = go(world.rt)
     assert rec.status == "succeeded" and [c[0] for c in calls] == ["stop", "start", "gate"]
     assert "not running" not in log_text(world.rt, rec)
+
+
+def test_an_app_recorded_as_stopped_is_not_started_again_by_the_backup(world, monkeypatch):
+    calls = []
+    world.rt.docker = Docker(calls, running=False, sidecar_running=True)  # main down, a sidecar still up
+    records.set_desired_state(world.rt.db, "alpha", "stopped")
+    monkeypatch.setattr(run, "health_gate", lambda ctx, manifest, **k: calls.append(("gate", manifest.id)))
+    force_stop_alpha(monkeypatch)
+    rec = go(world.rt)
+    assert rec.status == "succeeded" and [c[0] for c in calls] == ["stop"]  # stopped for the copy, not restarted
+    assert "alpha: not restarted; recorded as stopped and only a sidecar was up" in log_text(world.rt, rec)
+
+
+def test_an_app_found_running_is_started_again_whatever_its_recorded_intent(world, monkeypatch):
+    calls = []
+    world.rt.docker = Docker(calls, running=True)  # the main container is up although recorded as stopped
+    records.set_desired_state(world.rt.db, "alpha", "stopped")
+    monkeypatch.setattr(run, "health_gate", lambda ctx, manifest, **k: calls.append(("gate", manifest.id)))
+    force_stop_alpha(monkeypatch)
+    rec = go(world.rt)
+    assert rec.status == "succeeded" and [c[0] for c in calls] == ["stop", "start", "gate"]
+    assert "not restarted" not in log_text(world.rt, rec)
+
+
+def test_the_restart_is_kept_when_the_daemon_cannot_say_whether_the_main_container_runs(world, monkeypatch):
+    calls = []
+    world.rt.docker = Docker(calls, running=False, sidecar_running=True)
+
+    def unknown(name, **kw):
+        raise DockerUnavailable("daemon did not answer")
+
+    world.rt.docker.inspect_container = unknown
+    records.set_desired_state(world.rt.db, "alpha", "stopped")
+    monkeypatch.setattr(run, "health_gate", lambda ctx, manifest, **k: calls.append(("gate", manifest.id)))
+    force_stop_alpha(monkeypatch)
+    rec = go(world.rt)
+    assert rec.status == "succeeded" and [c[0] for c in calls] == ["stop", "start", "gate"]
+    assert "alpha: Docker could not report the main container" in log_text(world.rt, rec)
 
 
 def test_an_app_the_operator_stopped_is_archived_and_left_stopped(world, monkeypatch):
@@ -880,6 +921,18 @@ def test_reindex_readds_an_orphan_set_with_a_valid_index(world):
     assert (r["status"], r["pinned"], r["scope"], r["path"]) == ("ok", 1, "alpha", str(world.target / orphan))
 
 
+def test_reindex_survives_a_corrupt_file_entry_and_still_settles_the_row(world):
+    s = fake_set(world, "20260610T030000Z", status="incomplete")
+    (world.target / s / "index.json").write_text(json.dumps(
+        {"set_id": s, "status": "ok", "apps": ["alpha"],
+         "files": ["not-an-entry", {"file": "alpha.tar.gz", "size": None}, {"file": "b", "size": "x"},
+                   {"file": "c", "size": 1234}, {"file": "d", "size": float("inf")}]}),
+        encoding="utf-8")  # fmt: skip
+    run.prune(world.rt)  # a corrupt size must not stop retention
+    r = row(world.rt, s)
+    assert (r["status"], r["scope"], r["size"]) == ("ok", "alpha", 1234)  # valid sizes still count
+
+
 def test_reindex_counts_an_imported_set_with_a_manager_archive_as_a_full_set(world):
     world.conf("backups", retention=Retention(daily=1, weekly=0, monthly=0))
     full = fake_set(world, "20260610T030000Z", row_too=False)
@@ -900,7 +953,7 @@ def test_list_reindexes_and_has_exactly_the_cli_fields(world):
     assert set(rows[0]) == {"id", "status", "apps", "path", "size", "started_at", "finished_at", "pinned",
                             "retention_class", "encrypted", "key_id"}  # fmt: skip
     assert (rows[0]["apps"], rows[0]["finished_at"]) == (None, None)
-    assert (rows[0]["encrypted"], rows[0]["key_id"]) == (False, None)  # WP-54a: a bare set reads as plain
+    assert (rows[0]["encrypted"], rows[0]["key_id"]) == (False, None)  # a bare set reads as plain
     assert rows[1]["apps"] == ["alpha"] and ISO.match(rows[1]["finished_at"])
     assert rows[1]["pinned"] is False
 
@@ -949,7 +1002,7 @@ def test_the_scheduler_actor_is_recorded(world):
     assert rec.actor == "scheduler" and "scheduler" in activity_text(world.rt)
 
 
-# -- S1 ---------------------------------------------------------------------------------------
+# -- secrets ---------------------------------------------------------------------------------------
 
 
 SENTINEL = "S3NTINEL-backup-secret-7f3a9c"

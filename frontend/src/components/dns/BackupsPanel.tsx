@@ -47,7 +47,7 @@ export function BackupsPanel({ onChanged }: { onChanged: () => void }) {
                     {confirm === b.id && (
                       <div className="nu-confirm" role="alertdialog" aria-label={`Restore ${b.taken_at}?`}>
                         {refused ? <p role="alert">{refused}</p>
-                          : <p>Restore the Stackhull records of this backup? Records not owned by Stackhull are left alone. You confirm your password first.</p>}
+                          : <p>Restore the StackHull records of this backup? Records not owned by StackHull are left alone. You confirm your password first.</p>}
                         <div className="actions row">
                           {refused
                             ? <Button size="sm" variant="danger" onClick={() => void restore(b.id, true)}>Restore anyway</Button>

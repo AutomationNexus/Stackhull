@@ -1,4 +1,4 @@
-"""S1 for the dry-run report: no secret value in the text, the JSON or the DEBUG logs."""
+"""The dry-run report: no secret value in the text, the JSON or the DEBUG logs."""
 
 from __future__ import annotations
 

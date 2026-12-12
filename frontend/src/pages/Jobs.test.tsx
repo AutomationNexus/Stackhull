@@ -255,7 +255,7 @@ test('a Load more answer that arrives after a refresh replaced the list is dropp
   expect(ids()).toEqual(range(160, 111)) // the late page 50..1 would sit below a hole
 })
 
-// Audit: the draft was set once, so a change of the address from outside the form left it stale.
+// the draft was set once, so a change of the address from outside the form left it stale.
 test('the filter form follows the address: a link to /jobs resets it and Apply does not bring the old filters back', async () => {
   stubFetch({
     'GET /api/jobs?status=failed&kind=app.install&limit=50': list([row(7, { status: 'failed' })]),

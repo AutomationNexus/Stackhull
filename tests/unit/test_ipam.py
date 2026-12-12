@@ -145,7 +145,7 @@ def test_unreadable_host_output_is_tolerated():
     assert taken_from_host(Broken()) == ipam.Taken()
 
 
-# -- WP-345a: one persisted ULA /48 and a deterministic pool pick
+# -- one persisted ULA /48 and a deterministic pool pick
 
 POOL = N("fd12:3456:789a::/48")
 
@@ -228,7 +228,7 @@ def test_plan_setup_writes_no_ula_pool(cli):
     assert _network_row(rt) is None and rt.store.get("network").ula_pool is None
 
 
-# -- WP-345a (Fable finding 1): the walk covers every /64 of the pool
+# -- the walk covers every /64 of the pool
 
 def test_a_wide_taken_net_over_the_first_64_does_not_exhaust_the_pool():
     nat = N("2001:db8::/64")  # a nat66 core given as a /64 at the start of the fixed pool

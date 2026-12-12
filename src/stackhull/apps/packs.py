@@ -1,4 +1,4 @@
-"""Operator-supplied app packs (SECURITY S20): extra app definitions on top of the bundled set.
+"""Operator-supplied app packs: extra app definitions on top of the bundled set.
 
 A pack is a directory with a ``pack.yml`` and an ``apps/`` subtree of ``app.yml`` manifests, each
 optionally shipping ``hooks.py`` and ``files/``. A pack hook runs as root, so a pack loads only while
@@ -908,5 +908,5 @@ def _trusted(root: Path, pack_id: str, digest: str) -> bool:
     """Whether the trust file already records ``digest`` for ``pack_id``; a read that fails counts as no."""
     try:
         return read_trust(root).get(pack_id) == digest
-    except Exception:  # noqa: BLE001 - only decides roll forward or back; a failure must not skip the undo
+    except Exception:  # only decides roll forward or back; a failure must not skip the undo
         return False

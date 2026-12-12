@@ -1,4 +1,4 @@
-"""WP-219: the ``pre_up`` seam of ``redeploy_app`` (after pre_install, before the mount re-check and up)."""
+"""The ``pre_up`` seam of ``redeploy_app`` (after pre_install, before the mount re-check and up)."""
 
 from __future__ import annotations
 

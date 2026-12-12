@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
 // Five server instances (tests/e2e/server.py): fresh on PORT (setup wizard), seeded on PORT + 1,
-// totp on PORT + 2 (WP-53b: its own admin, so enrolling a factor cannot revoke the seeded one), a
-// second fresh instance on PORT + 3 for the visual spec's wizard steps (WP-61), and a second seeded
+// totp on PORT + 2 (its own admin, so enrolling a factor cannot revoke the seeded one), a
+// second fresh instance on PORT + 3 for the visual spec's wizard steps, and a second seeded
 // instance on PORT + 4 that only the visual spec uses.
-// CS_E2E_BASE_URL points every project at an existing instance instead (VM mode, WP-38).
+// CS_E2E_BASE_URL points every project at an existing instance instead (VM mode).
 //
 // Parallelism: every project talks to its own server instance(s), so two projects may run at once
 // (workers: 2). A project whose specs share their instance's *mutable* state keeps one worker (chromium,
@@ -45,12 +45,12 @@ export default defineConfig({
       workers: 1,
       use: { ...devices['Desktop Chrome'], baseURL: url(PORT + 1), storageState: 'e2e/.auth/admin.json' },
     },
-    // WP-53b: the third child; @fake-only, so VM mode's grepInvert drops it (a factor is never enrolled there).
+    // the third child; @fake-only, so VM mode's grepInvert drops it (a factor is never enrolled there).
     // It logs in and out repeatedly and re-renders the login form between steps, so it runs once the parallel
     // pair is done: on a busy runner its login fills raced the re-render (element detached from the DOM) when it
     // shared the box with visual + chromium.
     { name: 'totp', testMatch: 'totp.spec.ts', dependencies: ['chromium', 'visual'], workers: 1, use: { ...devices['Desktop Chrome'], baseURL: url(PORT + 2) } },
-    // WP-61: every route on the visual spec's own seeded instance (PORT + 4), the wizard on PORT + 3 (the spec
+    // every route on the visual spec's own seeded instance (PORT + 4), the wizard on PORT + 3 (the spec
     // opens that context itself). @fake-only. auth.setup.ts keys the password file and storage state on the
     // project name. VM mode drops the visual specs, so it keeps them on the one shared login there.
     ...(vm ? [] : [{ name: 'visual-login', testMatch: 'auth.setup.ts', workers: 1, use: { ...devices['Desktop Chrome'], baseURL: url(PORT + 4) } }]),

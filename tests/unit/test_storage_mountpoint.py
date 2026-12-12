@@ -1,4 +1,4 @@
-"""WP-65: fail-closed setup/layout and the ``storage.mountpoint`` mount-table contract (R58).
+"""Fail-closed setup/layout and the ``storage.mountpoint`` mount-table contract.
 
 Every fixture is a synthetic mount record: no real host, no ``/dev/sdX``, no network.
 """
@@ -140,7 +140,7 @@ def test_backup_target_declarations_are_checked_too():
 
 
 def test_the_check_never_touches_a_declared_path(monkeypatch):
-    """A dead hard-NFS path cannot block it: the mount table is the only source (ADR-071)."""
+    """A dead hard-NFS path cannot block it: the mount table is the only source."""
     def boom(*_a, **_k):
         raise AssertionError("the mount check resolved a declared path")
 
@@ -248,7 +248,7 @@ def setup_gate(monkeypatch):
 
 def _posix_base():
     """A synthetic absolute POSIX root: setup validates POSIX paths, and nothing creates it."""
-    return f"/srv/wp65-{secrets.token_hex(4)}"
+    return f"/srv/check-{secrets.token_hex(4)}"
 
 
 def _absent(path):

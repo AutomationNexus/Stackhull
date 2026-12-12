@@ -1,4 +1,4 @@
-/* Dashboard pieces (WP-56): only what the shared classes do not already cover — the counter label
+/* Dashboard pieces: only what the shared classes do not already cover — the counter label
    link, the apps figures and state line, and the table cell's icon. Tokens only, no new values.
    `.checks` (the setup checklist) is already styled in base.css. See docs/design-system.md. */
 
@@ -17,7 +17,7 @@
 /* Host tiles: the sparkline spans the tile under its meter. */
 .stat .spark { width: 100%; }
 
-/* "Needs attention" (WP-333). Quiet, it is one line: the head alone, no rule under it. While the first answer is
+/* "Needs attention". Quiet, it is one line: the head alone, no rule under it. While the first answer is
    on its way the panel holds that same height (head plus the panel's own 1 px borders), so a quiet host never
    sees the page below jump when the answer lands. The head never wraps: the title and the notes link keep their
    size and the quiet line gives way with an ellipsis (its full text is its title), so a narrow viewport cannot

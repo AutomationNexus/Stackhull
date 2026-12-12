@@ -1,4 +1,4 @@
-"""WP-171: adguard's post_install enables plain-HTTP DoH (http.doh.insecure_enabled) on a fresh install only."""
+"""Adguard's post_install enables plain-HTTP DoH (http.doh.insecure_enabled) on a fresh install only."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ PASSWORD = "adguard-admin-password-value"
 
 
 def _load_hooks():
-    spec = importlib.util.spec_from_file_location("wp171_adguard_hooks", APP_DIR / "hooks.py")
+    spec = importlib.util.spec_from_file_location("adguard_hooks_doh", APP_DIR / "hooks.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -86,7 +86,7 @@ def test_fresh_wizard_stops_writes_starts_and_waits_in_that_order():
     assert ctx.events.index(("POST", "/control/install/configure")) < ctx.events.index(("stop", "cs-adguard"))
     assert ctx.events[-1] == ("GET", "/")  # _wait_up after the start
     assert ctx.events.index(("start", "cs-adguard")) < ctx.events.index(("GET", "/"), len(ctx.events) - 2)
-    # WP-173: the fresh-install marker follows the wizard's answer, before the DoH edit
+    # the fresh-install marker follows the wizard's answer, before the DoH edit
     mark = ctx.events.index(("log", hooks.FRESH, {"wizard": True}))
     assert ctx.events.index(("POST", "/control/install/configure")) < mark < ctx.events.index(("stop", "cs-adguard"))
 

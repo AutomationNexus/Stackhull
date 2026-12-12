@@ -1,4 +1,4 @@
-"""``cs adopt``: take over a host that runs the predecessor manager (WP-3).
+"""``cs adopt``: take over a host that runs the predecessor manager.
 
 The predecessor (``cognitivesystems`` 1.x) is the same product under an older name: same
 database, same state layout, same labels — different service unit, config directory and

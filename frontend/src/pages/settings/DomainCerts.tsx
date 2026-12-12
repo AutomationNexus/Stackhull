@@ -15,7 +15,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Panel } from '../../components/ui/Panel'
 
 /**
- * Settings → Domain & certs (WP-62c): `default`'s settings (the shared DomainCertsForm), every named
+ * Settings → Domain & certs: `default`'s settings (the shared DomainCertsForm), every named
  * certificate with its actions, an add form and the per-app assignment. Every refusal is the
  * server's own message; removal asks for the password first and the list then comes from a reload.
  */

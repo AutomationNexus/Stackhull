@@ -25,7 +25,7 @@ const plan = { fresh: false, at: '2026-11-20T10:00:00Z', counts: { kept: 4 }, no
   item(), item({ id: 'i2', class: 'review', action: 'delete', record: rec({ type: 'A', name: 'old.example.com', content: '198.51.100.9', owner: 'foreign' }) }),
 ] }
 const pending = (o: object = {}) => ({ id: 7, action: 'delete', item: 'i2', record: rec({ type: 'A', name: 'old.example.com', content: '198.51.100.9', owner: 'foreign' }),
-  live: null, reason: 'a record Stackhull does not own', created_at: 'x', ...o })
+  live: null, reason: 'a record StackHull does not own', created_at: 'x', ...o })
 const manual = (o: object = {}) => ({ id: 3, name: 'nas', kind: 'host', v6_suffix: '::20', v4_mode: 'none', v4_fixed: null, lan_addr: null,
   value: null, priority: null, enabled: true, created_at: 'x', updated_at: 'x', ...o })
 const backup = { id: 9, taken_at: '2026-11-19T01:00:00Z', reason: 'before apply', record_count: 12 }
@@ -57,7 +57,7 @@ test('renders the mode, token, facts and records', async () => {
   expect(within(table).getByText('plex.example.com')).toBeInTheDocument()
   expect(within(table).getByText('will create')).toBeInTheDocument()
   expect(within(table).getByText('waits for review')).toBeInTheDocument()
-  expect(within(table).getByText('not Stackhull')).toBeInTheDocument()
+  expect(within(table).getByText('not StackHull')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Domain & certs/ })).toHaveAttribute('href', '/settings/domain')
 })
 
@@ -72,16 +72,16 @@ test('the owner filter narrows the records and a fresh preview asks for fresh=tr
   expect(sent(f, 'GET /api/dns/plan?fresh=true')).toBeDefined()
 })
 
-test('while DNS is off the page makes no Cloudflare call: no token check, Preview and Import disabled (WP-214)', async () => {
+test('while DNS is off the page makes no Cloudflare call: no token check, Preview and Import disabled', async () => {
   const f = stubFetch(base({ 'GET /api/dns/status': res(status({ mode: 'off' })) }))
   open()
   expect(await screen.findByRole('button', { name: 'Off', pressed: true })).toBeInTheDocument()
-  expect(screen.getByText(/Stackhull makes no Cloudflare call/)).toBeInTheDocument()
+  expect(screen.getByText(/StackHull makes no Cloudflare call/)).toBeInTheDocument()
   expect(await screen.findByRole('table', { name: 'DNS records' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Preview fresh plan' })).toBeDisabled()
   await userEvent.click(screen.getByRole('tab', { name: 'Import' }))
   expect(screen.getByRole('button', { name: 'Import existing zone' })).toBeDisabled()
-  // One explanation only: the page-level off note, not a copy inside each panel (v1.5 M1).
+  // One explanation only: the page-level off note, not a copy inside each panel.
   expect(screen.queryByText(/switch the mode to Review first, then import/)).toBeNull()
   expect(screen.queryByText('zone found')).toBeNull()
   expect(sent(f, 'GET /api/dns/token/verify')).toBeUndefined()
@@ -110,7 +110,7 @@ test('Show records already in sync asks for include_kept and lists the in-sync r
 test('off shows the facts and a note, and Run now is disabled', async () => {
   stubFetch(base({ 'GET /api/dns/status': res(status({ mode: 'off' })) }))
   open()
-  expect(await screen.findByText(/DNS is off: Stackhull makes no Cloudflare call/)).toBeInTheDocument()
+  expect(await screen.findByText(/DNS is off: StackHull makes no Cloudflare call/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
   expect(screen.getByText('198.51.100.7')).toBeInTheDocument()
 })
@@ -125,7 +125,7 @@ test('switching to auto asks first and then patches the dns group', async () => 
   expect(body(f, 'PUT /api/settings/dns')).toEqual({ mode: 'auto' })
 })
 
-test('LAN rewrites is off by default, explains the scope and the switch sends lan_rewrites (WP-229)', async () => {
+test('LAN rewrites is off by default, explains the scope and the switch sends lan_rewrites', async () => {
   let on = false
   const f = stubFetch(base({
     'GET /api/settings/dns': (() => res({ mode: 'review', lan_rewrites: on })) as never,
@@ -193,7 +193,7 @@ test('a manual host row shows a live preview from the /64 and a 422 shows inline
   expect(body(f, 'POST /api/dns/manual')).toMatchObject({ name: 'media', kind: 'host', v6_suffix: '::10', v4_mode: 'none', enabled: true })
 })
 
-// WP-205 S1/S2: the dns settings group and manual rows need a recent re-auth; the shared client retries once.
+// the dns settings group and manual rows need a recent re-auth; the shared client retries once.
 const reauthOnce = (ok: unknown, status = 200) => {
   let calls = 0
   const fn = () => { calls += 1; return calls === 1 ? res({ code: 'reauth_required', message: 'confirm your password' }, 403) : res(ok, status) }

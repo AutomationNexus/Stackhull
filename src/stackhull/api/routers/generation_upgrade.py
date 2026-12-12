@@ -1,4 +1,4 @@
-"""``/api/apps/{app}/generation-upgrade``: the manual, one-way generation upgrade of any app with a provider (WP-233b).
+"""``/api/apps/{app}/generation-upgrade``: the manual, one-way generation upgrade of any app with a provider.
 
 ``GET`` is the cheap state (the generation, the offered hop, what it keeps and loses, the newest run and its
 rollback window): it never runs the preflight (no digest, no download). ``GET .../preflight`` is the full report
@@ -163,7 +163,7 @@ def _run_provider(rt: Any, app: str) -> gu.Provider | None:
     return _hop_provider(rt, app)
 
 
-NO_OFFER = "no_upgrade_offered"  # the 409 ``detail.code`` of an installed app with no hop to take (WP-237)
+NO_OFFER = "no_upgrade_offered"  # the 409 ``detail.code`` of an installed app with no hop to take
 
 
 def _required(rt: Any, provider: gu.Provider | None, app: str) -> gu.Provider:

@@ -1,4 +1,4 @@
-/* WP-337(d): the dashboard's formatting helpers, split out of the old helpers.test.ts so the inventory sees a
+/* the dashboard's formatting helpers, split out of the old helpers.test.ts so the inventory sees a
    co-located test for format.ts. */
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Schemas } from '../../api/client'

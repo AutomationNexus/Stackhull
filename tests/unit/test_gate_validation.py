@@ -1,9 +1,9 @@
-"""WP-44 validation tooling: ``tests/gate/v1_inventory.sh`` and ``tests/gate/parity_report.py``.
+"""Validation tooling: ``tests/gate/v1_inventory.sh`` and ``tests/gate/parity_report.py``.
 
 Nothing here contacts a host. The script is checked statically, and the ``linux``-marked tests run it end
 to end against a stub transport that serves the synthetic captures in ``tests/gate/fixtures/v1_inventory``.
 The only network use is one TLS server on 127.0.0.1 that a test starts itself.
-WP-75 adds ``tests/gate/cli_smoke.sh``'s cert section: its parsers read the real ``cs cert`` output.
+The ``tests/gate/cli_smoke.sh`` cert section is covered too: its parsers read the real ``cs cert`` output.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ TEXT = SCRIPT.read_text(encoding="utf-8")
 DOMAIN, HOSTNAME = "ops.test", "invhost01"  # the synthetic "unmasked" stand-ins in host/
 CANARY = "CANARY-DROP-ME"  # the value of every label the filter must drop
 
-_spec = importlib.util.spec_from_file_location("wp44_parity_report", PARITY)
+_spec = importlib.util.spec_from_file_location("parity_report_under_test", PARITY)
 assert _spec and _spec.loader
 pr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pr)
@@ -120,7 +120,7 @@ def _raw_capture(dst: Path) -> Path:
 
 @pytest.fixture(scope="module")
 def captured(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
-    base = tmp_path_factory.mktemp("wp44cap")
+    base = tmp_path_factory.mktemp("paritycap")
     raw = _raw_capture(base / "raw")
     rc, mask_out = _run(["--mask", str(raw), str(base / "masked"), "--domain", DOMAIN])
     assert rc == 0, mask_out
@@ -187,7 +187,7 @@ HEALTH = '{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}'
 
 def test_inspect_templates_never_test_a_bare_optional_field() -> None:
     # Engine 29 runs the template on the raw JSON map with missingkey=error, so `{{if .State.Health}}` fails for
-    # every container without a healthcheck (WP-71). An optional key is read with `index`, which yields nil.
+    # every container without a healthcheck. An optional key is read with `index`, which yields nil.
     templates = _templates()
     assert sorted(templates) == ["images/container", "images/image", "inspect/container", "networks/network"]
     for name, tpl in templates.items():
@@ -502,11 +502,11 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert md.rstrip().splitlines()[-1] == summary
     apps = {r["app"]: r for r in doc["apps"]}
     assert {a: (r["verdict"], r["adrs"]) for a, r in apps.items()} == {
-        "paperless": ("gap", ["ARCH §7", "D9, ADR-010"]),  # a gap keeps the by-design notes of its other cells
-        "qbittorrent": ("differs-by-design", ["ARCH §7", "D18", "D9, ADR-010"]),
+        "paperless": ("gap", ["one compose project per app", "pinned by digest"]),  # a gap keeps the by-design notes of its other cells
+        "qbittorrent": ("differs-by-design", ["links are automatic", "one compose project per app", "pinned by digest"]),
         "radarr": ("gap", []),
-        "sonarr": ("differs-by-design", ["ARCH §7", "D18", "D19", "D9, ADR-010"]),
-        "traefik": ("differs-by-design", ["ARCH §7", "D9, ADR-010"]),
+        "sonarr": ("differs-by-design", ["911:911 media user", "links are automatic", "one compose project per app", "pinned by digest"]),
+        "traefik": ("differs-by-design", ["one compose project per app", "pinned by digest"]),
     }
     assert apps["paperless"]["cells"]["probe"] == pr.cell("gap", "down or unhealthy on v2, up on v1")
     assert apps["paperless"]["cells"]["ownership"] == pr.missing()
@@ -517,10 +517,10 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert apps["sonarr"]["cells"]["ownership"]["key"] == "puid-pgid"
     extras = {r["name"]: (r["kind"], r["verdict"], r["adrs"]) for r in doc["v1_extras"]}
     assert extras == {
-        "Rarrnomore": ("out_of_set", "differs-by-design", ["D13"]),
-        "Redis": ("leftover", "differs-by-design", ["D17"]),
-        "Traefik_cert_dumper": ("leftover", "differs-by-design", ["D7"]),
-        "Gluetun": ("unknown", "differs-by-design", ["ARCH §18"]),
+        "Rarrnomore": ("out_of_set", "differs-by-design", ["out-of-set apps removed"]),
+        "Redis": ("leftover", "differs-by-design", ["private redis sidecar"]),
+        "Traefik_cert_dumper": ("leftover", "differs-by-design", ["manager-owned ACME"]),
+        "Gluetun": ("unknown", "differs-by-design", ["per-app VPN sidecar"]),
         "Oldtool": ("unknown", "gap", []),
     }
     assert doc["foreign"] == 1
@@ -529,7 +529,7 @@ def test_report_on_the_fixtures(captured: SimpleNamespace, tmp_path: Path) -> No
     assert probes == {"paperless.example.com:443": "gap", "sonarr.example.com:443": "ok"}
     assert [(r["name"], r["status"]) for r in doc["certs"]["cs"]] == [("default", "ok")]
     assert "| App | Installed | Image | Ports | Vpn | Links | Probe | Project | Ownership | Verdict |" in md
-    assert "n/a (input missing)" in md and "by design (D19): 0:0 -> 911:911" in md
+    assert "n/a (input missing)" in md and "by design (911:911 media user): 0:0 -> 911:911" in md
     for text in (md, js_path.read_text(encoding="utf-8")):
         assert DOMAIN not in text and HOSTNAME not in text and CANARY not in text
 
@@ -596,10 +596,10 @@ def _link(status: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("kw", "column", "key", "adr"),
     [
-        ({"image": "lscr.io/linuxserver/sonarr@sha256:" + "b" * 64}, "image", "digest-pin", "D9, ADR-010"),
-        ({"project": "cs-sonarr"}, "project", "compose-project", "ARCH §7"),
-        ({"links": [_link("exists-unmanaged")]}, "links", "managed-links", "D18"),
-        ({"ownership": {"sonarr": {"v1": "0:0", "v2": "911:911"}}}, "ownership", "puid-pgid", "D19"),
+        ({"image": "lscr.io/linuxserver/sonarr@sha256:" + "b" * 64}, "image", "digest-pin", "pinned by digest"),
+        ({"project": "cs-sonarr"}, "project", "compose-project", "one compose project per app"),
+        ({"links": [_link("exists-unmanaged")]}, "links", "managed-links", "links are automatic"),
+        ({"ownership": {"sonarr": {"v1": "0:0", "v2": "911:911"}}}, "ownership", "puid-pgid", "911:911 media user"),
     ],
 )
 def test_each_whitelisted_difference_is_by_design(kw: dict[str, Any], column: str, key: str, adr: str) -> None:
@@ -611,8 +611,8 @@ def test_each_whitelisted_difference_is_by_design(kw: dict[str, Any], column: st
 def test_out_of_set_removal_is_by_design() -> None:
     doc = _scenario(v1_extra=[_c("Rarrnomore", "ghcr.io/example/rarrnomore:1.2", state="exited", ports=[])])
     (row,) = doc["v1_extras"]
-    assert (row["kind"], row["verdict"], row["adrs"]) == ("out_of_set", "differs-by-design", ["D13"])
-    assert "MIGRATION §5 step 8" in row["story"] and doc["apps"][0]["verdict"] == "match"
+    assert (row["kind"], row["verdict"], row["adrs"]) == ("out_of_set", "differs-by-design", ["out-of-set apps removed"])
+    assert "Webhook - Rarrnomore" in row["story"] and doc["apps"][0]["verdict"] == "match"
 
 
 def test_an_identical_app_matches() -> None:
@@ -647,7 +647,7 @@ def test_a_real_difference_is_a_gap(kw: dict[str, Any], column: str, detail: str
 
 def test_a_gap_outweighs_by_design_cells() -> None:
     row = _scenario(project="cs-sonarr", health="unhealthy")["apps"][0]
-    assert (row["verdict"], row["adrs"]) == ("gap", ["ARCH §7"])
+    assert (row["verdict"], row["adrs"]) == ("gap", ["one compose project per app"])
 
 
 # --- wheel order ---------------------------------------------------------------------------------
@@ -941,14 +941,14 @@ def test_end_to_end_rejects_bad_arguments(tmp_path: Path, args: list[str]) -> No
     assert res.returncode == 2 and res.stdout == "" and not (tmp_path / "raw").exists()
 
 
-# --- WP-75: the CLI smoke's cert section reads what `cs cert` really prints ------------------------
+# --- the CLI smoke's cert section reads what `cs cert` really prints ------------------------
 #
 # The JSON comes from the real chain: the ``cli`` fixture runs ``cs`` (``cli.main``) over the real API,
 # in-process. Nothing here is a hand-copied literal of the output shape.
 
 SMOKE = ROOT / "tests" / "gate" / "cli_smoke.sh"
 SMOKE_TEXT = SMOKE.read_text(encoding="utf-8")
-SMOKE_CERT = "smoke-wp62b"  # section_cert's fixture certificate
+SMOKE_CERT = "smoke-cert"  # section_cert's fixture certificate
 SMOKE_APP = "web"  # an installed domain app; section_cert reads it from --app
 
 SMOKE_STUB = """
@@ -1085,7 +1085,7 @@ def test_the_cert_section_end_to_end_with_a_stub_cs(tmp_path: Path, cert_cs: Any
     assert not (stub / "present").exists()  # rm --yes ran: no leftover row for the next run
 
 
-# --- WP-79: m4_gate.sh check 3 knows the installed custom apps --------------------------------------
+# --- m4_gate.sh check 3 knows the installed custom apps --------------------------------------
 #
 # Check 3 is run on its own: the harness holds the script's own text of check_3, the helpers it calls and
 # CUSTOM_PY, with `docker` and `cs` stubbed on PATH. The `cs custom list --json` the stub replays comes from
@@ -1093,7 +1093,7 @@ def test_the_cert_section_end_to_end_with_a_stub_cs(tmp_path: Path, cert_cs: Any
 
 M4 = ROOT / "tests" / "gate" / "m4_gate.sh"
 M4_TEXT = M4.read_text(encoding="utf-8")
-M4_FUNCS = ("ok", "bad", "info", "blocked", "verdict", "pyrun", "csx", "dinspect", "last_code", "cs_api", "check_3")
+M4_FUNCS = ("ok", "bad", "info", "blocked", "verdict", "pyrun", "hullx", "dinspect", "last_code", "cs_api", "check_3")
 PINNED = "@sha256:" + "c" * 64
 CUSTOM_DEF = "slug: {slug}\nimage: example/{slug}\ntag: '1.0'\nweb_port: 8080\n"
 
@@ -1247,7 +1247,7 @@ def test_check_3_fails_when_the_custom_record_is_unreadable(tmp_path: Path) -> N
     assert out.splitlines()[0] == "FAIL 3 apps.digest_labels: cs custom list --json printed no readable list; ", out
 
 
-# --- WP-82: check 3 knows the shared tunnel only while the product records it deployed -------------------------
+# --- check 3 knows the shared tunnel only while the product records it deployed -------------------------
 
 TUNNEL_C = {"cs-vpn-gluetun": (f"qmcgaw/gluetun:v3{PINNED}", "vpn")}
 
@@ -1286,7 +1286,7 @@ def test_check_3_fails_when_the_shared_tunnel_record_is_unreadable(tmp_path: Pat
     ), out + err
 
 
-# --- WP-76a: a shared-VPN member answers in cs-vpn-gluetun's namespace -----------------------------------
+# --- a shared-VPN member answers in cs-vpn-gluetun's namespace -----------------------------------
 #
 # brip/probe_host (checks 5/6 and the later bridge probes) run on their own with `docker` stubbed on PATH:
 # the stub answers existence, HostConfig.NetworkMode, Name and the bridge IP from files.
@@ -1329,7 +1329,7 @@ def _ns_probe(tmp_path: Path, containers: dict[str, dict[str, str]], calls: list
 
 def test_the_namespace_lookup_never_hardcodes_an_own_gluetun_elsewhere() -> None:
     users = [ln.strip() for ln in M4_TEXT.splitlines() if '"cs-$1-gluetun"' in ln and not ln.lstrip().startswith("#")]
-    assert users == []  # D22 removed the own mode: no per-app gluetun is looked up (WP-175)
+    assert users == []  # the own mode is removed: no per-app gluetun is looked up
 
 
 @pytest.mark.linux
@@ -1349,7 +1349,7 @@ def test_brip_and_probe_host_follow_own_shared_and_plain_apps(tmp_path: Path) ->
     ]
 
 
-# --- WP-80: m4_gate.sh check 25 does not depend on when the gate last ran -----------------------------
+# --- m4_gate.sh check 25 does not depend on when the gate last ran -----------------------------
 #
 # check_25 and restart_daemon are the script's own text; every helper that reaches a host is a stub. The fake
 # daemon keeps app_login_off's per-app dedup the way notify/dispatch.py does: in memory (a file that only a
@@ -1384,7 +1384,7 @@ sonarr_obs() { :; }
 sonarr_obs_cfg_only() { :; }
 doc_row() { :; }
 doc_row_api() { :; }
-csx() { : >"$TMP/out"; }
+hullx() { : >"$TMP/out"; }
 pyrun() { cat >/dev/null 2>&1; :; }
 brip() { echo 10.0.0.2; }
 act_n() { local n; n=$(($(cat "$FAKE/act" 2>/dev/null || echo 0) + 1)); echo "$n" >"$FAKE/act"; echo "$n"; }
@@ -1410,7 +1410,7 @@ ask() { # the attestation poller answers only for a notification that really arr
 
 
 def _m4_func_opt(name: str) -> str:
-    """The function's text, or nothing when the script has none (the pre-WP-80 script lacks restart_daemon)."""
+    """The function's text, or nothing when the script has none (an older script lacks restart_daemon)."""
     return _m4_func(name) if re.search(rf"^{name}\(\) \{{", M4_TEXT, re.M) else ""
 
 
@@ -1478,7 +1478,7 @@ def test_check_25_names_a_failed_restart(tmp_path: Path, fails: bool, down: bool
 
 
 def test_check_25_keeps_its_doctor_rows_and_the_409() -> None:
-    """WP-80 adds the restart only: the doctor-row and 409 halves of the guard step are as they were."""
+    """Only the restart is added: the doctor-row and 409 halves of the guard step are as they were."""
     body = _m4_func("check_25")
     for line in ('R25="${R25}$(doc_row_api edge.app_login_off fail sonarr)"',
                  "the last PUT auth-mode answered $(last_code), want 409 app_login_off; ",
@@ -1488,7 +1488,7 @@ def test_check_25_keeps_its_doctor_rows_and_the_409() -> None:
     assert body.index("$(restart_daemon)") < body.index('servarr sonarr PUT "/config/host/${hid}" "$TMP/h.mod"')
 
 
-# --- WP-100: check 25's observations tolerate the edge reload after a switch --------------------------------------
+# --- check 25's observations tolerate the edge reload after a switch --------------------------------------
 #
 # sonarr_obs and to_panel are the script's own text; edge_req replays one "code location" answer per call from a
 # file (the last answer repeats), and sleep only counts. Run 8: right after the restore the edge still sent
@@ -1547,7 +1547,7 @@ def test_sonarr_obs_waits_out_the_edge_reload(tmp_path: Path, st: str, answers: 
     assert (r25, n, sleeps) == (reason, reqs, reqs - 1)
 
 
-# --- WP-88: checks 5/6 follow a live shared member's vpn_shared.ports move ----------------------------------------
+# --- checks 5/6 follow a live shared member's vpn_shared.ports move ----------------------------------------
 #
 # REG_PY runs over the bundled registry (the same package this test imports); load_registry, load_vpn_members,
 # vpn_port and probe_app are the script's own text. probe_once records the port it was asked to probe.
@@ -1584,7 +1584,7 @@ def _vpn_probes(tmp_path: Path, mode: str, deployed: list[str], apps: tuple[str,
     assert decl
     harness = "\n".join([
         "set -uo pipefail", f"VPN_MODE={mode}", "IDS=() CERTP=() EXPECTED=0 REG_PY=", decl.group(0),
-        f"PY3='{sys.executable}'", f"TMP='{tmp_path}'", f"CSPY='{tmp_path}/cspy'", *(_m4_func(f) for f in M4_88_FUNCS),
+        f"PY3='{sys.executable}'", f"TMP='{tmp_path}'", f"HULLPY='{tmp_path}/cspy'", *(_m4_func(f) for f in M4_88_FUNCS),
         'cs_api() { [ "$*" = "GET /api/vpn" ] || return 1; cat "$TMP/vpn.json"; }',
         'probe_host() { echo "$2"; }', 'probe_once() { printf " %s:%s" "$2" "$3" >>"$TMP/asked"; }',
         "load_registry || exit 3", "load_vpn_members",
@@ -1618,7 +1618,7 @@ def test_an_app_off_the_shared_vpn_never_moves_a_port(tmp_path: Path) -> None:
     assert _vpn_probes(tmp_path, "shared", [], APPS_88[:2]) == ["byparr byparr:8191", "firefox firefox:3001"]
 
 
-# --- WP-94: check 27 logs in to portainer on its shared-mode port --------------------------------------------------
+# --- check 27 logs in to portainer on its shared-mode port --------------------------------------------------
 #
 # Gate run 5 (shared mode, portainer a member): portainer listens on 9010, so a literal :9000 login failed check 27.
 

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// WP-337(a): every renamed route still lands on its new address, keeping the query string and the hash, so a
+// every renamed route still lands on its new address, keeping the query string and the hash, so a
 // bookmarked filter or anchor points at the same view. The unit test (src/redirects.test.tsx) pins the router
 // behaviour; these run against the real app and the seeded backend.
 const RENAMES: readonly [string, string, string][] = [

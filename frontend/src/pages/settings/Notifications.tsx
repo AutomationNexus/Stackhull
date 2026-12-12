@@ -11,8 +11,8 @@ import { Panel } from '../../components/ui/Panel'
 type Channel = Schemas['ChannelOut']
 
 /**
- * Settings → Notifications (WP-58b): the channels as compact rows and the add/edit form in its own
- * Panel. Secrets are write-only (SECURITY S1): the API only says whether one is stored.
+ * Settings → Notifications: the channels as compact rows and the add/edit form in its own
+ * Panel. Secrets are write-only: the API only says whether one is stored.
  */
 export function Notifications() {
   const list = useApi<Channel[]>('/api/notifications/channels')

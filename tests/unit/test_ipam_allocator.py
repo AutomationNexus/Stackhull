@@ -1,4 +1,4 @@
-"""WP-320: one IPAM allocator over every stored subnet and Docker (audit NET-5, NET-10)."""
+"""One IPAM allocator over every stored subnet and Docker."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def test_two_concurrent_allocations_never_pick_the_same_subnet(vrt):
     def run(app_id):
         try:
             alloc.allocate_app(vrt, vrt.registry.get(app_id), {"vpn": SHARED}, "lan")
-        except Exception as exc:  # noqa: BLE001 - reported below
+        except Exception as exc:  # reported below
             errors.append(exc)
 
     threads = [threading.Thread(target=run, args=(a,)) for a in ("p", "p2")]

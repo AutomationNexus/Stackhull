@@ -1,4 +1,4 @@
-"""WP-84a review fixes (ADR-077): what follows a moved port, and the refusals the first pass missed."""
+"""Review fixes: what follows a moved port, and the refusals the first pass missed."""
 
 from __future__ import annotations
 
@@ -162,7 +162,7 @@ def test_portainer_declares_its_tunnel_and_https_ports_so_gluetuns_listeners_mov
     assert "8000" not in str(plain.get("ports", "")) and "listens" not in plain  # never rendered or published
 
 
-# --- 4: chrome and firefox share Selkies' ports and X display :1 (WP-86: firefox moves) ---------------------
+# --- 4: chrome and firefox share Selkies' ports and X display :1 (firefox moves) ---------------------
 
 
 def test_both_browsers_count_their_selkies_ports_and_firefox_moves_them_on_the_shared_vpn():
@@ -215,7 +215,7 @@ def test_a_custom_app_that_could_bypass_the_tunnel_is_refused(kw, name):
     m = _custom(**kw)
     why = getattr(custom, name)
     assert "vpn" not in m.capabilities and m.vpn_unsupported == why
-    assert vpn.problems(m, WG, False) == [("vpn", why)]  # an old own group, coerced (D22)
+    assert vpn.problems(m, WG, False) == [("vpn", why)]  # an old own group, coerced
     assert vpn.problems(m, {"enabled": True, "mode": "shared"}, False) == [("vpn", why)]
 
 
@@ -381,7 +381,7 @@ def test_the_network_preview_and_check_bind_to_the_moved_port(life, monkeypatch)
     seen = []
     real = alloc.desired_binds
 
-    def spy(m, options, exposure, settings, tcp=None, **kw):  # kw: the grandfather flag of the record (WP-323a)
+    def spy(m, options, exposure, settings, tcp=None, **kw):  # kw: the grandfather flag of the record
         out = real(m, options, exposure, settings, tcp, **kw)
         seen.append({b.container_port for b in out if b.container == "main"})
         return out
@@ -396,7 +396,7 @@ def test_the_network_preview_and_check_bind_to_the_moved_port(life, monkeypatch)
     assert seen == [{8090}, {8090}]  # the shared VPN's alternate port, not the own 8080
 
 
-# --- 10: crossseed keeps 2468 in every mode (WP-86, operator decision) ---------------------------------------
+# --- 10: crossseed keeps 2468 in every mode (operator decision) ---------------------------------------
 
 
 def test_crossseed_keeps_2468_and_no_longer_moves_or_reads_a_port_from_config_js():
@@ -438,7 +438,7 @@ def test_crossseed_joins_the_shared_vpn(bundled):
     assert vpn.clashes(manifest("crossseed"), {}) == []
 
 
-# --- nit: a declared listener on a port gluetun keeps is refused, for an old own group too (D22) ------------------------------
+# --- nit: a declared listener on a port gluetun keeps is refused, for an old own group too ------------------------------
 
 
 @pytest.mark.parametrize("taken", [18000, 19999, 53])
@@ -471,6 +471,6 @@ def test_no_gate_printf_format_holds_a_literal_newline():
 @pytest.mark.parametrize(("group", "behind"), [
     ({"enabled": "true"}, True), ({"enabled": "false"}, False), ({"enabled": True}, True), ({"enabled": 0}, False),
     ("true", False), (None, False)])  # fmt: skip
-def test_plex_reads_a_stored_vpn_enabled_as_is_on_does(plex_mod, group, behind):  # WP-166 item 1
+def test_plex_reads_a_stored_vpn_enabled_as_is_on_does(plex_mod, group, behind):
     ctx = SimpleNamespace(app=SimpleNamespace(options={"vpn": group}, exposure="domain"))
     assert plex_mod._behind_vpn(ctx) is behind

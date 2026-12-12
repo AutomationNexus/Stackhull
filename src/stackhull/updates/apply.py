@@ -1,4 +1,4 @@
-"""The update transaction (ARCH section 15, D21, ADR-010): pull, snapshot, recreate, gate, roll back.
+"""The update transaction: pull, snapshot, recreate, gate, roll back.
 
 One ``update.apply`` job per app, under ``network`` + ``app:<id>`` (the render re-allocates the
 app's ports, as a redeploy does). Nothing changes before the pull has succeeded; from ``compose
@@ -60,7 +60,7 @@ def _now() -> datetime:
     return datetime.now(UTC)  # tests replace this clock
 
 
-class UpdateFailed(Exception):  # noqa: N818 - the job's failure message, shown to the operator
+class UpdateFailed(Exception):  # the job's failure message, shown to the operator
     """The update did not apply; the message is safe to show. ``resync``: the config changed back."""
 
     def __init__(self, message: str, *, resync: bool = False) -> None:
@@ -68,12 +68,12 @@ class UpdateFailed(Exception):  # noqa: N818 - the job's failure message, shown 
         self.resync = resync
 
 
-class Refused(UpdateFailed):  # noqa: N818 - the job's failure message
-    """A version move the rules forbid (WP-208); nothing changed.
+class Refused(UpdateFailed):  # the job's failure message
+    """A version move the rules forbid; nothing changed.
 
     ``error_class``, like a ``RegistryError``'s: ``downgrade_refused`` (lower than the running version), ``blocked`` (at or past a manifest block),
     ``major_requires_allow`` (a manual major apply without ``allow_major``), ``untested_requires_allow`` (a manual
-    move above the tested ceiling without ``allow_untested``, WP-349) or ``unverified_version`` (a manual
+    move above the tested ceiling without ``allow_untested``) or ``unverified_version`` (a manual
     move of an unidentified floating tag onto the pin's track without ``allow_major``: it may be a downgrade).
     """
 
@@ -90,7 +90,7 @@ def major_reason(tag: str) -> str:
 def untested_reason(tag: str, ceiling: str | None = None) -> str:
     """Return the note of a scheduled run that leaves a release above the tested ceiling for a manual apply."""
     tested = f" ({ceiling})" if ceiling else ""
-    return f"untested_requires_allow: {tag} is above the version Stackhull has tested{tested}; apply it by hand"
+    return f"untested_requires_allow: {tag} is above the version StackHull has tested{tested}; apply it by hand"
 
 
 def held_reason(tag: str) -> str:
@@ -117,11 +117,11 @@ def note_skip(rt: Any, app_id: str, key: str, tag: str | None, reason: str, acto
                     detail={"job": job, "container": key, "tag": tag, "reason": reason})  # fmt: skip
 
 
-class _Skip(Exception):  # noqa: N818
+class _Skip(Exception):
     """A scheduled run leaves one container's version offer alone (stale, blocked, a downgrade)."""
 
 
-class _Step(Exception):  # noqa: N818
+class _Step(Exception):
     """A failure with an error class (``pull``, ``snapshot``, ``render``, ``recreate``, ``health``)."""
 
     def __init__(self, cls: str, message: str) -> None:
@@ -157,11 +157,11 @@ class _Update:
                  allow_untested: bool = False, versions_only: bool = False) -> None:
         self.ctx, self.rt, self.id, self.manual, self.actor = ctx, ctx.runtime, app_id, manual, actor
         self.allow_major = manual and allow_major  # a major is never applied by the schedule
-        self.allow_untested = manual and allow_untested  # nor a release above the tested ceiling (WP-349)
+        self.allow_untested = manual and allow_untested  # nor a release above the tested ceiling
         self.versions_only = versions_only  # ``--all --safe``: a safe version offer only, never a digest-only move
         self.untested: dict[str, dict[str, str]] = {}  # key -> the acknowledged move above the ceiling
-        self.tags: dict[str, tuple[str, str]] = {}  # key -> old tag, new tag (a version update, WP-208)
-        self.m = manifest_for(self.rt, app_id)  # the installed generation's pins and blocks (D32)
+        self.tags: dict[str, tuple[str, str]] = {}  # key -> old tag, new tag (a version update)
+        self.m = manifest_for(self.rt, app_id)  # the installed generation's pins and blocks
         self.app = records.get_app(self.rt.db, app_id)
         self.active = records.active_deployment(self.rt.db, app_id)
         self.stack = self.rt.paths.stacks / app_id
@@ -184,7 +184,7 @@ class _Update:
                         detail={"job": self.ctx.job_id, **detail})  # fmt: skip
 
     def _note_skip(self, key: str, tag: str | None, reason: str) -> None:
-        """Record a scheduled run's skipped version move, so the Updates page can show it (WP-209, N8)."""
+        """Record a scheduled run's skipped version move, so the Updates page can show it."""
         note_skip(self.rt, self.id, key, tag, reason, self.actor, self.ctx.job_id)
 
     def _digests(self) -> dict[str, dict[str, str]]:
@@ -231,9 +231,9 @@ class _Update:
         for key, ref in self.active.image_refs.items():
             spec = self.m.all_containers.get(key)
             if spec is not None and spec.follows is not None:
-                continue  # WP-271: it moves with the container it follows, in the pass after this loop
-            (repo, tag), pinned = update_source(self.rt, self.id, key, ref), ref["digest"]  # WP-116: v1 repo -> manifest
-            if follows_release(f"{repo}:{tag}"):  # S15: helper images are never updated here
+                continue  # it moves with the container it follows, in the pass after this loop
+            (repo, tag), pinned = update_source(self.rt, self.id, key, ref), ref["digest"]  # v1 repo -> manifest
+            if follows_release(f"{repo}:{tag}"):  # helper images are never updated here
                 continue
             self._key, self._offer = key, None  # for the activity notes of this container
             try:
@@ -267,7 +267,7 @@ class _Update:
             if not self.manual and r.available_digest == held.get(key):  # the operator rolled this one back
                 self.ctx.log(f"{key}: {r.available_digest} was rolled back by hand; only a manual update applies it")
                 continue
-            if floating_tag(self.rt, self.id, key, tag):  # R5: `latest` on a new digest may be a new major
+            if floating_tag(self.rt, self.id, key, tag):  # `latest` on a new digest may be a new major
                 if not self.manual:
                     self.ctx.log(f"{key}: {tag} has a new digest; a floating tag moves only through its version "
                                  "offer or a manual update")  # fmt: skip
@@ -283,7 +283,7 @@ class _Update:
 
     def _follow(self, sel: dict[str, tuple[str, str, str, str]], failed: list[str], client: Any,
                 limited: set[str], held: dict[str, Any]) -> None:  # fmt: skip
-        """Select each ``follows`` sidecar at the tag its container is moving to (WP-271).
+        """Select each ``follows`` sidecar at the tag its container is moving to.
 
         Immich's machine-learning image must run the server's release. It is pulled and recreated in the same
         transaction, so a failed update rolls both back together and they never drift. Only a container that
@@ -336,7 +336,7 @@ class _Update:
         return True
 
     def _drop(self, sel: dict[str, tuple[str, str, str, str]], key: str) -> None:
-        """Take a container and every container that follows it out of this run (WP-271).
+        """Take a container and every container that follows it out of this run.
 
         Dropping only ``key`` would apply a follower alone when a second follower fails, which is the drift this
         feature exists to prevent; a follower dropped on its own takes the container it follows with it.
@@ -405,7 +405,7 @@ class _Update:
         raise Refused(error_class, message)
 
     def _version_target(self, key: str, running: str, pinned: str, row: Any) -> str | None:
-        """Return the newer tag to move ``key`` to, or ``None`` for the digest check of its running tag (WP-208).
+        """Return the newer tag to move ``key`` to, or ``None`` for the digest check of its running tag.
 
         Only a container whose manifest has an ``update:`` block and whose row holds an offer. A skipped offer is
         never applied; a held one (rolled back by hand) only by hand, and a rollback that clears ``available_tag``
@@ -421,12 +421,12 @@ class _Update:
         if u is None:
             return None
         if not offer and self.manual and row is not None and row["held_tag"]:
-            offer = row["held_tag"]  # R3: a manual apply re-takes the version rolled back from, before any check
+            offer = row["held_tag"]  # a manual apply re-takes the version rolled back from, before any check
 
         cur = versions.parse(running, u.scheme, u.series)
         if cur is None and row and row["tag"] != running and row["current_digest"] == pinned:
             cur = versions.parse(row["tag"] or "", u.scheme, u.series)  # the floating tag's release, by digest
-        if self.allow_untested and row and row["untested_tag"]:  # WP-349: the acknowledged move to the untested release
+        if self.allow_untested and row and row["untested_tag"]:  # the acknowledged move to the untested release
             top = versions.parse(row["untested_tag"], u.scheme, u.series)
             low = versions.parse(offer, u.scheme, u.series) if offer else None
             # only a release strictly above what runs (a stale offer a floating move passed is never adopted)
@@ -478,7 +478,7 @@ class _Update:
         u = self.m.all_containers[key].update
         if versions.bump(pin, target, u.bump) == "major" and not self.allow_major:
             self._refuse("major_requires_allow", f"{key}: {offer} is a major above the pin; apply it with allow_major")
-        if not self.allow_major:  # WP-205 R1: no floor is known, so the move may be a downgrade; confirm it
+        if not self.allow_major:  # no floor is known, so the move may be a downgrade; confirm it
             self._refuse("unverified_version", f"{key}: the running {running} could not be identified, so {offer} "
                                                "may be older than what runs now; apply it with allow_major")  # fmt: skip
         return offer
@@ -491,7 +491,7 @@ class _Update:
                 self._refuse("blocked", f"{key}: {offer} is at or past {block.from_below} ({block.reason})")
 
     def _check_ceiling(self, key: str, running: str, offer: str, cur: Any, target: Any, *, major: bool) -> None:
-        """Refuse a move above the container's tested ceiling unless acknowledged (WP-349); run after ``_check_blocks``.
+        """Refuse a move above the container's tested ceiling unless acknowledged; run after ``_check_blocks``.
 
         A target at or below ``cur`` is never judged (a host above the ceiling is not refused for where it is).
         A manual job needs ``allow_untested`` (and ``allow_major`` for a major, both named); a schedule skips.
@@ -505,7 +505,7 @@ class _Update:
             self._refuse("untested_requires_allow", untested_reason(offer, u.ceiling).split(": ", 1)[1])
         if not self.allow_untested:
             need = "allow_untested and allow_major" if major and not self.allow_major else "allow_untested"
-            self._refuse("untested_requires_allow", f"{key}: {offer} is above the version Stackhull has "
+            self._refuse("untested_requires_allow", f"{key}: {offer} is above the version StackHull has "
                                                     f"tested ({u.ceiling}); apply it with {need}")  # fmt: skip
         self.untested[key] = {"container": key, "from": running, "to": offer, "ceiling": u.ceiling or ""}
 
@@ -543,7 +543,7 @@ class _Update:
     def _render(self) -> None:
         from stackhull.lifecycle import shared_vpn  # shared_vpn imports redeploy
 
-        if shared_vpn.member_pending(self.rt, self.id):  # only the app's own job runs reconcile (ADR-074)
+        if shared_vpn.member_pending(self.rt, self.id):  # only the app's own job runs reconcile
             raise _Step("render", f"redeploy {self.id} first: its shared-VPN change is pending")
         try:
             plan = alloc.allocate_app(self.rt, self.m, self.app.options, self.app.exposure)
@@ -556,7 +556,7 @@ class _Update:
         records.set_snapshot(self.rt.db, dep_id, str(self.snap))
 
     def _render_tags(self) -> dict[str, str]:
-        """Return the tag each selected container with an ``update:`` block was pulled under (WP-208).
+        """Return the tag each selected container with an ``update:`` block was pulled under.
 
         A version update names its new tag; a digest update keeps the running tag, which can differ from the
         manifest's pin after an earlier version update. A container without an ``update:`` block is not named, so
@@ -586,7 +586,7 @@ class _Update:
     # -- steps 4 to 6
 
     def _recreate(self, ctx: Any, refs: dict[str, str], *, pull_never: bool, gate_hook: bool = True) -> None:
-        """``up -d``, then prove each container was recreated onto ``refs[key]`` (RISKS R10).
+        """``up -d``, then prove each container was recreated onto ``refs[key]``.
 
         ``refs`` holds the ``repo@digest`` the stack on disk names: the rollback's repo is the
         snapshot's, which differs from the manifest's after a catalog change of image.
@@ -594,7 +594,7 @@ class _Update:
         previous digest is what the operator is falling back to and the hook may be what failed.
         """
         rt = self.rt
-        listening = vpn_listeners.snapshot(rt, self.id) if gate_hook else None  # R66: a new image, a new listener
+        listening = vpn_listeners.snapshot(rt, self.id) if gate_hook else None  # a new image, a new listener
         before = {}
         for key in refs:
             info = rt.docker.inspect_container(container_name(self.id, key)) or {}
@@ -602,7 +602,7 @@ class _Update:
         ctx.step("up")
         self.started = True
         kw = {"pull_never": True} if pull_never else {}
-        if namespace_gone(rt, self.id):  # an unchanged stopped member only "starts", which Docker refuses (WP-177)
+        if namespace_gone(rt, self.id):  # an unchanged stopped member only "starts", which Docker refuses
             ctx.log(f"{self.id} was created on a cs-vpn-gluetun that is gone; recreating it onto the current one")
             res = rt.docker.compose_recreate(ProjectName.for_app(self.id), self.stack, [self.id], on_line=ctx.log)
             if not res.ok:
@@ -610,7 +610,7 @@ class _Update:
         res = rt.docker.compose_up(ProjectName.for_app(self.id), self.stack, on_line=ctx.log, **kw)
         if not res.ok:
             raise _Step("recreate", "compose up failed: " + redact(" ".join(res.output_tail[-2:])))
-        stack_net.reapply_app(rt, self.id)  # the recreate dropped the live joins (D50); best effort
+        stack_net.reapply_app(rt, self.id)  # the recreate dropped the live joins; best effort
         for key, ref in refs.items():
             name = container_name(self.id, key)
             info = rt.docker.inspect_container(name)
@@ -658,7 +658,7 @@ class _Update:
         prune_snapshots(self.rt, self.id, self.ctx.job_id)
 
     def _clear_untested(self, conn: Any, key: str, tag: str) -> None:
-        """Clear the untested offer once the applied ``tag`` is at or above it (it is no longer news, WP-349)."""
+        """Clear the untested offer once the applied ``tag`` is at or above it (it is no longer news)."""
         row = conn.execute("SELECT untested_tag FROM updates WHERE app_id = ? AND container = ?",
                            (self.id, key)).fetchone()
         u = self.m.all_containers[key].update
@@ -682,7 +682,7 @@ class _Update:
     # -- step 8
 
     def _put_config(self) -> None:
-        """Restore ``config.tar.gz`` through WP-23's staging and swap; excluded live paths are carried."""
+        """Restore ``config.tar.gz`` through the staging and swap; excluded live paths are carried."""
         cfg = _read(self.snap).get("config")
         if cfg is None:
             return
@@ -697,7 +697,7 @@ class _Update:
             restore.extract(self.snap / "config.tar.gz", stage, lchown)
             if live.is_dir():
                 st = os.stat(live)
-                os.chmod(stage, safecopy.low_mode(st.st_mode))  # a setgid bit is EPERM in the unit (WP-113)
+                os.chmod(stage, safecopy.low_mode(st.st_mode))  # a setgid bit is EPERM in the unit
                 if lchown:
                     lchown(str(stage), st.st_uid, st.st_gid)
                 restore.carry_over(live, stage, restore.carried_paths(live, cfg["excludes"]), lchown)
@@ -742,7 +742,7 @@ class _Update:
             self._put_config()
             self._put_images(ctx)
             self._recreate(ctx, old, pull_never=True, gate_hook=False)
-        except Exception as exc:  # noqa: BLE001 - reported as rollback_failed below
+        except Exception as exc:  # reported as rollback_failed below
             ctx.log(f"rollback failed ({type(exc).__name__}): {redact(str(exc))}")
             records.fail(rt.db, self.dep_id)
             self._mark(f"error:{failure.cls}")
@@ -781,13 +781,13 @@ class _Update:
         if not self.manual and (q := self._quarantined()):
             ctx.log(f"{self.id} is quarantined until {q}; skipped")
             return False
-        try:  # R59/WP-66: before the pull, the snapshot and the recreate, so no journal entry exists
+        try:  # before the pull, the snapshot and the recreate, so no journal entry exists
             redeploy.require_app_mounts(ctx, self.id, m=self.m, app=self.app)
         except redeploy.LifecycleError as exc:
             self._fail_early(_Step("mount", str(exc)))
         ctx.step("check the registry")
         self.sel, failed = self._select()
-        if failed and self.manual:  # WP-109: an unreachable registry is never "up to date"; not quarantined
+        if failed and self.manual:  # an unreachable registry is never "up to date"; not quarantined
             self._fail_early(_Step("registry", "; ".join(failed)))
         if not self.sel:
             ctx.log(f"{self.id}: nothing to apply; the registry check failed" if failed else f"{self.id} is up to date")
@@ -823,7 +823,7 @@ class _Update:
         return True
 
     def _post_update(self) -> None:
-        """Run the app's ``post_update(ctx, previous)`` hook (WP-348a) once the update is committed.
+        """Run the app's ``post_update(ctx, previous)`` hook once the update is committed.
 
         ``previous`` maps each container whose tag moved to the tag it ran before ({} for a digest-only update).
         A failure is recorded and reported, never a reason to roll back an update that already passed its health gate.
@@ -834,17 +834,17 @@ class _Update:
             if res.status in ("failed", "timeout"):
                 self.ctx.log(f"{self.id} post_update hook {res.status}: {redact(res.message)}")
                 self._done("update.post_update_failed", status=res.status, message=redact(res.message))
-        except Exception as exc:  # noqa: BLE001 - nothing here may undo or fail an update that already committed
+        except Exception as exc:  # nothing here may undo or fail an update that already committed
             msg = redact(f"{type(exc).__name__}: {exc}")
             try:
                 self.ctx.log(f"{self.id} post_update hook failed: {msg}")
                 self._done("update.post_update_failed", status="failed", message=msg)
-            except Exception:  # noqa: BLE001 - the log or the db is what failed: the update still stands
+            except Exception:  # the log or the db is what failed: the update still stands
                 pass
 
 
 def _update_locks(app_id: str) -> list[str]:
-    """Return an update's scopes: ``network`` before the app, as an update may reallocate a port (ARCH section 9)."""
+    """Return an update's scopes: ``network`` before the app, as an update may reallocate a port."""
     return ["network", f"app:{app_id}"]
 
 
@@ -873,7 +873,7 @@ def _job(ctx: JobContext, p: dict[str, Any]) -> None:
 
 
 def in_progress(rt: Any, app_id: str) -> bool:
-    """Return True while an update or rollback job of ``app_id`` runs (WP-148, RISKS R30).
+    """Return True while an update or rollback job of ``app_id`` runs.
 
     A superset of the lost-write window (snapshot to verdict): the run also covers the pull, which is
     not observable from the jobs table. A queued job has not started and does not count.
@@ -888,8 +888,8 @@ def apply_update(rt: Any, app_id: str, *, actor: str, manual: bool, allow_major:
                  allow_untested: bool = False) -> int:
     """Queue one app's update (``manual`` ignores toggles and quarantine) and return the job id.
 
-    ``allow_major`` lets a manual update move to a major version (WP-208); a schedule never does. ``allow_untested``
-    likewise lets it move above the tested ceiling (WP-349); a known break (``blocks``) is never applied.
+    ``allow_major`` lets a manual update move to a major version; a schedule never does. ``allow_untested``
+    likewise lets it move above the tested ceiling; a known break (``blocks``) is never applied.
     """
     extra = {"allow_major": True} if manual and allow_major else {}
     if manual and allow_untested:
@@ -987,7 +987,7 @@ def recover_interrupted(rt: Any) -> None:
             log.exception("update_failed sink failed")
 
 
-class NothingToRollBack(Exception):  # noqa: N818 - the 409 answer's message
+class NothingToRollBack(Exception):  # the 409 answer's message
     """No snapshot of this app is a rollback source (``_restore_source``)."""
 
 
@@ -1156,7 +1156,7 @@ class _Rollback(_Update):
             self._put_config()
             self._put_images(nc)
             self._recreate(nc, _refs(snap["image_refs"]), pull_never=True, gate_hook=False)
-        except Exception as exc:  # noqa: BLE001 - reported as one failure below
+        except Exception as exc:  # reported as one failure below
             ctx.log(f"rollback failed ({type(exc).__name__}): {redact(str(exc))}")
             restore.log_tail(rt, self.id, ctx)
             self._emit("update_failed", error="rollback", reason="manual")
@@ -1237,7 +1237,7 @@ def window_end(text: str | None, now: datetime) -> datetime | None:
 
 
 def floating_tag(rt: Any, app_id: str, key: str, tag: str) -> bool:
-    """Return True for a container with an ``update:`` block running a tag outside its series (``latest``, WP-208 R5)."""
+    """Return True for a container with an ``update:`` block running a tag outside its series (``latest``)."""
     try:
         u = manifest_for(rt, app_id).all_containers[key].update
     except (ValueError, KeyError, AttributeError):
@@ -1254,7 +1254,7 @@ def auto_offer(rt: Any, r: Any) -> bool:
     """Return True when the schedule would apply this ``updates`` row's offer (toggles aside).
 
     A version offer applies when it is a patch, minor or track and not held. Otherwise a digest move
-    applies unless it was rolled back from, or the container runs a floating tag (R5, judged by the
+    applies unless it was rolled back from, or the container runs a floating tag (judged by the
     deployed ref's tag: ``updates.tag`` is overwritten with the identified release).
     """
     if (r["available_tag"] and r["available_tag"] != r["held_tag"] and r["bump"] in ("patch", "minor", "track")
@@ -1268,7 +1268,7 @@ def auto_offer(rt: Any, r: Any) -> bool:
 
 
 def note_unqueued(rt: Any, actor: str) -> None:
-    """Note, per container, the major and held version offers the schedule never queues (N8); no job is queued."""
+    """Note, per container, the major and held version offers the schedule never queues; no job is queued."""
     rows = rt.db.connection().execute(
         "SELECT app_id, container, available_tag, held_tag, bump FROM updates WHERE available_tag IS NOT NULL"
         " AND (bump = 'major' OR available_tag = held_tag)").fetchall()  # fmt: skip
@@ -1289,11 +1289,11 @@ UNTESTED_SQL = "SELECT app_id, container, untested_tag FROM updates WHERE untest
 
 
 def gated_offers(rt: Any) -> list[dict[str, str]]:
-    """Return the installed apps' version offers an "update all" never applies (WP-214), no job queued.
+    """Return the installed apps' version offers an "update all" never applies, no job queued.
 
     ``reason``: ``major`` (needs ``allow_major``), ``unverified`` (``track_manual``: the running version is unknown,
     needs ``allow_major``), ``held`` (only a manual apply takes it) or ``untested`` (above the tested ceiling:
-    needs ``allow_untested``, WP-349; the validated offer of the same container stays an ordinary one).
+    needs ``allow_untested``; the validated offer of the same container stays an ordinary one).
     """
     installed = set(records.installed_apps(rt.db))
     out = []
@@ -1329,7 +1329,7 @@ def _candidates(rt: Any) -> list[str]:
 
 
 def apply_all(rt: Any, *, actor: str, until: datetime | None = None) -> list[int]:
-    """Queue one ``update.apply`` per candidate app in ARCH section 8 order; toggles, holds and quarantine apply.
+    """Queue one ``update.apply`` per candidate app in one fixed order; toggles, holds and quarantine apply.
 
     The runner takes the jobs in order and every update holds ``network``, so they run one at a time.
     """

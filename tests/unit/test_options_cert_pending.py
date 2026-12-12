@@ -1,4 +1,4 @@
-"""WP-273 (folds WP-272 review N1): the ``cert=`` half of ``options._hash``.
+"""The ``cert=`` half of ``options._hash``.
 
 ``options._hash`` and ``redeploy._prepare`` both read ``lifecycle.edge.render_routes`` and pass a ``cert`` (and the
 route host) into the render, so an app deployed onto a certificate dry-renders to the same hash and shows no pending

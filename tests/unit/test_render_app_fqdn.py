@@ -1,4 +1,4 @@
-"""WP-29a: ``app.fqdn`` and ``app.url`` in env values and templates (ARCH section 6)."""
+"""``app.fqdn`` and ``app.url`` in env values and templates."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_fqdn_follows_the_routes_http_host_override(tmp_path):
 
 
 def test_route_domain_replaces_edge_domain_for_the_apps_own_host_only():
-    """WP-272 M2: a certificate's base domain names ``app.fqdn``/``app.url``/``app.group_fqdn``, not ``edge.domain``."""
+    """A certificate's base domain names ``app.fqdn``/``app.url``/``app.group_fqdn``, not ``edge.domain``."""
     m = load_manifest(WG)
     got = template_context(m, settings(edge={"domain": "example.com"}), {}, "apps.example.org")
     assert got["app"]["fqdn"] == "wg-easy.apps.example.org" and got["app"]["url"] == "https://wg-easy.apps.example.org"

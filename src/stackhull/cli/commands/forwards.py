@@ -1,4 +1,4 @@
-"""``cs forwards``: list the port-forward notices and confirm them by hand (WP-193, ADR-082)."""
+"""``cs forwards``: list the port-forward notices and confirm them by hand."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Any
 
 from stackhull.cli.client import LocalClient
 from stackhull.cli.output import say, say_json, warn
+from stackhull.core import naming
 
 _PATH = "/api/system/forwards"
 
@@ -44,7 +45,7 @@ def forwards(client: LocalClient, a: Any) -> int:
         else:
             chosen = list(a.ids)
         if not a.all and not chosen:
-            warn("name at least one forward id (see `cs forwards list`) or pass --all")
+            warn(f"name at least one forward id (see `{naming.cmd('forwards', 'list')}`) or pass --all")
             return 2
         missing = [i for i in chosen if i not in known]
         for i in missing:
@@ -72,7 +73,7 @@ def forwards(client: LocalClient, a: Any) -> int:
 
 def register(sub: argparse._SubParsersAction) -> None:
     """Add the ``cs forwards`` parser and its actions."""
-    s = sub.add_parser("forwards", help="port forwards Stackhull cannot confirm on its own")
+    s = sub.add_parser("forwards", help="port forwards StackHull cannot confirm on its own")
     act = s.add_subparsers(dest="action", required=True)
     lst = act.add_parser("list", help="every forward with its state and reason")
     lst.add_argument("--json", action="store_true")

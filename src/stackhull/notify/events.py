@@ -1,7 +1,7 @@
-"""The event catalogue (ARCH section 17) and the ``job_failed`` listener.
+"""The event catalogue and the ``job_failed`` listener.
 
 ``emit`` is the public entry point; it rides the ``notify.SINKS`` seam earlier work packages
-already call. Messages are built only from each event's allowlisted fields (S18).
+already call. Messages are built only from each event's allowlisted fields.
 """
 
 from __future__ import annotations
@@ -69,16 +69,18 @@ EVENTS: dict[str, EventSpec] = {s.name: s for s in (
     _e("forward_broken", "warning", True, "Port forward broken: {app} {port}/{proto}", "app port proto break_id",
        "app port proto break_id"),  # break_id = the forward.broken row: each break is sent once
     _e("job_failed", "error", True, "Job failed: {kind}", "kind app job_id"),
-    _e("self_update", "info", True, "Stackhull updated", "version", "version"),
-    _e("self_update_available", "info", True, "Stackhull {version} is available", "version current bump",
-       "version"),  # WP-234: once per version (selfupdate/notices.state also survives a restart)
+    _e("self_update", "info", True, "StackHull updated", "version", "version"),
+    _e("self_update_available", "info", True, "StackHull {version} is available", "version current bump",
+       "version"),  # once per version (selfupdate/notices.state also survives a restart)
     _e("vpn_self_heal", "warning", True, "Shared VPN repair started: {tunnel}", "tunnel stuck job_id", "tunnel",
        HOUR),
     _e("vpn_self_heal_gave_up", "error", True, "Shared VPN self-heal gave up: {tunnel}", "tunnel stuck", "tunnel",
        HOUR),
     _e("switch_parked", "info", True, "Switched: {from_app} to {to_app}", "from_app to_app window_end job_id"),
     _e("role_migration_failed", "warning", True, "Stalwart role permissions could not be migrated: {app}",
-       "app attempts", "app", 24 * HOUR),  # WP-348b: one per host per day; the doctor keeps showing it
+       "app attempts", "app", 24 * HOUR),  # one per host per day; the doctor keeps showing it
+    _e("credential_rejected", "warning", True, "Stored credential refused: {app} {name}", "app name status",
+       "app name", 24 * HOUR),  # #31: an automatic credentials check; the value never travels
 )}
 
 

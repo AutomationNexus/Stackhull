@@ -1,8 +1,8 @@
-"""Step 2, adopt the network and persist the settings (MIGRATION section 5).
+"""Step 2, adopt the network and persist the settings.
 
-The v1 network is inspected and asserted, never recreated (RISKS R14). The step then persists
+The v1 network is inspected and asserted, never recreated. The step then persists
 ``network`` (``adopted``, subnets, gateways), the v1 extra networks as ``network.extra_networks[]``,
-``paths.config_root`` / ``paths.data_root``, the operator-confirmed ``paths.mounts`` (WP-70) and the domain. External named volumes are recorded
+``paths.config_root`` / ``paths.data_root``, the operator-confirmed ``paths.mounts`` and the domain. External named volumes are recorded
 for the part that renders the stacks. There is no undo: every write is idempotent and additive, and the
 prior values are noted once (``facts.prior_settings``) so rollback can reset them.
 """
@@ -80,7 +80,7 @@ def do(env: Env) -> None:
     store.update("network", patch, actor=ACTOR)
     cfg = plan.get("settings", {})
     paths: dict[str, Any] = {k: cfg[k] for k in ("config_root", "data_root") if cfg.get(k)}
-    if decl := mount_policy.declarations(plan):  # WP-70: the confirmed mounts, before any app is registered
+    if decl := mount_policy.declarations(plan):  # the confirmed mounts, before any app is registered
         paths["mounts"] = decl
     if paths:
         store.update("paths", paths, actor=ACTOR)

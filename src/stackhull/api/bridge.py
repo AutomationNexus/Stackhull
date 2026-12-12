@@ -1,4 +1,4 @@
-"""The bridge listener's path allowlist (SECURITY S3, audit finding HARD-2).
+"""The bridge listener's path allowlist.
 
 Notes
 -----
@@ -26,7 +26,7 @@ from stackhull.core.redaction import redact
 
 log = logging.getLogger(__name__)
 
-BRIDGE_PATHS = ("/api/auth/verify", "/api/health", "/api/metrics")  # metrics: the scrape bearer (WP-339b)
+BRIDGE_PATHS = ("/api/auth/verify", "/api/health", "/api/metrics")  # metrics: the scrape bearer
 BRIDGE_PREFIXES = ("/api/health/",)
 BRIDGE_METHODS = ("GET", "HEAD")
 LOOPBACK_PEERS = frozenset({"127.0.0.1", "::1"})  # never a container; the auth layer still decides

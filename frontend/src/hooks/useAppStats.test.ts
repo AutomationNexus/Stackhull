@@ -1,4 +1,4 @@
-/* Tests for `hooks/useAppStats` (WP-57a). Deterministic time: the 10 s interval is driven by fake timers
+/* Tests for `hooks/useAppStats`. Deterministic time: the 10 s interval is driven by fake timers
    and every answer is a stub. The WP's acceptance command names this `.ts` file, so it holds no JSX
    (`createElement` builds the probe). */
 import { createElement } from 'react'

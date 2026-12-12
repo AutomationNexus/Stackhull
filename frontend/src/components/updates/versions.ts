@@ -6,11 +6,11 @@ type Notice = NonNullable<Row['notice']>
 
 export const MAJOR_NOTE = 'This includes a major update — read the release notes'
 export const UNVERIFIED_NOTE = 'The running version could not be identified; this may be older than what runs now'
-/** WP-349: the untested tier (above the container's validated ceiling) needs its own acknowledgement. */
-export const UNTESTED_NOTE = 'This version is newer than Stackhull has tested — confirm it only after reading the release notes'
+/** the untested tier (above the container's validated ceiling) needs its own acknowledgement. */
+export const UNTESTED_NOTE = 'This version is newer than StackHull has tested — confirm it only after reading the release notes'
 export const UNTESTED_BADGE = 'not yet validated'
-/** WP-349 D9: every known-break display points at the way out of it. */
-export const BLOCKED_HINT = 'Update Stackhull; a release that handles this raises the tested version.'
+/** Every known-break display points at the way out of it. */
+export const BLOCKED_HINT = 'Update StackHull; a release that handles this raises the tested version.'
 
 /** The bump badge text (a floating tag moving onto a pinned release reads as joining a version track). */
 export function bumpLabel(bump: string | null): string | null {
@@ -18,7 +18,7 @@ export function bumpLabel(bump: string | null): string | null {
   return bump === 'track' || bump === 'track_manual' ? 'join version track' : `${bump} update`
 }
 
-/* The bump ladder (WP-249): patch is quiet, minor is informational, major is a warning. Red is kept for a
+/* The bump ladder: patch is quiet, minor is informational, major is a warning. Red is kept for a
    warning a move actually carries (breaking change, required migration), never for a bump class alone. */
 export const bumpTone = (bump: string | null): Tone | undefined =>
   bump === 'major' ? 'warn' : bump === 'minor' ? 'info' : undefined
@@ -50,7 +50,7 @@ export const REFUSED: Record<string, string> = {
   major_requires_allow: 'Update refused: it includes a major update, which needs an explicit confirmation.',
   unidentified: 'Update refused: the version of this image could not be identified.',
   unverified_version: 'Update refused: the running version could not be identified, so it needs an explicit confirmation.',
-  untested_requires_allow: 'Update refused: this version is newer than Stackhull has tested, so it needs an explicit confirmation.',
+  untested_requires_allow: 'Update refused: this version is newer than StackHull has tested, so it needs an explicit confirmation.',
 }
 
 /** The per-app note for a refused manual apply or a scheduled run that left a version move alone. */
@@ -69,7 +69,7 @@ export const isMajor = (r: Row) => r.bump === 'major' || r.notice?.error_class =
 /** A move from an unidentified running version (no floor: it may be a downgrade), or one the job refused as such. */
 export const isUnverified = (r: Row) => r.bump === 'track_manual' || r.notice?.error_class === 'unverified_version'
 
-/** WP-349: the row carries an offer above the container's tested ceiling (or was refused as one). */
+/** the row carries an offer above the container's tested ceiling (or was refused as one). */
 export const isUntested = (r: Row) => !!(r.untested_tag || r.notice?.error_class === 'untested_requires_allow')
 
 /** The check result as words (`up_to_date` is a state name, not something to show an operator). */

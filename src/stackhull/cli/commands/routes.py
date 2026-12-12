@@ -1,4 +1,4 @@
-"""``cs routes``: external routes, edge routes to backends that are not Stackhull apps (WP-187, through the local API)."""
+"""``cs routes``: external routes, edge routes to backends that are not StackHull apps (through the local API)."""
 
 from __future__ import annotations
 
@@ -52,13 +52,13 @@ def routes(client: LocalClient, a: Any) -> int:
         r = client.put(path, body)
         say(f"updated {_line(r)}")
     if r["auth"] == "none" and r["enabled"] and r["fqdn"]:
-        warn(f"{r['fqdn']} is reachable from the internet without the Stackhull login")
+        warn(f"{r['fqdn']} is reachable from the internet without the StackHull login")
     return 0
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     """Add the ``cs routes`` parser and its actions."""
-    s = sub.add_parser("routes", help="external routes: edge hostnames for backends that are not Stackhull apps")
+    s = sub.add_parser("routes", help="external routes: edge hostnames for backends that are not StackHull apps")
     act = s.add_subparsers(dest="action", required=True)
     act.add_parser("list", help="the external routes").add_argument("--json", action="store_true")
     add = act.add_parser("add", help="route <host>.<edge.domain> to a backend URL")
@@ -67,7 +67,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     add.add_argument("--no-tls-verify", dest="tls_verify", action="store_false",
                      help="accept the https backend's certificate without checking it")  # fmt: skip
     add.add_argument("--auth", choices=("sso", "none"), default="sso",
-                     help="sso (default): the Stackhull login first; none: no Stackhull login")  # fmt: skip
+                     help="sso (default): the StackHull login first; none: no StackHull login")  # fmt: skip
     st = act.add_parser("set", help="change an external route")
     st.add_argument("host")
     st.add_argument("--enable", dest="enabled", action="store_const", const=True, help="serve the route")

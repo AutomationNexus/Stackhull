@@ -1,11 +1,11 @@
-"""Plex hooks: the token read back from ``Preferences.xml``, the first libraries and the custom certificate (LINKS section 3, ARCH section 13).
+"""Plex hooks: the token read back from ``Preferences.xml``, the first libraries and the custom certificate.
 
 Notes
 -----
-Expected, unverified (WP-38 proves them): the ``PlexOnlineToken`` attribute of ``Preferences.xml`` after a
+Expected, unverified (not yet proven): the ``PlexOnlineToken`` attribute of ``Preferences.xml`` after a
 claim, and the ``customCertificate*`` names of ``PUT /:/prefs`` (Plex support articles "Custom certificate
 location" and "Server Settings: Network"; the linuxserver/plex README for the claim variable).
-Expected, unverified (the Campaign D gate proves them, ADR-077): ``customConnections`` ("Custom server access
+Expected, unverified (the Campaign D gate proves them): ``customConnections`` ("Custom server access
 URLs") and ``PublishServerOnPlexOnlineKey`` (the Remote Access toggle, which drives its port mapping).
 """
 
@@ -14,26 +14,27 @@ from __future__ import annotations
 import json
 import xml.etree.ElementTree as ET  # noqa: S405 - the file is the app's own, in our config dir
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import AdoptResult, HookRevoked, LinkFailed, RenewResult, vpn_on
 from stackhull.links.formats import poll_until
 
 PREFS = "Library/Application Support/Plex Media Server/Preferences.xml"
 EXPIRED = "claim token expired or rejected; retry with a fresh token"
 STOPPED = "the unclaimed server was stopped"
-CONTAINER = "cs-plex"
-# media.libraries name -> (title, section type, agent, scanner); a fresh Plex has no sections (ADR-056)
+CONTAINER = naming.container("plex")
+# media.libraries name -> (title, section type, agent, scanner); a fresh Plex has no sections
 LIBRARIES = {"movies": ("Movies", "movie", "tv.plex.agents.movie", "Plex Movie"),
              "tvshows": ("TV Shows", "show", "tv.plex.agents.series", "Plex TV Series")}  # fmt: skip
 DATA = "/homeserver/data"  # the ``data`` mount of the container
-CLAIM_WAIT_S = 90.0  # the image claims after the health probe passes (WP-38 run 4); the harvest phase has 120 s
-SIGNIN_WAIT_S = 60.0  # right after the claim, /library/sections answers 401/403 until Plex signed in (A-F6)
+CLAIM_WAIT_S = 90.0  # the image claims after the health probe passes; the harvest phase has 120 s
+SIGNIN_WAIT_S = 60.0  # right after the claim, /library/sections answers 401/403 until Plex signed in
 SIGNING_IN = (401, 403)
 # behind a VPN on ``domain`` Plex is reached through the edge only; the operator's own values come back
-# when the VPN goes (ADR-077)
-VPN_SAVED = "cs-vpn-prefs.json"
+# when the VPN goes
+VPN_SAVED = naming.PLEX_VPN_PREFS
 # a failed remote-access step never fails the install: it is logged, kept here until a run gets through,
-# and the ``vpn.notes`` doctor check reads the newest ``hook.plex.remote_access`` row (ADR-077)
-VPN_FAILED = "cs-vpn-prefs.failed"
+# and the ``vpn.notes`` doctor check reads the newest ``hook.plex.remote_access`` row
+VPN_FAILED = naming.PLEX_VPN_FAILED
 REMOTE_ACCESS = "plex.remote_access"
 
 
@@ -78,7 +79,7 @@ def _stop_unclaimed(ctx):
         return False
     try:
         ctx.docker.stop(CONTAINER)
-    except Exception as exc:  # noqa: BLE001 - the claim failure that follows is the result either way
+    except Exception as exc:  # the claim failure that follows is the result either way
         ctx.progress(f"plex: could not stop the unclaimed server ({type(exc).__name__})")
         return False
     ctx.progress("plex: the claim did not go through; the unclaimed server is stopped until the install is retried")
@@ -110,14 +111,14 @@ def on_cert_renew(ctx, cert):
 
 
 def configure(ctx):
-    """Create the ``movies``/``tvshows`` library sections on a Plex that has none (ADR-056); never touch an existing one.
+    """Create the ``movies``/``tvshows`` library sections on a Plex that has none; never touch an existing one.
 
     The remote-access preferences come after: ``_sections`` waits out a fresh claim's sign-in, so they ride
-    the same wait, and a failure there is logged rather than failing the install (ADR-077).
+    the same wait, and a failure there is logged rather than failing the install.
     """
     try:
         token = ctx.secrets.get("token").reveal()
-    except Exception:  # noqa: BLE001 - not claimed yet: nothing to do
+    except Exception:  # not claimed yet: nothing to do
         return
     ctx.http.headers.update({"X-Plex-Token": token, "Accept": "application/json"})
     got = _sections(ctx)
@@ -169,7 +170,7 @@ def _remote_access_logged(ctx):
         changed = _remote_access(ctx)
     except HookRevoked:
         raise
-    except Exception as exc:  # noqa: BLE001 - the libraries matter more than the advertised URL
+    except Exception as exc:  # the libraries matter more than the advertised URL
         msg = f"the remote-access preferences were not set: {exc}"
         ctx.progress(f"plex: {msg}; the next configure retries")
         try:
@@ -177,7 +178,7 @@ def _remote_access_logged(ctx):
             ctx.files.write("config", VPN_FAILED, msg)
         except HookRevoked:
             raise
-        except Exception as again:  # noqa: BLE001 - nothing else to report it through
+        except Exception as again:  # nothing else to report it through
             ctx.progress(f"plex: the failure could not be recorded: {again}")
         return
     if ctx.files.read("config", VPN_FAILED) is not None:
@@ -192,7 +193,7 @@ def _behind_vpn(ctx):
 
 
 def _remote_access(ctx):
-    """Behind a VPN on ``domain``: advertise the edge URL and stop the port mapping; restore both after (ADR-077).
+    """Behind a VPN on ``domain``: advertise the edge URL and stop the port mapping; restore both after.
 
     The tunnel's exit IP is not the operator's, so Plex's own mapping can never work there. The values
     the operator had are kept in the config dir until the VPN goes, then put back; a preference Plex did

@@ -1,4 +1,4 @@
-/* WP-337(d): the manual-apply confirmation: major, unverified or both; the release-notes link passes the safe-href
+/* the manual-apply confirmation: major, unverified or both; the release-notes link passes the safe-href
    gate, and only confirm/cancel are reported. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'

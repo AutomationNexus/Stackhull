@@ -1,7 +1,7 @@
-"""The internal sidecar network of a shared-VPN member, as it runs (ADR-079, WP-178).
+"""The internal sidecar network of a shared-VPN member, as it runs.
 
 A member's sidecars live on ``cs-<app>-vpn``, which ``cs-vpn-gluetun`` joins; an app off the VPN keeps them on
-the default Stackhull network. These reads say whether the running containers and the network match that, by name only.
+the default StackHull network. These reads say whether the running containers and the network match that, by name only.
 They never change anything: ``shared_vpn`` creates and removes the network, a redeploy moves the sidecars.
 """
 
@@ -11,6 +11,7 @@ import ipaddress
 from typing import Any
 
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.lifecycle.health import container_name, on_shared
 
 
@@ -30,9 +31,9 @@ def users(rt: Any, app_id: str, net: dict[str, Any] | None) -> list[str]:
     names = {container_name(app_id, "main"), vpn.SHARED_CONTAINER}
     try:
         names |= {container_name(app_id, k) for k in (rt.registry.get(app_id).vpn_sidecars or {})}
-    except Exception:  # noqa: BLE001 - an app without a manifest: its project's containers still count
+    except Exception:  # an app without a manifest: its project's containers still count
         pass
-    for project in (f"cs-{app_id}", f"cs-{vpn.SHARED_ID}"):
+    for project in (naming.project(app_id), naming.VPN_PROJECT):
         names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": project}, all=True)}
     for c in sorted(names - found):
         info = rt.docker.inspect_container(c) or {}
@@ -41,11 +42,11 @@ def users(rt: Any, app_id: str, net: dict[str, Any] | None) -> list[str]:
     return sorted(found)
 
 
-SUBNETS = "other subnets than the stored ones"  # the one drift a redeploy heals: it adopts them (WP-179)
+SUBNETS = "other subnets than the stored ones"  # the one drift a redeploy heals: it adopts them
 
 
 def want_v6(rt: Any) -> bool:
-    """Say whether a sidecar network is created with IPv6 (it follows the Stackhull network's mode)."""
+    """Say whether a sidecar network is created with IPv6 (it follows the StackHull network's mode)."""
     return rt.settings.network.v6_mode != "off"
 
 
@@ -107,13 +108,13 @@ def problems(rt: Any, m: Any) -> list[tuple[str, str]]:
     """
     if not m.vpn_sidecars:
         return []
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - stack_net imports the lifecycle tree
+    from stackhull.lifecycle import stack_net  # stack_net imports the lifecycle tree
 
-    # WP-289: a non-member sidecar's fallback network is the app's own home (stack net while segmented, else core)
+    # a non-member sidecar's fallback network is the app's own home (stack net while segmented, else core)
     member, inner, default = on_shared(rt, m.id), vpn.sidecar_network(m.id), stack_net.home(rt.db, m, rt.settings.network.name)
     out = []
     for key in sorted(m.vpn_sidecars):
-        if getattr(m.vpn_sidecars[key], "network_mode", None):  # host networking: on no Stackhull network at all
+        if getattr(m.vpn_sidecars[key], "network_mode", None):  # host networking: on no StackHull network at all
             continue
         info = rt.docker.inspect_container(container_name(m.id, key))
         mode = str(((info or {}).get("HostConfig") or {}).get("NetworkMode") or "")

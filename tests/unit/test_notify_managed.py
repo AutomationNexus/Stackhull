@@ -1,4 +1,4 @@
-"""WP-260a: the managed ``ntfy-local`` channel (``notify/managed.py``) and where the lifecycle calls it."""
+"""The managed ``ntfy-local`` channel (``notify/managed.py``) and where the lifecycle calls it."""
 
 from __future__ import annotations
 

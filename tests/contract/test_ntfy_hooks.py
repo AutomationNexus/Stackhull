@@ -1,4 +1,4 @@
-"""WP-260a: ntfy's hooks, run through the engine: the token made once, and the full ``server.yml`` it owns."""
+"""Ntfy's hooks, run through the engine: the token made once, and the full ``server.yml`` it owns."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def bot_hash(doc):
 
 
 def test_cs_bot_has_a_hash_of_its_own_that_is_not_the_admins(env):
-    """WP-261b: the admin password must not log in as cs-bot, so the two lines hold two different hashes."""
+    """The admin password must not log in as cs-bot, so the two lines hold two different hashes."""
     assert env.run("pre_install").ok
     doc = env.doc()
     digest = bot_hash(doc)
@@ -71,7 +71,7 @@ def test_cs_bots_hash_is_the_same_on_every_render_and_differs_per_token(env):
 
 
 def test_an_install_that_shares_the_admin_hash_is_switched_by_the_next_configure_with_one_restart(env):
-    """WP-261b: an install of an older Stackhull has the admin hash on both lines; the redeploy's configure fixes that."""
+    """An install of an older StackHull has the admin hash on both lines; the redeploy's configure fixes that."""
     env.run("pre_install")
     token = env.token()
     env.file.write_text(
@@ -118,7 +118,7 @@ def test_configure_on_a_fresh_install_changes_nothing_and_restarts_nothing(env):
 
 def test_configure_restarts_ntfy_once_when_the_config_it_reads_changed(env):
     env.run("pre_install")
-    env.file.write_text("# a stale file from an older Stackhull\n", encoding="utf-8")
+    env.file.write_text("# a stale file from an older StackHull\n", encoding="utf-8")
     assert env.run("configure").ok
     assert env.doc()["auth-tokens"] == [f"cs-bot:{env.token()}:stackhull"]
     assert env.restarts_of_ntfy() == ["cs-ntfy"]
@@ -157,7 +157,7 @@ def set_exposure(env, mode):
 
 
 def test_behind_proxy_is_written_for_a_domain_install_only(env):
-    """WP-261c: on ``lan`` host port 80 goes straight to ntfy, so it must not trust a client's X-Forwarded-For."""
+    """On ``lan`` host port 80 goes straight to ntfy, so it must not trust a client's X-Forwarded-For."""
     for mode, wanted in (("domain", True), ("lan", False), ("internal", False)):
         env.file.unlink(missing_ok=True)
         set_exposure(env, mode)

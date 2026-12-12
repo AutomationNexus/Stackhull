@@ -1,4 +1,4 @@
-"""WP-212 (D26): auto-update is off by default; migration 2020 switches every installed app off once."""
+"""Auto-update is off by default; migration 2020 switches every installed app off once."""
 
 from __future__ import annotations
 

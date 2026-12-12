@@ -6,7 +6,7 @@ owner, and a switch copies files in as the target's owner (``lifecycle.transfer`
 * the manifest's explicit ``containers.main.owner`` (``"UID:GID"``) when set: the uid:gid of the app's own
   image when it runs non-root (e.g. Stalwart's generation-1 image, uid 2000), which the old ``runs_as``
   heuristic cannot express;
-* else ``(0, 0)`` for a ``runs_as: image`` main (the image runs as its own uid, often root; Stackhull keeps its
+* else ``(0, 0)`` for a ``runs_as: image`` main (the image runs as its own uid, often root; StackHull keeps its
   dirs root-owned and the image writes them as itself only when it can);
 * else the media ``(puid, pgid)`` for ``runs_as: uid`` / ``lsio``.
 

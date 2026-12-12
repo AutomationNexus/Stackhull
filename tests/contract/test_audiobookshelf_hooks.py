@@ -1,6 +1,6 @@
-"""WP-270: Audiobookshelf claims its root account, makes the API key once, creates the first libraries.
+"""Audiobookshelf claims its root account, makes the API key once, creates the first libraries.
 
-The fake (``fakes/audiobookshelf.py``) answers as the pinned 2.38.0 did in the WP-270 smoke. Each hook runs with the
+The fake (``fakes/audiobookshelf.py``) answers as the pinned 2.38.0 did in a smoke run. Each hook runs with the
 pilot's real secret store: the preseeded ``admin_password`` is what the app must receive, and the clear key exists only
 in the one POST answer, so a lost key can only be replaced by a new one.
 """

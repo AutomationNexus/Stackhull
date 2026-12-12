@@ -1,6 +1,6 @@
 import { expect, reauthIfAsked, test } from './fixtures'
 
-// @fake-only (WP-76b): it stores a shared tunnel and a fake key, which must never touch a real host's tunnel.
+// @fake-only: it stores a shared tunnel and a fake key, which must never touch a real host's tunnel.
 // No app joins: a join recreates cs-vpn and restarts members, which the other specs' seeded apps must not see.
 test('@fake-only the shared VPN: not set up, then a WireGuard tunnel saved with a write-only key', async ({ page }) => {
   await page.goto('/settings/vpn')
@@ -16,7 +16,7 @@ test('@fake-only the shared VPN: not set up, then a WireGuard tunnel saved with 
   await expect(key).toHaveAttribute('placeholder', 'not set')
   await key.fill('k-fake-e2e-private')
   await page.getByRole('button', { name: 'Save tunnel' }).click()
-  await reauthIfAsked(page) // a tunnel credential is a sensitive write (WP-103)
+  await reauthIfAsked(page) // a tunnel credential is a sensitive write
 
   await expect(page.getByRole('status').filter({ hasText: 'Saved:' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Not set up yet' })).toBeHidden()

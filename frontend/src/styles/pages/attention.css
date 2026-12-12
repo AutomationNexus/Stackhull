@@ -1,4 +1,4 @@
-/* "Needs attention" rows, shared by the dashboard panel and the /attention page (WP-333). A severity gutter (icon
+/* "Needs attention" rows, shared by the dashboard panel and the /attention page. A severity gutter (icon
    shape plus the sr-only word carry the meaning; colour only repeats it) and a body of title, detail and meta.
    Tokens only: the status text colours are the ones the badges and alerts already use, 4.5:1 in both themes. */
 

@@ -1,4 +1,4 @@
-"""WP-09 part a: ``cs setup`` usage errors, the plan, the run and the R13 hardlink gate."""
+"""``cs setup`` usage errors, the plan, the run and the hardlink gate."""
 
 from __future__ import annotations
 

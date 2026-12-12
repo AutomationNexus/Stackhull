@@ -64,7 +64,7 @@ PROJECT = ProjectName.for_app("heimdall")
 
 def test_v1_project_refused():
     for value in ("cognitivesystems", "CognitiveSystems"):
-        with pytest.raises(V1ProjectRefused, match="R14"):
+        with pytest.raises(V1ProjectRefused, match="v1 Compose project"):
             ProjectName(value)
     assert issubclass(V1ProjectRefused, InvalidProjectName)
 
@@ -138,7 +138,7 @@ def test_down_never_removes_volumes(docker, popen, tmp_path):
     assert not {"-v", "--volumes"} & set(popen.instances[-1].argv)
 
 
-def test_recreate_is_a_no_deps_force_recreate_of_validated_services(docker, popen, tmp_path):  # WP-81
+def test_recreate_is_a_no_deps_force_recreate_of_validated_services(docker, popen, tmp_path):
     docker.compose_recreate(PROJECT, tmp_path, ["web"])
     assert popen.instances[-1].argv[10:] == ["up", "--detach", "--no-deps", "--force-recreate", "web"]
     for bad in ([], ["--rm"]):  # never a whole-project recreate, never an option

@@ -1,8 +1,8 @@
-"""Seerr hooks: key readback and the Sonarr/Radarr entries in its settings API (LINKS sections 3, 5, 8).
+"""Seerr hooks: key readback and the Sonarr/Radarr entries in its settings API.
 
 Notes
 -----
-Expected, unverified (WP-38 proves them): ``main.apiKey`` in ``config/settings.json``, ``GET
+Expected, unverified (not yet proven): ``main.apiKey`` in ``config/settings.json``, ``GET
 /api/v1/settings/public`` -> ``initialized``, and ``/api/v1/settings/{sonarr,radarr}`` with the body shape
 below (Seerr ``server/routes/settings/{sonarr,radarr}.ts``, ``server/interfaces/api/settingsInterfaces.ts``).
 Until the first media-server sign-in finishes the setup wizard, every link waits on the ``plex-signin`` checklist item
@@ -116,7 +116,7 @@ def _link(ctx, provider, kind, label):
         body.update({"enableSeasonFolders": True} if kind == "sonarr" else {"minimumAvailability": "released"})
         r = ctx.http.post(path, json=body)
     else:
-        keep = {k: v for k, v in cur.items() if k != "id"}  # WP-243: Seerr 400s on a body with ``id`` (read-only)
+        keep = {k: v for k, v in cur.items() if k != "id"}  # Seerr 400s on a body with ``id`` (read-only)
         r = ctx.http.request("PUT", f"{path}/{cur['id']}", json={**keep, "name": name, **want})
     if r.status >= 400:
         raise LinkFailed(f"seerr {path} returned {r.status}", r.status)

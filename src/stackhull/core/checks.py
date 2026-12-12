@@ -1,4 +1,4 @@
-"""The shared check runner: preflight and doctor checks register here (WP-06)."""
+"""The shared check runner: preflight and doctor checks register here."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class CheckResult:
     data: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        """Redact the free-text fields (S1)."""
+        """Redact the free-text fields."""
         object.__setattr__(self, "summary", redact(self.summary))
         if self.hint is not None:
             object.__setattr__(self, "hint", redact(self.hint))
@@ -136,7 +136,7 @@ class SystemHostProbe:
 
 @dataclass
 class CheckContext:
-    """What a check may use; ``listen_port`` is the manager port (WP-09)."""
+    """What a check may use; ``listen_port`` is the manager port."""
 
     settings: Any
     docker: Any
@@ -146,8 +146,8 @@ class CheckContext:
     secrets: Any = None
     db: Any = None
     registry: Any = None
-    fixtures: Any = None  # the dev fixture apps state (ADR-007)
-    gpu_facts: Any = None  # callable returning GpuFacts; None = detect on the real host (WP-32)
+    fixtures: Any = None  # the dev fixture apps state
+    gpu_facts: Any = None  # callable returning GpuFacts; None = detect on the real host
     packs: Any = None  # the operator app-pack state
 
 
@@ -182,7 +182,7 @@ def run_checks(
 ) -> list[CheckResult]:
     """Run the checks of ``phase`` (optionally only ``ids``), by ``order`` then id.
 
-    A check that raises becomes a ``fail`` result; the exception text is never shown (S1).
+    A check that raises becomes a ``fail`` result; the exception text is never shown.
     """
     wanted = None if ids is None else set(ids)
     selected = [
@@ -195,7 +195,7 @@ def run_checks(
             if (res := check.fn(ctx)) is not None:
                 results.append(res)
         except Exception as exc:
-            # exception text stays out (S1); a DockerError's integer HTTP status is safe
+            # exception text stays out; a DockerError's integer HTTP status is safe
             what = type(exc).__name__
             if isinstance(exc, DockerError) and isinstance(exc.status, int):
                 what += f" {exc.status}"

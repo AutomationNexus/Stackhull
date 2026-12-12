@@ -1,4 +1,4 @@
-/* WP-337(d): the facts the desired records are built from, including staleness and the IPv4 proofs per port. */
+/* the facts the desired records are built from, including staleness and the IPv4 proofs per port. */
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'

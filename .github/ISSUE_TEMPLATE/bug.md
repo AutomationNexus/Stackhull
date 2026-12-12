@@ -21,7 +21,7 @@ labels: bug
 
 ## Environment
 
-- Stackhull version (`stackhull --version`):
+- StackHull version (`stackhull --version`):
 - Install method: [install.sh | pipx | wheel | other]
 - OS / Docker version:
 - App(s) affected:

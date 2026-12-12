@@ -1,4 +1,4 @@
-"""WP-235: ``update.release_notes`` link templates (validation, the shipped catalog, API substitution)."""
+"""``update.release_notes`` link templates (validation, the shipped catalog, API substitution)."""
 
 from __future__ import annotations
 

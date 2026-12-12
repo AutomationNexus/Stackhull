@@ -1,4 +1,4 @@
-"""The shared data tree and per-app config dirs (WP-07, LINKS section 7, D19).
+"""The shared data tree and per-app config dirs.
 
 Notes
 -----
@@ -6,11 +6,11 @@ Every directory created here is chmod-ed explicitly: the CLI and the daemon run 
 0077, so the mode given to ``mkdir`` is not what lands on disk. The setgid bit is never set.
 An existing layout directory is never chowned, and its mode changes in one case only: it already has the
 ``puid:pgid`` owner and its mode is a strict subset of ``0775`` (a v1 tree's ``0755``), so it is raised to
-``0775`` through a no-follow descriptor (WP-167). Every other mismatch is only reported.
+``0775`` through a no-follow descriptor. Every other mismatch is only reported.
 
-A path declared ``required_external`` (ADR-071) is never created and nothing is created beneath
+A path declared ``required_external`` is never created and nothing is created beneath
 it while its mount is absent: both entry points consult the bounded mount table first and refuse
-the whole operation (R58). A ``managed`` root keeps the legacy behaviour exactly.
+the whole operation. A ``managed`` root keeps the legacy behaviour exactly.
 """
 
 from __future__ import annotations
@@ -37,22 +37,22 @@ from stackhull.storage.ownership import Chown, PathEscapeError
 DIR_MODE = 0o775
 _SEGMENT = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}")
 TOP_DIRS = ("torrents", "media", "cross-seeds")  # what the preflight proves share a device; usenet/ rides along
-USENET_DIRS = ("complete", "incomplete")  # usenet/<these>: SABnzbd's finished and in-progress downloads (WP-265)
+USENET_DIRS = ("complete", "incomplete")  # usenet/<these>: SABnzbd's finished and in-progress downloads
 REQUIRED = "required_external"
 MOUNT_KEYS = ("config_root", "data_root", "backup_target")
 _MOUNT_ACTION = (
-    "mount the declared filesystem there before running this command; Stackhull never "
+    "mount the declared filesystem there before running this command; StackHull never "
     "creates or mounts it"
 )
 
 
 class MountUnavailableError(RuntimeError):
-    """A ``required_external`` path is not mounted, so nothing beneath it may be created (R58)."""
+    """A ``required_external`` path is not mounted, so nothing beneath it may be created."""
 
 
 @dataclass(frozen=True)
 class DeclaredMount:
-    """One settings path and the mount requirement declared for it (ADR-071)."""
+    """One settings path and the mount requirement declared for it."""
 
     key: str
     path: str
@@ -97,7 +97,7 @@ def require_mounted(
 ) -> None:
     """Raise :class:`MountUnavailableError` for the first ``required_external`` mount not matched.
 
-    The mount table is the only source (ADR-071): the declared path is never stat-ed, realpath-ed
+    The mount table is the only source: the declared path is never stat-ed, realpath-ed
     or read, so an absent or hung external filesystem can never be mistaken for a mounted one.
     """
     required = [d for d in declared if d.requirement.policy == REQUIRED]
@@ -226,7 +226,7 @@ def create_layout(
     """Create the data tree from ``media.categories`` and ``media.libraries``; idempotent.
 
     ``torrents/<category>/``, ``media/<library>/``, ``cross-seeds/`` and ``usenet/{complete,incomplete}/`` (SABnzbd's
-    two folders, WP-265) are created ``puid:pgid 0775``. ``data_root`` and ``config_root`` are created when absent and
+    two folders) are created ``puid:pgid 0775``. ``data_root`` and ``config_root`` are created when absent and
     otherwise left alone. An existing layout directory with the right owner and a mode below ``0775`` is
     raised to ``0775`` and listed in ``mode_fixed``; any other owner or mode is listed in ``mismatched``
     and never changed.
@@ -265,7 +265,7 @@ def ensure_data_dir(
 
     ``owner=None`` leaves the new directory to the caller's own uid (a daemon that is not root).
 
-    ``data_root`` itself is never created (an absent one means its mount is missing, R58), and an
+    ``data_root`` itself is never created (an absent one means its mount is missing), and an
     existing directory is never changed. On POSIX the new directory is made and then chmod-ed and
     chown-ed through a no-follow descriptor, so a path swapped for a link cannot redirect either.
 
@@ -319,14 +319,14 @@ def ensure_app_config_dirs(
 
     Managed-only: pass the render result's manager-owned config sources, never an
     ``options.mount_sources`` override. An override is an existing operator-owned path outside
-    this tree, which the manager never creates, chmods or chowns (WP-63).
+    this tree, which the manager never creates, chmods or chowns.
 
     Each missing directory is ``uid:gid 0775``; existing ones are never touched. Returns the
     directories created.
 
     ``mounts`` is the settings' mount declaration mapping. When it declares ``config_root`` as
-    ``required_external`` and that mount is not present and identity-matching, nothing is created
-    (R58); a caller that passes no ``mounts`` keeps the legacy behaviour.
+    ``required_external`` and that mount is not present and identity-matching, nothing is created..
+    A caller that passes no ``mounts`` keeps the legacy behaviour.
 
     Raises
     ------
@@ -368,7 +368,7 @@ def ensure_app_config_dirs(
 
 
 def nested_bind_stubs(binds: Iterable[tuple[str, str]], managed: Iterable[str]) -> list[str]:
-    """Return the mountpoint stubs of binds nested inside another bind (WP-74).
+    """Return the mountpoint stubs of binds nested inside another bind.
 
     ``binds`` are ``(host source, container target)`` pairs of one container. For a bind whose
     target sits inside another bind's target (the closest one), Docker creates the mountpoint

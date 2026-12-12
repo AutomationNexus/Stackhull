@@ -1,4 +1,4 @@
-"""Backup routes (ARCH section 16): list the sets, queue a run, restore, drill and export."""
+"""Backup routes: list the sets, queue a run, restore, drill and export."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ class BackupOut(BaseModel):
     finished_at: str | None
     pinned: bool
     retention_class: str
-    encrypted: bool  # a set made while encryption was off stays plain (ADR-067, never re-encrypted)
+    encrypted: bool  # a set made while encryption was off stays plain (never re-encrypted)
     key_id: str | None
 
 
@@ -182,7 +182,7 @@ def _live_key(rt: Runtime) -> bytes | None:
 
 @router.get("/backups/encryption", response_model=EncryptionState)
 def encryption_state(rt: Runtime) -> dict[str, Any]:
-    """Report the setting, the key id and whether the recovery key was acknowledged (ADR-067)."""
+    """Report the setting, the key id and whether the recovery key was acknowledged."""
     key = _live_key(rt)
     return {
         "encrypt": rt.store.get("backups").encrypt,
@@ -220,7 +220,7 @@ def ack_recovery_key(response: Response, rt: Runtime) -> dict[str, Any]:
 @router.put("/backups/encryption", response_model=EncryptionOut,
             dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True})  # fmt: skip
 def set_encryption(body: EncryptionBody, response: Response, rt: Runtime) -> dict[str, Any]:
-    """Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off (ADR-050)."""
+    """Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off."""
     was = rt.store.get("backups").encrypt
     key_id = recovery = None
     try:

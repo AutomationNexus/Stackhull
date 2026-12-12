@@ -1,8 +1,8 @@
-"""Extra Docker networks and ``gw_priority``: validate, create, delete, attach (WP-19, ARCH 10).
+"""Extra Docker networks and ``gw_priority``: validate, create, delete, attach.
 
 ``validate`` and ``validate_attachments`` return ``Finding`` lists (``fail`` blocks, ``warn``
-informs); neither writes anything. ``create`` and ``delete`` touch only Stackhull-labelled networks.
-The default bridge and its ``<id>`` alias always stay on every service (LINKS section 6).
+informs); neither writes anything. ``create`` and ``delete`` touch only StackHull-labelled networks.
+The default bridge and its ``<id>`` alias always stay on every service.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.core.settings import ExtraNetwork, Settings
 from stackhull.docker.controller import MANAGED_LABEL, DockerUnavailable, managed_labels
 from stackhull.net import ipam
@@ -32,7 +33,7 @@ _VLAN = re.compile(r"^(.+)\.(\d{1,4})$")
 _KEYS = frozenset({"network", "container", "gw_priority", "ipv4_address", "ipv6_address"})
 _FAMILIES = (("v4", "ipv4_address"), ("v6", "ipv6_address"))
 _NOT_GUA = tuple(ipaddress.ip_network(n) for n in ("fc00::/7", "fe80::/10"))
-UPGRADE_HINT = "gw_priority needs Docker Engine >= 28 and Compose >= 2.33: upgrade Docker (D5)"
+UPGRADE_HINT = "gw_priority needs Docker Engine >= 28 and Compose >= 2.33: upgrade Docker"
 DYNAMIC_HINT = "give the network an ip_range (detach first) or use a static address"
 
 
@@ -127,7 +128,7 @@ def _overlaps(extra: ExtraNetwork, settings: Settings, docker: Any, host: Any, d
         used += [("a Docker network", n, None) for n in
                  (ipaddress.ip_network(s, strict=False) for s in docker.network_subnets())
                  if n not in own]  # fmt: skip
-        if db is not None:  # WP-320: the stack networks and the sidecar networks Stackhull stored; ipam_exclude is allowed here
+        if db is not None:  # the stack networks and the sidecar networks StackHull stored; ipam_exclude is allowed here
             used += [(f"the {who} network", n, None) for who, n in ipam.stored_subnets(settings_rt(settings), db.connection())
                      if who.split()[0] in ("stack", "sidecar") and n.version == subnet.version]  # fmt: skip
         seen: set[Any] = set()
@@ -170,7 +171,7 @@ def validate(
         live = docker.network_inspect(extra.name)
         if live is not None and not managed_labels(live.get("Labels")):
             out.append(Finding("fail", "foreign_network", f"a Docker network named {extra.name} already exists",
-                               "choose another name; Stackhull never takes over a network it did not create", "name"))  # fmt: skip
+                               "choose another name; StackHull never takes over a network it did not create", "name"))  # fmt: skip
         out += _overlaps(extra, settings, docker, host, db)
     except DockerUnavailable:
         out.append(Finding("fail", "docker_unavailable", "Docker is not reachable", None, ""))
@@ -199,7 +200,7 @@ def network_spec(extra: ExtraNetwork) -> dict[str, Any]:
 
 
 def assert_extra(extra: ExtraNetwork, docker: Any) -> dict:
-    """Compare the live network with ``extra`` (R15: ``EnableIPv6`` and both subnets); fail closed."""
+    """Compare the live network with ``extra`` (``EnableIPv6`` and both subnets); fail closed."""
     live = docker.network_inspect(extra.name)
     if live is None:
         raise NetworkAssertionError(extra.name, ["network does not exist"])
@@ -208,7 +209,7 @@ def assert_extra(extra: ExtraNetwork, docker: Any) -> dict:
         bad.append(f"driver is {live.get('Driver')!r}, expected {extra.driver!r}")
     want_v6 = extra.v6_subnet is not None
     if bool(live.get("EnableIPv6")) != want_v6:
-        bad.append(f"EnableIPv6 is {bool(live.get('EnableIPv6'))}, expected {want_v6} (R15)")
+        bad.append(f"EnableIPv6 is {bool(live.get('EnableIPv6'))}, expected {want_v6}")
     for fam in ("v4", "v6"):
         subnet, gw = _subnet(extra, fam), getattr(extra, f"{fam}_gateway")
         if subnet is not None and not any(s == subnet and (gw is None or g == gw) for s, g, _ in pools):
@@ -236,12 +237,12 @@ def create(extra: ExtraNetwork, docker: Any) -> str:
 
 
 def delete(name: str, docker: Any) -> str:
-    """Remove a Stackhull-labelled network; returns ``removed`` or ``absent``."""
+    """Remove a StackHull-labelled network; returns ``removed`` or ``absent``."""
     live = docker.network_inspect(name)
     if live is None:
         return "absent"
     if not managed_labels(live.get("Labels")):
-        raise NetworkConflict(f"network {name} is not managed by Stackhull")
+        raise NetworkConflict(f"network {name} is not managed by StackHull")
     docker.network_remove(name)
     return "removed"
 
@@ -305,7 +306,7 @@ def validate_attachments(rt: Any, m: Any, entries: Any, options: Any = None) -> 
     seen: set[tuple[str, str]] = set()
     by_container: dict[str, list[Attachment]] = {}
     gw_ok = None
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
 
     def space(extra: ExtraNetwork, fam: str) -> Any:
         if (extra.name, fam) not in spaces:

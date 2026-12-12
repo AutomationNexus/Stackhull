@@ -1,4 +1,4 @@
-"""Switch doctor checks: ``apps.switch_group_dual`` (D27) and, from WP-221, the parked/interrupted/alias checks.
+"""Switch doctor checks: ``apps.switch_group_dual`` and the parked/interrupted/alias checks.
 
 Notes
 -----
@@ -39,7 +39,7 @@ def check_switch_group_dual(ctx: CheckContext) -> CheckResult | None:
 register_check(CHECK, check_switch_group_dual, order=67, phases=["doctor"])
 
 
-# -- WP-221: the parked config, an interrupted switch and the aliases (D28, D31). Read-only: nothing is deleted.
+# -- the parked config, an interrupted switch and the aliases. Read-only: nothing is deleted.
 
 PARKED, INTERRUPTED, ALIAS = "switch.parked_config", "switch.interrupted", "switch.alias"
 RELINK = "switch.relink_degraded"
@@ -113,7 +113,7 @@ def check_relink_degraded(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_aliases(ctx: CheckContext) -> CheckResult | None:
-    """List the aliases a switch kept (D31); each stays until the operator removes it."""
+    """List the aliases a switch kept; each stays until the operator removes it."""
     if ctx.db is None:
         return None
     rows = [(gid, a) for gid in sorted(switch.GROUPS) for a in switch_state.aliases(ctx.db, gid)]

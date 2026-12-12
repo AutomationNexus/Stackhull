@@ -17,9 +17,9 @@ containers:
     web_port: 9696
     mounts:
       - { kind: config, subpath: config, target: /config }
-# WP-267: a metrics exporter beside the app. It is a sidecar on the CS network (how it reaches prowlarr:9696, through the
+# a metrics exporter beside the app. It is a sidecar on the CS network (how it reaches prowlarr:9696, through the
 # gluetun alias when Prowlarr is VPN-routed) and on cs-observe (how Prometheus reaches it), in BOTH VPN states: it is
-# never in the VPN namespace and never on cs-prowlarr-vpn (ADR-093 amendment). It has no web route and no host port
+# never in the VPN namespace and never on cs-prowlarr-vpn. It has no web route and no host port
 sidecars:
   exporter:
     image: ghcr.io/onedr0p/exportarr
@@ -34,10 +34,10 @@ sidecars:
     runs_as: uid
     command: [prowlarr]
     link_networks: [observe]
-    # WP-273a (audit L3): verified read-only in the WSL smoke: it starts and serves as 911:911 (exportarr's
+    # verified read-only in a smoke test: it starts and serves as 911:911 (exportarr's
     # /metrics call needs a live app; it answers the same without read_only)
     read_only: true
-    # WP-275 (D47): metrics only; a dead exporter never fails the app, its update or its other links
+    # metrics only; a dead exporter never fails the app, its update or its other links
     essential: false
     env:
       URL: "http://prowlarr:9696"
@@ -45,7 +45,7 @@ sidecars:
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app, bypass_paths: [/api, /ping] }
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
 login_check: { path: /, expect: ["3xx"], location: /login }

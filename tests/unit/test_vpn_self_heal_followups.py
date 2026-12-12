@@ -1,4 +1,4 @@
-"""WP-312b part C: follow-ups to the WP-314 audit (fixed list, boot-safe, per-member busy, re-arm, notices)."""
+"""Follow-ups to the self-heal review (fixed list, boot-safe, per-member busy, re-arm, notices)."""
 
 from __future__ import annotations
 
@@ -205,7 +205,7 @@ def test_c6_a_failed_give_up_row_write_is_retried_on_the_next_tick(srt, _clean, 
 
 
 def test_c7_the_repair_started_notice_is_keyed_by_tunnel_with_a_one_hour_window():
-    from stackhull.notify import events  # noqa: PLC0415
+    from stackhull.notify import events
 
     spec = events.EVENTS["vpn_self_heal"]
     assert spec.key == ("tunnel",) and spec.window == events.HOUR

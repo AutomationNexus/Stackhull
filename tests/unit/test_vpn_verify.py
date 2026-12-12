@@ -1,4 +1,4 @@
-"""WP-152: ``cs vpn verify`` (net/vpn_verify.py), the lan_subnets guard and the Portainer warning."""
+"""``cs vpn verify`` (net/vpn_verify.py), the lan_subnets guard and the Portainer warning."""
 
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ def sidecar(world, monkeypatch, default=""):
     world.rt.docker.add_container("cs-a-redis", project="cs-a", service="a-redis", labels=MANAGED,
                                   inspect_extra={"State": {"Running": True, "Pid": 101}})  # fmt: skip
     world.host.default[101] = default
-    # redis has no link network, so it is a sidecar that moves onto cs-a-vpn (WP-267 keeps exporters out of this set)
+    # redis has no link network, so it is a sidecar that moves onto cs-a-vpn (exporters stay out of this set)
     monkeypatch.setattr(world.rt.registry, "get",
                         lambda a: SimpleNamespace(sidecars={"redis": object()}, vpn_sidecars={"redis": object()}))  # fmt: skip
 
@@ -175,7 +175,7 @@ def test_the_cheap_subset_skips_bypass_and_public_ip(world):
     assert [r.check for r in run(world, checks=vpn_verify.CHEAP)] == ["applied", "route", "dns"]
 
 
-def test_the_cheap_subset_checks_sidecar_routes_without_a_connect(world, monkeypatch):  # WP-166
+def test_the_cheap_subset_checks_sidecar_routes_without_a_connect(world, monkeypatch):
     sidecar(world, monkeypatch)
     world.host.connect = {"hit": 1, "ifaces": 1, "err": 0}  # a connect would succeed: the cheap row never tries
     rows = run(world, checks=vpn_verify.CHEAP)
@@ -184,7 +184,7 @@ def test_the_cheap_subset_checks_sidecar_routes_without_a_connect(world, monkeyp
     assert status(run(world), "sidecar:redis") == "fail"  # cs vpn verify still probes the connect
 
 
-def test_doctor_egress_fails_a_sidecar_with_a_default_route(world, monkeypatch):  # WP-166
+def test_doctor_egress_fails_a_sidecar_with_a_default_route(world, monkeypatch):
     world.rt.host = world.host
     sidecar(world, monkeypatch, "default via 172.20.0.1 dev eth0\n")
     r = preflight.check_vpn_egress(world.rt)
@@ -192,7 +192,7 @@ def test_doctor_egress_fails_a_sidecar_with_a_default_route(world, monkeypatch):
     assert "cs redeploy a" in r.hint and not IP_RE.search(r.summary)
 
 
-def test_the_cheap_sidecar_row_reads_no_env_and_resolves_nothing(world, monkeypatch):  # REV-166 M1
+def test_the_cheap_sidecar_row_reads_no_env_and_resolves_nothing(world, monkeypatch):
     sidecar(world, monkeypatch)
     resolved, envs = [], []
     v = vpn_verify.Verifier(world.rt, world.host, resolve=lambda h, p: resolved.append(h) or RESOLVED)
@@ -236,7 +236,7 @@ def test_an_app_on_its_old_tunnel_gets_its_ipv4_route_checked_and_its_ipv6_skipp
     assert by_app(run(world, checks=vpn_verify.CHEAP), "b", "route").reason == "no IPv4 route"
 
 
-def test_doctor_egress_passes_with_an_app_on_its_old_tunnel(world):  # REV-166 M2
+def test_doctor_egress_passes_with_an_app_on_its_old_tunnel(world):
     old_tunnel(world)
     world.rt.host = world.host
     assert preflight.check_vpn_egress(world.rt).status == "ok"
@@ -293,7 +293,7 @@ def test_portainer_with_a_vpn_warns_in_the_saved_options(bundled):
     records.upsert_app(bundled.db, "vpn", options={"vpn": {"provider": "mullvad", "type": "wireguard",
                        "wireguard_addresses": ["10.64.0.2/32"]}}, exposure="internal", auth_mode="none")  # fmt: skip
     bundled.secrets.set("vpn.wireguard_private_key", "wg-key-synthetic-0001", kind="password", owner_app="vpn")
-    body = {"vpn": {"enabled": True}}  # the shared tunnel is the only one (D22)
+    body = {"vpn": {"enabled": True}}  # the shared tunnel is the only one
     m = bundled.registry.get("portainer")
     assert not options.validate(bundled, m, body)
     assert vpn.PORTAINER_WARNING in options.store(bundled, m, body)["warnings"]
@@ -325,12 +325,12 @@ V4_SAVED = {"provider": "custom", "type": "wireguard", "wireguard_addresses": ["
 V6_SAVED = {**V4_SAVED, "wireguard_addresses": ["192.0.2.2/32", "2001:db8::2/128"]}
 
 
-def test_pending_ipv6_settings_do_not_demand_a_route_from_a_running_ipv4_only_tunnel(world):  # WP-185
+def test_pending_ipv6_settings_do_not_demand_a_route_from_a_running_ipv4_only_tunnel(world):
     _tunnel_env(world, "192.0.2.2/32", V6_SAVED)
     assert status(run(world), "route") == "ok"
 
 
-def test_a_running_ipv6_tunnel_demands_the_route_even_when_the_saved_settings_are_ipv4_only(world):  # WP-185
+def test_a_running_ipv6_tunnel_demands_the_route_even_when_the_saved_settings_are_ipv4_only(world):
     _tunnel_env(world, "192.0.2.2/32, 2001:db8::2/128", V4_SAVED)
     rows = run(world)
     assert status(rows, "route") == "fail"
@@ -340,14 +340,14 @@ def test_a_running_ipv6_tunnel_demands_the_route_even_when_the_saved_settings_ar
 
 
 @pytest.mark.parametrize("addresses", [None, "", "not-an-address"])
-def test_an_unreadable_running_env_falls_back_to_the_stored_settings(world, addresses):  # WP-185
+def test_an_unreadable_running_env_falls_back_to_the_stored_settings(world, addresses):
     _tunnel_env(world, addresses, V6_SAVED)
     assert status(run(world), "route") == "fail"  # stored IPv6: a route is demanded
     _tunnel_env(world, addresses, V4_SAVED)
     assert status(run(world), "route") == "ok"
 
 
-# --- WP-345a: ULA LAN subnets, the Stackhull-network confirm and the v6 gateway warning --------------------
+# --- ULA LAN subnets, the StackHull-network confirm and the v6 gateway warning --------------------
 
 
 def test_a_ula_lan_subnet_is_private_and_a_global_or_link_local_one_is_not():

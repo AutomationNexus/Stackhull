@@ -1,7 +1,7 @@
-"""WP-113: copies inside ``cs serve`` never chmod a setuid/setgid bit (the unit's ``RestrictSUIDSGID=yes``).
+"""Copies inside ``cs serve`` never chmod a setuid/setgid bit (the unit's ``RestrictSUIDSGID=yes``).
 
 ``restrict_suid_sgid`` models the unit's seccomp filter: any chmod whose mode holds ``S_ISUID`` or
-``S_ISGID`` fails with EPERM, as on host B (WP-41 run 2) where s0's ``copytree`` of v1's setgid
+``S_ISGID`` fails with EPERM, as on host B where s0's ``copytree`` of v1's setgid
 state root failed. Plain test runs never saw it: they run outside the unit and had no setgid dirs.
 """
 
@@ -87,7 +87,7 @@ def setgid_state_root(fx) -> Path:
 
 
 def test_the_snapshot_copies_a_setgid_state_root_under_the_hardening(tmp_path, restrict_suid_sgid):
-    """Fails on 3ef3553 (``shutil.Error`` EPERM from s0's copytree), passes with WP-113."""
+    """Fails on 3ef3553 (``shutil.Error`` EPERM from s0's copytree), passes with the fix."""
     fx = build_v1(tmp_path)
     plan = run_dry_run(fx.state_path, ReadOnlyDocker(fx.docker), fx.env, Registry.load(),
                        state_dir=tmp_path / "mgr" / "state", probes=Probes(statvfs=None)).to_dict()["plan"]  # fmt: skip
@@ -128,11 +128,11 @@ def test_rollback_leaves_the_live_setgid_state_root_alone(x, tmp_path, restrict_
     assert (state / "state.json").read_text(encoding="utf-8") == "{}"
 
 
-# -- item 3: the audit fixes ------------------------------------------------------------------
+# -- item 3: the review fixes ------------------------------------------------------------------
 
 
 def test_carry_over_copies_a_setgid_dir_under_the_hardening(tmp_path, restrict_suid_sgid):
-    """Fails on 3ef3553 (``copytree``'s copystat chmods 02775), passes with WP-113."""
+    """Fails on 3ef3553 (``copytree``'s copystat chmods 02775), passes with the fix."""
     src, stage = tmp_path / "live", tmp_path / "stage"
     (src / "cache" / "sub").mkdir(parents=True)
     (src / "cache" / "sub" / "f.bin").write_text("x", encoding="utf-8")
@@ -152,7 +152,7 @@ def test_carry_over_copies_a_setgid_dir_under_the_hardening(tmp_path, restrict_s
 
 
 def test_carry_over_copies_a_setuid_file_under_the_hardening(tmp_path, restrict_suid_sgid):
-    """Fails on 3ef3553 (``copy2`` chmods 04755), passes with WP-113."""
+    """Fails on 3ef3553 (``copy2`` chmods 04755), passes with the fix."""
     src, stage = tmp_path / "live", tmp_path / "stage"
     src.mkdir()
     (src / "tool").write_text("#!/bin/sh\n", encoding="utf-8")
@@ -164,7 +164,7 @@ def test_carry_over_copies_a_setuid_file_under_the_hardening(tmp_path, restrict_
 
 
 def test_a_backup_restore_of_a_setgid_config_dir_works_under_the_hardening(world, calls, restrict_suid_sgid):  # noqa: F811
-    """Fails on 3ef3553 (``os.chmod(stage, 02775)`` is EPERM), passes with WP-113."""
+    """Fails on 3ef3553 (``os.chmod(stage, 02775)`` is EPERM), passes with the fix."""
     assert go(world.rt, ["alpha"]).status == "succeeded"
     (d,) = world.set_dirs()
     live(world).chmod(0o2775)
@@ -177,7 +177,7 @@ def test_a_backup_restore_of_a_setgid_config_dir_works_under_the_hardening(world
 
 
 def test_an_update_rollback_of_a_setgid_config_dir_works_under_the_hardening(upd, restrict_suid_sgid):
-    """Fails on 3ef3553 (``_put_config``'s ``os.chmod(stage, 02775)`` is EPERM), passes with WP-113."""
+    """Fails on 3ef3553 (``_put_config``'s ``os.chmod(stage, 02775)`` is EPERM), passes with the fix."""
     upd.cfg.chmod(0o2775)
     restrict_suid_sgid()
     applied_update(upd)

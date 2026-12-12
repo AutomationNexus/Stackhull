@@ -1,11 +1,11 @@
-"""The stack networks' stored ledger: subnets per stack and the segmentation job's progress (D50, WP-285).
+"""The stack networks' stored ledger: subnets per stack and the segmentation job's progress.
 
 Each stack (``apps/stacks.py`` plus ``custom``) gets one fixed v4 ``/24`` and, when the host's v6 mode has IPv6, one
 ``/80``, stored in ``stack_networks`` so render, network creation, the doctor and the migration all read the same
 numbers. This module is both halves: the ledger (picks and stores, reads, keeps the job's phase and per-app state)
-and, since WP-287, the runtime: it creates every ``cs-<stack>`` network from its stored row (``ensure``), keeps an
+and the runtime: it creates every ``cs-<stack>`` network from its stored row (``ensure``), keeps an
 app's live joins equal to its links (``reapply``, outside compose so a link change never moves ``render_hash``) and
-repairs both on a schedule (``net.stack_reconcile``). A stack network is never dropped with an app (D50).
+repairs both on a schedule (``net.stack_reconcile``). A stack network is never dropped with an app.
 """
 
 from __future__ import annotations
@@ -34,22 +34,22 @@ log = logging.getLogger(__name__)
 APP_WAIT_S = 5.0  # how long ``reapply_all`` waits for one app's lock before it skips that app (the next tick retries)
 PHASE = "phase"
 DEFAULT_PHASE = "pending"
-# WP-303: a live join (``connect``) pins the joined net below the app's home net so it never takes the default
+# a live join (``connect``) pins the joined net below the app's home net so it never takes the default
 # route; the render uses the same one definition (``apps.stacknet.JOIN_GW_PRIORITY``).
 JOIN_GW_PRIORITY = stacknet.JOIN_GW_PRIORITY
-# WP-292: the rollback owns the networks in these phases. Nothing here runs, and the hooks and the schedule never
+# the rollback owns the networks in these phases. Nothing here runs, and the hooks and the schedule never
 # submit it: a reconcile mid-revert would rejoin apps to the stack nets the revert is removing.
 NO_PHASE = ("reverting", "reverted")
 KIND = "net.stack_reconcile"
 EVERY_S = 900.0
 EDGE_PHASES = ("running", "done", "partial")  # Traefik joins every stack net from the start of the migration
-# WP-309: the one container of a consumer that uses its links. A link hook configures the consumer's main and main
+# the one container of a consumer that uses its links. A link hook configures the consumer's main and main
 # talks to the provider; no bundled sidecar calls a linked provider (an exporter reads its own app) and the manifest
 # has no consumer-side container field, so a sidecar never joins a provider's stack network (least privilege).
 LINK_CONTAINER = "main"
-# WP-308: the migration's temporary live core bridge exists only while the job runs or is partial; never once done.
+# the migration's temporary live core bridge exists only while the job runs or is partial; never once done.
 BRIDGE_PHASES = ("running", "partial")
-# The migration's provisional view (WP-291): while an app is being moved its row is still ``pending``, but its own
+# The migration's provisional view: while an app is being moved its row is still ``pending``, but its own
 # render, allocation, hook context and the shared tunnel must already resolve its stack network. One context-local
 # override, consulted by ``app_network``, so a crash between the write and the up can never leave a ``segmented`` lie.
 # A module-level constant default (never mutated in place; the context var is replaced via set/reset) so B039
@@ -78,7 +78,7 @@ def moving_network(app_id: str) -> str | None:
 
 
 class StackNetworkConflict(link_net.LinkNetworkConflict):
-    """A network with a stack network's name exists and is not one Stackhull made for it."""
+    """A network with a stack network's name exists and is not one StackHull made for it."""
 
 
 def stack_ids() -> tuple[str, ...]:
@@ -93,7 +93,7 @@ def allocate_all(rt: Any) -> dict[str, int]:
     alone, and a row whose stack id is gone is never deleted. v6 follows the host's mode: ``off`` stores NULL, and
     ``routed`` (which needs an operator-supplied prefix) stores NULL and logs one line so the job can refuse; no
     prefix is ever invented. ``v6_missing`` counts the new rows that got no v6 subnet on a host that wants one.
-    Every pick is ``ipam.allocate``'s (WP-320): it also drops a stored row that overlaps another stored subnet
+    Every pick is ``ipam.allocate``'s: it also drops a stored row that overlaps another stored subnet
     while its network does not exist yet, and the row is stored again here with a new pick.
     """
     mode = rt.settings.network.v6_mode
@@ -237,7 +237,7 @@ def app_states(db: Any) -> list[dict[str, Any]]:
     return [dict(r) for r in db.connection().execute("SELECT * FROM net_segmentation ORDER BY app_id")]
 
 
-# -- runtime (WP-287): create, live membership, reapply
+# -- runtime: create, live membership, reapply
 
 
 def _core(rt: Any) -> str:
@@ -256,11 +256,11 @@ def _home(rt: Any, m: Any) -> str:
 def edge_nets(db: Any, m: Any) -> tuple[str, ...]:
     """Return the stack networks the edge app (Traefik) joins: every row's network once the migration runs, else ``()``.
 
-    A moving app (WP-291) gets nothing here: it renders exactly as it will once segmented, its stack net only, so the
-    move's deployment is the one ``has_pending`` computes after the finish (WP-306). The net.segment job bridges it to
+    A moving app gets nothing here: it renders exactly as it will once segmented, its stack net only, so the
+    move's deployment is the one ``has_pending`` computes after the finish. The net.segment job bridges it to
     core live (``bridge_core``), never in the file.
     """
-    from stackhull.lifecycle.edge import TRAEFIK  # noqa: PLC0415 - edge imports the lifecycle tree
+    from stackhull.lifecycle.edge import TRAEFIK  # edge imports the lifecycle tree
 
     if getattr(m, "id", None) != TRAEFIK or phase(db) not in EDGE_PHASES:
         return ()
@@ -271,7 +271,7 @@ def differs(net: dict[str, Any], row: dict[str, Any], *, strict: bool = False) -
     """Return which of subnets / IPv6 / internal a network inspect has different from its stored row (empty: equal).
 
     ``strict`` (the doctor and the ``_ensure`` warning) adds ``gateway`` and ``driver``. ``segment._recreate_observe``
-    keeps the three-field answer: a recreate decided on a gateway would surprise an installed host (WP-320).
+    keeps the three-field answer: a recreate decided on a gateway would surprise an installed host.
     """
     out = []
     have = {str(c.get("Subnet")) for c in (net.get("IPAM") or {}).get("Config") or [] if c.get("Subnet")}
@@ -340,7 +340,7 @@ def _legacy_observe(rt: Any, say: Any, prefix: str = linknet.PREFIX) -> tuple[st
         if not linknet.is_ours(net, "observe"):
             raise link_net._conflict(name)
         if why := link_net.drift(net):
-            say(f"warning: {name} differs from what Stackhull creates ({', '.join(why)}); it is kept while "
+            say(f"warning: {name} differs from what StackHull creates ({', '.join(why)}); it is kept while "
                 f"its members use it (cs doctor reports it)")  # fmt: skip
         return name, False
     say(f"creating {name}: the private link network of observe")
@@ -373,13 +373,13 @@ def ensure_app(ctx: Any, m: Any, *, name_prefix: str = linknet.PREFIX) -> list[s
     """Create what app ``m`` needs before its allocation and render; return the names created.
 
     Its own stack network (once the migration put it there), the stack networks the edge joins, the home networks
-    its ``extra_hosts`` app targets declare (WP-295), and ``cs-observe`` when ``m`` declares it: from the observe
+    its ``extra_hosts`` app targets declare, and ``cs-observe`` when ``m`` declares it: from the observe
     row if there is one, else the 1.6.1 link network (legacy host).
     """
     rt, made = ctx.runtime, []
     db = getattr(rt, "db", None)
     with _network_lock(rt, create=False):  # an app-only scope is allowed: it accepts a network another job made first
-        if db is not None:  # a stack id added by a later Stackhull version: give it a row now, never fall back to core
+        if db is not None:  # a stack id added by a later StackHull version: give it a row now, never fall back to core
             stack = stacknet.stack_of(m)
             if stack and get(db, stack) is None and phase(db) in EDGE_PHASES and link_net.LOCK in locks.held():
                 allocate_all(rt)  # a new row is the allocator's, so only under ``network``
@@ -412,7 +412,7 @@ def connect(rt: Any, network: str, container: str, aliases: Any = ()) -> bool:
             return False
         rt.docker.network_connect(network, container, aliases=list(aliases), gw_priority=JOIN_GW_PRIORITY)
         return True
-    except Exception as exc:  # noqa: BLE001 - a hook never fails on a live join; the schedule repairs it
+    except Exception as exc:  # a hook never fails on a live join; the schedule repairs it
         log.warning("connect %s to %s failed: %s: %s", container, network, type(exc).__name__, exc)
         return False
 
@@ -428,7 +428,7 @@ def disconnect(rt: Any, network: str, container: str) -> bool:
             return False
         rt.docker.network_disconnect(network, container, force=True)
         return True
-    except Exception as exc:  # noqa: BLE001 - see connect
+    except Exception as exc:  # see connect
         log.warning("disconnect %s from %s failed: %s: %s", container, network, type(exc).__name__, exc)
         return False
 
@@ -449,7 +449,7 @@ def providers(rt: Any, m: Any) -> list[Any]:
 
 
 def vpn_nets(rt: Any, m: Any) -> tuple[str, ...]:
-    """Return the networks the shared tunnel joins for VPN member ``m``: its home plus its providers' homes (WP-288).
+    """Return the networks the shared tunnel joins for VPN member ``m``: its home plus its providers' homes.
 
     A member's main has no network of its own (``network_mode: container:cs-vpn-gluetun``): everything it has is the
     tunnel's. Legacy and rolled-back apps map to core, which ``render_shared_vpn`` drops from the stack set.
@@ -463,7 +463,7 @@ def _app_targets(spec: Any) -> list[str]:
 
 
 def extra_nets_by_container(rt: Any, m: Any) -> dict[str, tuple[str, ...]]:
-    """Return ``{container key: sorted nets}`` ``m``'s ``extra_hosts`` app targets need it to join in compose (WP-295).
+    """Return ``{container key: sorted nets}`` ``m``'s ``extra_hosts`` app targets need it to join in compose.
 
     An ``extra_hosts`` entry that names another app is a declared, static dependency: the container that carries it
     joins the target's home network the way ``cs-observe``'s exporters do, so the rendered address is reachable
@@ -479,13 +479,13 @@ def extra_nets_by_container(rt: Any, m: Any) -> dict[str, tuple[str, ...]]:
             for t in _app_targets(spec):
                 try:
                     tm = rt.registry.get(t)
-                except Exception:  # noqa: BLE001 - an unknown target is simply not resolvable
+                except Exception:  # an unknown target is simply not resolvable
                     continue
                 if (h := _home(rt, tm)) != mine:
                     nets.add(h)
             if nets:
                 out[key] = tuple(sorted(nets))
-    except Exception as exc:  # noqa: BLE001 - a reader never fails a render path
+    except Exception as exc:  # a reader never fails a render path
         log.warning("extra_hosts networks of %s skipped: %s: %s", getattr(m, "id", m), type(exc).__name__, exc)
         return {}
     return out
@@ -497,28 +497,28 @@ def extra_host_nets(rt: Any, m: Any) -> tuple[str, ...]:
 
 
 def peer_addresses(rt: Any, m: Any, targets: Any) -> dict[str, Any]:
-    """Return ``{app: AppAddress}`` for the ``extra_hosts`` app ``targets`` that ``m`` shares a network with (WP-289).
+    """Return ``{app: AppAddress}`` for the ``extra_hosts`` app ``targets`` that ``m`` shares a network with.
 
-    A target's address is its operator-set static, stored on the target's home network (WP-285). It is passed only
+    A target's address is its operator-set static, stored on the target's home network. It is passed only
     when that home is ``m``'s own home, one of its providers' homes (``_provider_nets``, the link graph only) or
-    one its ``extra_hosts`` join in compose (``extra_host_nets``, WP-295), so a declared target always resolves and
-    the render hash never follows a link change. A timed grant (WP-297) is never part of it: a grant is a live
+    one its ``extra_hosts`` join in compose (``extra_host_nets``), so a declared target always resolves and
+    the render hash never follows a link change. A timed grant is never part of it: a grant is a live
     visitor join and must not move ``render_hash``. A target left out makes the render raise its usual "needs a
     static address". All three render paths (``redeploy._prepare``, ``options._hash`` and the custom-app preview)
     call this with the same inputs, which keeps the hashes equal. Reads only.
     """
-    from stackhull.render.compose import AppAddress  # noqa: PLC0415 - render stays pure; no cycle at import
+    from stackhull.render.compose import AppAddress  # render stays pure; no cycle at import
 
     want = sorted(set(targets))
     if not want:
         return {}
-    # the link graph and the compose-owned extra_hosts joins only: a timed grant (WP-297) never moves render_hash
+    # the link graph and the compose-owned extra_hosts joins only: a timed grant never moves render_hash
     reach = {_home(rt, m)} | _provider_nets(rt, m) | set(extra_host_nets(rt, m))
     out: dict[str, Any] = {}
     for t in want:
         try:
             tm = rt.registry.get(t)
-        except Exception:  # noqa: BLE001 - an unknown target is simply not resolvable
+        except Exception:  # an unknown target is simply not resolvable
             continue
         home = _home(rt, tm)
         if home not in reach:
@@ -533,13 +533,13 @@ def peer_addresses(rt: Any, m: Any, targets: Any) -> dict[str, Any]:
 
 
 def request_vpn_redeploy(rt: Any, app_ids: Any, say: Any = None) -> bool:
-    """Submit ``vpn.redeploy`` when a shared-VPN member in ``app_ids`` changed the rendered ``cs-vpn`` (WP-288).
+    """Submit ``vpn.redeploy`` when a shared-VPN member in ``app_ids`` changed the rendered ``cs-vpn``.
 
     Gluetun is re-rendered, never live-connected (its firewall is built at start), and never from inside a hook
     (lock order): the job does it. Returns True when a job was submitted. Never raises.
     """
-    from stackhull.core.jobs import JobConflict  # noqa: PLC0415
-    from stackhull.lifecycle import shared_vpn  # noqa: PLC0415 - shared_vpn imports this module
+    from stackhull.core.jobs import JobConflict
+    from stackhull.lifecycle import shared_vpn  # shared_vpn imports this module
 
     say = say or log.info
     try:
@@ -555,7 +555,7 @@ def request_vpn_redeploy(rt: Any, app_ids: Any, say: Any = None) -> bool:
         say("queued vpn.redeploy: the shared tunnel's networks changed; a VPN member reaches a newly linked "
             "cross-stack provider only after that job")  # fmt: skip
         return True
-    except Exception as exc:  # noqa: BLE001 - a hook never fails on this; the next reconcile retries
+    except Exception as exc:  # a hook never fails on this; the next reconcile retries
         log.warning("vpn redeploy check failed: %s: %s", type(exc).__name__, exc)
         return False
 
@@ -569,18 +569,18 @@ def _provider_nets(rt: Any, m: Any) -> set[str]:
 def _desired(rt: Any, m: Any, key: str = LINK_CONTAINER) -> set[str]:
     """Return the networks container ``key`` of ``m`` joins live: links (main only) plus its active timed grants.
 
-    The providers' homes are main's alone (``LINK_CONTAINER``, WP-309): a sidecar on the home net (a metrics
-    exporter) never joins a provider's stack network. A timed grant (WP-297) still joins every container of its tool.
+    The providers' homes are main's alone (``LINK_CONTAINER``): a sidecar on the home net (a metrics
+    exporter) never joins a provider's stack network. A timed grant still joins every container of its tool.
     """
     return _container_desired(key, _provider_nets(rt, m), net_grants.active_networks(rt.db, m.id) - {_home(rt, m)})
 
 
 def _container_desired(key: str, links: set[str], visits: set[str]) -> set[str]:
-    """Return container ``key``'s live joins from its app's precomputed provider homes and grant visits (WP-309)."""
+    """Return container ``key``'s live joins from its app's precomputed provider homes and grant visits."""
     return (links if key == LINK_CONTAINER else set()) | visits
 
 
-# -- the migration's temporary core bridge (WP-291, WP-306, WP-308) ---------------------------------------------
+# -- the migration's temporary core bridge ---------------------------------------------
 
 
 def home_aliases(info: dict[str, Any], endpoint: dict[str, Any], svc: str) -> list[str]:
@@ -603,13 +603,13 @@ class Bridge:
 
 
 def bridge_core(rt: Any, m: Any, home: str) -> Bridge:
-    """Join each Stackhull-attached container of ``m`` that is on ``home`` to core live, with its home aliases.
+    """Join each StackHull-attached container of ``m`` that is on ``home`` to core live, with its home aliases.
 
-    The temporary bridge (WP-291) that lets an app not moved yet still reach ``m``: ``docker network connect``,
-    never rendered (WP-306). The selection is ``reapply``'s: no ``network_mode`` container, nothing off Stackhull, nothing
+    The temporary bridge that lets an app not moved yet still reach ``m``: ``docker network connect``,
+    never rendered. The selection is ``reapply``'s: no ``network_mode`` container, nothing off StackHull, nothing
     not on ``home`` (a VPN member's main, an isolated sidecar, a container put back on core). A container whose
-    ``extra_hosts`` target declares core (WP-295) has it from compose already and is skipped. Core is pinned below
-    the home net (``JOIN_GW_PRIORITY``, WP-303). Works on a created (stopped) container too. Each join is verified by
+    ``extra_hosts`` target declares core has it from compose already and is skipped. Core is pinned below
+    the home net (``JOIN_GW_PRIORITY``). Works on a created (stopped) container too. Each join is verified by
     an inspect; a container still off core is reported in ``off`` (the caller decides whether that is fatal).
     """
     core = _core(rt)
@@ -659,7 +659,7 @@ def legacy_left(rt: Any) -> bool:
     """Return whether an installed stack app is not ``segmented``: only then does a legacy peer still read core.
 
     Once every installed non-builtin app is on its stack net, a core bridge has no reader, so a ``--retry`` of a
-    finished host or a stray reapply bridges nothing (WP-308 review). An app the registry no longer knows counts as
+    finished host or a stray reapply bridges nothing. An app the registry no longer knows counts as
     a stack app, as ``segment._builtin`` treats it.
     """
     states = {str(s["app_id"]): s["status"] for s in app_states(rt.db)}
@@ -678,7 +678,7 @@ def rebridge(rt: Any, m: Any) -> list[str]:
     """Put the migration's live core bridge back on ``m`` while it still needs one; return the containers joined.
 
     A recreate (redeploy, rotate, update, backup restore) and a cancel between ``up`` and the bridge both leave a
-    moved app off core, so a legacy peer could no longer reach it (WP-308). ``reapply`` (after every compose up,
+    moved app off core, so a legacy peer could no longer reach it. ``reapply`` (after every compose up,
     before the health gate), the migration's resume and ``net.stack_reconcile`` call this. Never raises.
 
     Nothing once no legacy app is left (``legacy_left``). The phase is read again after the join: a lock-free caller
@@ -698,7 +698,7 @@ def rebridge(rt: Any, m: Any) -> list[str]:
         for name in done.off:
             log.warning("%s could not be bridged to the core network %s; the next reconcile retries", name, _core(rt))
         return list(done.joined)
-    except Exception as exc:  # noqa: BLE001 - a hook or an up never fails on the bridge; the schedule repairs it
+    except Exception as exc:  # a hook or an up never fails on the bridge; the schedule repairs it
         log.warning("core bridge of %s skipped: %s: %s", getattr(m, "id", m), type(exc).__name__, exc)
         return []
 
@@ -706,16 +706,16 @@ def rebridge(rt: Any, m: Any) -> list[str]:
 def reapply(rt: Any, m: Any) -> list[str]:
     """Make app ``m``'s live stack-network joins match its links and grants; return the sorted names changed.
 
-    desired, per container (``_desired``) = for main only (``LINK_CONTAINER``, WP-309), the home network (stack net,
+    desired, per container (``_desired``) = for main only (``LINK_CONTAINER``), the home network (stack net,
     else core) of every provider ``m`` links to (``stacknet.memberships``); for every container, the network of every
-    active timed grant ``m`` holds as a tool (WP-297, joined with no aliases); minus ``m``'s own home. A sidecar's
+    active timed grant ``m`` holds as a tool (joined with no aliases); minus ``m``'s own home. A sidecar's
     link join left by 1.7.1 (which joined every container on the home net) is disconnected here. The own net,
     attachments, VPN nets, a container's own declared link network and, per container, an ``extra_hosts`` target's
-    net (WP-295) are compose-owned and never touched; so an expired grant on a net that is also an ``extra_hosts``
+    net are compose-owned and never touched; so an expired grant on a net that is also an ``extra_hosts``
     join leaves the static membership in place. Core is only ever connected here (the migration job removes its
     temporary core joins); while the migration is not done, a moved app gets its live core bridge back first
-    (``rebridge``, WP-308), with its home aliases. A host with no ``stack_networks`` rows changes nothing. A missing
-    ``app:<m.id>`` lock raises ``LockNotHeld`` before any work (WP-321); failures inside the join loop are logged per
+    (``rebridge``), with its home aliases. A host with no ``stack_networks`` rows changes nothing. A missing
+    ``app:<m.id>`` lock raises ``LockNotHeld`` before any work; failures inside the join loop are logged per
     network and never raised.
     """
     locks.require(f"app:{m.id}")  # before the try: its ``except Exception`` would log the assertion and lose it
@@ -724,16 +724,16 @@ def reapply(rt: Any, m: Any) -> list[str]:
         if stacknet.stack_of(m) == stacknet.CORE or not rows(rt.db.connection()):
             return []
         mine, core = _home(rt, m), _core(rt)
-        # WP-308: the stack net the migration put m on. Not ``mine`` while its row is still pending (a cancelled
+        # the stack net the migration put m on. Not ``mine`` while its row is still pending (a cancelled
         # move): compose-owned all the same, so the loop below must never take it away from the bridged container.
         moved_to = bridge_home(rt.db, m)
         if rebridge(rt, m):  # before the link joins: the bridge carries the full home aliases on core
             changed.add(core)
         stack_nets = {r["network"] for r in rows(rt.db.connection())}
-        links = _provider_nets(rt, m)  # main's alone (WP-309)
-        granted = net_grants.active_networks(rt.db, m.id)  # a visitor joins with no aliases (WP-297)
+        links = _provider_nets(rt, m)  # main's alone
+        granted = net_grants.active_networks(rt.db, m.id)  # a visitor joins with no aliases
         visits = granted - {mine}  # every container of the tool
-        extra = extra_nets_by_container(rt, m)  # WP-295: per container, so a removed link never leaves a stray join
+        extra = extra_nets_by_container(rt, m)  # per container, so a removed link never leaves a stray join
         rec = records.get_app(rt.db, m.id)
         exposure = (rec.exposure if rec else None) or "internal"
         for key, spec in m.all_containers.items():
@@ -756,7 +756,7 @@ def reapply(rt: Any, m: Any) -> list[str]:
             for n in sorted(((nets & stack_nets) - {mine, core, moved_to} - own) - desired):
                 if disconnect(rt, n, who):
                     changed.add(n)
-    except Exception as exc:  # noqa: BLE001 - never fails a hook or an up
+    except Exception as exc:  # never fails a hook or an up
         log.warning("reapply of %s failed: %s: %s", getattr(m, "id", m), type(exc).__name__, exc)
     return sorted(changed)
 
@@ -765,13 +765,13 @@ def reapply_app(rt: Any, app_id: str) -> list[str]:
     """``reapply`` for an app id (the call sites' form); an unknown app changes nothing.
 
     A missing ``app:<id>`` lock propagates (``LockNotHeld``): a caller whose declaration lacks it has a bug, and
-    swallowing it left live joins silently unwritten (WP-321).
+    swallowing it left live joins silently unwritten.
     """
     try:
         return reapply(rt, rt.registry.get(app_id))
     except locks.LockNotHeld:
         raise
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.warning("reapply of %s skipped: %s: %s", app_id, type(exc).__name__, exc)
         return []
 
@@ -807,7 +807,7 @@ def creates_network(rt: Any, app_id: str) -> bool:
     """Say whether starting ``app_id`` may create a network (its stack row or network, an edge or extra-host network).
 
     Read-only; what ``ensure_app`` would create. Unsure (the registry or Docker cannot be asked) says yes: taking
-    ``network`` first costs only serialization, while the app-only scope would fail loudly later (WP-321).
+    ``network`` first costs only serialization, while the app-only scope would fail loudly later.
     """
     try:
         m, db = rt.registry.get(app_id), rt.db
@@ -818,13 +818,13 @@ def creates_network(rt: Any, app_id: str) -> bool:
             if n and get_by_name(db, n) is not None and rt.docker.network_inspect(n) is None:
                 return True
         return "observe" in linknet.declared(m) and rt.docker.network_inspect(linknet.docker_name("observe")) is None
-    except Exception:  # noqa: BLE001 - see the docstring
+    except Exception:  # see the docstring
         return True
 
 
 def _job(ctx: Any, params: dict[str, Any]) -> None:
     rt = ctx.runtime
-    if phase(rt.db) in NO_PHASE:  # WP-292: a rollback owns the networks; rejoining would fight it
+    if phase(rt.db) in NO_PHASE:  # a rollback owns the networks; rejoining would fight it
         ctx.log(f"the stack networks are not reconciled while the host is {phase(rt.db)}")
         return
     if rows(rt.db.connection()):  # read/repair only: nothing is created that has no row
@@ -840,7 +840,7 @@ def _job(ctx: Any, params: dict[str, Any]) -> None:
 
 def start_triggers(rt: Any) -> None:
     """Startup hook: queue one reconcile unless the migration has not started (nothing to repair)."""
-    from stackhull.core.jobs import JobConflict  # noqa: PLC0415
+    from stackhull.core.jobs import JobConflict
 
     if phase(rt.db) in (DEFAULT_PHASE, *NO_PHASE):
         return
@@ -854,14 +854,14 @@ def start_triggers(rt: Any) -> None:
 
 
 def _tick(rt: Any) -> None:
-    """Submit the reconcile, unless the rollback (WP-292) owns the networks."""
+    """Submit the reconcile, unless the rollback owns the networks."""
     if phase(rt.db) not in NO_PHASE:
         rt.runner.submit(KIND, {}, actor="scheduler")
 
 
 def register_schedule(scheduler: Any) -> None:
     """About every 15 minutes with 60 s of jitter; the actor is ``scheduler``."""
-    from stackhull.core.scheduler import Interval  # noqa: PLC0415
+    from stackhull.core.scheduler import Interval
 
     scheduler.register(KIND, Interval(EVERY_S, jitter=60), _tick)
 

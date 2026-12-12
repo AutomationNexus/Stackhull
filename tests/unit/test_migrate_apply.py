@@ -1,4 +1,4 @@
-"""WP-40 part a1: the apply driver and step 0 (confirmation, probes, pinned backup, snapshot)."""
+"""The apply driver and step 0 (confirmation, probes, pinned backup, snapshot)."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def test_auth_needs_a_reauthed_admin_or_the_local_token(db, report, who):
     assert confirm(db, admin=False, local_token=True, phrase=PHRASE)["id"] == report["id"]
 
 
-@pytest.mark.parametrize("phrase", [None, "", "migrate", "Migrate Stackhull", "finalize migration"])
+@pytest.mark.parametrize("phrase", [None, "", "migrate", "Migrate StackHull", "finalize migration"])
 def test_the_typed_phrase_must_match(db, report, phrase):
     store_report(db, report, "cli")
     with pytest.raises(Refused) as exc:
@@ -360,7 +360,7 @@ def test_too_little_disk_stops_before_anything_else(rt, report, fx):
                   backup=lambda env: called.append(2) or "x")  # fmt: skip
     assert exc.value.code == "disk_space" and called == []
     led = Ledger.newest(rt.paths.root)
-    disk = led.data["facts"]["disk"]  # WP-129: the snapshot plus both pinned backups, with their headroom
+    disk = led.data["facts"]["disk"]  # the snapshot plus both pinned backups, with their headroom
     assert disk["ok"] is False and disk["snapshot_need_bytes"] >= 1100 and disk["checks"][0]["free_bytes"] == 1099
     assert disk["checks"][0]["need_bytes"] >= disk["snapshot_need_bytes"] + disk["backup_need_bytes"]
     assert "free" in str(exc.value) and "backups.target" in str(exc.value)
@@ -424,7 +424,7 @@ def test_backup_taken_first_time_is_used_and_a_partial_set_is_not(monkeypatch):
     assert exc.value.code == "backup_failed" and len(state["submits"]) == 2
 
 
-# ------------------------------------------------------------------ WP-117: resuming after the hour
+# ------------------------------------------------------------------ resuming after the hour
 
 
 def test_a_stopped_run_resumes_with_its_own_report_after_the_hour(db, report):
@@ -464,7 +464,7 @@ def test_the_driver_refusal_says_what_to_do(rt, report, monkeypatch):
     assert exc.value.code == "run_in_progress" and "resume it with --apply" in str(exc.value)
 
 
-# ------------------------------------------------------------------ WP-123: a report starts one run
+# ------------------------------------------------------------------ a report starts one run
 
 
 @pytest.mark.parametrize("state", ["rolled_back", "applied", "finalized"])

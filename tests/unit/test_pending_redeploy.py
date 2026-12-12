@@ -1,6 +1,6 @@
-"""WP-277 (D49): an app whose definition gained a container is pending a redeploy, and the doctor says so.
+"""An app whose definition gained a container is pending a redeploy, and the doctor says so.
 
-A Stackhull self-update never redeploys an app (ADR-051). An app that gains a sidecar in the update keeps its old deployment,
+A StackHull self-update never redeploys an app. An app that gains a sidecar in the update keeps its old deployment,
 which has no image ref for the new container, so the dry render cannot pin a digest and used to read as "nothing
 pending". ``options.has_pending`` now counts such a container, ``apps.pending_redeploy`` lists the apps, and
 ``net.stack_networks`` downgrades the problem of a pending member from fail to warn.
@@ -73,7 +73,7 @@ def bundled(root, app_id, *, drop=""):
 
 
 def update(rt, root, app_id, **kw):
-    """Play a Stackhull update that rewrites ``app_id``'s definition: new manifest, registry reloaded, nothing redeployed."""
+    """Play a StackHull update that rewrites ``app_id``'s definition: new manifest, registry reloaded, nothing redeployed."""
     write(root, app_id, **kw)
     rt.registry = Registry.load(root)
 
@@ -155,7 +155,7 @@ def test_the_option_diff_semantics_are_unchanged(prt):
 
 
 def test_an_app_at_a_later_generation_is_compared_in_that_generation(prt):
-    """A fresh Stalwart takes ``app.g1.yml`` (D32): a generation-0 dry render of it can never match its deployment."""
+    """A fresh Stalwart takes ``app.g1.yml``: a generation-0 dry render of it can never match its deployment."""
     bundled(prt.root, "stalwart")
     prt.registry = Registry.load(prt.root)
     generations.set_generation(prt.db, "stalwart", 1)  # what a fresh install pins
@@ -252,7 +252,7 @@ def test_the_check_warns_with_the_names_of_the_pending_apps_only(prt):
     assert (res.id, res.status) == ("apps.pending_redeploy", "warn")
     assert res.summary == "not redeployed since their definition changed: alpha, bravo"
     assert "cs redeploy <app>" in res.hint and "only takes effect on the app's next redeploy" in res.hint
-    assert drift.HARDENING_HINT in res.hint  # WP-325: a definition entry carries the hardening sentence
+    assert drift.HARDENING_HINT in res.hint  # a definition entry carries the hardening sentence
     assert "no-new-privileges, pids limit" in res.hint
     assert res.data == {"apps": ["alpha", "bravo"], "reasons": {"alpha": "definition", "bravo": "definition"}}
 
@@ -280,7 +280,7 @@ def test_an_app_the_registry_no_longer_ships_is_skipped(prt):
     assert drift.check_apps_pending_redeploy(check_ctx(prt)) is None
 
 
-# --- why an app is pending (WP-310) ---------------------------------------------------------------------------------
+# --- why an app is pending ---------------------------------------------------------------------------------
 
 URL_ENV = "    env:\n      ROOT_URL: '{{ app.url }}'\n"
 
@@ -309,8 +309,8 @@ def test_an_app_embedding_its_url_is_pending_for_the_edge_domain_once_the_domain
     assert res.summary == "not redeployed since the edge domain was set: linky"
     assert "definition changed" not in res.summary and "cs redeploy <app>" in res.hint
     assert "deployed before the edge domain was set keeps its old URL" in res.hint
-    assert "Stackhull update" not in res.hint  # nothing here is a Stackhull update: the hint does not lead with that
-    assert drift.HARDENING_HINT not in res.hint  # WP-325: only a `definition` entry carries it
+    assert "StackHull update" not in res.hint  # nothing here is a StackHull update: the hint does not lead with that
+    assert drift.HARDENING_HINT not in res.hint  # only a `definition` entry carries it
     assert res.data == {"apps": ["linky"], "reasons": {"linky": "edge_domain"}}
 
 
@@ -405,7 +405,7 @@ def install_bundled(rt, *app_ids):
 
 
 def test_the_observe_ui_apps_install_cleanly(prt):
-    """The gate VM's 1.6.1 grafana/ntfy pair: the real manifests, a host that already carries the domain."""
+    """The 1.6.1 grafana/ntfy pair: the real manifests, a host that already carries the domain."""
     install_bundled(prt, "grafana", "ntfy")
     for app_id in ("grafana", "ntfy"):
         deploy(prt, app_id)
@@ -429,7 +429,7 @@ def test_the_observe_ui_apps_installed_before_the_domain_read_as_edge_domain(prt
 
 
 def lan_only(rt, app_id):
-    """Replace ``app_id``'s containers with one on the Stackhull network only, as an older Stackhull deployed it."""
+    """Replace ``app_id``'s containers with one on the StackHull network only, as an older StackHull deployed it."""
     rt.docker.containers.pop(f"cs-{app_id}", None)
     rt.docker.add_container(f"cs-{app_id}", project=f"cs-{app_id}", service="main", networks=[rt.settings.network.name])
 
@@ -453,10 +453,10 @@ def test_a_pending_member_that_is_not_on_the_network_is_a_warn(lrt, tmp_path):  
 
 
 def test_a_pending_members_isolation_drift_stays_a_fail(lrt, tmp_path):  # noqa: F811
-    """ADR-093: a container on the Stackhull network it must be off is never "just not redeployed"."""
+    """A container on the StackHull network it must be off is never "just not redeployed"."""
     deploy(lrt, "loki")
     with_sidecar(lrt, tmp_path, "loki")
-    lan_only(lrt, "loki")  # on the Stackhull network only: not on cs-observe (a warn) and the isolation drift (a fail)
+    lan_only(lrt, "loki")  # on the StackHull network only: not on cs-observe (a warn) and the isolation drift (a fail)
     res = doctor(lrt, paths=lrt.paths, secrets=lrt.secrets, host=lrt.host)
     assert res.status == "fail" and "isolation drift" in res.summary and "cs redeploy loki" in res.hint
     assert f"cs-loki is not on {OBS} " not in res.summary  # that one is only the warn; the summary lists the fails
@@ -466,10 +466,10 @@ def test_a_pending_members_isolation_drift_stays_a_fail(lrt, tmp_path):  # noqa:
     (f"{OBS} is missing (cs redeploy loki)", True),
     (f"cs-loki is not on {OBS} (cs redeploy loki)", True),
     (f"cs-loki-exporter is not on {OBS} (cs redeploy loki)", True),
-    (f"cs-loki is on the Stackhull network stackhull but must be on {OBS} only (isolation drift; cs redeploy loki)",
+    (f"cs-loki is on the StackHull network stackhull but must be on {OBS} only (isolation drift; cs redeploy loki)",
      False),
     (f"a network named {OBS} exists and is not managed; remove or rename it", False),
-    ("cs-loki-exporter is not on the Stackhull network stackhull, so it cannot reach loki (cs redeploy loki)", False),
+    ("cs-loki-exporter is not on the StackHull network stackhull, so it cannot reach loki (cs redeploy loki)", False),
 ])  # fmt: skip
 def test_only_what_a_redeploy_after_an_update_fixes_is_downgraded(why, late):
     assert link_net.awaits_redeploy(why) is late
@@ -496,7 +496,7 @@ def test_a_pending_member_when_the_network_is_missing_is_a_warn(lrt, tmp_path): 
     deploy(lrt, "loki")
     with_sidecar(lrt, tmp_path, "loki")
     lrt.docker.containers.clear()
-    lrt.docker.network_remove(OBS)  # as if Stackhull had never made it
+    lrt.docker.network_remove(OBS)  # as if StackHull had never made it
     res = doctor(lrt, paths=lrt.paths, secrets=lrt.secrets, host=lrt.host)
     assert res.status == "warn" and f"{OBS} is missing (loki need it): not redeployed since the update" in res.summary
     assert res.hint == "Redeploy loki (cs redeploy <app>)"

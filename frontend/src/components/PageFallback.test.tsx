@@ -1,4 +1,4 @@
-/* WP-337(d): what a routed page shows while its chunk loads: a busy skeleton and an announced status. */
+/* what a routed page shows while its chunk loads: a busy skeleton and an announced status. */
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { PageFallback } from './PageFallback'

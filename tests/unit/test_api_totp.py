@@ -1,4 +1,4 @@
-"""WP-53a: the second factor through the API: the login challenge, re-auth, enrol and disable."""
+"""The second factor through the API: the login challenge, re-auth, enrol and disable."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ def test_a_wrong_code_looks_exactly_like_a_wrong_password(api, clock):
         "code": "unauthorized", "message": "invalid credentials", "detail": None,
     }
     assert "set-cookie" not in wrong.headers and "set-cookie" not in bad.headers
-    assert "x-request-id" in wrong.headers and "x-request-id" in bad.headers  # WP-338: per request, so it differs
+    assert "x-request-id" in wrong.headers and "x-request-id" in bad.headers  # per request, so it differs
     skip = {"set-cookie", "x-request-id"}
     assert {k: v for k, v in wrong.headers.items() if k not in skip} == \
         {k: v for k, v in bad.headers.items() if k not in skip}  # fmt: skip
@@ -328,7 +328,7 @@ def test_the_local_token_reads_and_disables_but_cannot_enrol(api, clock):
     a = signed_in(api)
     enrol(a)
     assert token.get("/api/auth/totp").json()["enabled"] is True
-    assert token.delete("/api/auth/totp").status_code == 204  # ADR-068: root-equivalent
+    assert token.delete("/api/auth/totp").status_code == 204  # root-equivalent
     assert token.get("/api/auth/totp").json()["enabled"] is False
 
 
@@ -336,7 +336,7 @@ def test_the_session_route_still_refuses_the_local_token(api):
     assert api.client().get("/api/auth/session").status_code == 401
 
 
-# -- S1: the secret and the codes leave the server exactly twice --------------------------
+# -- the secret and the codes leave the server exactly twice --------------------------
 
 
 def test_the_secret_and_the_codes_never_reach_a_log_an_activity_row_or_a_later_answer(
@@ -364,7 +364,7 @@ def test_the_secret_and_the_codes_never_reach_a_log_an_activity_row_or_a_later_a
 
 
 def test_a_password_change_needs_the_code_once_the_factor_is_on(api, clock):
-    """WP-103: a stolen session plus the password is not enough to replace it while TOTP is on."""
+    """A stolen session plus the password is not enough to replace it while TOTP is on."""
     a = signed_in(api)
     secret, codes = enrol(a)
     clock.advance(seconds=30)

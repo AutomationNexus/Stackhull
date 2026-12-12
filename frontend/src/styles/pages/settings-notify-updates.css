@@ -1,4 +1,4 @@
-/* Settings, Notifications / Updates / Registries (WP-58b): only what the shared blocks in components.css
+/* Settings, Notifications / Updates / Registries: only what the shared blocks in components.css
    do not already cover — the compact list rows, the digest line, the inline delete confirmation and the
    form grid inside a Panel. Tokens only; no new colour or spacing values. See docs/design-system.md. */
 
@@ -14,7 +14,7 @@
 .nu-row[data-available] { border-left: 3px solid var(--status-info); }
 .nu-row p { margin: 0; }
 .nu-row .actions { margin: 0; align-items: center; }
-/* Registries: the Edit/Delete pair sits beside the host line, not under it (WP-61); stacked on a phone. */
+/* Registries: the Edit/Delete pair sits beside the host line, not under it; stacked on a phone. */
 @media (min-width: 641px) {
   .content .nu-list > li.nu-row:has(> .nu-head + .actions) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .nu-row > .nu-confirm { grid-column: 1 / -1; }
@@ -24,7 +24,7 @@
 .nu-name { font-size: var(--fs-md); }
 .nu-head .nu-end { margin-left: auto; }
 .nu-meta { font-size: var(--fs-sm); overflow-wrap: anywhere; }
-/* The app's own release notes (WP-250), read on request: a small block in the row, one version per section. */
+/* The app's own release notes, read on request: a small block in the row, one version per section. */
 .nu-notes { display: grid; gap: var(--sp-1); justify-items: start; }
 .nu-notes > p { margin: 0; }
 .nu-notes .su-note { justify-self: stretch; display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--bg-inset); }

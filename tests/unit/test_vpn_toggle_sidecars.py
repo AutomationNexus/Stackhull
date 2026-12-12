@@ -1,4 +1,4 @@
-"""WP-178: turning a sidecar app's VPN on and off, or mixing VPN and non-VPN apps, never strands a network."""
+"""Turning a sidecar app's VPN on and off, or mixing VPN and non-VPN apps, never strands a network."""
 
 from __future__ import annotations
 
@@ -179,7 +179,7 @@ def test_an_unchanged_reconcile_still_ensures_the_sidecar_networks(prt):
     assert prt.docker.inspect_container(vpn.SHARED_CONTAINER)["Id"] == first
     prt.docker.containers[vpn.SHARED_CONTAINER].networks.pop(INNER)
     prt.docker.containers["cs-p-redis"].networks.pop(INNER)
-    del prt.docker.networks[INNER]  # gone behind Stackhull's back
+    del prt.docker.networks[INNER]  # gone behind StackHull's back
     ctx = StubCtx(prt)
     change = shared_vpn.reconcile(ctx, "p")
     assert prt.docker.network_inspect(INNER) is not None  # ensured on the unchanged path too
@@ -337,7 +337,7 @@ def test_the_sidecar_network_takes_only_the_wanted_families(prt):  # review fix 
         network=SimpleNamespace(v6_mode="off", name=prt.settings.network.name)))  # fmt: skip
     assert set(sidecar_net.wanted_subnets(off, "p")) == v4
     both = prt.docker.network_inspect(INNER)  # created with IPv6 and both subnets
-    assert sidecar_net.drift(off, "p", both) == []  # a v6 pool Stackhull does not want is no drift, never a recreate
+    assert sidecar_net.drift(off, "p", both) == []  # a v6 pool StackHull does not want is no drift, never a recreate
     del prt.docker.networks[INNER]
     for c in (vpn.SHARED_CONTAINER, "cs-p-redis"):
         prt.docker.containers[c].networks.pop(INNER)
@@ -349,7 +349,7 @@ def test_the_sidecar_network_takes_only_the_wanted_families(prt):  # review fix 
     assert "IPv6 off" in sidecar_net.drift(prt, "p", prt.docker.network_inspect(INNER))  # v6 wanted again
 
 
-def test_a_surviving_network_is_adopted_not_re_picked(prt):  # WP-179: the 1.1.6rc2 drift on a live host
+def test_a_surviving_network_is_adopted_not_re_picked(prt):  # the 1.1.6rc2 drift on a live host
     put(prt, "p", SHARED)
     redeploy_app(StubCtx(prt), "p")
     alloc.release_app(prt.db, "p")  # an off/on cycle that dropped the rows while the network stayed in use
@@ -366,7 +366,7 @@ def test_a_surviving_network_is_adopted_not_re_picked(prt):  # WP-179: the 1.1.6
 def test_rows_that_differ_from_a_network_in_use_heal_on_a_redeploy(prt):
     put(prt, "p", SHARED)
     redeploy_app(StubCtx(prt), "p")
-    with prt.db.transaction() as conn:  # rows picked while the old network survived (the pre-WP-179 path)
+    with prt.db.transaction() as conn:  # rows picked while the old network survived (the older path)
         conn.execute("UPDATE addresses SET address = CASE family WHEN 'v4' THEN '10.250.9.0/24' "
                      "ELSE 'fd00:dead:beef::/80' END WHERE app_id = 'p' AND container = ?", (vpn.SIDECAR_NET_CONTAINER,))
     ctx = StubCtx(prt)

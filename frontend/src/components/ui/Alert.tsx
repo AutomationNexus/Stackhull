@@ -1,4 +1,4 @@
-// Alert (v1.5 M2): a banner takes the tone of its content, so a warning cannot be rendered in the ok
+// Alert: a banner takes the tone of its content, so a warning cannot be rendered in the ok
 // tone — `tone` is required. Fail announces assertively; every other tone is a polite status.
 import type { ReactNode } from 'react'
 

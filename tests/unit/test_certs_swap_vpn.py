@@ -1,4 +1,4 @@
-"""WP-98: the swap and verify reach a consumer that joined a gluetun's namespace (no bridge address of its own)."""
+"""The swap and verify reach a consumer that joined a gluetun's namespace (no bridge address of its own)."""
 
 from __future__ import annotations
 

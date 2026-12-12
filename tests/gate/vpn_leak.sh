@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# WP-153 Phase V gate: the VPN leak gate, run as root on the disposable sandbox VM with a real WireGuard
+# Phase V gate: the VPN leak gate, run as root on the disposable test VM with a real WireGuard
 # tunnel. Usage:
 #   vpn_leak.sh --target <host:port> [flags] <mode>
 # Modes:
 #   run          checks 1-10: verify, doctor, probe from inside, kill switch, sidecars,
 #                failed join fails closed, IPv6 on an IPv4-only shared tunnel, paperless VPN toggle, the
-#                address-family matrix (IPv4-only, IPv6-only refused, dead IPv6, dead IPv4 rolls back; WP-180)
-#                (the former check 5, own-mode kill switch, was retired with own mode, D22; later checks were renumbered)
-#                (check 10: the WP-294 port filter is live -- an allowed member port connects from the core net,
+#                address-family matrix (IPv4-only, IPv6-only refused, dead IPv6, dead IPv4 rolls back)
+#                (the former check 5, own-mode kill switch, was retired with own mode; later checks were renumbered)
+#                (check 10: the port filter is live -- an allowed member port connects from the core net,
 #                then a non-member port is refused there; bash /dev/tcp, never nc)
 #   arm-boot     installs the systemd unit cs-gate-vpnleak-counter.service (nft counters that count tunnel
 #                bypass packets while the host boots); the orchestrator then does `qm shutdown` / `qm start`
@@ -23,7 +23,7 @@
 #                         (default: qbittorrent,prowlarr,flaresolverr,sonarr,radarr,crossseed)
 #   --join-app <id>       a VPN-capable app on a plain network with its VPN off, for check 6; default none (SKIP)
 #   --v4-endpoint <ip4>   checks 7 and 9: an IPv4 address of the same WireGuard server. With an IPv6 endpoint an
-#                         IPv4-only tunnel is refused (ADR-075), so check 7 then proves that refusal and check 9
+#                         IPv4-only tunnel is refused, so check 7 then proves that refusal and check 9
 #                         runs its steps b-e only (SKIP, never PASS); with this flag they move the endpoint to
 #                         <ip4> for the run and put the old one back
 #   --dns-zone <zone>     check 9 only: the zone under which it looks up a fresh random name (default: the
@@ -33,7 +33,7 @@
 #   --domain <domain>     the gate domain, masked in all output (default: $CS_GATE_DOMAIN)
 #   --disarm              check-boot only: remove the boot counter instead of checking it
 # Sandbox only: every mode refuses to run unless CS_GATE_SANDBOX=1 is set (it stops the tunnel, changes options
-# and installs a boot unit; WP-165).
+# and installs a boot unit).
 # Prints one `PASS <n> <check>`, `FAIL <n> <check>: <reason>` or `SKIP <n> <check>: <reason>` line per check, then
 # `<passed>/<total> passed[, <k> skipped]`; exits non-zero when any check fails. A failing check never aborts the
 # rest: a check that needs the state of a failed one prints `FAIL <n> <check>: blocked by <m>`.
@@ -384,7 +384,7 @@ PYEOF
 # argv: nft table name, then lines of `<kind> <address-or-subnet>` on stdin (kinds s4 s6 e4 e6).
 # Prints an nft ruleset: one counter per SOURCE address (dynamic sets src4/src6) for packets that leave the tunnel's
 # networks (s4/s6) towards a destination outside the allowed set (e4/e6) and outside those networks. Docker hands out bridge addresses
-# dynamically, so the gluetun address seen at arm time can belong to another container after a reboot (WP-164);
+# dynamically, so the gluetun address seen at arm time can belong to another container after a reboot;
 # check-boot attributes each source to whoever holds it then. Link-scope destinations never leave the link.
 read -r -d '' NFT_PY <<'PYEOF' || true
 import ipaddress
@@ -405,7 +405,7 @@ out = ["add table inet %s" % table, "delete table inet %s" % table, "table inet 
 for fam, ip, st in (("4", "ip", "src4"), ("6", "ip6", "src6")):
     src = sets["s" + fam]
     # the tunnel's own subnets are local destinations too: a member talking to its sidecar or a subnet broadcast
-    # enters and leaves the same bridge and never leaves the host (seen on the first WP-164 boot)
+    # enters and leaves the same bridge and never leaves the host (seen on the first boot)
     dst = sets["e" + fam] + [s for s in src if s not in sets["e" + fam]]
     if not src:
         continue
@@ -858,7 +858,7 @@ check_6() {
 # The shared tunnel's `wireguard_addresses` live in the `vpn` app record. The check saves the list to a 0600 file
 # (only the count is printed), saves an IPv4-only copy, redeploys the shared tunnel, looks for IPv6 in a member's
 # namespace, then restores the exact list and redeploys again. r_wg is the restore (also used by the EXIT trap).
-# An IPv6 endpoint cannot carry an IPv4-only tunnel (IPv6 is off in the sidecar, ADR-075), so the API refuses it:
+# An IPv6 endpoint cannot carry an IPv4-only tunnel (IPv6 is off in the sidecar), so the API refuses it:
 # with an IPv6 endpoint and no --v4-endpoint the check proves that refusal and that nothing changed; with
 # --v4-endpoint it saves the endpoint too (0600, never printed), runs on the IPv4 endpoint and puts both back.
 # check 7 on an IPv6 endpoint: the IPv4-only list must be refused (422) and the record must stay as it was.
@@ -870,7 +870,7 @@ check_7_refused() { # <check name> <record json> <IPv4-only body>
         printf '%s' "$before" >"$GATE_HOME/wgaddr.saved"
         chmod 600 "$GATE_HOME/wgaddr.saved"
         r_wg || reason="${reason}the saved WireGuard address list could not be restored; "
-        reason="${reason}the API saved an IPv4-only list for an IPv6 endpoint (want 422, ADR-075); "
+        reason="${reason}the API saved an IPv4-only list for an IPv6 endpoint (want 422); "
     elif [ "$API_CODE" != 422 ]; then
         reason="${reason}saving the IPv4-only list answered ${API_CODE}, want 422; "
     elif ! grep -q "IPv6 endpoint" "$TMP/api.body" 2>/dev/null; then
@@ -878,7 +878,7 @@ check_7_refused() { # <check name> <record json> <IPv4-only body>
     fi
     after="$(cs_api GET "/api/vpn" | jget options.wireguard_addresses)"
     [ "$before" = "$after" ] || reason="${reason}the WireGuard address list changed after the refused save; "
-    info "the shared tunnel's endpoint is IPv6: an IPv4-only tunnel is refused (ADR-075); --v4-endpoint runs the IPv4-only probe"
+    info "the shared tunnel's endpoint is IPv6: an IPv4-only tunnel is refused; --v4-endpoint runs the IPv4-only probe"
     run_verify "$(all_apps)"
     reason="${reason}${VERIFY_REASON}"
     verdict 7 "$n" "$reason"
@@ -951,7 +951,7 @@ print(json.dumps(d) if a else "")' "$ep" "$V4_ENDPOINT")"
     verdict 7 "$n" "$reason"
 }
 
-# --- check 8: paperless VPN off/on/off/on keeps its sidecars on the right network (WP-178) -----------------------
+# --- check 8: paperless VPN off/on/off/on keeps its sidecars on the right network -----------------------
 
 TOGGLE_INNER="cs-paperless-vpn"
 TOGGLE_SIDES="redis:6379 tika:9998" # sidecars main must reach after every step (key:port), when they exist
@@ -1070,7 +1070,7 @@ check_8() {
     verdict 8 "$n" "$reason"
 }
 
-# --- check 9: the address-family matrix of the shared tunnel (WP-180) ----------------------------------------------
+# --- check 9: the address-family matrix of the shared tunnel ----------------------------------------------
 
 # A custom dual-stack WireGuard tunnel goes through five address states on one member, then back to its own list:
 #   a  IPv4-only: v4 OPEN, v6 BLOCKED; with the endpoint's UDP dropped on the host, v4, v6 and a fresh DNS name fail
@@ -1217,7 +1217,7 @@ fm_step_b() { # <body> [endpoint ip]: the IPv6-only save is refused and nothing 
 }
 
 fm_step_c() { # <member> <body>
-    # gluetun stays healthy (its check dials IPv4), so the redeploy's IPv6 pre-check (WP-184) probes IPv6
+    # gluetun stays healthy (its check dials IPv4), so the redeploy's IPv6 pre-check probes IPv6
     # through the new tunnel before any member moves: a dead IPv6 address is refused, the previous tunnel
     # runs again (previous render, doctor vpn.pending warns) and the job error says why. A redeploy that
     # succeeds, or a failure that leaves the new settings running, is a FAIL: a member would stall on IPv6.
@@ -1318,7 +1318,7 @@ print(v.count(4), v.count(6))')"
     epf="$ep"
     case "$ep" in
         *:*)
-            # an IPv4-only tunnel to an IPv6 endpoint is refused (ADR-075): step a needs an IPv4 endpoint of the same
+            # an IPv4-only tunnel to an IPv6 endpoint is refused: step a needs an IPv4 endpoint of the same
             # server; steps b-e keep the IPv6 endpoint and run anyway
             if [ -z "$V4_ENDPOINT" ]; then
                 no_a=1
@@ -1410,7 +1410,7 @@ r_toggle() { # puts paperless's whole original vpn group back (check 8) and rede
 r_pdf() { # deletes the gate PDF document
     local name
     name="$(cat "$GATE_HOME/pdf.name")"
-    # an empty or foreign name would match every document: only ever the gate's own prefix (WP-165)
+    # an empty or foreign name would match every document: only ever the gate's own prefix
     case "$name" in "${PDF_PREFIX}"-[0-9]*) ;; *) echo "  the saved gate PDF name is not the gate's own" >&2; return 1 ;; esac
     case "$name" in *[!A-Za-z0-9-]*) echo "  the saved gate PDF name has unexpected characters" >&2; return 1 ;; esac
     docker exec -w /usr/src/paperless/src cs-paperless python3 manage.py shell -c \
@@ -1489,7 +1489,7 @@ arm_boot() {
     nft -c -f "$BOOT_DIR/boot.nft" >/dev/null 2>&1 || { echo "arm-boot: the generated ruleset does not validate" >&2; return 1; }
     cat >"$UNIT_PATH" <<EOF
 [Unit]
-Description=Stackhull VPN leak gate: boot bypass counters
+Description=StackHull VPN leak gate: boot bypass counters
 DefaultDependencies=no
 After=network-pre.target
 Before=docker.service network.target
@@ -1550,7 +1550,7 @@ check_boot() {
     else
         skip 2 "boot.counter.member" "no member has an address of its own (they share the tunnel's namespace)"
     fi
-    # uptime -s prints LOCAL time: convert it to epoch first, then format as UTC (WP-164)
+    # uptime -s prints LOCAL time: convert it to epoch first, then format as UTC
     boot_iso="$(date -u -d "@$(date -d "$(uptime -s)" +%s)" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"
     if [ -n "$boot_iso" ] && cs_api GET '/api/activity?action=vpn.boot_check&limit=20' | pyrun "$ACT_NEW_PY" "$boot_iso" 2>/dev/null; then
         ok 3 "boot.check_entry"
@@ -1567,7 +1567,7 @@ check_boot() {
     verdict 5 "boot.verify" "$VERIFY_REASON"
 }
 
-# --- check 10: the port filter (WP-294) ------------------------------------------------------------------------
+# --- check 10: the port filter ------------------------------------------------------------------------
 
 core_peer() { # prints a running container ON the given net (default $NET; not in a tunnel) with bash, for the probes
     local net="${1:-$NET}" c a

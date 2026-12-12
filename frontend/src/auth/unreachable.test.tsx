@@ -104,5 +104,5 @@ test('the setup wizard says the server is unreachable instead of staying on its 
   expect(await screen.findByRole('heading', { name: 'Cannot reach the server' }, { timeout: 10_000 })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
   expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'Set up Stackhull' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Set up StackHull' })).not.toBeInTheDocument()
 })

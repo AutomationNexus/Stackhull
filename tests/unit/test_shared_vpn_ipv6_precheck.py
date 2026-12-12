@@ -1,4 +1,4 @@
-"""WP-184: a shared-tunnel change whose IPv6 does not route is refused before any member moves onto it (R68)."""
+"""A shared-tunnel change whose IPv6 does not route is refused before any member moves onto it."""
 
 from __future__ import annotations
 

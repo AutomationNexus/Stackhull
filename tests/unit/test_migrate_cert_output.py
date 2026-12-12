@@ -1,4 +1,4 @@
-"""WP-183: v1's cert dumper output dir is saved at step 0 and written back at the end of a rollback (RISKS R71).
+"""v1's cert dumper output dir is saved at step 0 and written back at the end of a rollback.
 
 Synthetic names and paths only (example.com). The fake daemon stands in for v1; a wrapped ``v1_start`` /
 ``v1_scoped_up_no_deps`` plays the dumper, which re-dumps (here: an "expired" leaf) whenever it starts.

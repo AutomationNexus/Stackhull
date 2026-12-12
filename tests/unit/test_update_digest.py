@@ -67,3 +67,39 @@ def test_nothing_available_sends_nothing_but_still_records(api, sunk):
     assert digest.send(api.rt, actor="scheduler") == {"available": 0, "safe": 0, "manual": 0}
     assert sunk == []
     assert len(activity.list_recent(api.rt.db, action="updates.digest")) == 1
+
+
+def test_a_send_that_raises_fails_the_job_and_stays_owed(api, monkeypatch):
+    """A broken send must not read as a sent digest: the job fails, says why, and nothing is recorded."""
+    def broken(event, data):
+        raise RuntimeError("the sink is down")
+
+    monkeypatch.setattr(notify, "SINKS", [broken])
+    put_row(api.rt)
+    offer(api.rt)
+    runner = JobRunner(api.rt)
+    job = runner.run_inline(digest.KIND, {}, actor="scheduler")
+    assert job.status == "failed" and "RuntimeError" in (job.error or "")
+    assert any("could not be handed to every notifier" in line for line in runner.read_log(job.id)[0])
+    assert activity.list_recent(api.rt.db, action="updates.digest") == []
+    assert digest.due(api.rt) is True  # the next daily trigger tries again
+
+
+def test_a_digest_sent_but_not_recorded_says_so(api, sunk, monkeypatch):
+    """The notifiers have it; only the record failed: the log must not claim it was never sent."""
+    real = digest.activity.record
+
+    def full(db, *, action, **k):  # the job runner records through the same module: fail only the digest's row
+        if action == digest.ACTION:
+            raise OSError("disk full")
+        return real(db, action=action, **k)
+
+    put_row(api.rt)
+    offer(api.rt)
+    monkeypatch.setattr(digest.activity, "record", full)
+    runner = JobRunner(api.rt)
+    job = runner.run_inline(digest.KIND, {}, actor="scheduler")
+    assert job.status == "failed" and [event for event, _ in sunk] == ["update_digest"]
+    lines = runner.read_log(job.id)[0]
+    assert any("handed to the notifiers but could not be recorded" in line for line in lines)
+    assert not any("could not be handed" in line for line in lines)

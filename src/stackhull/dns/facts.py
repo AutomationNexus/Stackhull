@@ -1,6 +1,6 @@
-"""Facts the DNS desired state is built from: the NAT's public IPv4, the host's global IPv6, the v4 proof (ADR-085).
+"""Facts the DNS desired state is built from: the NAT's public IPv4, the host's global IPv6, the v4 proof.
 
-Nothing here writes to the zone. The only outside call is ``GET https://<v4 resolver>/cdn-cgi/trace`` (D23); no
+Nothing here writes to the zone. The only outside call is ``GET https://<v4 resolver>/cdn-cgi/trace``; no
 domain, token or header is sent. Logs carry ports and counts only, never an address or a name.
 """
 
@@ -78,7 +78,7 @@ def public_v4(rt: Any, fetch: Callable[[str], str] | None = None) -> Fact:
     """Learn the NAT's public IPv4; on any failure return the cached value marked stale."""
     try:
         got = parse_trace((fetch or _fetch_trace)(trace_url()))
-    except Exception:  # noqa: BLE001 - a failed fetch keeps the cached address
+    except Exception:  # a failed fetch keeps the cached address
         got = None
     if got is not None:
         stamp = now_iso()
@@ -113,7 +113,7 @@ def host_v6(rt: Any) -> ipaddress.IPv6Address | None:
             except ValueError:
                 continue
             if cs_net is not None and ip in ipaddress.IPv6Network(str(cs_net)):
-                continue  # the Stackhull Docker network's gateway, not the host
+                continue  # the StackHull Docker network's gateway, not the host
             if forward.routable(ip):
                 found.append(ip)
     return min(found) if found else None
@@ -181,7 +181,7 @@ def nat4_proof(
             continue  # no live target for this port: nothing was tested, so nothing is counted
         try:
             ok = bool(prober.inside(t, [v4.value], mine, leaves))
-        except Exception:  # noqa: BLE001 - a probe error says nothing about the NAT
+        except Exception:  # a probe error says nothing about the NAT
             if _valid(store.get_state(rt.db, f"nat4:{name}")):
                 out[key] = "ok"
             continue

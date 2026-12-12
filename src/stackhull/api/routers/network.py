@@ -1,7 +1,7 @@
 """``network`` routes: the static address and port tables, port checks and the app network options.
 
 The extra-network routes (``/network/extra``) preview unless ``apply`` is true, then queue a job (202).
-The per-app options route here is the ``network`` group only; WP-34's general
+The per-app options route here is the ``network`` group only; the general
 ``PUT /api/apps/{id}/options`` must call ``alloc.validate_network_options`` for that group.
 """
 
@@ -17,6 +17,7 @@ from stackhull.api.deps import get_runtime
 from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.api.routers.apps import AppAddress, AppBind, JobAccepted, accepted, require_no_update
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.core.jobs import JobConflict
 from stackhull.core.settings import ExtraNetwork
 from stackhull.lifecycle import alloc, net_grants, records, segment, stack_net, status
@@ -119,7 +120,7 @@ def start_segment(rt: Runtime, response: Response, body: SegmentIn | None = None
     current = stack_net.phase(rt.db)
     if current == "reverting":  # a rollback's revert stopped midway: finish it, never re-migrate over half of it
         raise ApiError(ErrorCode.CONFLICT, "a rollback is still reverting the stack networks; retry the rollback "
-                                           "(cs self-update --rollback) before migrating again")  # fmt: skip
+                                           f"({naming.cmd('self-update', '--rollback')}) before migrating again")  # fmt: skip
     if current in segment.NO_PHASE:
         stack_net.set_phase(rt.db, "pending")
     retry = False if body is None else body.retry
@@ -170,7 +171,7 @@ class MapPort(BaseModel):
 
 
 class MapApp(BaseModel):
-    """One installed app's configured place: its home, joins, ports and the two DNAT facts (WP-323a/c)."""
+    """One installed app's configured place: its home, joins, ports and the two DNAT facts."""
 
     id: str
     stack: str | None
@@ -215,7 +216,7 @@ class MapSegmentation(BaseModel):
 
 
 class MapHost(BaseModel):
-    """The operator's publish addresses (WP-323c); null is the wildcard bind (today's behaviour)."""
+    """The operator's publish addresses; null is the wildcard bind (today's behaviour)."""
 
     publish_ip_v4: str | None
     publish_ip_v6: str | None
@@ -459,7 +460,7 @@ def _describe(e: ExtraNetwork) -> str:
 
 
 def _known(rt: Any, name: str) -> ExtraNetwork:
-    if name == rt.settings.network.name:  # only core is special; a cs-<stack> name is just not an extra network (WP-289)
+    if name == rt.settings.network.name:  # only core is special; a cs-<stack> name is just not an extra network
         raise ApiError(ErrorCode.CONFLICT, "the default network cannot be changed or deleted here")
     found = next((e for e in rt.settings.network.extra_networks if e.name == name), None)
     if found is None:

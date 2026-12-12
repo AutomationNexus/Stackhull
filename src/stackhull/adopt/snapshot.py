@@ -1,4 +1,4 @@
-"""The pre-adoption snapshot: a consistent ``cs.db`` plus one tar of the state and etc dirs (WP-3).
+"""The pre-adoption snapshot: a consistent ``cs.db`` plus one tar of the state and etc dirs.
 
 The service is stopped before this runs, so the copy is exact. ``manifest.json`` is written last
 and marks the snapshot complete — a run resumed after a crash trusts the manifest, never a

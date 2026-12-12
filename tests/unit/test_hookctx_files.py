@@ -1,4 +1,4 @@
-"""WP-20b: ``ctx.files`` is confined to the stack ``files/`` dir and the config dir (SECURITY S10)."""
+"""``ctx.files`` is confined to the stack ``files/`` dir and the config dir."""
 
 from __future__ import annotations
 
@@ -157,7 +157,7 @@ def test_sqlite_query_reads_a_private_copy(env):
 
 
 def test_a_failed_sqlite_select_raises_the_hook_error_not_sqlite3(env):
-    """WP-20a: hooks never import sqlite3; ``sqlite_query`` raises the contract's ``SqliteQueryError`` instead."""
+    """Hooks never import sqlite3; ``sqlite_query`` raises the contract's ``SqliteQueryError`` instead."""
     import sqlite3
 
     from stackhull.lifecycle.hooks import SqliteQueryError
@@ -232,7 +232,7 @@ def test_source_is_refused_when_no_retained_dir_is_given(env):
 
 @linux
 def test_a_config_file_mode_is_0660_not_0664_and_an_older_wider_file_is_reset(env):
-    """WP-273a (audit L2): ``write(mode=)`` for a config file holding a credential; equal bytes still fix the mode."""
+    """``write(mode=)`` for a config file holding a credential; equal bytes still fix the mode."""
     ctx, *_ , cfg = env
     ini = cfg / "d" / "sab.ini"
     ctx.files.write("config", "d/sab.ini", b"password = x\n", mode=0o660)

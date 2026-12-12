@@ -1,4 +1,4 @@
-"""WP-190: whether a stored secret is the app's live credential, and the secrets' human labels.
+"""Whether a stored secret is the app's live credential, and the secrets' human labels.
 
 Covers the store's ``source``/``in_use`` transitions, the hook context's ``applied``/``kept``, the 1900 backfill on
 a migrated-host fixture, the ``apps.credentials_in_use`` doctor check, the CLI STATE column and the labels.
@@ -75,7 +75,7 @@ def _legacy(db, store, name, *, source=None, rotated_at=None, in_use=None):
 
 
 def test_kept_corrects_a_legacy_never_touched_row_only(db, store):
-    _legacy(db, store, "demo.legacy")  # pre-WP-190: source NULL, never rotated, unknown
+    _legacy(db, store, "demo.legacy")  # an older row: source NULL, never rotated, unknown
     _legacy(db, store, "demo.rot", rotated_at=now_iso())  # something rewrote it since: leave it
     _legacy(db, store, "demo.op", source="operator")
     _legacy(db, store, "demo.yes", in_use=1)
@@ -199,7 +199,7 @@ def test_hook_adopt_marks_adopted_in_use(store):
 @pytest.fixture
 def old(state_dir):
     d = Database(state_dir.db)
-    d.migrate(BEFORE)  # a host from before WP-190
+    d.migrate(BEFORE)  # a host from before secret sources were recorded
     yield d
     d.close()
 
@@ -226,7 +226,7 @@ def test_backfill_on_a_migrated_host(old):
     _app(old, "sonarr", {"main": {"ref": "example.com/img:1", "v1": True}})
     _app(old, "stalwart", adopted)
     _app(old, "code-server", adopted)
-    _app(old, "radarr", {"main": {"ref": "example.com/img:1"}})  # a fresh Stackhull install
+    _app(old, "radarr", {"main": {"ref": "example.com/img:1"}})  # a fresh StackHull install
     _app(old, "bazarr", adopted)
     _secret(old, "adguard.admin_password", owner="adguard")  # generated at cutover, AdGuard kept v1's
     _secret(old, "sonarr.ui_password", owner="sonarr")  # may or may not have been taken
@@ -274,7 +274,7 @@ def test_doctor_warns_with_app_names_only(db, store):
     store.generate("sonarr.ui_password", kind="password", owner_app="sonarr")
     r = check_credentials_in_use(_ctx(db))
     assert (r.id, r.status, r.data) == (CHECK, "ok", {"apps": [], "unknown": ["sonarr"], "operator": []})
-    assert "cs credentials verify" in r.hint  # WP-192: the way to settle an unknown state
+    assert "cs credentials verify" in r.hint  # the way to settle an unknown state
     store.generate("adguard.admin_password", kind="password", owner_app="adguard")
     store.mark("adguard.admin_password", False)
     store.generate("ghost.admin_password", kind="password", owner_app="ghost")  # not installed: ignored

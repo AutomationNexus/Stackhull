@@ -1,4 +1,4 @@
-"""WP-348b: the Exchange toggle hook, the ``stalwart.exchange`` job, the role-step back-off (L1), L2, L4 and N4."""
+"""The Exchange toggle hook, the ``stalwart.exchange`` job, the role-step back-off and the failure row."""
 
 from __future__ import annotations
 
@@ -79,11 +79,11 @@ def test_exchange_status_reads_the_flag_and_the_marker_in_check_mode(pilot, monk
 
 def test_the_job_is_registered_with_the_app_lock_and_is_classified_safe():
     assert sx.KIND in jobs._KINDS and jobs._KINDS[sx.KIND].locks(None, None) == ["app:stalwart"]
-    assert "stalwart.exchange" not in selfrollback.SAFE_JOBS  # B2: it mutates live state, so it is conditional
+    assert "stalwart.exchange" not in selfrollback.SAFE_JOBS  # it mutates live state, so it is conditional
     assert "stalwart.exchange" in selfrollback.CONDITIONALLY_SAFE
 
 
-# ---- L1: back-off --------------------------------------------------------------------------------------
+# ---- the back-off --------------------------------------------------------------------------------------
 
 
 def test_a_failed_role_step_is_not_retried_by_a_reconcile_within_the_backoff(pilot, monkeypatch):
@@ -123,7 +123,7 @@ def test_the_backoff_grows_and_is_bounded(pilot, monkeypatch):
     assert [mod._wait_after(n) for n in (1, 2, 3)] == [3600, 7200, 14400] and mod._wait_after(40) == 86400
 
 
-# ---- L2 / N4 -------------------------------------------------------------------------------------------
+# ---- the failure row-------------------------------------------------------------------------------------------
 
 
 def test_a_main_that_does_not_answer_after_the_helper_is_a_recorded_failure(pilot, monkeypatch):
@@ -159,7 +159,7 @@ def test_the_failure_row_is_distinct_and_carries_no_secret(pilot, monkeypatch):
     assert redaction.redact(str(row.detail)) == str(row.detail)
 
 
-# ---- L4: the real hook through _roles ------------------------------------------------------------------
+# ---- the real hook through _roles ------------------------------------------------------------------
 
 
 def test_roles_runs_the_real_post_update_hook_and_reads_the_marker_afresh(pilot, monkeypatch):

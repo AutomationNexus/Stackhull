@@ -150,14 +150,15 @@ def fix_cli_link(*, euid: int) -> str:
     if link.is_symlink() and os.readlink(link) == _TARGET:
         return f"{note}already linked" if note else "already linked"
     if link.exists() or link.is_symlink():
-        raise RuntimeError(f"{_LINK} exists and is not Stackhull's link; it was left alone")
+        raise RuntimeError(f"{_LINK} exists and is not StackHull's link; it was left alone")
     kind, other = _provider()
     if kind == "ok":
         raise RuntimeError(f"{other} already provides stackhull; it was left alone")
     try:
         if not link.parent.is_dir():
             os.makedirs(link.parent, mode=0o755, exist_ok=True)
-            os.chmod(link.parent, 0o755)  # makedirs' mode is masked by the umask (077 in the CLI)
+            # the mode makedirs would have used
+            os.chmod(link.parent, 0o755)  # nosec B103
         os.symlink(_TARGET, link)
     except FileExistsError:
         raise RuntimeError(f"{_LINK} appeared meanwhile; it was left alone") from None

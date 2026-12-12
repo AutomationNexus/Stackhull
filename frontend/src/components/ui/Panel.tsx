@@ -1,4 +1,4 @@
-// Panel (WP-51b): a glass block with a heading; a region named by that heading, busy while loading.
+// Panel: a glass block with a heading; a region named by that heading, busy while loading.
 import { useId, type ReactNode } from 'react'
 import { Skeleton } from './Skeleton'
 

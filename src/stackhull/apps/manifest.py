@@ -1,4 +1,4 @@
-"""The strictly validated ``app.yml`` schema (ARCH section 6, LINKS sections 1-2).
+"""The strictly validated ``app.yml`` schema.
 
 Every model forbids unknown keys and is frozen. ``load_manifest`` turns pydantic
 errors into a ``ManifestError`` carrying the file and every dotted field path.
@@ -81,7 +81,7 @@ def _owner_value(v: str | None) -> str | None:
 
 
 AuthMode = Literal["sso", "app", "sso+bypass"]
-# ``sso+strict`` is the Stackhull sign-in on EVERY path of an app that declares ``bypass_paths``. It is its own value
+# ``sso+strict`` is the StackHull sign-in on EVERY path of an app that declares ``bypass_paths``. It is its own value
 # because a plain ``sso`` row written by an earlier release on such an app still means the bypass (see
 # ``AppManifest.effective_auth_mode``); only a manifest that opts in to it (bundled or from a pack) can allow it,
 # never a custom app.
@@ -184,7 +184,7 @@ class ConfigMount(_Model):
 
 
 class DataMount(_Model):
-    """The whole ``data_root`` (ARCH section 11); never a subpath."""
+    """The whole ``data_root``; never a subpath."""
 
     kind: Literal["data"]
     target: Target
@@ -223,7 +223,7 @@ class StateMount(_Model):
 
 
 class HostMount(_Model):
-    """An absolute host path; custom apps only (WP-35: the guardrails judge it), read-only by default."""
+    """An absolute host path; custom apps only (the guardrails judge it), read-only by default."""
 
     kind: Literal["host"]
     source: Target
@@ -232,9 +232,9 @@ class HostMount(_Model):
 
 
 class ConfigRootMount(_Model):
-    """The whole ``config_root``, read-write, only when the ``workspace_configs`` option is on (ADR-084).
+    """The whole ``config_root``, read-write, only when the ``workspace_configs`` option is on.
 
-    Registry allowlist: code-server ``main`` only. The render refuses it when Stackhull state, the install dir or
+    Registry allowlist: code-server ``main`` only. The render refuses it when StackHull state, the install dir or
     the secrets dir would sit inside ``config_root``.
     """
 
@@ -249,7 +249,7 @@ Mount = Annotated[
 
 
 class MountFrom(_Model):
-    """A read-only mount of part of another app's config dir (SECURITY S10)."""
+    """A read-only mount of part of another app's config dir."""
 
     app: AppId
     subpath: Subpath
@@ -285,7 +285,7 @@ ForwardProbe = Literal["tls", "http-acme", "tcp", "quic", "none"]
 
 
 def check_forward(forward: str | None, probe: str | None, proto: str) -> None:
-    """Refuse a ``probe`` without ``forward`` and a probe the protocol cannot carry (ADR-082 d)."""
+    """Refuse a ``probe`` without ``forward`` and a probe the protocol cannot carry."""
     if probe is not None and forward is None:
         raise ValueError("probe needs forward")
     if proto == "udp" and probe not in (None, "quic", "none"):
@@ -295,14 +295,14 @@ def check_forward(forward: str | None, probe: str | None, proto: str) -> None:
 
 
 class PortSpec(_Model):
-    """A host port the operator may publish; ``forward`` says it needs a router forward (WP-172)."""
+    """A host port the operator may publish; ``forward`` says it needs a router forward."""
 
     container: Port
     proto: Literal["tcp", "udp"] = "tcp"
     default_host: Port | None
     forward: Forward | None = None
     probe: ForwardProbe | None = None  # unset: tcp for tcp, none for udp
-    p2p: bool = False  # a peer-to-peer port: never published on the host while the app is on the shared VPN (WP-323b)
+    p2p: bool = False  # a peer-to-peer port: never published on the host while the app is on the shared VPN
 
     @model_validator(mode="after")
     def _forward(self) -> PortSpec:
@@ -320,10 +320,10 @@ class UpdateBlock(_Model):
 
 
 class UpdateRisk(_Model):
-    """A warning the move onto ``at`` or later carries: shown red before an update, never a block (WP-249).
+    """A warning the move onto ``at`` or later carries: shown red before an update, never a block.
 
     The manifest states it, so a warning exists even for an app with no readable notes source. When the app
-    does name one (``notes``), a warning read from its own releases (WP-250) is shown too.
+    does name one (``notes``), a warning read from its own releases is shown too.
     """
 
     at: str  # the first release that carries it; the warning applies when the offer crosses it
@@ -355,11 +355,11 @@ def _num(version: str | None) -> tuple[int, ...] | None:
 
 
 class NotesSource(_Model):
-    """Where Stackhull reads the app's own release notes (WP-250): its GitHub repository's releases.
+    """Where StackHull reads the app's own release notes: its GitHub repository's releases.
 
     Reading is user-triggered (the panel's notes disclosure, or ``cs updates notes``), never the schedule.
     The address is ``https://api.github.com`` and the repository is validated, so a manifest cannot point
-    Stackhull at another host.
+    StackHull at another host.
     """
 
     provider: Literal["github"] = "github"
@@ -374,7 +374,7 @@ class NotesSource(_Model):
 
 
 class UpdateSpec(_Model):
-    """How Stackhull finds newer versions of a pinned tag (D25); without it only the digest is checked."""
+    """How StackHull finds newer versions of a pinned tag; without it only the digest is checked."""
 
     scheme: Literal["semver", "lsio", "calver", "build"] = "semver"
     series: str  # every candidate tag must fullmatch it; the container's tag must too
@@ -383,8 +383,8 @@ class UpdateSpec(_Model):
     risks: tuple[UpdateRisk, ...] = ()  # red warnings a version move crosses; they warn, they never block
     # a release-notes URL template for the link: ``{tag}`` (the raw tag) and/or ``{version}`` (numeric)
     release_notes: str | None = None
-    notes: NotesSource | None = None  # the app's own releases, read on request (WP-250)
-    # WP-349: the newest upstream line Stackhull has validated (a 1-4 number prefix, ``"1.2"``); a newer release is
+    notes: NotesSource | None = None  # the app's own releases, read on request
+    # the newest upstream line StackHull has validated (a 1-4 number prefix, ``"1.2"``); a newer release is
     # offered as "untested" and never applied automatically. ``ceiling_exempt`` is the reason a container has none.
     # Both unset: no ceiling, the series and blocks alone decide (custom apps, tests).
     ceiling: str | None = None
@@ -458,7 +458,7 @@ class UpdateSpec(_Model):
         return self
 
 
-DEFAULT_PIDS_LIMIT = 1024  # WP-325: every container's default ``pids_limit``
+DEFAULT_PIDS_LIMIT = 1024  # every container's default ``pids_limit``
 PIDS_LIMIT_MIN, PIDS_LIMIT_MAX = 64, 1048576
 
 
@@ -478,42 +478,42 @@ class ContainerSpec(_Model):
     mounts: tuple[Mount, ...] = ()
     mounts_from: tuple[MountFrom, ...] = ()
     ports: tuple[PortSpec, ...] = ()
-    # ports the image opens that Stackhull neither publishes nor routes: never rendered, but the VPN namespace
-    # checks count them (a shared-VPN clash, gluetun's reserved listeners; ADR-077)
+    # ports the image opens that StackHull neither publishes nor routes: never rendered, but the VPN namespace
+    # checks count them (a shared-VPN clash, gluetun's reserved listeners)
     listens: tuple[Port, ...] = ()
     devices: tuple[Target, ...] = ()
     extra_hosts: tuple[ExtraHost, ...] = ()
-    command: tuple[str, ...] | None = Field(default=None, min_length=1)  # exec form, literal (WP-28)
-    auto_update: bool = True  # false: never auto-applied, whatever the app toggle says (WP-24)
-    cap_add: tuple[Annotated[str, Field(pattern=r"^[A-Z][A-Z_]{1,31}$")], ...] = ()  # registry allowlist (ADR-016)
-    sysctls: dict[str, str] = Field(default_factory=dict)  # registry allowlist (ADR-016)
-    docker_socket: bool = False  # rw /var/run/docker.sock bind; portainer main only (ADR-017)
-    # a read-only Docker API through a GET-only socket-proxy sidecar Stackhull renders (``<app>-dockerapi``);
-    # main only, registry allowlist, never with docker_socket (ADR-091)
+    command: tuple[str, ...] | None = Field(default=None, min_length=1)  # exec form, literal
+    auto_update: bool = True  # false: never auto-applied, whatever the app toggle says
+    cap_add: tuple[Annotated[str, Field(pattern=r"^[A-Z][A-Z_]{1,31}$")], ...] = ()  # registry allowlist
+    sysctls: dict[str, str] = Field(default_factory=dict)  # registry allowlist
+    docker_socket: bool = False  # rw /var/run/docker.sock bind; portainer main only
+    # a read-only Docker API through a GET-only socket-proxy sidecar StackHull renders (``<app>-dockerapi``);
+    # main only, registry allowlist, never with docker_socket
     docker_api: Literal["read"] | None = None
-    privileged: bool = False  # custom apps only (WP-35 guardrail ``privileged``)
-    network_mode: Literal["host"] | None = None  # custom apps only (WP-35 guardrail ``host_network``)
+    privileged: bool = False  # custom apps only (guardrail ``privileged``)
+    network_mode: Literal["host"] | None = None  # custom apps only (guardrail ``host_network``)
     mem_limit: Annotated[str, Field(pattern=_SIZE_RE.pattern)] | None = None  # e.g. 2048m, rendered as-is
-    shm_size: Annotated[str, Field(pattern=_SIZE_RE.pattern)] | None = None  # e.g. 1gb, rendered as-is (ADR-020)
+    shm_size: Annotated[str, Field(pattern=_SIZE_RE.pattern)] | None = None  # e.g. 1gb, rendered as-is
     # true renders ``init: true`` (Docker's init process as PID 1), for an image whose upstream asks for it so
     # orphaned children are reaped and signals are forwarded; unset renders nothing
     init: bool = False
-    image_healthcheck: Literal["keep", "disable"] = "keep"  # disable: ``healthcheck: {disable: true}`` (ADR-053)
-    # WP-325: container hardening defaults. ``no_new_privileges: false`` and ``pids_limit: null`` (no limit) are
+    image_healthcheck: Literal["keep", "disable"] = "keep"  # disable: ``healthcheck: {disable: true}``
+    # container hardening defaults. ``no_new_privileges: false`` and ``pids_limit: null`` (no limit) are
     # opt-outs for an image proven to break under them, and need ``hardening_note`` (why, and the evidence).
     # A custom app with ``privileged`` or ``network_mode: host`` gets neither default (see ``render.compose``).
     no_new_privileges: bool = True
     pids_limit: int | None = DEFAULT_PIDS_LIMIT
     hardening_note: Annotated[str, Field(min_length=1)] | None = None
-    update: UpdateSpec | None = None  # version series for the update check (D25, WP-206)
-    # WP-271: a sidecar that must run the same release as another container (Immich's machine-learning against
+    update: UpdateSpec | None = None  # version series for the update check
+    # a sidecar that must run the same release as another container (Immich's machine-learning against
     # its server). Its tag is the followed container's running tag; an update of that container moves it too, so
     # the two never drift. A follows container keeps its own ``update`` block so a redeploy keeps the running tag.
     follows: Annotated[str, Field(pattern=_SIDECAR_RE.pattern)] | None = None
-    # private link networks beside the Stackhull network (ADR-093, WP-261d/WP-267): main by allowlist, or an allowlisted
+    # private link networks beside the StackHull network: main by allowlist, or an allowlisted
     # (app, sidecar) pair only; registry allowlist
     link_networks: tuple[str, ...] = ()
-    on_default_network: bool = True  # false: off the Stackhull network while the exposure is internal (ADR-093)
+    on_default_network: bool = True  # false: off the StackHull network while the exposure is internal
 
     @field_validator("link_networks")
     @classmethod
@@ -633,8 +633,8 @@ class Containers(_Model):
     main: ContainerSpec
 
 
-# the ``Host`` header Stackhull sends when an app validates it (Homepage and Paperless answer 400 for any but their own
-# allowed hosts, and Stackhull reaches them by bridge address): a name the app's own allowlist holds, never empty
+# the ``Host`` header StackHull sends when an app validates it (Homepage and Paperless answer 400 for any but their own
+# allowed hosts, and StackHull reaches them by bridge address): a name the app's own allowlist holds, never empty
 HostHeader = Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[\x21-\x7e]+$")]
 
 
@@ -645,7 +645,7 @@ class HttpProbe(_Model):
     port: Port
     path: HttpPath
     expect: tuple[int | str, ...] = (200,)
-    # WP-272, WP-281: unset -> ``<ip>:<port>``, http.client's default
+    # unset -> ``<ip>:<port>``, http.client's default
     host: HostHeader | None = None
 
     _expect_ok = field_validator("expect", mode="before")(_expect)
@@ -672,7 +672,7 @@ class RunningProbe(_Model):
 
 
 class ExtraCheck(_Model):
-    """A manifest-declared, named health check run after the probe (WP-291).
+    """A manifest-declared, named health check run after the probe.
 
     ``check`` names a check ``lifecycle.health.EXTRA_CHECKS`` knows (``proxy_roundtrip``: a TLS connect to an edge
     TCP entrypoint, answered with the app's greeting). The job never special-cases an app id: an app that needs a
@@ -685,7 +685,7 @@ class ExtraCheck(_Model):
 
 
 class HealthSpec(_Model):
-    """Mandatory health gate (D9): http and tcp may be set together (both must pass); docker or running alone."""
+    """Mandatory health gate: http and tcp may be set together (both must pass); docker or running alone."""
 
     http: HttpProbe | None = None
     tcp: TcpProbe | None = None
@@ -713,20 +713,20 @@ class HealthSpec(_Model):
 
 
 class SidecarSpec(ContainerSpec):
-    """A sidecar: a container plus an optional health probe aimed at it (ARCH section 6)."""
+    """A sidecar: a container plus an optional health probe aimed at it."""
 
     health: HealthSpec | None = None
-    # WP-273a (audit L3): every sidecar drops every capability and refuses privilege gain by default; a sidecar whose
+    # every sidecar drops every capability and refuses privilege gain by default; a sidecar whose
     # entrypoint needs a capability to drop from root to its image user says so, with the reason in the manifest
     hardened: bool = True
     # a read-only container root filesystem; only for an image known to write nothing outside its mounts (the
-    # exporters, verified in the WP-273a WSL smoke)
+    # exporters, verified on a real daemon)
     read_only: bool = False
-    # WP-275: ``false`` for a sidecar the app does not need to serve (a metrics exporter). The health gate and the
+    # ``false`` for a sidecar the app does not need to serve (a metrics exporter). The health gate and the
     # link reconciler's provider check skip it, its own ``health`` probe included, so a crash-looping exporter costs
-    # its own metrics (that link reports it) and never fails the app, its update, its rotation or its other links (D47)
+    # its own metrics (that link reports it) and never fails the app, its update, its rotation or its other links
     essential: bool = True
-    # WP-325: main waits for this sidecar to be ``healthy`` (needs an image HEALTHCHECK) rather than ``started``
+    # main waits for this sidecar to be ``healthy`` (needs an image HEALTHCHECK) rather than ``started``
     wait_healthy: bool = False
 
     @model_validator(mode="after")
@@ -734,7 +734,7 @@ class SidecarSpec(ContainerSpec):
         if self.health is not None and "timeout" in self.health.model_fields_set:
             raise ValueError("health.timeout is not used on a sidecar: main's timeout covers the gate")
         if self.health is not None and not self.essential:
-            raise ValueError("health on an essential: false sidecar is never judged (D47); drop one of them")
+            raise ValueError("health on an essential: false sidecar is never judged; drop one of them")
         if self.hardened and self.cap_add:
             raise ValueError("cap_add needs hardened: false (a sidecar that drops every capability adds none)")
         if self.read_only and not self.hardened:
@@ -752,7 +752,7 @@ class ExposureSpec(_Model):
     default: Exposure
     allowed: tuple[Exposure, ...] = Field(min_length=1)
     # the app needs a secure context (https): a LAN port is plain http, so with no domain it does not fall back to
-    # ``lan`` and "needs a domain" instead (WP-262, ``lifecycle/exposure_default.py``)
+    # ``lan`` and "needs a domain" instead (``lifecycle/exposure_default.py``)
     needs_https: bool = False
 
     @model_validator(mode="after")
@@ -778,12 +778,12 @@ class AuthSpec(_Model):
 
 
 class LoginCheck(_Model):
-    """Declarative probe: is the app's own login on? (ADR-009)."""
+    """Declarative probe for whether the app's own login is on."""
 
     path: HttpPath
     expect: tuple[int | str, ...]
     location: str | None = None
-    # WP-281: the same ``Host`` header the health probe sends, for an app that refuses another (Paperless)
+    # the same ``Host`` header the health probe sends, for an app that refuses another (Paperless)
     host: HostHeader | None = None
 
     _expect_ok = field_validator("expect", mode="before")(_expect)
@@ -874,10 +874,10 @@ class ProvideSpec(_Model):
     port: Port | None = None
     path: HttpPath | None = None
     auth: ProvideAuth | None = None
-    # the sidecar that serves it (WP-267: a metrics exporter beside the app); ``None`` is the main container. A
+    # the sidecar that serves it (a metrics exporter beside the app); ``None`` is the main container. A
     # sidecar's provide resolves to the alias ``<app>-<container>`` and is never in main's (VPN) namespace
     container: Annotated[str, Field(pattern=_SIDECAR_RE.pattern)] | None = None
-    # a per-job scrape interval in seconds for a ``metrics`` provide (WP-267: an exporter calls the app's API on each scrape)
+    # a per-job scrape interval in seconds for a ``metrics`` provide (an exporter calls the app's API on each scrape)
     scrape_interval: Annotated[int, Field(ge=5, le=3600)] | None = None
     # a ``webhook-sink`` provide: the form fields this sink's endpoint accepts, declared by the sink itself
     webhook: ProvideWebhook | None = None
@@ -899,29 +899,32 @@ class ConsumeSpec(_Model):
 
 
 class SecretSpec(_Model):
-    """A secret the manager stores as ``<id>.<name>`` (LINKS section 3)."""
+    """A secret the manager stores as ``<id>.<name>``."""
 
     name: Annotated[str, Field(pattern=_SECRET_RE.pattern)]
     kind: Literal["api_key", "password", "token", "derived"]
     harvest: Literal["preseed", "readback", "none"] = "none"
     env: str | None = None
     containers: tuple[str, ...] = ("main",)
-    # WP-271: per-container environment-variable name for THIS one value (a Postgres password is
+    # per-container environment-variable name for THIS one value (a Postgres password is
     # ``POSTGRES_PASSWORD`` inside the database but ``DB_PASSWORD`` on the app); ``env`` still applies to any
     # container not named here. A key must be one of ``containers``.
     env_by_container: dict[str, str] = Field(default_factory=dict)
-    # WP-267: the same secret under another env name in another container (the exporter wants ``APIKEY``): the keys
+    # the same secret under another env name in another container (the exporter wants ``APIKEY``): the keys
     # are containers not in ``containers``, the values are env names. The secret is one value, one stored row
     container_env: dict[str, str] = Field(default_factory=dict)
-    # WP-274: another program parses this value strictly; exportarr's arr commands refuse anything but 20-32 letters
+    # another program parses this value strictly; exportarr's arr commands refuse anything but 20-32 letters
     # or digits. Set only where such a program actually reads it (the four Arrs).
     format: Literal["api_key_alnum"] | None = None
-    rotatable: bool = True  # False: rotate and reset answer 409 not_rotatable; current stays allowed
-    one_shot: bool = False  # an install input, rendered ${CS_SECRET__<NAME>:-} and deleted after readback (R18)
+    # None: the default (a preseed secret is rotatable). Explicit true is required for a ``harvest: none`` secret
+    # to be rotatable, and only while the app ships a ``rotate`` hook (#31); explicit false: rotate and reset answer
+    # 409 not_rotatable, ``current`` stays allowed.
+    rotatable: bool | None = None
+    one_shot: bool = False  # an install input, rendered ${CS_SECRET__<NAME>:-} and deleted after readback
     unless_secret: Annotated[str, Field(pattern=_SECRET_RE.pattern)] | None = None  # one_shot: not asked once it exists
     from_: Annotated[str, Field(pattern=_SECRET_RE.pattern)] | None = Field(default=None, alias="from")
     algo: Literal["bcrypt", "argon2id"] | None = None  # derived only: the hash of ``from``
-    label: Annotated[str, Field(min_length=1, max_length=60)] | None = None  # WP-190: the panel's name for it
+    label: Annotated[str, Field(min_length=1, max_length=60)] | None = None  # the panel's name for it
 
     @field_validator("label")
     @classmethod
@@ -959,9 +962,9 @@ class SecretSpec(_Model):
             return self
         if self.kind != "api_key":
             raise ValueError(f"format {self.format!r} needs kind: api_key")
-        # WP-274: a value Stackhull generates and the operator can rotate; anything else would make the checklist step the
+        # a value StackHull generates and the operator can rotate; anything else would make the checklist step the
         # link raises unsatisfiable (a read-back value is the app's own, a non-rotatable one cannot be replaced)
-        if self.harvest != "preseed" or not self.rotatable or self.one_shot:
+        if self.harvest != "preseed" or self.rotatable is False or self.one_shot:
             raise ValueError(f"format {self.format!r} needs a preseed, rotatable secret that is not one_shot")
         return self
 
@@ -986,11 +989,11 @@ class SecretSpec(_Model):
         if key in self.container_env:
             return self.container_env[key]
         if key in self.containers:
-            return self.env_by_container.get(key, self.env)  # WP-271: one value, a per-container name
+            return self.env_by_container.get(key, self.env)  # one value, a per-container name
         return None
 
 
-# WP-190: what the panel calls a secret when its manifest sets no ``label`` (keyed by the secret name).
+# what the panel calls a secret when its manifest sets no ``label`` (keyed by the secret name).
 SECRET_LABELS = {
     "admin_password": "Admin password",
     "ui_password": "Web UI password",
@@ -1020,7 +1023,7 @@ def secret_label(name: str, label: str | None = None) -> str:
 
 
 class ChecklistItem(_Model):
-    """A manual step (LINKS section 8); ``unless_secret`` hides it once that secret exists."""
+    """A manual step; ``unless_secret`` hides it once that secret exists."""
 
     id: Annotated[str, Field(pattern=_LABEL_RE.pattern)]
     title: Annotated[str, Field(min_length=1, max_length=300)]
@@ -1035,7 +1038,7 @@ class HttpRoute(_Model):
     backend_scheme: Literal["http", "https"] = "http"
     tls_verify: bool = True
     host: Annotated[str, Field(pattern=_LABEL_RE.pattern)] | None = None
-    # extra host labels the same router answers on (WP-30: mail, autodiscover, ...); also cert Names
+    # extra host labels the same router answers on (mail, autodiscover, ...); also cert Names
     additional_hosts: tuple[Annotated[str, Field(pattern=_LABEL_RE.pattern)], ...] = ()
 
     @model_validator(mode="after")
@@ -1046,14 +1049,14 @@ class HttpRoute(_Model):
 
 
 class TcpRoute(_Model):
-    """A TCP service on a Traefik entrypoint (WP-22 renders it)."""
+    """A TCP service on a Traefik entrypoint."""
 
     entrypoint: str
     port: Port
     tls: Literal["passthrough", "terminate", "none"]
     proxy_protocol: Literal[0, 2] = 0
     host_sni: str
-    forward: Forward | None = None  # the Traefik entrypoint port needs a router forward (WP-172)
+    forward: Forward | None = None  # the Traefik entrypoint port needs a router forward
     probe: ForwardProbe | None = None
 
     @model_validator(mode="after")
@@ -1063,7 +1066,7 @@ class TcpRoute(_Model):
 
 
 class RawTcpRoute(_Model):
-    """A client-facing raw TCP route on its own Traefik entrypoint (no HTTP, no Stackhull sign-in).
+    """A client-facing raw TCP route on its own Traefik entrypoint (no HTTP, no StackHull sign-in).
 
     It is rendered only while ``edge.raw_tcp`` is on and the app is exposed on the domain; the app's own login
     is the only gate, so the manifest must set ``own_login: true``.
@@ -1084,7 +1087,7 @@ class RawTcpRoute(_Model):
 
 
 class RoutesSpec(_Model):
-    """The edge routes (ARCH section 12)."""
+    """The edge routes."""
 
     http: HttpRoute | None = None
     tcp: tuple[TcpRoute, ...] = ()
@@ -1107,18 +1110,18 @@ class SnapshotSpec(_Model):
 
 
 class CertsSpec(_Model):
-    """How the app uses the certificate (ARCH section 6): a PFX, and the TLS ports to verify."""
+    """How the app uses the certificate: a PFX, and the TLS ports to verify."""
 
     pfx: bool = False
     verify_ports: tuple[Port, ...] = ()  # implicit-TLS container ports only, never STARTTLS
 
 
 V1HookSkip = Literal["post_install", "configure", "health", "login_check"]
-V1_LABEL = "io.stackhull.v1-image"  # on main while it runs a v1-line image (WP-116, ``on_v1_line``)
+V1_LABEL = "io.stackhull.v1-image"  # on main while it runs a v1-line image (``on_v1_line``)
 
 
 def on_v1_line(m: AppManifest, main: Mapping[str, Any]) -> bool:
-    """Return True when main's deployment ref is its adopted v1 image of an older line (WP-116).
+    """Return True when main's deployment ref is its adopted v1 image of an older line.
 
     The line is older when the manifest declares a ``v1.cutover`` or v1's repository differs from the manifest's
     (the cutover records the manifest's own repository when they differ only by Docker Hub prefixes).
@@ -1127,12 +1130,12 @@ def on_v1_line(m: AppManifest, main: Mapping[str, Any]) -> bool:
 
 
 class V1Cutover(_Model):
-    """How main runs while it still runs its adopted v1 image (WP-116), for a v1-line image under a new-line manifest.
+    """How main runs while it still runs its adopted v1 image, for a v1-line image under a new-line manifest.
 
     ``runs_as: v1`` runs main as v1's own ``Config.User`` (recorded from the migration snapshot; empty = the image
     default). ``health`` replaces the manifest's probe (main only, never ``docker``). ``skip_hooks`` skips those hook
     phases and the login check (link hooks are deferred on any v1-line image, see ``on_v1_line``). All of it ends at the
-    first update (any other digest, MIGRATION section 9). Absent = no change.
+    first update (any other digest). Absent = no change.
     """
 
     runs_as: Literal["v1"] | None = None
@@ -1149,7 +1152,7 @@ class V1Spec(_Model):
 
 
 class PreflightSpec(_Model):
-    """Host checks run before any install write (ARCH section 6)."""
+    """Host checks run before any install write."""
 
     kernel_modules: tuple[Annotated[str, Field(pattern=r"^[a-z0-9_]{1,32}$")], ...] = ()
 
@@ -1158,7 +1161,7 @@ _MEDIA_NAME = r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$"  # one path segment: storag
 
 
 class MediaNeeds(_Model):
-    """Data-tree names the app needs in ``media.categories`` / ``media.libraries`` (WP-264).
+    """Data-tree names the app needs in ``media.categories`` / ``media.libraries``.
 
     An install appends the missing ones to the stored lists (never removing anything), creates their folders and
     re-syncs the torrent-client links, exactly as ``PUT /api/settings/media`` does (``lifecycle.media_needs``).
@@ -1169,11 +1172,11 @@ class MediaNeeds(_Model):
 
 
 class VpnSharedSpec(_Model):
-    """The fixed in-namespace port moves of the main container on the shared VPN (ADR-077).
+    """The fixed in-namespace port moves of the main container on the shared VPN.
 
     ``ports`` maps a port the image listens on to the one it uses in ``cs-vpn-gluetun``'s namespace;
     ``env`` is the image's own setting that makes it listen there, and ``args`` the command flags appended to
-    main's command for an image that reads its port from a flag only (WP-89). Applied only in shared mode, always.
+    main's command for an image that reads its port from a flag only. Applied only in shared mode, always.
     ``image_healthcheck`` replaces main's there: ``disable`` for an image whose HEALTHCHECK hard-codes the old port.
     """
 
@@ -1206,7 +1209,7 @@ class VpnSharedSpec(_Model):
 
 
 class TransferFile(_Model):
-    """One path a switch copies from the source's retained config dir into the target's (D29)."""
+    """One path a switch copies from the source's retained config dir into the target's."""
 
     src: Subpath
     dst: Subpath
@@ -1233,7 +1236,7 @@ class SwitchFrom(_Model):
 
 
 class SwitchSpec(_Model):
-    """Membership of a switchable group (D27); recipes live on the target, keyed by source app id."""
+    """Membership of a switchable group; recipes live on the target, keyed by source app id."""
 
     group: Annotated[str, Field(pattern=_LABEL_RE.pattern)]
     exclusive: bool = False
@@ -1252,7 +1255,7 @@ def _text(value: str, what: str) -> str:
 
 
 class SettingSpec(_Model):
-    """One operator-editable environment setting of a container (WP-238); the value never carries a secret."""
+    """One operator-editable environment setting of a container; the value never carries a secret."""
 
     key: Annotated[str, Field(pattern=_KEY_RE.pattern)]
     env: str
@@ -1317,39 +1320,39 @@ class SettingSpec(_Model):
 
 
 class ExtraEnvSpec(_Model):
-    """Opt in to operator-added environment variables the manifest does not declare (WP-238)."""
+    """Opt in to operator-added environment variables the manifest does not declare."""
 
     enabled: bool = False
     container: str = "main"
 
 
 class AppManifest(_Model):
-    """One bundled app (ARCH section 6)."""
+    """One bundled app."""
 
     id: AppId
     name: Annotated[str, Field(pattern=_NAME_RE.pattern)]
-    # The app's stack (D35: ``apps/stacks.py`` holds title, blurb, order and core) or ``builtin``/``custom``.
+    # The app's stack (``apps/stacks.py`` holds title, blurb, order and core) or ``builtin``/``custom``.
     group: Literal[
         "arr", "media", "downloads", "mail", "files", "network", "remote", "security", "manage", "observe", "builtin",
         "custom",
     ]
     manifest_version: int = Field(ge=1)
-    generation: int = Field(0, ge=0)  # D32: the N of an ``app.g<N>.yml``; the registry checks it equals the suffix
+    generation: int = Field(0, ge=0)  # the N of an ``app.g<N>.yml``; the registry checks it equals the suffix
     containers: Containers
     sidecars: dict[str, SidecarSpec] = Field(default_factory=dict)
     exposure: ExposureSpec
     own_login: bool = False
     # its own login is not set up until someone does it: whoever opens the app first creates the administrator (or its
-    # first API key), and Stackhull does not preseed one (WP-261c). On a LAN port that someone can be anyone on the network,
+    # first API key), and StackHull does not preseed one. On a LAN port that someone can be anyone on the network,
     # so a LAN install must be acknowledged
     first_visitor_admin: bool = False
-    # WP-261i: Stackhull sets this app's own login up itself, so it starts behind Stackhull's sign-in and moves to ``app`` once a
+    # StackHull sets this app's own login up itself, so it starts behind StackHull's sign-in and moves to ``app`` once a
     # ``login_check`` confirms the login works (``lifecycle/login_policy.py``). Only the apps the 2026-11-29 policy
     # switched carry it (SnappyMail's harvested admin joined it in review); an app that already defaulted to ``app``
-    # and whose login Stackhull does not set up is not re-verified.
+    # and whose login StackHull does not set up is not re-verified.
     login_policy: bool = False
     login_check: LoginCheck | Literal["hook"] | None = None
-    # D1: an app whose only login is its own has no login at all until its first account exists. ``install_auth`` is
+    # an app whose only login is its own has no login at all until its first account exists. ``install_auth`` is
     # the SSO mode a FIRST install renders, and ``setup_check`` proves the setup is finished ("on": the first account
     # exists) so the app may move to ``app`` (``lifecycle/login_policy.py``). Both default to None: every existing
     # manifest, pack and custom app parses unchanged, and an installed host is never restaged.
@@ -1366,24 +1369,24 @@ class AppManifest(_Model):
     checklist: tuple[ChecklistItem, ...] = ()
     routes: RoutesSpec = Field(default_factory=RoutesSpec)
     # A client-facing raw TCP route served by the edge, deliberately separate from ``routes.tcp`` (mail): the app's
-    # own login is the only door, the route has no Stackhull sign-in. Rendered only while ``edge.raw_tcp`` is on.
+    # own login is the only door, the route has no StackHull sign-in. Rendered only while ``edge.raw_tcp`` is on.
     raw_tcp: tuple[RawTcpRoute, ...] = ()
     certs: CertsSpec | None = None
     snapshot: SnapshotSpec = Field(default_factory=SnapshotSpec)
     v1: V1Spec = Field(default_factory=V1Spec)
     preflight: PreflightSpec = Field(default_factory=PreflightSpec)
-    media: MediaNeeds = Field(default_factory=MediaNeeds)  # categories/libraries an install adds to the settings (WP-264)
-    # why the app can never run behind a VPN, in plain words (ADR-077); the refusal message
+    media: MediaNeeds = Field(default_factory=MediaNeeds)  # categories/libraries an install adds to the settings
+    # why the app can never run behind a VPN, in plain words; the refusal message
     vpn_unsupported: Annotated[str, Field(min_length=1, max_length=200)] | None = None
     vpn_shared: VpnSharedSpec | None = None
     switch: SwitchSpec | None = None
     settings: tuple[SettingSpec, ...] = ()
     settings_extra_env: ExtraEnvSpec = Field(default_factory=ExtraEnvSpec)
-    # WP-272: this app keeps an index of the other installed apps (Homepage's tiles), so its ``configure`` hook is
+    # this app keeps an index of the other installed apps (Homepage's tiles), so its ``configure`` hook is
     # run again whenever an app is installed or removed (``lifecycle/watchers.py``). Bundled apps only, behind
     # ``registry.APP_WATCH_ALLOWED``. It reads app names and their public addresses, never an option or a secret.
     watches_apps: bool = False
-    # WP-271: one advisory line on the install dialog and the stack checklist: what an install costs before it
+    # one advisory line on the install dialog and the stack checklist: what an install costs before it
     # starts (Immich's RAM). Never a gate: the operator may install anyway.
     install_note: Annotated[str, Field(min_length=1, max_length=300)] | None = None
 
@@ -1427,18 +1430,18 @@ class AppManifest(_Model):
 
     @property
     def vpn_sidecars(self) -> dict[str, SidecarSpec]:
-        """The sidecars that move onto ``cs-<app>-vpn`` when the app is VPN-routed (ADR-079).
+        """The sidecars that move onto ``cs-<app>-vpn`` when the app is VPN-routed.
 
-        A sidecar on a link network (WP-267: a metrics exporter) is not one: it stays on the Stackhull network and its link
+        A sidecar on a link network (a metrics exporter) is not one: it stays on the StackHull network and its link
         network in both VPN states, and reaches main by its alias through gluetun.
         """
         return {k: s for k, s in self.sidecars.items() if not s.link_networks}
 
     @property
     def auth_allowed(self) -> tuple[str, ...]:
-        """Resolved ``auth.allowed`` (ADR-009).
+        """Resolved ``auth.allowed``.
 
-        Without an explicit ``allowed`` an app has ONE SSO mode (WP-244): ``sso+bypass`` when it declares
+        Without an explicit ``allowed`` an app has ONE SSO mode: ``sso+bypass`` when it declares
         ``bypass_paths``, else ``sso``; plus ``app`` when it has its own login. The panel's Login switch then
         flips between that SSO mode and ``app``.
 
@@ -1460,11 +1463,11 @@ class AppManifest(_Model):
 
     @property
     def sso_mode(self) -> str | None:
-        """The app's SSO mode under the Login switch: the first allowed mode that is not ``app`` (WP-244)."""
+        """The app's SSO mode under the Login switch: the first allowed mode that is not ``app``."""
         return next(iter(self.sso_modes), None)
 
     def effective_auth_mode(self, stored: str) -> str:
-        """Return the mode in force for a stored ``auth_mode`` (WP-244).
+        """Return the mode in force for a stored ``auth_mode``.
 
         A stored SSO variant this app no longer allows (rows written before the single SSO mode) resolves to
         the mode it rendered when it was written: ``sso+bypass`` when the app declares ``bypass_paths`` and still
@@ -1483,7 +1486,7 @@ class AppManifest(_Model):
 
     @property
     def install_auth_mode(self) -> str:
-        """The mode a FIRST install renders: a staged app starts behind Stackhull's sign-in.
+        """The mode a FIRST install renders: a staged app starts behind StackHull's sign-in.
 
         It moves to ``app`` once its setup (and, if declared, its ``login_check``) passes
         (``lifecycle/login_policy.py``); an app without the policy takes ``auth.default`` as before.
@@ -1497,12 +1500,12 @@ class AppManifest(_Model):
 
     @property
     def staged_signin(self) -> bool:
-        """True when a first install starts behind the Stackhull sign-in and moves to ``app`` once ready."""
+        """True when a first install starts behind the StackHull sign-in and moves to ``app`` once ready."""
         return self.login_policy or self.install_auth is not None
 
     @property
     def creates_admin(self) -> bool:
-        """True when Stackhull sets the app's own login up: its ``admin_password``, or the Servarr ``ui_password`` (WP-261i)."""
+        """True when StackHull sets the app's own login up: its ``admin_password``, or the Servarr ``ui_password``."""
         return any(s.name in ("admin_password", "ui_password") and s.kind == "password" for s in self.secrets)
 
     @property
@@ -1570,7 +1573,7 @@ class AppManifest(_Model):
                 yield (f"containers.{key}.follows: {c.follows!r} itself follows "
                        f"{self.all_containers[c.follows].follows!r}; a follows chain is one level only")
             elif (c.update is not None and (main := self.all_containers[c.follows].update) is not None
-                  and _ceiling_key(c.update) != _ceiling_key(main)):  # the pair shares one tested line (WP-349, D15)
+                  and _ceiling_key(c.update) != _ceiling_key(main)):  # the pair shares one tested line
                 yield (f"containers.{key}.follows: its update.ceiling {c.update.ceiling!r} must equal "
                        f"{c.follows}'s {main.ceiling!r}")
             elif c.tag != self.all_containers[c.follows].tag:  # the pair is one release: a mismatch is drift
@@ -1654,13 +1657,13 @@ class AppManifest(_Model):
             ):
                 yield f"containers.{key}: privileged, network_mode and host mounts need group: custom"
         for key, c in self.sidecars.items():
-            # ADR-093 amendment (WP-267): a sidecar may join a link network beside the Stackhull network (the registry allowlist
-            # says which); it never leaves the Stackhull network, publishes a port or runs in another namespace
+            # a sidecar may join a link network beside the StackHull network (the registry allowlist
+            # says which); it never leaves the StackHull network, publishes a port or runs in another namespace
             if not c.on_default_network:
                 yield f"sidecars.{key}: on_default_network is for the main container only"
             if c.link_networks and (c.ports or c.network_mode or c.devices):
                 yield f"sidecars.{key}: a sidecar on a link network publishes no port and takes no device"
-            # WP-278: owner names who owns the app's config dirs, which only the main container decides
+            # owner names who owns the app's config dirs, which only the main container decides
             if c.owner is not None:
                 yield f"sidecars.{key}.owner: owner is for the main container only"
         main = self.containers.main
@@ -1745,8 +1748,8 @@ class AppManifest(_Model):
 
     def _raw_tcp_problems(self) -> Iterator[str]:
         """Validate a ``raw_tcp`` block: unique names, a tcp port of the main container, and the TLS/SNI shape."""
-        if not self.own_login:  # a raw route is outside the Stackhull sign-in: only the app's login is left
-            yield "raw_tcp: needs own_login: true (a raw route has no Stackhull sign-in)"
+        if not self.own_login:  # a raw route is outside the StackHull sign-in: only the app's login is left
+            yield "raw_tcp: needs own_login: true (a raw route has no StackHull sign-in)"
         names = [r.name for r in self.raw_tcp]
         if len(set(names)) != len(names):
             yield "raw_tcp: duplicate name"
@@ -1779,7 +1782,7 @@ class AppManifest(_Model):
             yield "certs.verify_ports: duplicate port"
         mounted = {p for c in self.all_containers.values() if any(m.kind == "certs" for m in c.mounts)
                    for p in ([c.web_port] if c.web_port else []) + [x.container for x in c.ports]}  # fmt: skip
-        if mounted:  # a ``routes.tcp`` port is the cert container's port too (WP-30: stalwart's 465/993)
+        if mounted:  # a ``routes.tcp`` port is the cert container's port too (stalwart's 465/993)
             mounted |= {t.port for t in self.routes.tcp}
         for port in ports:
             if port not in mounted:

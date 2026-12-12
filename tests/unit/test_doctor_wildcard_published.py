@@ -1,4 +1,4 @@
-"""WP-323c: the ``net.wildcard_published`` doctor check (warn, doctor only, names and ports only)."""
+"""The ``net.wildcard_published`` doctor check (warn, doctor only, names and ports only)."""
 
 from __future__ import annotations
 

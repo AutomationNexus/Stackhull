@@ -1,4 +1,4 @@
-"""Shell tickets, live sessions and their limits (SECURITY S8, S9).
+"""Shell tickets, live sessions and their limits.
 
 Everything here lives in memory: a ticket is never stored in the database or a log, and a restart
 ends every shell. No keystroke or output byte is logged or audited; the session only counts them

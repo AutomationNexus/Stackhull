@@ -1,4 +1,4 @@
-"""WP-287: stack networks at runtime: ensure, live membership (reapply), edge nets, startup/schedule wiring."""
+"""Stack networks at runtime: ensure, live membership (reapply), edge nets, startup/schedule wiring."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ CORE = "stackhull"
 
 
 def reapply(rt, app_id):
-    """``stack_net.reapply`` under the app lock a job would hold (WP-321 asserts it)."""
+    """``stack_net.reapply`` under the app lock a job would hold (the lock-order tests assert it)."""
     with hold(rt, f"app:{app_id}"):
         return stack_net.reapply(rt, rt.registry.get(app_id))
 
@@ -149,7 +149,7 @@ def test_connect_and_disconnect_are_idempotent_and_never_raise(srt):
     assert nets_of(srt, "cs-plex") == {CORE, "cs-arr"}
     joined = [c for c in srt.docker.calls if c.method == "network_connect"]
     assert [c.args["aliases"] for c in joined] == [["plex"]]
-    assert joined[0].args["gw_priority"] == stack_net.JOIN_GW_PRIORITY == -1  # WP-303: below the home default route
+    assert joined[0].args["gw_priority"] == stack_net.JOIN_GW_PRIORITY == -1  # below the home default route
     assert stack_net.disconnect(srt, "cs-arr", "cs-plex") is True
     assert stack_net.disconnect(srt, "cs-arr", "cs-plex") is False
     assert stack_net.connect(srt, "cs-nope", "cs-plex") is False  # a missing network: one log line, no raise
@@ -175,7 +175,7 @@ def test_reapply_joins_the_providers_net_with_the_consumers_alias_and_leaves_on_
     assert nets_of(srt, "cs-plex") == {"cs-media", "cs-arr"}
     join = next(c for c in srt.docker.calls if c.method == "network_connect")
     assert join.args["aliases"] == ["plex"]
-    assert join.args["gw_priority"] == -1  # WP-303: the live join never takes the home default route
+    assert join.args["gw_priority"] == -1  # the live join never takes the home default route
     assert reapply(srt, "plex") == []
     assert reapply(srt, "sonarr") == []  # the provider joins nothing
     with srt.db.transaction() as conn:
@@ -305,7 +305,7 @@ def test_link_change_joins_the_net_and_never_moves_render_hash(srt, monkeypatch)
         records.upsert_app(srt.db, a, options={}, exposure="internal", auth_mode="none")
         records.mark_installed(srt.db, a, 1)
         records.set_desired_state(srt.db, a, "running")
-        with hold(srt, "network", f"app:{a}"):  # what ``_alloc_lock`` declares (WP-321)
+        with hold(srt, "network", f"app:{a}"):  # what ``_alloc_lock`` declares
             redeploy.redeploy_app(StubCtx(srt), a)
 
     def hashes():

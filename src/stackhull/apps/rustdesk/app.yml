@@ -57,7 +57,7 @@ exposure: { default: lan, allowed: [internal, lan] }
 auth: { default: app, allowed: [app] }
 # the free server has no web UI and no login at all (clients authenticate with its key pair); own_login is true only
 # because auth `app` needs it to validate. The manifest validator should let an app with no web UI declare that
-# instead (ROADMAP follow-up, WP-261f). Do not change behaviour here
+# instead (a follow-up). Do not change behaviour here
 own_login: true
 health: { tcp: { container: main, port: 21116 }, timeout: 120 }
 checklist:
@@ -65,12 +65,12 @@ checklist:
     title: >-
       Clients connect straight to the host ports: forward 21115-21117 TCP and 21116 UDP, and point the group's DNS
       name at the host as a DNS-only record. Ports 21118 and 21119 stay closed.
-# the peer database is a live SQLite file, so a backup stops the app briefly (ADR-020)
+# the peer database is a live SQLite file, so a backup stops the app briefly
 snapshot: { stop: true }
 auto_update: { default: true }
 vpn_unsupported: "Remote RustDesk clients connect straight to its ports 21115-21117; behind a VPN its replies would leave through the tunnel."
 
-# switchable group (D27): one remote desktop server at a time
+# switchable group: one remote desktop server at a time
 switch:
   group: remote-desktop
   exclusive: true
@@ -80,7 +80,7 @@ switch:
       drops: [device list (devices re-register), console accounts, address book, audit logs]
       files:
         # keep the key so configured clients trust the server again; the mode is preserved and the owner comes
-        # from the target. BetterDesk's db_v2.sqlite3 is NOT carried (D29 amended): it also holds console users'
+        # from the target. BetterDesk's db_v2.sqlite3 is NOT carried: it also holds console users'
         # password hashes, TOTP secrets and API tokens.
         - { src: server/id_ed25519, dst: server/id_ed25519, required: true }
         - { src: server/id_ed25519.pub, dst: server/id_ed25519.pub, required: true }
@@ -88,6 +88,6 @@ switch:
       carries: [server key pair]
       drops: [device list (devices re-register), console accounts, address book, audit logs]
       files:
-        # CortenDesk keeps the pair under rustdesk/ in its data directory; its peer database stays behind (D29)
+        # CortenDesk keeps the pair under rustdesk/ in its data directory; its peer database stays behind
         - { src: rustdesk/id_ed25519, dst: server/id_ed25519, required: true }
         - { src: rustdesk/id_ed25519.pub, dst: server/id_ed25519.pub, required: true }

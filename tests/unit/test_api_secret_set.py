@@ -1,4 +1,4 @@
-"""WP-34a2: ``PUT /api/apps/{id}/secrets/{name}`` (current / reset, re-auth, CSRF, never a value in a response, job or audit row)."""
+"""``PUT /api/apps/{id}/secrets/{name}`` (current / reset, re-auth, CSRF, never a value in a response, job or activity row)."""
 
 from __future__ import annotations
 
@@ -48,6 +48,88 @@ def test_put_current_stores_the_value_and_resyncs(app):
     assert json.loads(rows[0]["detail_json"]) == {"name": "made", "action": "current"}
     # a non-rotatable secret may still be set to its current value
     assert app.client().put("/api/apps/withsec/secrets/fixed", json={"value": "x", "action": "current"}).status_code == 200
+
+
+@pytest.fixture
+def linked(papi):
+    """``withsec`` installed as a link provider: storing a value queues a real ``links.sync``."""
+    install(papi.rt, "withsec")
+    papi.rt.secrets.set("withsec.made", SECRET, kind="api_key", owner_app="withsec")
+    papi.rt.db.connection().execute(
+        "INSERT INTO links(consumer, provider, capability, mode, status) "
+        "VALUES ('other', 'withsec', 'api', 'auto', 'ok')")  # fmt: skip
+    papi.rt.db.connection().commit()
+    return papi
+
+
+def test_the_check_waits_for_the_link_sync_the_store_queues(linked, monkeypatch):
+    # the store queues ``links.sync`` just before the check, so the app looked busy and no verdict was recorded.
+    from types import SimpleNamespace
+
+    from stackhull.lifecycle import credentials_verify as cv
+    from stackhull.lifecycle.hooks import Verdict
+
+    monkeypatch.setattr(cv, "has_verifier", lambda rt, app_id: app_id == "withsec")
+    monkeypatch.setattr(cv, "run_phase", lambda ctx, a, ph: SimpleNamespace(
+        ok=True, status="succeeded", value={"made": Verdict("accepted", "ok", 200)}))
+    r = linked.client().put("/api/apps/withsec/secrets/made", json={"value": "from-the-app", "action": "current"})
+    assert r.status_code == 200 and r.json()["job_id"] is not None
+    sync = jobs(linked.rt, "links.sync")
+    assert len(sync) == 1 and sync[0]["status"] == "queued"
+    ticked = []
+
+    def tick(_seconds):
+        if not ticked:
+            ticked.append(1)  # the other worker finishes the sync while the check waits for it
+            linked.rt.db.connection().execute("UPDATE jobs SET status = 'succeeded' WHERE id = ?", (sync[0]["id"],))
+            linked.rt.db.connection().commit()
+
+    monkeypatch.setattr(cv.time, "sleep", tick)
+    job = linked.rt.runner.run_inline(cv.KIND, {"app": "withsec", "manual": True}, actor="operator")
+    assert ticked and "waiting for its links.sync" in linked.rt.runner.log_path(job.id).read_text(encoding="utf-8")
+    rows = activity(linked.rt, cv.ACTION)
+    assert rows and json.loads(rows[-1]["detail_json"])["name"] == "made"  # a verdict row is written
+
+
+def test_put_current_queues_a_manual_check_when_the_app_has_one(app, monkeypatch):
+    """#31: the stored value is checked against the app at once; the PUT answers with that job's id."""
+    from stackhull.lifecycle import credentials_verify
+
+    monkeypatch.setattr(credentials_verify, "has_verifier", lambda rt, app_id: app_id == "withsec")
+    r = app.client().put("/api/apps/withsec/secrets/made", json={"value": "from-the-app", "action": "current"})
+    assert r.status_code == 200 and "from-the-app" not in r.text
+    row = jobs(app.rt, credentials_verify.KIND)
+    assert len(row) == 1 and r.json()["job_id"] == row[0]["id"]
+    assert json.loads(row[0]["params_json"]) == {"app": "withsec", "manual": True}  # one fresh attempt
+    assert "from-the-app" not in json.dumps(row)
+    assert app.rt.secrets.get("withsec.made").reveal() == "from-the-app"
+
+
+def test_a_check_that_cannot_be_queued_never_undoes_the_store(app, monkeypatch):
+    from stackhull.lifecycle import credentials_verify
+
+    def refuse(*a, **k):
+        raise RuntimeError("runner full")
+
+    monkeypatch.setattr(credentials_verify, "has_verifier", lambda rt, app_id: True)
+    monkeypatch.setattr(credentials_verify, "request", refuse)
+    r = app.client().put("/api/apps/withsec/secrets/made", json={"value": "from-the-app", "action": "current"})
+    assert r.status_code == 200 and r.json()["job_id"] is None
+    assert app.rt.secrets.get("withsec.made").reveal() == "from-the-app" and len(activity(app.rt, "secret.set")) == 1
+
+
+def test_a_harvest_none_secret_is_rotatable_only_when_the_app_has_a_rotate_hook(papi, monkeypatch):
+    """#31: ``tuned.key`` is ``harvest: none``; a ``rotate`` hook is what refreshes the app's own copy."""
+    install(papi.rt, "tuned")
+    papi.rt.secrets.set("tuned.key", SECRET, kind="api_key", owner_app="tuned")
+    listed = lambda: {c["name"]: c["rotatable"] for c in papi.client().get("/api/apps/tuned/credentials").json()["credentials"]}  # noqa: E731
+    assert listed() == {"key": False}
+    r = papi.client().post("/api/apps/tuned/credentials/key/rotate")
+    assert (r.status_code, r.json()["code"]) == (409, "not_rotatable")
+    monkeypatch.setattr(rotate, "has_rotate_hook", lambda rt, app_id: app_id == "tuned")
+    assert listed() == {"key": True}
+    r = papi.client().post("/api/apps/tuned/credentials/key/rotate")
+    assert r.status_code == 202 and len(jobs(papi.rt, "secret.rotate")) == 1
 
 
 def test_put_reset_queues_a_rotation_without_the_value_in_params(app):
@@ -118,7 +200,7 @@ def test_put_without_csrf_is_403(app):
     assert app.rt.secrets.get("withsec.pw").reveal() == SECRET
 
 
-def test_a_refused_submit_drops_the_held_value_and_leaves_no_audit_row(app, monkeypatch):
+def test_a_refused_submit_drops_the_held_value_and_leaves_no_activity_row(app, monkeypatch):
     from stackhull.core.jobs import JobConflict
 
     def refuse(*a, **k):
@@ -131,7 +213,7 @@ def test_a_refused_submit_drops_the_held_value_and_leaves_no_audit_row(app, monk
     assert activity(app.rt, "secret.set") == []
 
 
-def test_current_leaves_its_audit_row_even_if_the_resync_raises(app, monkeypatch):
+def test_current_leaves_its_activity_row_even_if_the_resync_raises(app, monkeypatch):
     from stackhull.links import reconcile
 
     def boom(*a, **k):

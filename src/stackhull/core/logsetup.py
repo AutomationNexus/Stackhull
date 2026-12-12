@@ -1,4 +1,4 @@
-"""One logging setup for the daemon and the CLI (WP-312): redacted, levelled, journald-aware, rate-limited."""
+"""One logging setup for the daemon and the CLI: redacted, levelled, journald-aware, rate-limited."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from stackhull.core.redaction import MASK, RedactingFormatter, _redacts
 
 FORMAT = "%(levelname)s %(name)s: %(message)s"
 LOG_LEVEL_ENV = naming.env("LOG_LEVEL")
-CTX_FORMAT = "%(levelname)s %(name)s%(cs_ctx)s: %(message)s"  # cs_ctx: WP-338, "" without context
+CTX_FORMAT = "%(levelname)s %(name)s%(cs_ctx)s: %(message)s"  # cs_ctx: "" when no context is set
 PRIORITY = {
     logging.DEBUG: 7, logging.INFO: 6, logging.WARNING: 4, logging.ERROR: 3, logging.CRITICAL: 2,
 }  # fmt: skip
@@ -58,7 +58,7 @@ class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
         """The current ``sys.stderr``."""
         return sys.stderr
 
-    def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802 - the stdlib's name
+    def handleError(self, record: logging.LogRecord) -> None:  # the stdlib's name
         """Report a logging failure as one fixed line: logger name and call site, never the message or args.
 
         The message, its arguments and the traceback may hold a secret, and this line bypasses the redactor.
@@ -70,7 +70,7 @@ class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
                 return
             prefix = "<4>" if getattr(self.formatter, "journald", False) is True else ""  # warning, for journalctl -p
             sys.stderr.write(f"{prefix}logging error in {record.name} at {site} (message dropped)" + NL)
-        except Exception:  # noqa: BLE001 - a logging failure must never raise  # nosec B110
+        except Exception:  # a logging failure must never raise  # nosec B110
             pass
 
 
@@ -93,7 +93,7 @@ def _mask_grep(path: str) -> str:
 
 
 class _GrepMask(logging.Filter):
-    """Mask the ``grep`` query value in uvicorn's access line; an operator may type something sensitive (WP-340a)."""
+    """Mask the ``grep`` query value in uvicorn's access line; an operator may type something sensitive."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         """Rewrite the path element of the access record's args; never drop the record, never raise."""
@@ -148,9 +148,9 @@ def configure_logging(*, level: int | str = "INFO", journald: bool | None = None
     logging.config.dictConfig({
         "version": 1,
         "disable_existing_loggers": False,
-        "formatters": {"cs": {"()": lambda: _formatter(journald)}},
+        "formatters": {"hull": {"()": lambda: _formatter(journald)}},
         "filters": {"ctx": {"()": ContextFilter}},
-        "handlers": {"stderr": {"()": _StderrHandler, "formatter": "cs", "filters": ["ctx"]}},
+        "handlers": {"stderr": {"()": _StderrHandler, "formatter": "hull", "filters": ["ctx"]}},
         "root": {"level": resolved, "handlers": ["stderr"]},
         "loggers": {
             **{name: {"handlers": [], "level": "NOTSET", "propagate": True} for name in _UVICORN},

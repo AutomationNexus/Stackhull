@@ -1,11 +1,11 @@
-/* Element defaults (WP-51a): type, surfaces, forms, buttons, alerts. New token names only. */
+/* Element defaults: type, surfaces, forms, buttons, alerts. New token names only. */
 *, ::before, ::after { box-sizing: border-box; }
 html { font-family: var(--font-sans); font-size: 16px; -webkit-text-size-adjust: 100%; }
 body {
   position: relative; margin: 0; min-height: 100vh; background: var(--bg-page); color: var(--fg);
   font-size: var(--fs-base); line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
-/* v1.5 (ADR-087): the page is one flat colour. A [data-theme] scope inside the page (the style
+/* v1.5: the page is one flat colour. A [data-theme] scope inside the page (the style
    guide's previews) paints its own page colour. */
 [data-theme]:not(html) { background-color: var(--bg-page); color: var(--fg); }
 
@@ -14,7 +14,7 @@ h1 { font-size: var(--fs-xl); letter-spacing: -0.01em; }
 h2 { font-size: var(--fs-md); margin-top: var(--sp-6); }
 h3 { font-size: var(--fs-base); }
 p { margin: var(--sp-2) 0; }
-/* v1.5 (ADR-087): the accent is rationed, so a link takes the text colour; a resting underline
+/* v1.5: the accent is rationed, so a link takes the text colour; a resting underline
    marks it where it sits in running text, hover underlines it anywhere else. */
 a { color: inherit; text-decoration: none; }
 a:hover { text-decoration: underline; text-decoration-color: var(--fg-muted); }
@@ -108,7 +108,7 @@ p[role="alert"], p[role="status"] {
 [role="status"]:not([data-status="failed"], [data-status="cancelled"], [data-status="interrupted"]) {
   color: var(--status-ok-text); border-color: color-mix(in srgb, var(--status-ok) 35%, transparent); background: var(--status-ok-tint);
 }
-/* v1.5 (M1): a banner takes the tone of its content; both blocks keep the ok default for a plain success.
+/* A banner takes the tone of its content; both blocks keep the ok default for a plain success.
    One element in the selector keeps these above a page-level `.panel p`-style override (e.g. `.app-notice`). */
 :is(p, div, section, span, strong)[role="status"][data-tone="warn"],
 :is(p, div, section, span, strong)[role="alert"][data-tone="warn"] {
@@ -160,7 +160,7 @@ span[role="alert"] { border: 0; background: none; padding: 0; }
   background: var(--glass-1); border: 1px solid var(--edge); overflow-wrap: anywhere;
 }
 .checks li::before { content: ""; transform: translateY(-1px); }
-/* Forward probe matrix (WP-211b): 2 columns (VPN off / on) on wide screens, one stacked column on a phone. */
+/* Forward probe matrix: 2 columns (VPN off / on) on wide screens, one stacked column on a phone. */
 .checks li:has(.fwd-matrix) { flex-wrap: wrap; }
 .fwd-matrix { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1); }
 .fwd-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

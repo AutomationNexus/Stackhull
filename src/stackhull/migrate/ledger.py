@@ -1,8 +1,8 @@
-"""The migration ledger (MIGRATION section 5, WP-40): one run directory, one ``ledger.json``.
+"""The migration ledger: one run directory, one ``ledger.json``.
 
 A run lives at ``<state>/migration/<ts>-<4hex>/`` (0700). ``ledger.json`` (0600) is rewritten
-atomically after every state change and holds names, states, timestamps and error classes only
-(S1): anything that holds a value goes into the snapshot beside it. The newest run directory is
+atomically after every state change and holds names, states, timestamps and error classes only..
+Anything that holds a value goes into the snapshot beside it. The newest run directory is
 the current run.
 """
 
@@ -121,7 +121,7 @@ class Ledger:
         self.save()
 
     def set_app(self, app_id: str, state: str, error: str | None = None) -> None:
-        """Record one app's cutover state (used by part c)."""
+        """Record one app's cutover state."""
         self.data["apps"][app_id] = {"state": state, "error": error, "at": _now()}
         self.save()
 
@@ -167,7 +167,7 @@ def migration_protected_refs(root: Path | str | None = None) -> set[str]:
 
 
 def used_report_ids(root: Path | str | None = None) -> set[str]:
-    """Return the report id of every run directory (WP-123): a report starts one run only.
+    """Return the report id of every run directory: a report starts one run only.
 
     A rolled-back, applied or finalized run's report is spent; a new apply needs a fresh dry-run.
     An unreadable ledger is skipped, as ``Ledger.newest`` skips it.

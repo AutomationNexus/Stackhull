@@ -1,4 +1,4 @@
-"""WP-35a2: the custom-apps API (acknowledgement protocol, secrets, delete, preview, auth)."""
+"""The custom-apps API (acknowledgement protocol, secrets, delete, preview, auth)."""
 
 from __future__ import annotations
 

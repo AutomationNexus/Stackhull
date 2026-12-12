@@ -4,6 +4,43 @@ The panel and `cs self-update` show the sections between the version you updated
 run. One `## X.Y.Z` heading per release, newest first. The full notes are in the project changelog
 (`CHANGELOG.md`).
 
+## 1.1.0
+
+- Upgrade: one additive migration (a new `runtime_state` table). `cs self-update` rollback restores the database
+  taken before the update; a hand-made package downgrade is not safe. Several apps show a pending redeploy because
+  their rendered output changed; run `cs redeploy <app>` when convenient (app data is untouched).
+- CLI exit codes changed: a declined or missing confirmation exits 2 and changes nothing; `cs remove` previews and
+  asks first; `cs links sync` exits 0 for intended states, 1 for a broken link, 2 when the job failed (`--strict`
+  keeps the old rule). The full table is in the CLI reference.
+- New doctor checks may turn yellow on an existing host: `links.status`, `db.integrity`, `apps.adguard_doh`,
+  `apps.webhook_delivery`, `apps.definition_missing`, `dns.old_zone`, `edge.raw_tcp`; the DNS checks and the
+  login-policy checks now run in every process.
+- Backups: a restored set survives the next prune; a symlink pointing outside the config dir is skipped and
+  recorded instead of breaking the restore; a failed stop fails that app's part; an app recorded as stopped is not
+  started again after the copy; a damaged manager database marks the set partial and alerts.
+- Restarts are survivable: a pending edge apply, queued system jobs, an interrupted exposure change, the health
+  sweep's counts and an interrupted certificate swap are picked up at the next start. Needs attention lists jobs a
+  restart cut off, queued jobs that wait too long and running jobs past their expected time.
+- An update the manager stopped in the middle of can be rolled back from its own snapshot.
+- Credentials are checked when set or rotated (`cs credentials set <app> <name> --current` waits for the app's
+  verdict), once a day and after every install, redeploy and restart. Packs may ship a `rotate` hook; such packs
+  set `min_manager: 1.1.0`.
+- New installs: AdGuard and better-ccflare start behind the StackHull sign-in (better-ccflare until an API key
+  exists); Prometheus, Loki and Alloy default to a page behind the sign-in; Seerr, Wizarr and autobrr move to their
+  own login once their first account exists. Installed apps keep their stored modes.
+- Security: HSTS on HTTPS responses; anonymous `GET /api/health` through the edge answers only `{"status": "ok"}`;
+  forwarded client addresses are trusted only from the edge network, never a network's gateway; an unclaimed Plex
+  server is stopped when the first install's claim fails.
+- DNS: SRV data and the proxied flag survive an update; `cs dns old-zone` lists and exports the records a previous
+  zone still holds; `cs dns restamp` re-stamps records an earlier install tagged, writing only the note.
+- Links: a failed unlink keeps its row with the reason; webhook sinks record failed deliveries; adoption ends with a
+  link check; entries created under either display suffix are recognised.
+- Opt-in raw TCP routes on the edge (`edge.raw_tcp`, off by default); the bundled Plex declares one on 32400.
+- Many app definitions are corrected (Plex, SABnzbd, trawl, Paperless with Tika 3.x, SFTPGo pinned to 2.8,
+  Maintainerr, Stalwart, wg-easy, Whisparr, Byparr, BetterDesk and others). See the changelog for details.
+- The panel: "Cannot reach the server" with Retry instead of a sign-out look, confirmed destructive actions, a new
+  StackHull mark and icons, and "<page> - StackHull" titles. Display text says StackHull everywhere.
+
 ## 1.0.2
 
 - `cs pack add <src> --replace` upgrades a pack in place while its apps are installed. The new tree is staged,

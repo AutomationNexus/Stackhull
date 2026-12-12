@@ -18,8 +18,8 @@ containers:
     runs_as: lsio
     web_port: 3001
     # Selkies also serves plain HTTP on 3000, beside the 3001 HTTPS port: never published or routed, counted by the
-    # VPN checks (ADR-077); its start script opens no other port. Its X display is not fixed: Xwayland takes the
-    # first free one (ARCH section 18)
+    # VPN checks; its start script opens no other port. Its X display is not fixed: Xwayland takes the
+    # first free one
     listens: [3000]
     shm_size: 1gb
     mem_limit: 2048m
@@ -42,7 +42,7 @@ snapshot:
 auto_update: { default: true }
 v1: { container_names: [Firefox] }
 # on the shared VPN chrome keeps Selkies' defaults: nginx and Selkies read the CUSTOM_* ports. No DISPLAY move
-# (WP-92): labwc's Xwayland takes the first free X display in the namespace, so a DISPLAY env was never read.
+#: labwc's Xwayland takes the first free X display in the namespace, so a DISPLAY env was never read.
 # nginx's 5100 is only a proxy target: pelorus runs only with PELORUS=true
 vpn_shared:
   ports: { 3000: 3010, 3001: 3011 }

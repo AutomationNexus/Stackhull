@@ -8,7 +8,7 @@ import { VISUAL_URL, cases, expectNoFailures, setTheme } from './visual-helpers'
 // fixture, and the wizard creates the administrator, so it must not share a worker with the seeded instances.
 
 test('@fake-only visual: login', async ({ browser, baseURL }, info) => {
-  test.setTimeout(120_000) // six axe scans at all three widths (WP-337b)
+  test.setTimeout(120_000) // six axe scans at all three widths
   const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const page = await context.newPage()
   await page.goto('/login')
@@ -18,7 +18,7 @@ test('@fake-only visual: login', async ({ browser, baseURL }, info) => {
 })
 
 test('@fake-only visual: the setup wizard, every step', async ({ browser }, info) => {
-  test.setTimeout(480_000) // ten steps, six axe scans each at all three widths (WP-337b)
+  test.setTimeout(480_000) // ten steps, six axe scans each at all three widths
   const token = readFileSync(join(process.env.CS_E2E_STATE_DIR ?? '', 'visual', 'e2e-setup-token'), 'utf8').trim()
   const password = `Vz-${Date.now()}-${Math.random().toString(36).slice(2)}-pw`
   const context = await browser.newContext({ baseURL: VISUAL_URL, storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })

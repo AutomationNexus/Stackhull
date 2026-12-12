@@ -4,7 +4,7 @@ group: downloads
 manifest_version: 1
 containers:
   main:
-    # the 6.x line reads config.js with `torrentClients`/`torrentDir`/`useClientTorrents` (verified at v6.13.9, WP-38); the orchestrator pins the digest
+    # the 6.x line reads config.js with `torrentClients`/`torrentDir`/`useClientTorrents` (verified at v6.13.9); the orchestrator pins the digest
     image: ghcr.io/cross-seed/cross-seed
     tag: 6.13.9
     update:
@@ -19,8 +19,8 @@ containers:
       - { kind: config, subpath: config, target: /config }  # first: ctx.paths.config_dir (config.js lives here)
       - { kind: config, subpath: cross-seeds, target: /cross-seeds }
       - { kind: data, target: /homeserver/data }
-    # qbittorrent's torrent files, read-only (ADR-047): backs the pre-link state and adopted v1 files; once qBittorrent is
-    # linked torrentDir is null and cross-seed uses the client's torrents (ADR-054). The host source is <config_root>/Qbittorrent/config/qBittorrent/BT_backup
+    # qbittorrent's torrent files, read-only: backs the pre-link state and adopted v1 files; once qBittorrent is
+    # linked torrentDir is null and cross-seed uses the client's torrents. The host source is <config_root>/Qbittorrent/config/qBittorrent/BT_backup
     mounts_from:
       - { app: qbittorrent, subpath: config/qBittorrent/BT_backup, target: /torrents, read_only: true }
 capabilities: [vpn]
@@ -43,7 +43,7 @@ secrets:
   - { name: api_key, kind: api_key, harvest: preseed }  # lives in config.js, not in the environment
 checklist:
   - id: config-layout
-    title: "crossseed: move config.js to the user/cs layout (LINKS section 5.2); Stackhull left the file as it was"
+    title: "crossseed: move config.js to the user/cs layout; StackHull left the file as it was"
 snapshot: { exclude: [config/logs] }
 auto_update: { default: true }
 v1: { container_names: [CrossSeed] }

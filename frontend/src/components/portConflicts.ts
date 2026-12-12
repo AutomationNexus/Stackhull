@@ -1,5 +1,5 @@
-/* The install previews' host-port clashes (WP-2): the server checks the ports an install would publish and
-   says what holds each one. A clash on the lan web port a first install would move (D48) reads `moved` with
+/* The install previews' host-port clashes: the server checks the ports an install would publish and
+   says what holds each one. A clash on the lan web port a first install would move reads `moved` with
    the port it picks; anything else reads `blocked` and fails the allocation step with the same words. The
    dialog only shows the lines — the install itself decides, and nothing here is a gate. */
 

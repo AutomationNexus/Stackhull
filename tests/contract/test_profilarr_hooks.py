@@ -1,4 +1,4 @@
-"""WP-27a: profilarr v2's first-run claim, key-in-environment contract, Arr entries and ``login_check``."""
+"""Profilarr v2's first-run claim, key-in-environment contract, Arr entries and ``login_check``."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def test_login_check_answers_on_off_unknown(pilot):
 
 
 def test_login_check_without_the_bypass_column_goes_by_the_user_row(pilot):
-    # profilarr 2.3.1 dropped auth_settings.local_bypass_enabled (RISKS R49)
+    # profilarr 2.3.1 dropped auth_settings.local_bypass_enabled
     env = pilot("profilarr")
     make_db(env, users=0, bypass=None)
     assert phase(env, "login_check").value == "off"
@@ -151,7 +151,7 @@ def test_login_check_without_the_bypass_column_goes_by_the_user_row(pilot):
 
 
 def make_v1_db(env, auth_rows=1, schema=True):
-    """The v1 line's ``profilarr.db`` at the config root (``v1.cutover`` keeps that image until MIGRATION section 9.1)."""
+    """The v1 line's ``profilarr.db`` at the config root (``v1.cutover`` keeps that image until the upgrade off it)."""
     path = env.dir("profilarr") / "profilarr.db"
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
@@ -263,7 +263,7 @@ def test_an_entry_at_another_address_with_the_managed_name_is_not_deleted(pilot)
     before = len(env.profilarr.requests)
     why = unlink(LinkCtx(env.rt), link)
     assert why and "old-sonarr" in why and "leaving it alone" in why
-    assert [e["url"] for e in env.profilarr.arr] == ["http://old-sonarr:8989"]  # not Stackhull's: untouched
+    assert [e["url"] for e in env.profilarr.arr] == ["http://old-sonarr:8989"]  # not StackHull's: untouched
     assert not any(p == "/arr?/delete" for _m, p in env.profilarr.requests[before:])
 
 
@@ -315,7 +315,7 @@ def test_a_redirect_away_from_the_arr_page_is_a_link_failure(pilot):
 
 
 def test_every_form_post_carries_a_host_equal_to_the_origin_authority(pilot):
-    # SvelteKit's CSRF check (proven on the VM, WP-38b): Origin http://profilarr:6868 needs Host profilarr:6868
+    # SvelteKit's CSRF check (proven on the VM): Origin http://profilarr:6868 needs Host profilarr:6868
     env = pilot("profilarr", "sonarr")
     assert phase(env, "post_install", mode="install").ok
     assert run(env).results[0].status == "ok"

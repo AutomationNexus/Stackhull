@@ -1,4 +1,4 @@
-"""WP-11 part c: the committed OpenAPI schema matches the live app."""
+"""The committed OpenAPI schema matches the live app."""
 
 from __future__ import annotations
 

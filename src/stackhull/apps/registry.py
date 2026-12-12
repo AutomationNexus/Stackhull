@@ -17,57 +17,57 @@ from stackhull.apps.switch import GROUPS
 from stackhull.links.capabilities import Capability
 
 
-# The privilege allowlist (ADR-016, ADR-017; SECURITY section 8): the only bundled
+# The privilege allowlist (SECURITY section 8): the only bundled
 # containers that may add capabilities, set sysctls or bind the Docker socket.
 CAP_ADD_ALLOWED = {("wg-easy", "main"): frozenset({"NET_ADMIN"})}
 SYSCTLS_ALLOWED = {
     ("wg-easy", "main"): frozenset({"net.ipv4.ip_forward", "net.ipv4.conf.all.src_valid_mark"}),
 }
-_GEN_FILE = re.compile(r"app\.g([1-9]\d*)\.yml")  # a later generation of an app (D32); app.yml is 0
+_GEN_FILE = re.compile(r"app\.g([1-9]\d*)\.yml")  # a later generation of an app; app.yml is 0
 PANEL_HOST = "cs"  # the default ``edge.panel_host``; install re-checks against the real setting
 DOCKER_SOCKET_ALLOWED = frozenset({("portainer", "main")})
-# ADR-091: the bundled containers that may read the Docker API through the GET-only socket proxy
-# Stackhull renders beside them. Alloy (WP-259) is the first; Homepage (WP-272) the second.
+# the bundled containers that may read the Docker API through the GET-only socket proxy
+# StackHull renders beside them. Alloy is the first; Homepage the second.
 DOCKER_API_ALLOWED: frozenset[tuple[str, str]] = frozenset({("alloy", "main"), ("homepage", "main")})
-# ADR-091 amendment (WP-272): every allowlisted container gets the base read set (ping, the container list,
+# every allowlisted container gets the base read set (ping, the container list,
 # the network list); this map names the container sub-endpoints it adds on one container, a closed vocabulary
 # from ``dockerapi.CONTAINER_ENDPOINTS`` and empty for an app that needs none. Alloy needs inspect (``json``) and
-# its log stream (``logs``) (WP-256); Homepage's docker status/stats widget needs ``stats`` only, which carries
-# cpu/memory/network counters and no ``Config.Env``. An app that needs ``json`` (inspect) is named in ADR-091:
+# its log stream (``logs``); Homepage's docker status/stats widget needs ``stats`` only, which carries
+# cpu/memory/network counters and no ``Config.Env``. An app that needs ``json`` (inspect) is named explicitly:
 # inspect returns every container's ``Config.Env``.
 DOCKER_API_ENDPOINTS: dict[tuple[str, str], tuple[str, ...]] = {
     ("alloy", "main"): ("json", "logs"),
     ("homepage", "main"): ("stats",),
 }
-# WP-261i: an app with its own login defaults to it (the one exception list), and an app with a web port but no login
-# of its own must not allow a LAN port (it would be reachable with Stackhull's sign-in skipped). Each entry says why.
+# an app with its own login defaults to it (the one exception list), and an app with a web port but no login
+# of its own must not allow a LAN port (it would be reachable with StackHull's sign-in skipped). Each entry says why.
 LOGIN_DEFAULT_EXCEPTIONS = {
     "adguard": "its sign-in limiter sees every visitor as the proxy address, so failed sign-ins from anyone pause everyone's "
                "sign-in: the StackHull sign-in goes first and only the DNS client paths bypass it",
-    "rustdesk": "no web UI: own_login is its client password, which Stackhull never claims; it is already app-only",
+    "rustdesk": "no web UI: own_login is its client password, which StackHull never claims; it is already app-only",
 }
 LAN_LOGIN_EXCEPTIONS: dict[str, str] = {}  # every bundled app with a web port and no login is internal/domain-only
-CONFIG_ROOT_ALLOWED = frozenset({("code-server", "main")})  # ADR-084: the option-gated config_root mount
-# ADR-093 (WP-261d): the bundled apps that may join a link network (cs-observe) or leave the Stackhull network. Any other
+CONFIG_ROOT_ALLOWED = frozenset({("code-server", "main")})  # the option-gated config_root mount
+# the bundled apps that may join a link network (cs-observe) or leave the StackHull network. Any other
 # app that declares link_networks or on_default_network is a load error, so a custom or lsio app never joins.
-# homepage: its metrics widget reads Prometheus, which is on cs-observe only (WP-272)
+# homepage: its metrics widget reads Prometheus, which is on cs-observe only
 LINK_NETWORK_ALLOWED = frozenset({
     "traefik", "loki", "alloy", "prometheus", "grafana", "ntfy", "uptime-kuma", "homepage",
 })  # fmt: skip
-# WP-272: the bundled apps whose ``configure`` hook is re-run when an app is installed or removed (they keep an
-# index of the others). Behind an allowlist like the rest: a custom app cannot ask Stackhull to run its hook on every
+# the bundled apps whose ``configure`` hook is re-run when an app is installed or removed (they keep an
+# index of the others). Behind an allowlist like the rest: a custom app cannot ask StackHull to run its hook on every
 # other app's lifecycle.
 APP_WATCH_ALLOWED = frozenset({"homepage"})
-# ADR-093 amendment (WP-267): the bundled sidecars that may join a link network beside the Stackhull network, keyed
+# the bundled sidecars that may join a link network beside the StackHull network, keyed
 # ``(app, sidecar)`` like DOCKER_API_ALLOWED. They are the metrics exporters of the VPN-capable apps, whose main cannot
-# join one: the exporter is on the Stackhull network (it reaches its app by ``<app>:<web port>``) and on cs-observe
+# join one: the exporter is on the StackHull network (it reaches its app by ``<app>:<web port>``) and on cs-observe
 # (Prometheus reaches it), and never in the VPN namespace. Any other sidecar's networks never change.
 SIDECAR_LINK_NETWORK_ALLOWED: frozenset[tuple[str, str]] = frozenset(
     (app, "exporter") for app in ("sonarr", "radarr", "lidarr", "prowlarr", "sabnzbd", "qbittorrent"))
 
 
 def _privilege_problems(m: AppManifest) -> Iterable[str]:
-    custom = m.group == "custom"  # its cap_add goes through the WP-35 guardrails, never this allowlist
+    custom = m.group == "custom"  # its cap_add goes through the custom-app guardrails, never this allowlist
     for key, c in m.all_containers.items():
         where = (m.id, key)
         for cap in () if custom else c.cap_add:
@@ -91,13 +91,13 @@ def _privilege_problems(m: AppManifest) -> Iterable[str]:
 
 
 def _reach_problems(apps: Mapping[str, AppManifest]) -> Iterable[str]:
-    """Every consumer of a capability shares a network with every provider of it (ADR-093, D50).
+    """Every consumer of a capability shares a network with every provider of it.
 
-    A consumer is on its own stack network, and while linked it joins each provider's stack network (WP-284), so
+    A consumer is on its own stack network, and while linked it joins each provider's stack network, so
     a cross-stack pair shares ``cs-<provider stack>`` without declaring a link network. Judged at exposure
     ``internal``, the narrowest attachment: a link hook reaches its provider by the app-id alias, and Docker
     resolves an alias only across a shared network. A capability served from a sidecar is judged by that
-    container's networks (WP-267): a sidecar joins its declared link networks beside the Stackhull network, not its app's
+    container's networks: a sidecar joins its declared link networks beside the StackHull network, not its app's
     stack network, so the consumer must share one of those (the exporter/``cs-observe`` case). A custom provider
     contributes no join, and the built-in app (``CORE``, Traefik) is reachable from every consumer: it lives on the
     core network and joins every stack network.
@@ -106,7 +106,7 @@ def _reach_problems(apps: Mapping[str, AppManifest]) -> Iterable[str]:
     own = {i: linknet.container_networks(m, "main", "internal") | {stack[i]} for i, m in apps.items()}
 
     def served(p: AppManifest, cap: str) -> set[str]:
-        """Return the networks of the container that serves ``cap``: its provide's sidecar (WP-267), else main."""
+        """Return the networks of the container that serves ``cap``: its provide's sidecar, else main."""
         out: set[str] = set()
         for x in p.provides:
             if str(x.capability) == cap:
@@ -152,7 +152,7 @@ class Registry:
         apps = {m.id: m for m in manifests}
         self._generations = {i: dict(g) for i, g in (generations or {}).items() if i in apps}  # app -> {N: manifest}
         self._lock = threading.Lock()
-        self._fixtures = dict(fixtures or {})  # fixture app id -> its app dir (ADR-007)
+        self._fixtures = dict(fixtures or {})  # fixture app id -> its app dir
         self._packs = dict(packs or {})  # pack app id -> its app dir (operator app packs)
         self.icon_root: Any = None  # where bundled icons live; ``None`` = the package (tests point it elsewhere)
         self._state = (apps, self._edges_of(apps))  # swapped as one value by ``set_custom``
@@ -258,7 +258,7 @@ class Registry:
         return registry
 
     def set_custom(self, manifests: Mapping[str, AppManifest]) -> None:
-        """Replace the operator's custom apps in place (WP-35), so every holder of this registry sees them.
+        """Replace the operator's custom apps in place, so every holder of this registry sees them.
 
         ``RegistryError`` (nothing changes) when one is not group ``custom``, shadows another app or is inconsistent.
         """
@@ -384,7 +384,7 @@ class Registry:
 
     @staticmethod
     def _stack_problems(apps: Mapping[str, AppManifest], stacks: Mapping[str, Stack] | None = None) -> Iterable[str]:
-        """Each app that is not ``builtin`` or ``custom`` names a known stack (D35)."""
+        """Each app that is not ``builtin`` or ``custom`` names a known stack."""
         stacks = STACKS if stacks is None else stacks
         for m in sorted(apps.values(), key=lambda a: a.id):
             if m.group not in ("builtin", "custom") and m.group not in stacks:
@@ -412,11 +412,11 @@ class Registry:
         exceptions: Mapping[str, str] | None = None,
         lan_exceptions: Mapping[str, str] | None = None,
     ) -> Iterable[str]:
-        """Hold the bundled set to the login policy of 2026-11-29 (WP-261i).
+        """Hold the bundled set to the login policy of 2026-11-29.
 
         An app with its own login (``own_login`` and ``app`` allowed) defaults to it; an app without one defaults to
-        its SSO mode, and its Stackhull sign-in stays on. An app with a web port and no login of its own may not allow a LAN
-        port: a LAN port skips Stackhull's sign-in, so the app would be open to the network. A ``login_policy`` app must have
+        its SSO mode, and its StackHull sign-in stays on. An app with a web port and no login of its own may not allow a LAN
+        port: a LAN port skips StackHull's sign-in, so the app would be open to the network. A ``login_policy`` app must have
         its own login, ``app`` allowed and a non-``app`` SSO mode to start behind: without one it would install
         straight on ``app`` with no transitional gate. The exceptions are the dicts above, each entry carrying its
         reason.
@@ -430,7 +430,7 @@ class Registry:
                 yield f"{m.id}: auth.default must be its SSO mode {m.sso_mode!r} (it has no login of its own)"
             if m.http_port and not m.own_login and "lan" in m.exposure.allowed and m.id not in lan_exceptions:
                 yield (f"{m.id}: exposure.allowed must not include lan (no login of its own: a LAN port skips "
-                        "the Stackhull sign-in) or an exception")  # fmt: skip
+                        "the StackHull sign-in) or an exception")  # fmt: skip
             if m.login_policy:
                 if not m.own_login or "app" not in m.auth_allowed:
                     yield f"{m.id}: login_policy needs its own login and 'app' allowed"

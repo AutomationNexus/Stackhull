@@ -1,4 +1,4 @@
-"""WP-261d/WP-287: the legacy ``cs-observe`` link network is ensured before a deploy and kept by a remove (ADR-093, D50)."""
+"""The legacy ``cs-observe`` link network is ensured before a deploy and kept by a remove."""
 
 from __future__ import annotations
 

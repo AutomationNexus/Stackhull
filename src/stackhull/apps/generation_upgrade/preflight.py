@@ -1,9 +1,9 @@
-"""The checks every generation upgrade shares (WP-233a); a provider adds its own (``Provider.preflight``).
+"""The checks every generation upgrade shares; a provider adds its own (``Provider.preflight``).
 
 Framework-owned, in this order: a v1 migration applied but not finalized (``migration_unfinalized``), the app not
 installed (``not_installed``), the host not on the provider's from-generation (``generation``) and a newest run of
 the hop left ``restore_needed`` (``restore_needed``: a new upgrade over it would bury its snapshot). Nothing here
-mutates. ``recheck`` is the part a provider runs again under its locks, right before its first write (S6).
+mutates. ``recheck`` is the part a provider runs again under its locks, right before its first write.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from stackhull.migrate import ledger
 def _name(rt: Any, app: str) -> str:
     try:
         return str(rt.registry.get(app).name or app)
-    except Exception:  # noqa: BLE001 - an app that left the catalog: its id
+    except Exception:  # an app that left the catalog: its id
         return app
 
 

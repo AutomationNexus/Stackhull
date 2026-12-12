@@ -1,4 +1,4 @@
-"""WP-215f: every ``tests/gate/*.sh`` parses, and none carries a literal IP outside the documentation ranges."""
+"""Every ``tests/gate/*.sh`` parses, and none carries a literal IP outside the documentation ranges."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def test_bash_parses_every_gate_script(script):
 
 def test_no_gate_script_has_a_public_ip_literal():
     h = _hygiene()
-    files = [p.relative_to(ROOT).as_posix() for p in [*SCRIPTS, *GATE.glob("stalwart_*.py"), *GATE.glob("audit_r2_*.py")]]
+    files = [p.relative_to(ROOT).as_posix() for p in [*SCRIPTS, *GATE.glob("stalwart_*.py"), *GATE.glob("hardening_*.py")]]
     assert h._scan(ROOT, files, "v4") == []
     assert h._scan(ROOT, files, "v6") == []
 
@@ -75,12 +75,12 @@ def test_the_stalwart_exchange_gate_refuses_from_stdin_without_the_sandbox_flag(
     assert b"refusing: set CS_GATE_SANDBOX=1" in res.stderr
 
 
-# --- WP-347a: the R2 gate driver (appended here on purpose: the parallel WP-348d builder edits the middle) ----
+# --- the hardening gate driver ---------------------------------------------------------------------------------
 
 
-def test_the_audit_r2_gate_is_sandbox_only_and_has_no_secret_on_argv():
-    path = GATE / "audit_r2_gate.sh"
-    assert path.is_file(), "tests/gate/audit_r2_gate.sh does not exist"
+def test_the_hardening_gate_is_sandbox_only_and_has_no_secret_on_argv():
+    path = GATE / "hardening_gate.sh"
+    assert path.is_file(), "tests/gate/hardening_gate.sh does not exist"
     text = path.read_text(encoding="utf-8")
     assert 'CS_GATE_SANDBOX:-}" != 1' in text
     assert "--password" not in text
@@ -91,8 +91,8 @@ def test_the_audit_r2_gate_is_sandbox_only_and_has_no_secret_on_argv():
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="no bash on this host")
-def test_the_audit_r2_gate_refuses_without_the_sandbox_flag():
-    text = (GATE / "audit_r2_gate.sh").read_bytes().replace(CRLF, LF)
+def test_the_hardening_gate_refuses_without_the_sandbox_flag():
+    text = (GATE / "hardening_gate.sh").read_bytes().replace(CRLF, LF)
     res = subprocess.run(["bash", "-s"], input=text, capture_output=True, check=False,
                          env={**os.environ, "CS_GATE_SANDBOX": ""})
     assert res.returncode == 2, res.stderr[:300]

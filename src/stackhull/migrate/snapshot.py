@@ -1,10 +1,10 @@
-"""The v1 snapshot (MIGRATION section 5, step 0): everything rollback needs, kept at 0700/0600.
+"""The v1 snapshot: everything rollback needs, kept at 0700/0600.
 
 It lives in ``<run>/v1/`` and holds values (the state root, ``docker inspect`` with env, each compose
 project's live ``.env``), so it is never read into the ledger or a log. Live files are the truth
-(WP-69, RISKS R62): compose and ``.env`` files are copied byte-for-byte and v1 is never re-rendered. Plain archives (ADR-014): a v1 rollback must not depend on a
-backup key that Stackhull manages. The ledger gets only the image digests. v1's cert dumper output dir is copied
-too (``cert_output``, WP-183): a rollback writes it back after the recreated dumper has dumped again.
+so compose and ``.env`` files are copied byte-for-byte and v1 is never re-rendered. Plain archives: a v1 rollback must not depend on a
+backup key that StackHull manages. The ledger gets only the image digests. v1's cert dumper output dir is copied
+too (``cert_output``): a rollback writes it back after the recreated dumper has dumped again.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from stackhull.migrate import cert_output
 from stackhull.migrate.ledger import Ledger, migration_root
 
 V1_PROJECT = "cognitivesystems"
-MAX_HOPS = 8  # snapshot copies followed back to v1's file (a copy of a copy, WP-130)
+MAX_HOPS = 8  # snapshot copies followed back to v1's file (a copy of a copy)
 
 
 @dataclass
@@ -42,8 +42,8 @@ class SnapshotIndex:
     networks: list[str] = field(default_factory=list)
     configs: dict[str, list[str]] = field(default_factory=dict)  # app id -> archive file names
     env_files: dict[str, str] = field(default_factory=dict)  # compose working dir -> copy in compose/
-    compose_sources: dict[str, str] = field(default_factory=dict)  # copy in compose/ -> the v1 file (WP-127)
-    cert_output: dict[str, Any] = field(default_factory=dict)  # the dumper output dirs copied (WP-183), no entries
+    compose_sources: dict[str, str] = field(default_factory=dict)  # copy in compose/ -> the v1 file
+    cert_output: dict[str, Any] = field(default_factory=dict)  # the dumper output dirs copied, no entries
     bytes: int = 0
 
 
@@ -72,7 +72,7 @@ def _dump(path: Path, obj: Any) -> None:
 def _excludes(registry: Any, app_id: str) -> tuple[list[str], list[str]]:
     try:
         spec = registry.get(app_id).snapshot
-    except Exception:  # noqa: BLE001 - an app without a manifest still gets its tarball
+    except Exception:  # an app without a manifest still gets its tarball
         return [], []
     return list(spec.exclude), list(spec.sqlite)
 
@@ -80,7 +80,7 @@ def _excludes(registry: Any, app_id: str) -> tuple[list[str], list[str]]:
 def _manifest_name(registry: Any, app_id: str) -> str | None:
     try:
         return str(registry.get(app_id).name)
-    except Exception:  # noqa: BLE001 - as _excludes
+    except Exception:  # as _excludes
         return None
 
 
@@ -89,7 +89,7 @@ def glob_base(src: str | Path, config_root: str | None, name: str | None) -> str
 
     ``snapshot.exclude`` and ``snapshot.sqlite`` are relative to ``<config_root>/<manifest.name>``, while
     v1 mounts dirs below it (``<config_root>/<App>/config``), so the globs are rebased before they are
-    matched (WP-129). The top dir must be the manifest's name, compared case-insensitively because v1
+    matched. The top dir must be the manifest's name, compared case-insensitively because v1
     spells some differently. Otherwise ``""`` is returned, which keeps the globs relative to the mount itself.
     """
     if not config_root or not name:
@@ -188,7 +188,7 @@ def defines(path: Path, service: str | None) -> bool:
 def run_copy(path: Path | str) -> tuple[Path, str] | None:
     """Return ``(<run>/v1, copy name)`` when ``path`` is a snapshot copy in ``<state>/migration/<run>/v1/compose/``.
 
-    A v1 container a rollback recreated from that copy (before WP-130) carries it in its ``config_files`` label.
+    A v1 container a rollback recreated from that copy (in older versions) carries it in its ``config_files`` label.
     """
     p = Path(os.path.normpath(path))
     if len(p.parts) >= 5 and p.parts[-5] == "migration" and p.parts[-3:-1] == ("v1", "compose"):
@@ -197,7 +197,7 @@ def run_copy(path: Path | str) -> tuple[Path, str] | None:
 
 
 def original_compose(src: Path, wdir: str | None, service: str | None) -> Path | None:
-    """Return the v1 compose file a label entry stands for; never a snapshot copy (WP-130).
+    """Return the v1 compose file a label entry stands for; never a snapshot copy.
 
     ``src`` itself unless it is a snapshot copy. A copy is mapped back through its run's ``index.json``
     ``compose_sources`` (followed through a copy of a copy), else to ``<wdir>/docker-compose.yml`` when that
@@ -220,7 +220,7 @@ def original_compose(src: Path, wdir: str | None, service: str | None) -> Path |
 
 
 def _sources(plan: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return the plan's apps, their sidecars, then the removals (a leftover's compose file is its own, WP-127)."""
+    """Return the plan's apps, their sidecars, then the removals (a leftover's compose file is its own)."""
     rows = [e for a in plan.get("apps", []) for e in (a, *a.get("sidecars", []))]
     return rows + list((plan.get("removals") or {}).get("containers") or [])
 
@@ -252,7 +252,7 @@ def take_snapshot(
     state_root = Path(state_path).parent if state_path else None
     if state_root is not None and state_root.is_dir():
         # bytes and symlinks only: v1's state root is setgid (02775), and a copystat of that mode is EPERM
-        # under the unit's RestrictSUIDSGID=yes (WP-113); rollback never restores from this copy
+        # under the unit's RestrictSUIDSGID=yes; rollback never restores from this copy
         copy_tree(state_root, root / "state", keep_attrs=False)
         say("copied the v1 state root")
     comp = ensure_dir(root / "compose")
@@ -263,7 +263,7 @@ def take_snapshot(
         wdir = e.get("compose_working_dir")
         for f in e.get("compose_files") or []:
             src = compose_source(wdir, f)
-            if run_copy(src) is not None:  # a label a rollback left: copy v1's own file, never the copy (WP-130)
+            if run_copy(src) is not None:  # a label a rollback left: copy v1's own file, never the copy
                 orig = original_compose(src, wdir, e.get("compose_service"))
                 say(f"{e.get('v1_container') or e.get('container')}: compose label names a snapshot copy; "
                     + (f"copying v1's {'/'.join(orig.parts[-2:])}" if orig else "no v1 original left, not copied"))

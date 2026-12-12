@@ -1,4 +1,4 @@
-"""WP-49: the ``system/setup/install`` routes (SECURITY S3, S4: the admin cookie and the CSRF header)."""
+"""The ``system/setup/install`` routes (the admin cookie and the CSRF header)."""
 
 from __future__ import annotations
 

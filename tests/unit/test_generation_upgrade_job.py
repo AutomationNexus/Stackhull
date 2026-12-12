@@ -1,4 +1,4 @@
-"""WP-233a: the ``app.generation_upgrade`` job against a fake provider: operator only, the params, the framework
+"""The ``app.generation_upgrade`` job against a fake provider: operator only, the params, the framework
 checks before the provider runs, rollback (never after a finalize) and the framework-owned finalize."""
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def go(env, actor="operator", **params):
     ctx = Ctx(env.rt, _job_row(env.db, actor, params))
     try:
         gjob._job(ctx, params)
-    except BaseException as exc:  # noqa: BLE001 - returned to the test
+    except BaseException as exc:  # returned to the test
         return ctx, exc
     return ctx, None
 

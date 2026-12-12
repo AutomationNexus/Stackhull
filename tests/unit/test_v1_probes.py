@@ -1,4 +1,4 @@
-"""The v1 app probes (WP-16 part b1): key readers, the GET-only client, the offline qbit check."""
+"""The v1 app probes: key readers, the GET-only client, the offline qbit check."""
 
 from __future__ import annotations
 
@@ -320,7 +320,7 @@ SOLVERS = {"flaresolverr": "flaresolverr", "172.30.0.9": "flaresolverr"}
     ({"name": "FS", "implementation": "FlareSolverr", "host": "http://FlareSolverr:8191"},
      ("takeover", "flaresolverr", "FlareSolverr (CS)")),
     ({"name": "FlareSolverr (CS)", "implementation": "FlareSolverr", "host": "http://flaresolverr:8191/"},
-     ("untouched", None, None)),  # already Stackhull's
+     ("untouched", None, None)),  # already StackHull's
     ({"name": "FlareSolverr (StackHull)", "implementation": "FlareSolverr", "host": "http://flaresolverr:8191/"},
      ("untouched", None, None)),  # either display suffix counts as ours
     ({"name": "FS", "implementation": "FlareSolverr", "host": "http://172.30.0.9:8191/"}, ("untouched", None, None)),
@@ -328,7 +328,7 @@ SOLVERS = {"flaresolverr": "flaresolverr", "172.30.0.9": "flaresolverr"}
     ({"name": "Socks", "implementation": "Socks5", "host": "flaresolverr"}, ("untouched", None, None)),
 ])  # fmt: skip
 def test_classify_an_indexer_proxy_as_the_prowlarr_hook_takes_it_over(item, want):
-    """WP-139: a solver alias (the hook's own ``_solver_alias``) that maps to a v1 app; an IP is not taken over."""
+    """A solver alias (the hook's own ``_solver_alias``) that maps to a v1 app; an IP is not taken over."""
     got = v1_probes.classify_link(item, SOLVERS, "indexer_proxies")
     assert (got["class"], got["target"], got["rename"]) == want
 
@@ -381,6 +381,6 @@ def _px(name, cls):
     ([_px("Other (StackHull)", "untouched"), _px("A", "takeover")], [None, "FlareSolverr (CS)"]),
 ])  # fmt: skip
 def test_only_the_first_proxy_takeover_keeps_the_rename(links, want):
-    """WP-140: the hook renames one proxy; the other takeovers are retargeted under their own name."""
+    """The hook renames one proxy; the other takeovers are retargeted under their own name."""
     v1_probes.name_proxy_takeovers(links)
     assert [x["rename"] for x in links] == want and all(x["class"] != "takeover" or x["name"] != "Socks" for x in links)

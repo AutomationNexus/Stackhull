@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals())
 const D = (c: string) => `sha256:${c.repeat(64)}`
 const preview = (
   candidates: Schemas['CleanupPreview']['candidates'] = [
-    { repo: 'lscr.io/linuxserver/sonarr', tag: '', digest: D('a'), size: 2048, reason: 'old image of a Stackhull repository' },
+    { repo: 'lscr.io/linuxserver/sonarr', tag: '', digest: D('a'), size: 2048, reason: 'old image of a StackHull repository' },
     { repo: '<none>', tag: '', digest: D('b'), size: 1024, reason: 'dangling' },
   ],
 ): Schemas['CleanupPreview'] => ({
@@ -40,7 +40,7 @@ test('Preview shows the three groups: removed with total, kept for rollback, lef
   const kept = within(screen.getByRole('region', { name: 'Kept for rollback' }))
   expect(kept.getByRole('cell', { name: 'sonarr' })).toBeInTheDocument()
   expect(kept.getByText('cccccccccccc')).toBeInTheDocument()
-  const left = within(screen.getByRole('region', { name: 'Not managed by Stackhull' }))
+  const left = within(screen.getByRole('region', { name: 'Not managed by StackHull' }))
   expect(left.getByText('3 images')).toBeInTheDocument()
   expect(sent(f, 'POST /api/system/cleanup/preview')).toBeDefined()
 })
@@ -75,7 +75,7 @@ test('an expired preview shows the API message and re-enables Apply', async () =
   expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled()
 })
 
-test('an unexpected failure shows its daemon error id; a validation failure shows none (WP-328)', async () => {
+test('an unexpected failure shows its daemon error id; a validation failure shows none', async () => {
   stubFetch({
     'POST /api/system/cleanup/preview': res(
       { code: 'internal', message: 'boom', detail: { error_id: 'abcdef123456' } }, 500,

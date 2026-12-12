@@ -1,4 +1,4 @@
-/* The /logs page (WP-340b): the daemon journal and any installed app's containers in one explorer. The stream is
+/* The /logs page: the daemon journal and any installed app's containers in one explorer. The stream is
    one EventSource per control key, so every assertion reads the fake's URL and its close() calls. */
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

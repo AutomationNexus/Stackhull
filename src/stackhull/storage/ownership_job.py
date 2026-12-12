@@ -1,4 +1,4 @@
-"""The ``storage.ownership`` job: apply the media uid/gid across the data roots (ARCH section 9)."""
+"""The ``storage.ownership`` job: apply the media uid/gid across the data roots."""
 
 from __future__ import annotations
 

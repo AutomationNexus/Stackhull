@@ -1,10 +1,10 @@
-"""Per-app v1 config readers, the GET-only app client and the offline qbit check (WP-16 part b1).
+"""Per-app v1 config readers, the GET-only app client and the offline qbit check.
 
 Notes
 -----
-Strictly read-only (RISKS R14): files go through ``read_file``, SQLite only through
+Strictly read-only: files go through ``read_file``, SQLite only through
 ``private_copy`` (the live file is never opened), and app APIs through ``ProbeClient``, which
-can only ``GET``. A key is a ``Secret`` held just long enough to use (S1): the report gets
+can only ``GET``. A key is a ``Secret`` held just long enough to use: the report gets
 ``present | missing | unreadable`` and never a value. ``config.js`` is parsed statically and never
 executed. qBittorrent is never logged in to: its credential candidates are checked offline.
 """
@@ -58,12 +58,13 @@ _ENDPOINTS = {  # kind -> (API path, table)
     "download_clients": ("downloadclient", "DownloadClients"),
     "notifications": ("notification", "Notifications"),
     "applications": ("applications", "Applications"),
-    "indexer_proxies": ("indexerProxy", "IndexerProxies"),  # step 8's prowlarr link takes v1's FlareSolverr over (WP-139)
+    "indexer_proxies": ("indexerProxy", "IndexerProxies"),  # step 8's prowlarr link takes v1's FlareSolverr over
     "root_folders": ("rootfolder", "RootFolders"),
 }  # fmt: skip
 _PROWLARR_ONLY = ("applications", "indexer_proxies")
-# autobrr's api_key(name, key) is assumed until WP-28; a predecessor host names its key under an earlier spelling.
-_AUTOBRR = (f"SELECT name, key FROM api_key WHERE name IN ({','.join('?' * len(NAMES))})", "autobrr.db")
+# autobrr's api_key(name, key) is assumed, not verified; a predecessor host names its key under an earlier spelling.
+_AUTOBRR = (f"SELECT name, key FROM api_key WHERE name IN ({','.join('?' * len(NAMES))})",  # nosec B608 - only ? marks
+            "autobrr.db")
 
 
 class ProbeError(Exception):
@@ -143,7 +144,7 @@ KEY_APPS = frozenset(_FILE_KEYS) | {"autobrr"}
 
 
 def read_key(app: str, dirs: Sequence[Path], tmp: Path) -> tuple[str, Secret | None]:
-    """Read the app's LINKS section 3 key: ``(present | missing | unreadable, Secret or None)``."""
+    """Read the app's key: ``(present | missing | unreadable, Secret or None)``."""
     try:
         if app == "autobrr":
             sql, db = _AUTOBRR
@@ -397,7 +398,7 @@ def classify_link(item: Mapping[str, Any], targets: Mapping[str, str], kind: str
     """Provisional class: rarrnomore -> remove; a mapped app target -> takeover; else untouched.
 
     A Prowlarr indexer proxy is a takeover only as the prowlarr ``cf-solver`` hook takes one over: a FlareSolverr
-    proxy, not ``(CS)``-named, whose ``host`` names a solver alias (``_solver_alias``) that maps to a v1 app (WP-139).
+    proxy, not ``(CS)``-named, whose ``host`` names a solver alias (``_solver_alias``) that maps to a v1 app.
     """
     if kind == "indexer_proxies":
         alias = prowlarr_hooks._solver_alias(item.get("host"))
@@ -418,7 +419,7 @@ def name_proxy_takeovers(links: list[dict[str, Any]]) -> None:
     """Keep the ``FlareSolverr (CS)`` rename on the one proxy the hook renames; the other takeovers keep their name.
 
     The ``cf-solver`` hook renames an existing ``FlareSolverr (CS)`` proxy, else the first (lowest id) v1 one, and
-    retargets the other v1 solver proxies under their own name and tags (WP-140).
+    retargets the other v1 solver proxies under their own name and tags.
     """
     px = [x for x in links if x.get("app") == "prowlarr" and x.get("kind") == "indexer_proxies"]
     base = strip_suffix(prowlarr_hooks.PROXY_NAME)
@@ -525,7 +526,7 @@ def _verify(stored: tuple[bytes, bytes], candidate: str) -> bool:
 
 
 def qbit_candidates(dirs: Mapping[str, Sequence[Path]], tmp: Path) -> dict[str, list[Secret]]:
-    """Plaintext candidates from crossseed and the sonarr/radarr DB copies (LINKS 3.1)."""
+    """Plaintext candidates from crossseed and the sonarr/radarr DB copies."""
     raw: dict[str, list[Any]] = {}
     js = read_text(dirs.get("crossseed", ()), ("config.js",))
     parsed = parse_config_js(js) if js else None
@@ -550,7 +551,7 @@ def check_qbit_candidates(conf: str | None, candidates: Mapping[str, Sequence[Se
     r"""Verify candidates offline against ``WebUI\Password_PBKDF2``: no login, no ``POST``.
 
     ``verified`` names the matching source, ``no_match`` found none, and ``unverified`` means there
-    was no usable hash. The one live login is WP-40's.
+    was no usable hash. The one live login is the cutover's.
     """
     stored = _qbit_hash(conf)
     if stored is None:
@@ -561,7 +562,7 @@ def check_qbit_candidates(conf: str | None, candidates: Mapping[str, Sequence[Se
     return {"result": "no_match", "candidates": sum(len(v) for v in candidates.values()), "deferred_to": "apply"}
 
 
-# ---------------------------------------------------------------- the Vaultwarden admin token (WP-69)
+# ---------------------------------------------------------------- the Vaultwarden admin token
 
 MATCH, MISMATCH, ABSENT, PLAINTEXT = "match", "mismatch", "absent", "plaintext"
 
@@ -570,7 +571,7 @@ def state_secret(state_path: str | Path, v1_key: str) -> Secret | None:
     """Return the plaintext at dotted ``v1_key`` in v1's ``state.json`` or ``None``, swallowing every error."""
     try:
         value = _dig(json.loads(read_file(state_path)), v1_key)
-    except Exception:  # noqa: BLE001 - a probe never raises, and never carries a value out
+    except Exception:  # a probe never raises, and never carries a value out
         return None
     return Secret(v1_key, value) if isinstance(value, str) and value else None
 
@@ -599,5 +600,5 @@ def vaultwarden_admin_token(env_text: str | None, plaintext: Secret | None) -> s
         return PLAINTEXT
     try:
         return MATCH if plaintext is not None and argon2id_verify(stored, plaintext.reveal()) else MISMATCH
-    except Exception:  # noqa: BLE001 - a malformed hash is a mismatch, never an exception text
+    except Exception:  # a malformed hash is a mismatch, never an exception text
         return MISMATCH

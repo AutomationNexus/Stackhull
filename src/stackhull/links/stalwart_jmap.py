@@ -1,4 +1,4 @@
-"""Stalwart 1.x management client: JMAP ``x:<Object>/{get,set,query}`` calls (WP-215a, D32).
+"""Stalwart 1.x management client: JMAP ``x:<Object>/{get,set,query}`` calls.
 
 Notes
 -----
@@ -7,7 +7,7 @@ Stalwart 0.16 and later drop ``config.toml`` and the REST ``/api/*`` endpoints; 
 reference pages (``stalw.art/docs/ref/object/{domain,network-listener,certificate,mta-sts,http,system-settings,
 account}``): ``x:Domain``, ``x:NetworkListener``, ``x:Certificate``, ``x:Account`` (collections) and
 ``x:MtaSts``, ``x:Http``, ``x:SystemSettings`` (singletons, id ``singleton``). Shapes the docs do not pin down
-are listed as unverified in STALWART-SPEC section 7 and proven in WP-215g (the ``dnsZoneFile`` text format,
+are listed here (the ``dnsZoneFile`` text format,
 Basic auth on JMAP, an unauthenticated session answering 401).
 
 Every ``set`` helper reads first and sends nothing when the server already matches; it returns a ``JmapPlan``
@@ -34,7 +34,7 @@ MAX_REDIRECTS = 3
 # the forwarded-header answer (both the 0.x migration's answers file and the JMAP Http singleton use it)
 FORWARDED_IP_SOURCE = "xForwardedFor"
 FORWARDED_HOPS = 1
-LISTENERS = {  # name -> (port, protocol, implicitTls, useTls): the six listeners Stackhull manages (STALWART-SPEC 2)
+LISTENERS = {  # name -> (port, protocol, implicitTls, useTls): the six listeners StackHull manages
     "smtp": (25, "smtp", False, True),
     "submissions": (465, "smtp", True, True),
     "submission": (587, "smtp", False, True),
@@ -111,7 +111,7 @@ def _default_transport(method: str, url: str, headers: dict[str, str], body: byt
 
 
 class StalwartJmap:
-    """One Stalwart server's management API, authenticated as ``user`` (HTTP Basic, unverified on 1.1.1: U2)."""
+    """One Stalwart server's management API, authenticated as ``user`` (HTTP Basic, unverified on 1.1.1)."""
 
     def __init__(self, base_url: str, user: str, password: str, *, timeout: float = 15.0,
                  transport: Transport | None = None) -> None:  # fmt: skip
@@ -264,7 +264,7 @@ class StalwartJmap:
         self._plan_update(obj, SINGLETON, self.singleton(obj), want, label or obj, plan, apply)
         return plan
 
-    # ---- Exchange (1.2+, UNVERIFIED shape until the R2 gate proves it) ---------------------------------
+    # ---- Exchange (1.2+, UNVERIFIED shape until a real host proves it) ---------------------------------
 
     def exchange_readable(self) -> bool | None:
         """Say whether ``x:Exchange`` can be read: True, False when the role forbids it, None when unknown.
@@ -319,7 +319,7 @@ class StalwartJmap:
         """Set the ``MtaSts`` singleton: ``mode`` testing/enforce/disable, ``mxHosts`` (empty = system MX)."""
         want: dict[str, Any] = {"mode": mode, "mxHosts": to_set(mx_hosts)}
         if max_age_ms is not None:
-            want["maxAge"] = max_age_ms  # a Duration, milliseconds (default 604800000); units are U5
+            want["maxAge"] = max_age_ms  # a Duration, milliseconds (default 604800000); the unit is unverified
         return self.set_singleton("MtaSts", want, apply=apply)
 
     def set_http(self, client_ip_source: str = FORWARDED_IP_SOURCE, hops: int = FORWARDED_HOPS, *,
@@ -374,7 +374,7 @@ class StalwartJmap:
                         apply: bool = True) -> JmapPlan:  # fmt: skip
         """Ensure a ``Certificate`` that reads ``cert_path``/``key_path`` from disk, and make it the default.
 
-        Whether Stalwart re-reads the files on its own is U4; Stackhull restarts the app after a renewal.
+        Whether Stalwart re-reads the files on its own is unverified; StackHull restarts the app after a renewal.
         """
         want = {"certificate": {"@type": "File", "filePath": cert_path},
                 "privateKey": {"@type": "File", "filePath": key_path}}  # fmt: skip

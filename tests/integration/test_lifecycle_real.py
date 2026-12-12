@@ -1,4 +1,4 @@
-"""WP-08b item 11: install, restart, stop/start and remove one real app on a real daemon.
+"""Install, restart, stop/start and remove one real app on a real daemon.
 
 Needs Linux and Docker (``-m "linux and docker"``); the test host must reach the container
 bridge, since the health gate probes the container's own address. busybox serves the page.
@@ -36,9 +36,9 @@ pytestmark = [pytest.mark.linux, pytest.mark.docker]
 
 
 def _locked(ctx, app_id, fn, *args, **kwargs):
-    """Call a lifecycle function under the locks its job kind holds (``_alloc_lock``): network, then the app."""
+    """Call ``fn(ctx, app_id, ...)`` under the locks its job kind holds (``_alloc_lock``): network, then the app."""
     with ctx.locked("network", f"app:{app_id}"):
-        return fn(ctx, *args, **kwargs)
+        return fn(ctx, app_id, *args, **kwargs)
 
 
 def test_install_restart_stop_start_remove(state_dir, tmp_path, busybox, monkeypatch):

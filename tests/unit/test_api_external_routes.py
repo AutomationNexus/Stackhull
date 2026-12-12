@@ -1,4 +1,4 @@
-"""WP-187a: the external-routes API and ``cs routes``."""
+"""The external-routes API and ``cs routes``."""
 
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ def test_cli_add_list_set_remove(api, cli, capsys):
     assert cli.run("routes", "set", "router", "--auth", "none", "--disable") == 0
     assert "login none" in capsys.readouterr().out
     assert cli.run("routes", "set", "router", "--enable") == 0
-    assert "without the Stackhull login" in capsys.readouterr().err
+    assert "without the StackHull login" in capsys.readouterr().err
     assert cli.run("routes", "set", "router") == 2
     assert cli.run("routes", "list", "--json") == 0
     assert [r["host"] for r in json.loads(capsys.readouterr().out)] == ["router"]

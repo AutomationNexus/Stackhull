@@ -1,6 +1,6 @@
-"""WP-265: SABnzbd's preseeded ``sabnzbd.ini``, host whitelist, seeded login, categories and verdicts, against ``FakeSab``.
+"""SABnzbd's preseeded ``sabnzbd.ini``, host whitelist, seeded login, categories and verdicts, against ``FakeSab``.
 
-Every answer the fake gives is one the pinned ``5.1.3-ls284`` image gave in the WSL smoke (see ``fakes/sabnzbd.py``). The
+Every answer the fake gives is one the pinned ``5.1.3-ls284`` image gave in a smoke run (see ``fakes/sabnzbd.py``). The
 facts the hooks stand on: SABnzbd skips its hostname check while a login is set, so the whitelist protects a login-less
 instance and every arr still reaches it as ``sabnzbd``; ``local_ranges`` does not skip the login (the smoke saw a range
 that held the client still answer 303 to ``/login/``); a wrong key is a plain-text 403, not a JSON 200.
@@ -138,7 +138,7 @@ def test_preseed_writes_key_login_folders_and_the_whitelist_before_the_first_sta
     assert (usenet(env) / "complete").is_dir() and (usenet(env) / "incomplete").is_dir()
     assert "[misc]" in text(env) and "local_ranges" not in text(env)  # the account is the only thing that guards the UI
     if os.name == "posix":
-        # WP-273a (audit L2): the ini holds the UI password and the API key, so not 0664; the app (911:911) still
+        # the ini holds the UI password and the API key, so not 0664; the app (911:911) still
         # owns it and writes it itself
         assert (ini(env).stat().st_mode & 0o777) == 0o660
 

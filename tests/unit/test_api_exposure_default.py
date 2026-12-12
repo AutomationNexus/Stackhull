@@ -1,4 +1,4 @@
-"""WP-262: the API side of the no-domain rule (Store list, install preview, install route, stack and wizard plans)."""
+"""The API side of the no-domain rule (Store list, install preview, install route, stack and wizard plans)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from stackhull.lifecycle import exposure_default as ed
 from stackhull.lifecycle import records
 from stackhull.lifecycle import setup_install as si
 
-# WP-261i: an app with no login of its own no longer allows a LAN port, so with no domain it needs one
+# an app with no login of its own no longer allows a LAN port, so with no domain it needs one
 NEEDS_DOMAIN = {"stalwart", "vaultwarden", "snappymail", "chrome", "firefox", "heimdall", "maintainerr", "threadfin",
                 "cleanuparr", "homepage", "prometheus", "loki", "alloy"}
 LAN_WITHOUT_LOGIN: set[str] = set()
 SKIP_WITHOUT_DOMAIN = NEEDS_DOMAIN
-FALLBACK_TO_LAN = {"jellyfin", "plex", "grafana"}  # a domain default that lan allows: these changed default in WP-262/269
+FALLBACK_TO_LAN = {"jellyfin", "plex", "grafana"}  # a domain default that lan allows: these changed default
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ def test_the_store_list_carries_the_install_exposure_and_needs_domain(no_domain)
     found = apps(no_domain)
     assert {i for i, a in found.items() if a["needs_domain"]} == NEEDS_DOMAIN
     assert found["stalwart"]["install_exposure"] is None
-    # WP-261i: heimdall has no login of its own, so a LAN port is not among its exposures: it needs a domain
+    # heimdall has no login of its own, so a LAN port is not among its exposures: it needs a domain
     assert (found["plex"]["install_exposure"], found["heimdall"]["install_exposure"]) == ("lan", None)
     assert found["heimdall"]["needs_domain"] is True
     assert found["alloy"]["install_exposure"] is None  # domain by default, no LAN placement: it needs a domain
@@ -118,7 +118,7 @@ def test_the_preview_shows_the_fallback_and_the_no_login_warning(no_domain):
     assert (plex["mode"], plex["needs_domain"]) == ("lan", False) and "domain" in plex["allowed"]
     assert plex["lan_without_login"] is False and plex["own_login"] is True  # plex has a login of its own
     heimdall = preview(no_domain, "heimdall")
-    # WP-261i: it has no login of its own and no LAN placement, so it needs a domain before it can install
+    # it has no login of its own and no LAN placement, so it needs a domain before it can install
     assert (heimdall["mode"], heimdall["lan_without_login"], heimdall["needs_domain"]) == ("domain", False, True)
     assert heimdall["own_login"] is False
 
@@ -153,7 +153,7 @@ def test_installing_an_app_that_needs_a_domain_is_a_422_before_anything_is_store
 
 def test_an_explicit_exposure_lets_a_domain_app_through_with_no_domain(no_domain):
     r = no_domain.client().post("/api/apps/vaultwarden/install", json={"exposure": "lan"})
-    assert r.status_code == 422 and "Acknowledge the risk first" in r.json()["message"]  # plain http (WP-261c)
+    assert r.status_code == 422 and "Acknowledge the risk first" in r.json()["message"]  # plain http
     r = no_domain.client().post("/api/apps/vaultwarden/install", json={"exposure": "lan", "acknowledge": ["vaultwarden"]})
     assert r.status_code == 202, r.text
     row = no_domain.rt.db.connection().execute("SELECT params_json FROM jobs WHERE id = ?", (r.json()["job_id"],)).fetchone()

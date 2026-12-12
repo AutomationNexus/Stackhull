@@ -1,4 +1,4 @@
-"""WP-295: an ``extra_hosts`` app target is a static network membership, joined in compose and never by link."""
+"""An ``extra_hosts`` app target is a static network membership, joined in compose and never by link."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def _ctx(rt, m, **over):
 
 
 def reapply(rt, app_id):
-    """``stack_net.reapply`` under the app lock a job would hold (WP-321 asserts it)."""
+    """``stack_net.reapply`` under the app lock a job would hold (the lock-order tests assert it)."""
     with hold(rt, f"app:{app_id}"):
         return stack_net.reapply(rt, rt.registry.get(app_id))
 
@@ -93,7 +93,7 @@ def test_the_target_stack_net_is_joined_in_compose_with_the_alias_and_the_entry_
     _setup(srt)
     doc = yaml.safe_load(_render(srt, "web").compose_yaml)
     nets = doc["services"]["web"]["networks"]
-    # WP-303: the target's home net is below the app's own net, so it can never take the default route
+    # the target's home net is below the app's own net, so it can never take the default route
     assert set(nets) == {"cs-media", "cs-arr"} and nets["cs-arr"] == {"aliases": ["web"], "gw_priority": -1}
     assert "gw_priority" not in nets["cs-media"]
     assert doc["networks"]["cs-arr"] == {"external": True, "name": "cs-arr"}
@@ -236,7 +236,7 @@ def test_the_dry_render_hash_equals_the_deployed_one(srt, monkeypatch):
         records.upsert_app(srt.db, a, options={}, exposure="internal", auth_mode="none")
         records.mark_installed(srt.db, a, 1)
         records.set_desired_state(srt.db, a, "running")
-    with hold(srt, "network", "app:web"):  # what ``_alloc_lock`` declares for a redeploy (WP-321)
+    with hold(srt, "network", "app:web"):  # what ``_alloc_lock`` declares for a redeploy
         redeploy.redeploy_app(StubCtx(srt), "web")
     rec = records.get_app(srt.db, "web")
     deployed = records.active_deployment(srt.db, "web").render_hash

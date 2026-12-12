@@ -1,4 +1,4 @@
-"""Finish an interrupted adoption, and stop a half-adopted host from booting empty (WP-3).
+"""Finish an interrupted adoption, and stop a half-adopted host from booting empty.
 
 ``refuse_if_incomplete`` is the boot guard ``open_runtime`` calls: while a run is ``running``
 and its ``start`` step has not begun, the state tree is not in place yet, so starting the

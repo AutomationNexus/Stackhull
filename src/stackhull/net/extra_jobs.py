@@ -1,4 +1,4 @@
-"""Job kinds ``network.extra_create`` and ``network.extra_delete`` (WP-19, ARCH sections 9 and 10).
+"""Job kinds ``network.extra_create`` and ``network.extra_delete``.
 
 Lock order is ``network`` then the attached ``app:<id>`` locks, sorted. Create is not
 cancellable. Delete is cancellable between app redeploys (``ctx.step``) and never once the Docker

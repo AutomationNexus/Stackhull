@@ -1,4 +1,4 @@
-"""WP-326b: the bridge listener serves two paths to a peer that is not the edge proxy (HARD-2)."""
+"""The bridge listener serves two paths to a peer that is not the edge proxy."""
 
 from __future__ import annotations
 

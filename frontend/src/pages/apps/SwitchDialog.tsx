@@ -1,7 +1,7 @@
-/* The switch dialog (WP-225): the same preview the CLI prints for `cs switch`, then a confirm that repeats the
+/* The switch dialog: the same preview the CLI prints for `cs switch`, then a confirm that repeats the
    preview's hash. A 409 `preview_stale` means the world moved since the preview: it is reloaded, not retried.
    The re-auth prompt is the client's. The job that the confirm queues is followed by the caller (JobView).
-   WP-261g: the target is a new install, so a risky placement of it (a LAN port with no login, a domain with no sign-in
+   the target is a new install, so a risky placement of it (a LAN port with no login, a domain with no sign-in
    in front) is a 422 until the confirm acknowledges it. The dialog never sends that unseen: the first confirm sends no
    acknowledgement, the 422's sentences are put on screen, and the next confirm (with them in view) acknowledges. */
 import { useEffect, useState, type FormEvent } from 'react'

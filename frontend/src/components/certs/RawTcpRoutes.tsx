@@ -6,7 +6,7 @@ type Edge = Schemas['EdgeSettingsResponse']
 
 /**
  * Settings → Domain & certs: the opt-in raw TCP routes. Off by default; an app that declares a raw route is then
- * served on its own Traefik port with no Stackhull sign-in and no TLS termination by us, so the app's own login is
+ * served on its own Traefik port with no StackHull sign-in and no TLS termination by us, so the app's own login is
  * the only gate. Needs a domain; the ports must be forwarded at the router. A change restarts Traefik once.
  */
 export function RawTcpRoutes() {
@@ -43,7 +43,7 @@ export function RawTcpRoutes() {
       </label>
       <div id={help}>
         {domain ? (
-          <p className="muted">Serves an app&apos;s declared raw TCP port through Traefik on its own port, beside the web routes. There is no Stackhull sign-in and Stackhull does not terminate TLS: the app&apos;s own login is the only gate, and every client looks like the Traefik container to the app. Forward those ports at your router. Turning it on or off restarts Traefik once; apps are not redeployed.</p>
+          <p className="muted">Serves an app&apos;s declared raw TCP port through Traefik on its own port, beside the web routes. There is no StackHull sign-in and StackHull does not terminate TLS: the app&apos;s own login is the only gate, and every client looks like the Traefik container to the app. Forward those ports at your router. Turning it on or off restarts Traefik once; apps are not redeployed.</p>
         ) : (
           <p className="muted">Needs a domain: set one above first.</p>
         )}

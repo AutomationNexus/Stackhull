@@ -1,4 +1,4 @@
-"""The edge lifecycle: render, validate, write and reload Traefik's files (ARCH sections 8, 9, 12, 13).
+"""The edge lifecycle: render, validate, write and reload Traefik's files.
 
 One writer owns ``traefik/``: ``apply_edge`` renders ``static.yml`` and the dynamic files
 (``render.traefik`` plus any registered provider), validates the whole set, writes only what
@@ -24,7 +24,7 @@ import yaml
 
 from stackhull.apps import linknet
 from stackhull.apps.registry import RegistryError
-from stackhull.core import activity, runtime_state
+from stackhull.core import activity, naming, runtime_state
 from stackhull.core.atomic import atomic_write
 from stackhull.core.checks import CheckContext, CheckResult, register_check
 from stackhull.core.jobs import JobCancelled, JobConflict, JobContext, register_kind
@@ -57,11 +57,11 @@ TRAEFIK = "traefik"
 _DYNAMIC_FILE = re.compile(r"^dynamic/[A-Za-z0-9_][A-Za-z0-9_.-]*\.ya?ml$")
 EdgeProvider = Callable[[Any], Mapping[str, bytes]]
 _PROVIDERS: dict[str, EdgeProvider] = {}
-POST_APPLY: list[Callable[[Any], None]] = []  # hooks run after every apply (WP-15: uncovered hosts)
+POST_APPLY: list[Callable[[Any], None]] = []  # hooks run after every apply (uncovered hosts)
 
 
 def register_edge_provider(name: str, fn: EdgeProvider) -> None:
-    """Register ``fn(runtime) -> {"dynamic/<name>.yml": bytes}``; WP-15 (``tls``), WP-22 (``tcp``)."""
+    """Register ``fn(runtime) -> {"dynamic/<name>.yml": bytes}``; the ``tls`` and ``tcp`` providers use it."""
     if name in _PROVIDERS:
         raise ValueError(f"edge provider {name!r} is already registered")
     _PROVIDERS[name] = fn
@@ -89,7 +89,7 @@ def _cert_domain(rt: Any, app_id: str) -> str | None:
     ``certs.store`` imports this module, so the import is function-local. A pre-``0620`` database,
     an unknown certificate name or a damaged assignment row degrades to today's ``edge.domain``.
     """
-    from stackhull.certs.store import DEFAULT, CertStore  # noqa: PLC0415 - imports this module
+    from stackhull.certs.store import DEFAULT, CertStore  # imports this module
 
     try:
         store = CertStore(rt)
@@ -98,7 +98,7 @@ def _cert_domain(rt: Any, app_id: str) -> str | None:
             log.warning("app %s: certificate %s has no base domain; rendering on edge.domain",
                         app_id, assigned)  # fmt: skip
         return domain
-    except Exception:  # noqa: BLE001 - rendering the rest of the edge matters more
+    except Exception:  # rendering the rest of the edge matters more
         log.warning("app %s: certificate assignment unreadable; rendering on edge.domain", app_id)
         return None
 
@@ -117,10 +117,10 @@ def render_routes(rt: Any, m: Any) -> tuple[str | None, str | None]:
 
     ``lifecycle.redeploy._prepare`` and the options dry render (``options._hash``) both read them here, so the two
     renders can never disagree on the certificate or the route host: a dry render on ``edge.domain`` after the app was
-    assigned a certificate never matched the running deployment, so ``options.has_pending`` stayed true (WP-272).
+    assigned a certificate never matched the running deployment, so ``options.has_pending`` stayed true.
     ``certs.swap`` imports this module, so the import is function-local.
     """
-    from stackhull.certs import swap  # noqa: PLC0415 - swap imports this module
+    from stackhull.certs import swap  # swap imports this module
 
     return swap.cert_for(rt, m), route_domain(rt, m.id)
 
@@ -141,7 +141,7 @@ def edge_apps(rt: Any) -> list[AppEdge]:
     for app_id in records.installed_apps(rt.db):
         rec = records.get_app(rt.db, app_id)
         try:
-            m = running(rt, rt.registry.get(app_id))  # the route follows a moved port (ADR-077)
+            m = running(rt, rt.registry.get(app_id))  # the route follows a moved port
             out.append(AppEdge(m, rec.exposure, m.effective_auth_mode(rec.auth_mode), cert_domain=_cert_domain(rt, app_id),
                                extra_hosts=tuple(group_hosts(rt, app_id))))
         except RegistryError:
@@ -150,18 +150,18 @@ def edge_apps(rt: Any) -> list[AppEdge]:
 
 
 register_edge_provider("tcp", tcp_provider)  # claimed here so a process without it never deletes _tcp.yml
-register_edge_provider("external", external_routes.provider)  # WP-187: likewise for _external.yml
+register_edge_provider("external", external_routes.provider)  # likewise for _external.yml
 
 
 def ping_sources(rt: Any) -> list[str]:
-    """Return the CIDRs besides loopback that may read Traefik's ``/ping`` and ``/metrics`` (WP-326, NET-9).
+    """Return the CIDRs besides loopback that may read Traefik's ``/ping`` and ``/metrics``.
 
     The core gateways (the host's own health probe arrives from there) and the ``cs-observe`` subnets
     (Prometheus scrapes from there): read live from Docker, else from the stored row, else nothing. Never a
     stack net.
     """
-    from stackhull.lifecycle import stack_net  # noqa: PLC0415 - function-local, as ``_plan`` does for runtime
-    from stackhull.net import ipam  # noqa: PLC0415
+    from stackhull.lifecycle import stack_net  # function-local, as ``_plan`` does for runtime
+    from stackhull.net import ipam
 
     net = rt.settings.network
     out: list[str] = []
@@ -174,7 +174,8 @@ def ping_sources(rt: Any) -> list[str]:
     try:
         live = rt.docker.network_inspect(str(row["network"]) if row else linknet.docker_name("observe"))
     except DockerUnavailable:
-        log.warning("cs-observe could not be inspected; the ping source list uses the stored row")
+        log.warning("%s could not be inspected; the ping source list uses the stored row",
+                    naming.link_network("observe"))  # fmt: skip
     if live is not None:
         out += [str(c["Subnet"]) for c in (live.get("IPAM") or {}).get("Config") or [] if c.get("Subnet")]
     elif row is not None:
@@ -200,14 +201,14 @@ def _plan(rt: Any) -> tuple[dict[str, bytes], tuple[str, ...]]:
 
 
 def _prepare_dirs(rt: Any) -> None:
-    """Create the mount sources so Docker never does (ARCH 3); ``certs/`` is 0750 root:pgid."""
+    """Create the mount sources so Docker never does; ``certs/`` is 0750 root:pgid."""
     root = rt.paths.root
     ensure_dir(root / "traefik")
     ensure_dir(root / "traefik" / "dynamic")
     certs = root / "certs"
     certs.mkdir(mode=0o750, exist_ok=True)
     if os.name == "posix":
-        os.chmod(certs, 0o750)  # nosec B103 - ARCH 3: group-readable by media.pgid on purpose, never world
+        os.chmod(certs, 0o750)  # nosec B103 - group-readable by media.pgid on purpose, never world
         if os.geteuid() == 0:
             os.chown(certs, 0, rt.settings.media.pgid)
 
@@ -241,7 +242,7 @@ def traefik_addresses(rt: Any) -> frozenset[str]:
     if not info or not info["State"].get("Running"):
         return frozenset()
     nets = (info.get("NetworkSettings") or {}).get("Networks") or {}
-    # core by design (WP-289): Traefik's forwardAuth and trusted-proxy peers are core addresses; a stack net never trusts it
+    # core by design: Traefik's forwardAuth and trusted-proxy peers are core addresses; a stack net never trusts it
     net = nets.get(rt.settings.network.name) or {}
     return frozenset(a for a in (net.get("IPAddress"), net.get("GlobalIPv6Address")) if a)
 
@@ -264,7 +265,7 @@ def _bring_up(ctx: JobContext, domain: bool, static_changed: bool) -> bool:
     app = records.get_app(rt.db, TRAEFIK)
     if domain and app is not None and app.installed:
         redeploy_app(ctx, TRAEFIK)  # a changed edge port recreates it
-    if static_changed and _started(rt) == before:  # R10: the file watcher only covers dynamic/
+    if static_changed and _started(rt) == before:  # the file watcher only covers dynamic/
         restart_app(ctx, TRAEFIK)
         return True
     return False
@@ -313,7 +314,7 @@ def _record(rt: Any, action: str, r: EdgeResult) -> None:
 
 
 def ensure_traefik(ctx: JobContext) -> EdgeResult:
-    """With a domain: mount sources, files, then install or start Traefik (WP-08's path)."""
+    """With a domain: mount sources, files, then install or start Traefik."""
     if not ctx.runtime.settings.edge.domain:
         ctx.log("edge.domain is not set; Traefik is not needed yet")
         return EdgeResult()
@@ -342,7 +343,7 @@ def _routed_problems(rt: Any, m: Any, auth: str, routers: Mapping[str, Any], tcp
     """Return what is wrong with the web, TCP and raw TCP routes of an app that must be routed on the domain."""
     out: list[str] = []
     if m.http_port or not (m.routes.tcp or m.raw_tcp):  # a TCP-only app has no web file
-        guard = "cs-strip@file" if auth == "app" else "cs-sso@file"
+        guard = naming.file_ref(naming.EDGE_STRIP if auth == "app" else naming.EDGE_SSO)
         main = routers.get(f"app-{m.id}")
         if not isinstance(main, Mapping):
             out.append("its web route is missing")
@@ -355,20 +356,20 @@ def _routed_problems(rt: Any, m: Any, auth: str, routers: Mapping[str, Any], tcp
                 out.append(f"its web route does not carry {guard}")
             if (host := app_fqdn(rt, m)) and f"Host(`{host}`)" not in str(main.get("rule", "")):
                 out.append("its web route is not on its host")
-        if not m.own_login:  # nothing of its own stands behind it: every route is Stackhull-signed-in or only a bypass path
-            out += [f"{name} would be public with no Stackhull sign-in" for name, r in sorted(routers.items())
-                    if "cs-sso@file" not in (r.get("middlewares") or []) and " && " not in str(r.get("rule", ""))]  # fmt: skip
+        if not m.own_login:  # nothing of its own stands behind it: every route is StackHull-signed-in or only a bypass path
+            out += [f"{name} would be public with no StackHull sign-in" for name, r in sorted(routers.items())
+                    if naming.file_ref(naming.EDGE_SSO) not in (r.get("middlewares") or []) and " && " not in str(r.get("rule", ""))]  # fmt: skip
         defined = (_yaml_file(dyn / MIDDLEWARES_FILE).get("http") or {}).get("middlewares") or {}
         if "forwardAuth" not in (defined.get(guard.removesuffix("@file")) or {}):
             out.append(f"{guard} is not defined")
     out += [f"its {r.entrypoint} route is missing" for r in m.routes.tcp if f"{m.id}-tcp-{r.entrypoint}" not in tcp]
     if rt.settings.edge.raw_tcp:  # the raw entrypoint and router exist only while the setting is on (the else branch checks stale)
         entrypoints = _yaml_file(dyn.parent / STATIC_FILE).get("entryPoints") or {}
-        if auth != "app":  # the render leaves the route out: with the Stackhull sign-in on it would be public
-            out += [f"its {r.name} raw route is still on the edge while Stackhull login is on; "
+        if auth != "app":  # the render leaves the route out: with the StackHull sign-in on it would be public
+            out += [f"its {r.name} raw route is still on the edge while StackHull login is on; "
                     "turn the app's own login back on or remove the raw route" for r in m.raw_tcp
                     if f"app-{m.id}-raw-{r.name}" in raw]  # fmt: skip
-            out += [f"its {r.name} raw entrypoint is still on the edge while Stackhull login is on; "
+            out += [f"its {r.name} raw entrypoint is still on the edge while StackHull login is on; "
                     "turn the app's own login back on or remove the raw route" for r in m.raw_tcp
                     if raw_entrypoint(m, r) in entrypoints]  # fmt: skip
         else:
@@ -385,7 +386,7 @@ def _ports_text(rows: Iterable[tuple[str, int, str, str]]) -> str:
 def _port_problems(rt: Any, m: Any, rec: Any, exposure: str) -> list[str]:
     """Return how the published ports differ from the ones ``exposure`` calls for (a redeploy just ran).
 
-    ``rec`` is the app's row: its grandfather flag (WP-323a) is what keeps an ``internal`` app's legacy ports from
+    ``rec`` is the app's row: its grandfather flag is what keeps an ``internal`` app's legacy ports from
     reading as stray right after a redeploy that did not close them.
     """
     options = rec.options if rec is not None else {}
@@ -409,9 +410,9 @@ def check_app_edge(rt: Any, m: Any, exposure: str, auth: str, *, ports: bool = F
     """Return what is wrong with an app's edge after a change to ``exposure`` and ``auth`` (empty: it is as it should be).
 
     This reads what ``apply_edge`` wrote, not what it meant to write, so a broken render is caught where it counts
-    (WP-261j, SECURITY S-edge). On the domain the web router exists on the app's host, on HTTPS with TLS, behind the
-    Stackhull forwardAuth for an SSO mode (``cs-strip`` for ``app``), and an app with no login of its own has no route
-    without Stackhull sign-in; its TCP routes exist. Anywhere else the app has no route at all. ``ports`` (after a redeploy)
+    (SECURITY S-edge). On the domain the web router exists on the app's host, on HTTPS with TLS, behind the
+    StackHull forwardAuth for an SSO mode (``cs-strip`` for ``app``), and an app with no login of its own has no route
+    without StackHull sign-in; its TCP routes exist. Anywhere else the app has no route at all. ``ports`` (after a redeploy)
     also compares the published ports with those the exposure calls for.
     """
     dyn = rt.paths.root / "traefik" / "dynamic"
@@ -441,7 +442,7 @@ def _best_effort(ctx: JobContext, what: str, fn: Callable[..., Any], *args: Any)
     """Run one restore step; return what failed (logged too), so the job can say the rollback was incomplete."""
     try:
         fn(*args)
-    except Exception as exc:  # noqa: BLE001 - the restore goes on; the original failure is what the job reports
+    except Exception as exc:  # the restore goes on; the original failure is what the job reports
         why = f"{what} failed while putting it back ({type(exc).__name__}: {exc})"
         ctx.log(f"warning: {why}")
         return why
@@ -452,7 +453,7 @@ def _residual(rt: Any, m: Any, before: Any, *, redeploy: bool) -> list[str]:
     """Return what is still wrong after a restore: one read-back of the files and, after a redeploy, the ports."""
     try:
         return check_app_edge(rt, m, before.exposure, m.effective_auth_mode(before.auth_mode), ports=redeploy)
-    except Exception as exc:  # noqa: BLE001 - the report of a failed rollback never hides the original failure
+    except Exception as exc:  # the report of a failed rollback never hides the original failure
         return [f"its edge could not be checked after the rollback ({type(exc).__name__}: {exc})"]
 
 
@@ -465,7 +466,7 @@ def _restore(ctx: JobContext, m: Any, before: Any, *, redeploy: bool, say: str |
     """
     rt = ctx.runtime
     records.upsert_app(rt.db, m.id, options=before.options, exposure=before.exposure, auth_mode=before.auth_mode)
-    records.set_publish_legacy(rt.db, m.id, bool(getattr(before, "publish_legacy", False)))  # WP-323a: and its ports
+    records.set_publish_legacy(rt.db, m.id, bool(getattr(before, "publish_legacy", False)))  # and its ports
     ctx.log(say or f"{m.id}: putting it back on {before.exposure}")
     out: list[str] = []
     with ctx.shielded():
@@ -493,14 +494,14 @@ def _settled_auth(ctx: JobContext, m: Any, move: exposure_move.MovePlan) -> str:
     Landing on the domain with ``app`` is one place the plan cannot see the app: its own login may be off, or not
     answer. The safe side is the SSO mode, so the move still happens and the app is never left open by it.
 
-    A LAN landing has no Stackhull sign-in behind it at all (a LAN port skips it, D38): its own login is the only door, so
-    a staged app's move is refused while its login (or setup) is not confirmed on (WP-273a, audit L4). An unconfirmed
+    A LAN landing has no StackHull sign-in behind it at all (a LAN port skips it): its own login is the only door, so
+    a staged app's move is refused while its login (or setup) is not confirmed on. An unconfirmed
     login is never recorded as the operator's mode, and never published on a LAN port. An app outside the policy
-    keeps its old behavior: its login is not one Stackhull sets up and re-verifies (``AppManifest.staged_signin``).
+    keeps its old behavior: its login is not one StackHull sets up and re-verifies (``AppManifest.staged_signin``).
     """
     if move.auth_to != "app" or (m.login_check is None and not m.staged_signin):
         return move.auth_to
-    from stackhull.lifecycle import login_guard  # noqa: PLC0415 - login_guard imports this module
+    from stackhull.lifecycle import login_guard  # login_guard imports this module
 
     if move.exposure_to == "lan":
         if not (m.login_policy or m.install_auth is not None):
@@ -508,20 +509,20 @@ def _settled_auth(ctx: JobContext, m: Any, move: exposure_move.MovePlan) -> str:
         if (state := login_guard.own_login_ready(ctx, m.id)) == "on":
             return "app"
         raise LifecycleError(
-            f"{m.name} cannot take a LAN port: a LAN port skips Stackhull's sign-in and its own login is not confirmed "
+            f"{m.name} cannot take a LAN port: a LAN port skips StackHull's sign-in and its own login is not confirmed "
             f"({state}); put it on your domain, or finish its setup first")  # fmt: skip
     if move.exposure_to != "domain" or m.sso_mode is None:
         return move.auth_to
     if (state := login_guard.own_login_ready(ctx, m.id)) == "on":
         return "app"
-    ctx.log(f"{m.id}: its own login is not on ({state}), so Stackhull sign-in stays in front of it")
+    ctx.log(f"{m.id}: its own login is not on ({state}), so StackHull sign-in stays in front of it")
     return m.sso_mode
 
 
 def _actor(ctx: JobContext) -> str:
     try:
         return ctx.runtime.runner.get(ctx.job_id).actor
-    except Exception:  # noqa: BLE001 - a label for the activity row never fails a move that happened
+    except Exception:  # a label for the activity row never fails a move that happened
         return "system"
 
 
@@ -535,12 +536,12 @@ def _after_move(ctx: JobContext, app_id: str, before: Any) -> None:
     runner = getattr(rt, "runner", None)
     if runner is None or not runner.accepting:
         return
-    from stackhull.links import reconcile as links  # noqa: PLC0415 - links imports the lifecycle
+    from stackhull.links import reconcile as links  # links imports the lifecycle
 
     try:
         job = links.request_sync(rt, {"app": app_id}, actor="system")
         ctx.log(f"{app_id}: queued links sync job {job}")
-    except Exception as exc:  # noqa: BLE001 - the nightly links sync still catches up
+    except Exception as exc:  # the nightly links sync still catches up
         ctx.log(f"warning: the links sync could not be queued: {type(exc).__name__}: {exc}")
 
 
@@ -684,9 +685,9 @@ def set_app_edge(
     ctx: JobContext, app_id: str, *, exposure: str | None = None, auth: str | None = None,
     acknowledge: Iterable[str] = (),
 ) -> None:  # fmt: skip
-    """Change an installed app's exposure and/or auth mode, then re-render the edge (ADR-009).
+    """Change an installed app's exposure and/or auth mode, then re-render the edge.
 
-    A move to another exposure (WP-261j) goes through ``exposure_move.plan``, so the job refuses what the route does
+    A move to another exposure goes through ``exposure_move.plan``, so the job refuses what the route does
     (not allowed, no domain, a LAN port with no login, a risk not in ``acknowledge``), picks the sign-in for the
     landing place and, once the edge is applied, checks what it wrote (``check_app_edge``). When anything fails, or a
     check does, the row goes back, the ports and the edge are redone for it and the job fails: a broken render never
@@ -747,14 +748,14 @@ def set_app_edge(
         raise LifecycleError(f"{m.name} was put back on {rec.exposure}: " + "; ".join(problems))
     kept = _clear_or_keep(ctx, app_id, journal) if narrows else None  # a narrowing change stays either way
     if app_id == "ntfy":  # the managed ntfy-local channel follows its exposure (a redeploy never reaches the links hooks)
-        from stackhull.notify import managed  # noqa: PLC0415 - the notify package imports the lifecycle
+        from stackhull.notify import managed  # the notify package imports the lifecycle
 
         ctx.log(managed.sync_ntfy(rt))
     if moved:
         _after_move(ctx, app_id, rec)
     if kept is not None:
         if moved:  # the tile's href follows the exposure; the raise below skips the job's own refresh
-            from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+            from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
             try:
                 watchers.after_change(ctx)  # the job's lock set holds each watcher
@@ -779,7 +780,7 @@ def _close_restore(ctx: JobContext, m: Any, before: Any) -> list[str]:
 
 
 def close_ports(ctx: JobContext, app_id: str) -> None:
-    """Stop publishing a grandfathered internal app's host ports (WP-323a, D49, D52): clear the flag, redeploy, check.
+    """Stop publishing a grandfathered internal app's host ports: clear the flag, redeploy, check.
 
     The operator asked for it (``POST /api/apps/{id}/ports/close``, ``cs app close-ports``), so this is the one place
     a published port is closed: the flag goes first, the redeploy drops the binds, the check reads them back. A
@@ -1065,7 +1066,7 @@ def _read_pending(rt: Any) -> Any:
 def trigger_apply(rt: Any, *, links: bool = False) -> None:
     """Record and queue ``edge.apply`` after an install, remove or settings change.
 
-    ``links``: the domain changed, so the job queues a sync of every link once the apply succeeded (WP-109).
+    ``links``: the domain changed, so the job queues a sync of every link once the apply succeeded.
     The request is stored first (``edge.apply_pending``), so a manager that dies before the apply finishes
     queues it again at its next start (``recover_pending_apply``). Without job workers (the CLI) only the
     request is stored; the next manager start or the nightly reconcile catches up.
@@ -1131,16 +1132,16 @@ def _apply_job(ctx: JobContext, p: dict[str, Any]) -> EdgeResult:
     result = apply_edge(ctx)
     if p.get("links"):
         from stackhull.links import reconcile as links  # links imports the lifecycle
-        from stackhull.notify import managed  # noqa: PLC0415 - the notify package imports the lifecycle
+        from stackhull.notify import managed  # the notify package imports the lifecycle
 
         ctx.log(managed.sync_ntfy(ctx.runtime))  # a new domain gives ntfy a host: its channel exists even with no links
 
         try:
             if (job := links.on_domain_changed(ctx.runtime)) is not None:
                 ctx.log(f"edge.domain changed: queued links sync job {job}")
-        except Exception as exc:  # noqa: BLE001 - the nightly links sync still catches up
+        except Exception as exc:  # the nightly links sync still catches up
             ctx.log(f"warning: the links sync could not be queued: {type(exc).__name__}: {exc}")
-        from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+        from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
         watchers.after_change(ctx)  # every tile's href is on the new domain; the lock set holds each watcher
     _settle_pending(ctx.runtime, seen, links=bool(p.get("links")))
@@ -1192,7 +1193,7 @@ def register_schedule(scheduler: Any) -> None:
 
 
 def check_app_login_only(ctx: CheckContext) -> CheckResult:
-    """S23: warn for an app whose default is the Stackhull sign-in but which is stored on its own login only, on the internet."""
+    """Warn for an app whose default is the StackHull sign-in but which is stored on its own login only, on the internet."""
     switched, by_default = [], []
     if ctx.db is not None and ctx.registry is not None:
         for app_id in records.installed_apps(ctx.db):
@@ -1209,14 +1210,14 @@ def check_app_login_only(ctx: CheckContext) -> CheckResult:
         return CheckResult("edge.app_login_only", "ok", "no app is exposed on its own login only",
                            data=data)  # fmt: skip
     summary = " ".join(f"{a} is reachable from the internet behind its own login only." for a in switched)
-    hint = 'Turn "Require Stackhull login" on in app detail > Settings > Login (new installs now start behind it).'
+    hint = 'Turn "Require StackHull login" on in app detail > Settings > Login (new installs now start behind it).'
     return CheckResult("edge.app_login_only", "warn", summary, hint, data)
 
 
 def check_raw_tcp(ctx: CheckContext) -> CheckResult:
     """Raw TCP routes: fail when a rendered entrypoint, router or Traefik publish is missing; warn on a parallel host port.
 
-    A raw route is served outside the Stackhull sign-in, so the check is only about the edge actually carrying it:
+    A raw route is served outside the StackHull sign-in, so the check is only about the edge actually carrying it:
     the ``<app>-<name>`` entrypoint in ``static.yml``, its router in ``_tcp.yml`` and Traefik's own ``host_port`` bind.
     An app whose effective login mode is not ``app`` is left alone: the render keeps its raw route off the edge.
     While the app still publishes its direct host port the route and that port run in parallel; the warning names the
@@ -1238,11 +1239,11 @@ def check_raw_tcp(ctx: CheckContext) -> CheckResult:
         if rec is None or rec.exposure != "domain":
             continue  # the route renders on the domain only; lan/internal keep no entrypoint
         try:
-            m = running(ctx, ctx.registry.get(app_id))  # the route follows a moved port (ADR-077)
+            m = running(ctx, ctx.registry.get(app_id))  # the route follows a moved port
         except RegistryError:
             continue
         if m.effective_auth_mode(rec.auth_mode) != "app":
-            continue  # the render leaves the route out behind the Stackhull login: there is nothing to serve
+            continue  # the render leaves the route out behind the StackHull login: there is nothing to serve
         own = status.network_rows(ctx.db, app_id)["binds"]
         for r in m.raw_tcp:
             port, ep = raw_host_port(ctx.settings, m, r), raw_entrypoint(m, r)
@@ -1269,7 +1270,7 @@ def check_raw_tcp(ctx: CheckContext) -> CheckResult:
 
 
 def _edge_locks(params: dict[str, Any], rt: Any) -> list[str]:
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     held = ["network", "edge", f"app:{TRAEFIK}"]  # redeploying Traefik allocates its edge ports
     if params.get("links"):  # a new domain changes every tile's href: the watchers are rewritten under their locks
@@ -1280,7 +1281,7 @@ def _edge_locks(params: dict[str, Any], rt: Any) -> list[str]:
 def _set_locks(params: dict[str, Any], rt: Any) -> list[str]:
     from stackhull.lifecycle import shared_vpn, watchers  # both import redeploy or the hook context
 
-    extra = shared_vpn.lock_names(rt, [params["app"]])  # a watcher's lock too: a move rewrites its tiles (WP-272)
+    extra = shared_vpn.lock_names(rt, [params["app"]])  # a watcher's lock too: a move rewrites its tiles
     return sorted({"network", "edge", f"app:{params['app']}", f"app:{TRAEFIK}", *extra, *watchers.lock_names(rt)})
 
 
@@ -1289,7 +1290,7 @@ def _verified(job: Callable[[JobContext, dict[str, Any]], Any],
     """Wrap an edge job so its lock set (links, watchers, the shared tunnel's members) is verified under the locks.
 
     The set is derived from live state before the wait; it is re-read once held and, if it grew, re-taken
-    (``LOCK_ATTEMPTS`` rounds), then the job fails clean with nothing started (WP-350).
+    (``LOCK_ATTEMPTS`` rounds), then the job fails clean with nothing started.
     """
 
     def run(ctx: JobContext, p: dict[str, Any]) -> Any:
@@ -1306,8 +1307,8 @@ register_kind("edge.reconcile", _verified(_reconcile_job, _edge_locks), locks=la
 
 
 def _set_job(ctx: JobContext, p: dict[str, Any]) -> None:
-    """``edge.set_app``: ``exposure`` and ``acknowledge`` (the apps whose risk was shown) are for a move (WP-261j)."""
-    from stackhull.lifecycle import watchers  # noqa: PLC0415 - watchers imports hookctx, which imports this
+    """``edge.set_app``: ``exposure`` and ``acknowledge`` (the apps whose risk was shown) are for a move."""
+    from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
     rt = ctx.runtime
     ack = {"acknowledge": p["acknowledge"]} if p.get("acknowledge") else {}

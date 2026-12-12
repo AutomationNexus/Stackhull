@@ -1,4 +1,4 @@
-/* The stack install plan on a page (WP-255): shown while `/api/stacks/plan` is live and, once this page has
+/* The stack install plan on a page: shown while `/api/stacks/plan` is live and, once this page has
    seen it, until the operator dismisses the result. The Store and the Installed page both mount it above their
    content, so a plan started from either dialog, another tab or a reload is followed in the same way. */
 import type { Schemas } from '../api/client'

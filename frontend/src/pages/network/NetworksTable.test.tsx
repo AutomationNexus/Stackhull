@@ -1,4 +1,4 @@
-/* WP-337(d): the network table: kind and subnet words with a "not recorded" fallback, home and visitor apps as
+/* the network table: kind and subnet words with a "not recorded" fallback, home and visitor apps as
    links, and a host line that flags the wildcard bind per family. */
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'

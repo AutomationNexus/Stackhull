@@ -11,7 +11,7 @@ function reopen(d: HTMLDialogElement | null) {
 }
 
 /**
- * Shows the recovery key and records that the operator saved it (ADR-067). The text arrives as a prop
+ * Shows the recovery key and records that the operator saved it. The text arrives as a prop
  * from the one re-auth'd POST that fetched it; it is never read, refetched or stored again here.
  *
  * The dialog cannot be dismissed (no Escape, no backdrop) until the box is ticked *and* the ack route

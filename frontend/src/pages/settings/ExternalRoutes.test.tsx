@@ -30,7 +30,7 @@ test('the table shows host, login badge, source, conflict and the pending host',
   open()
   expect(await screen.findByText('nas.example.com')).toBeInTheDocument()
   expect(screen.getByText('SSO')).toBeInTheDocument()
-  expect(screen.getByText('no Stackhull login')).toBeInTheDocument()
+  expect(screen.getByText('no StackHull login')).toBeInTheDocument()
   expect(screen.getByText('pending: set a domain')).toBeInTheDocument()
   expect(screen.getByText('conflict: app plex')).toBeInTheDocument()
   expect(screen.getByText('imported from v1')).toBeInTheDocument()

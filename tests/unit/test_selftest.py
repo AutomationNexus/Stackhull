@@ -1,4 +1,4 @@
-"""WP-39 part b: ``cs selftest`` checks imports, manifests, migrations on a copy, and the settings."""
+"""``cs selftest`` checks imports, manifests, migrations on a copy, and the settings."""
 
 from __future__ import annotations
 

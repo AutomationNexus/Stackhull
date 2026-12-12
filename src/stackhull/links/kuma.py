@@ -1,4 +1,4 @@
-r"""Uptime Kuma 2.x, spoken over its Socket.IO API by plain HTTP long polling (WP-261i).
+r"""Uptime Kuma 2.x, spoken over its Socket.IO API by plain HTTP long polling.
 
 Kuma has no REST call for its first-run admin: the browser sends a ``setup`` event on its socket. This is the
 smallest client that can do the same (ask ``needSetup``, ``claim`` the first admin, ``login``) with the hook's own
@@ -85,7 +85,7 @@ class _Socket:
     def close(self):
         try:
             self._send("POST", "1")  # the Engine.IO close; a failure only leaves the session to time out
-        except Exception:  # noqa: BLE001 - nothing depends on it
+        except Exception:  # nothing depends on it
             pass
 
 

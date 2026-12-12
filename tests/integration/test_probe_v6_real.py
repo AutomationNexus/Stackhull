@@ -1,6 +1,6 @@
 """Both IPv6 probes against a real dual-stack network (Linux + Docker, run as root).
 
-Skipped in CI. The real-host proof is WP-10 check 2 on the gate VM.
+Skipped in CI. The real-host proof is a check on a real host.
 """
 
 import secrets
@@ -13,7 +13,7 @@ from stackhull.docker.images import helper_image
 from stackhull.net.network import ensure_network
 from stackhull.net.probe_v6 import classify, run_probe
 
-pytestmark = [pytest.mark.linux, pytest.mark.docker]
+pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 
 
 @pytest.mark.parametrize("libc", ["musl", "glibc"])

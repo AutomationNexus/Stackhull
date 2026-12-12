@@ -1,5 +1,5 @@
-"""WP-62b: the multi-certificate API, the per-cert token, the assignment routes and the
-``cert_domain`` wiring into the edge (ARCH sections 14, 21; ADR-069, ADR-068, R57)."""
+"""The multi-certificate API, the per-cert token, the assignment routes and the
+``cert_domain`` wiring into the edge."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Builders for the WP-08 part b lifecycle tests: fixture apps, a probe-friendly fake daemon."""
+"""Builders for the lifecycle tests: fixture apps, a probe-friendly fake daemon."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def write_app(root, app_id, *, port=1, web_port=None, health=None, requires=(), 
               switch=None, own_login=True, capabilities=(), install_note=None, login=None):
     """Write a minimal manifest; the default probe is ``http`` on ``port`` at ``/``; ``switch`` is a group block.
 
-    The app has a login of its own by default, so a LAN install of it is not a ``no_login`` risk (WP-261c) and the many
+    The app has a login of its own by default, so a LAN install of it is not a ``no_login`` risk and the many
     tests that install it need no acknowledgement; ``own_login=False`` writes one that carries the risk. ``login``
     overrides the whole login block, for an app whose allowed modes differ from the default one SSO mode.
     """
@@ -129,7 +129,7 @@ def serve(status=200):
 
 
 def make_runtime(state_dir, apps_root, docker=None):
-    """Build the runtime attributes the lifecycle code reads (see the WP-08 Handback)."""
+    """Build the runtime attributes the lifecycle code reads."""
     db = Database(state_dir.db)
     db.migrate()
     settings = Settings.model_validate(SETTINGS)
@@ -151,7 +151,7 @@ def make_runtime(state_dir, apps_root, docker=None):
 
 @contextmanager
 def hold(rt, *names):
-    """Hold real locks for a direct call to a function a job would have wrapped (WP-321)."""
+    """Hold real locks for a direct call to a function a job would have wrapped."""
     from stackhull.core import locks
 
     with locks.acquire(*names, timeout=5, owner="test", paths=rt.paths):
@@ -173,7 +173,7 @@ class StubCtx:
 
         return locks.acquire(*names, timeout=5, paths=self.runtime.paths)
 
-    run_locked = JobContext.run_locked  # WP-350: the real resolve -> acquire -> verify loop over this stub's locked()
+    run_locked = JobContext.run_locked  # the real resolve -> acquire -> verify loop over this stub's locked()
 
     def log(self, line):
         """Collect a log line."""
@@ -184,7 +184,7 @@ class StubCtx:
         self.steps.append(name)
 
     def mark_acted(self):
-        """Record that the sweep changed something (WP-312b: a quiet job keeps its rows when it acted)."""
+        """Record that the sweep changed something (a quiet job keeps its rows when it acted)."""
         self.acted = True
 
     def check_cancel(self):

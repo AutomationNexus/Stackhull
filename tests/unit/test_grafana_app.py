@@ -1,4 +1,4 @@
-"""WP-258: the Grafana bundled app (manifest, env without secret values, own login, capabilities)."""
+"""The Grafana bundled app (manifest, env without secret values, own login, capabilities)."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_the_admin_password_is_a_generated_secret_never_an_env_value(manifest):
 def test_it_has_its_own_login_that_the_login_switch_can_probe(manifest):
     assert manifest.own_login and manifest.auth.default == "app" and manifest.auth_allowed == ("sso", "app")
     assert (manifest.login_check.path, manifest.login_check.expect) == ("/api/user", (401,))
-    assert (manifest.exposure.default, manifest.exposure.allowed) == ("domain", ("internal", "lan", "domain"))  # WP-262: LAN only as the no-domain fallback
+    assert (manifest.exposure.default, manifest.exposure.allowed) == ("domain", ("internal", "lan", "domain"))  # LAN only as the no-domain fallback
 
 
 def test_health_is_the_api_health_endpoint(manifest):

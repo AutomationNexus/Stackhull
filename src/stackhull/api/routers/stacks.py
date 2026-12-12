@@ -1,4 +1,4 @@
-"""``stacks`` routes: each stack with its members and a roll-up, and the "Install stack" plan (WP-254, D35).
+"""``stacks`` routes: each stack with its members and a roll-up, and the "Install stack" plan.
 
 A stack is a manifest ``group`` (``apps/stacks.py``); custom apps and the built-in ones are in none. The install
 runs through the one install plan of ``lifecycle/setup_install.py`` (source ``stack:<id>``), so a stack install
@@ -34,32 +34,32 @@ class StackMember(BaseModel):
     core: bool
     installed: bool
     state: str
-    switch: SwitchInfo | None = None  # the app's switchable group, when it is in one (D27)
+    switch: SwitchInfo | None = None  # the app's switchable group, when it is in one
     has_icon: bool = False
-    # WP-262: where a NEW install lives when the operator chooses nothing (the manifest default, or LAN on a host
+    # where a NEW install lives when the operator chooses nothing (the manifest default, or LAN on a host
     # with no domain). ``None``: the app needs a domain; ``lan_without_login``: that is a LAN port with no login of
     # its own; ``skip_without_domain``: the dialog does not tick it by default (it needs a domain, or it only
     # prefers providers that do) but it can still be ticked by hand unless ``needs_domain``.
     install_exposure: Literal["internal", "lan", "domain"] | None = None
     needs_domain: bool = False
     lan_without_login: bool = False
-    # WP-261c: every risk of that placement (``lan_without_login`` is the ``no_login`` one of them), and the sentence
+    # every risk of that placement (``lan_without_login`` is the ``no_login`` one of them), and the sentence
     # of each risk the app has on a LAN port (whatever its install exposure is). A new install with a risk in
     # ``lan_risks`` needs the app in the body's ``acknowledge``, and the dialog shows the sentence first.
-    # WP-261g: ``lan_risks`` covers a domain with no SSO in front too (``first_visitor_admin``); ``domain_risk_messages``
+    # ``lan_risks`` covers a domain with no SSO in front too (``first_visitor_admin``); ``domain_risk_messages``
     # are the sentences the app has on a domain once it runs on its own login.
     lan_risks: list[exposure_default.LanRisk] = []
     lan_risk_messages: dict[str, str] = {}
     domain_risk_messages: dict[str, str] = {}
     skip_without_domain: bool = False
-    # WP-261i: where the app's login leaves it. ``install_auth_mode`` is the mode a NEW install renders (a
-    # login-policy app starts behind Stackhull's sign-in and moves to ``app`` once Stackhull confirms its own login); an app with
-    # its own login keeps it, and ``creates_admin`` says Stackhull makes its first admin (its ``admin_password`` secret).
+    # where the app's login leaves it. ``install_auth_mode`` is the mode a NEW install renders (a
+    # login-policy app starts behind StackHull's sign-in and moves to ``app`` once StackHull confirms its own login); an app with
+    # its own login keeps it, and ``creates_admin`` says StackHull makes its first admin (its ``admin_password`` secret).
     own_login: bool = False
     install_auth_mode: Literal["sso", "sso+bypass", "sso+strict", "app"] | None = None
     login_policy: bool = False
     creates_admin: bool = False
-    # WP-271: the manifest's one advisory line about the install's cost (Immich's RAM); shown in the row
+    # the manifest's one advisory line about the install's cost (Immich's RAM); shown in the row
     install_note: str | None = None
 
 
@@ -96,7 +96,7 @@ class StackList(BaseModel):
     stacks: list[StackOut]
 
 
-# WP-261b: the body is bounded before the handler runs (``MAX_APPS`` ids, each an ``AppId``: see ``routers/apps.py``).
+# the body is bounded before the handler runs (``MAX_APPS`` ids, each an ``AppId``: see ``routers/apps.py``).
 MAX_NAMED = 10  # a 422 names at most this many ids; the rest is "and N more"
 
 
@@ -104,7 +104,7 @@ class StackInstall(BaseModel):
     """The apps of the stack to install (the dialog ticks the core ones first)."""
 
     apps: list[AppId] = Field(default=[], max_length=MAX_APPS)
-    # WP-261c: the apps whose risk the operator was shown (``StackMember.lan_risks``); an app with no risk is ignored
+    # the apps whose risk the operator was shown (``StackMember.lan_risks``); an app with no risk is ignored
     acknowledge: AckList = []
 
 
@@ -117,14 +117,14 @@ class StackPlan(BaseModel):
 
 
 class StackMemberPorts(BaseModel):
-    """One member's would-be host-port clashes (WP-2): what the install dialog shows before it starts."""
+    """One member's would-be host-port clashes: what the install dialog shows before it starts."""
 
     app: str
     port_conflicts: list[dict[str, Any]] = []
 
 
 class StackPortsPreview(BaseModel):
-    """The host-port clashes a stack install would meet: one entry per member that has one (WP-2)."""
+    """The host-port clashes a stack install would meet: one entry per member that has one."""
 
     stack: str
     members: list[StackMemberPorts] = []
@@ -230,7 +230,7 @@ def stack_plan_action(action: Literal["retry", "skip"], rt: Runtime, response: R
 
 @router.post("/stacks/{stack_id}/install/preview", response_model=StackPortsPreview)
 def stack_install_preview(stack_id: str, rt: Runtime) -> dict[str, Any]:
-    """Return each member's would-be host-port clashes, checked once for the whole stack (WP-2).
+    """Return each member's would-be host-port clashes, checked once for the whole stack.
 
     Only members that would be installed now are listed, and only the ones with a clash (an installed app
     keeps its ports; a clashing redeploy reports it itself). Read-only: nothing is written and nothing blocks —
@@ -263,10 +263,10 @@ def install_stack(stack_id: str, body: StackInstall, rt: Runtime, response: Resp
     """Install the chosen apps of a stack in link order, with the wizard's retry and skip flow.
 
     An unknown stack is a 404. An empty list, an app that is not a member of the stack, a list where every app
-    is installed already and an app that needs a domain on a host with none (WP-262) are 422s naming the ids (the
+    is installed already and an app that needs a domain on a host with none are 422s naming the ids (the
     first ten, then "and N more"); a body of more than 64 ids, or an id that is no app id, is a 422 before that;
     a live plan (a stack's or the wizard's) and a running migration are 409s. A new install that lands on a risky LAN
-    port (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks (WP-261c).
+    port (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks.
     Two exclusive rivals ticked together are not refused here: the plan stores the second one skipped
     with its message, as the wizard does. Removing one app of a stack is ``POST /api/apps/{id}/remove``.
     """

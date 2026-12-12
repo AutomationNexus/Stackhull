@@ -1,18 +1,20 @@
-"""The read-only Docker API an allowlisted bundled app may use (ADR-091, amending ADR-017).
+"""The read-only Docker API an allowlisted bundled app may use.
 
-An app whose main container sets ``docker_api: read`` never sees ``/var/run/docker.sock``. Stackhull renders a
+An app whose main container sets ``docker_api: read`` never sees ``/var/run/docker.sock``. StackHull renders a
 GET-only socket proxy beside it (``cs-<app>-dockerapi``): no network, the host socket mounted read-only, and
 a unix-socket listener on a volume only the app's main mounts. This module holds the names and the allow
 regex both the renderer and the lifecycle checks share; the proxy is part of the app's project, not a
 manifest sidecar, so it has no ``containers`` entry, no image digest in the deployment and no manifest key.
 
-The regex is per app (WP-272): every app gets the base read set (ping, the container list, the network list)
-and only the container sub-endpoints named in ``registry.DOCKER_API_ENDPOINTS``; see ADR-091's amendment.
+The regex is per app: every app gets the base read set (ping, the container list, the network list)
+and only the container sub-endpoints named in ``registry.DOCKER_API_ENDPOINTS``.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+
+from stackhull.core import naming
 
 if TYPE_CHECKING:
     from stackhull.apps.manifest import AppManifest
@@ -38,14 +40,14 @@ __all__ = [
     "volume_name",
 ]
 
-HELPER = "docker-api-proxy"  # the HELPER_IMAGES entry (WP-256)
-KEY = "dockerapi"  # the service suffix: ``<app>-dockerapi``, container ``cs-<app>-dockerapi``; no sidecar may use it
-VOLUME_KEY = "dockerapi"  # the top-level compose volume key; its real name is ``volume_name(app)``
+HELPER = "docker-api-proxy"  # the HELPER_IMAGES entry
+KEY = naming.DOCKERAPI_KEY  # the service suffix: ``<app>-dockerapi``, container ``cs-<app>-dockerapi``; no sidecar may use it
+VOLUME_KEY = naming.DOCKERAPI_KEY  # the top-level compose volume key; its real name is ``volume_name(app)``
 SOCKET_DIR = "/run/cs-dockerapi"  # where both containers see the private volume
 SOCKET = f"{SOCKET_DIR}/docker.sock"
 DOCKER_HOST = f"unix://{SOCKET}"  # what the app's main sees as ``DOCKER_HOST``
 MEM_LIMIT = "64m"  # the proxy idles at about 3 MiB
-PIDS_LIMIT = 256  # a small fixed Go proxy (WP-325)
+PIDS_LIMIT = 256  # a small fixed Go proxy
 # 0666: the volume is private to this one app, and the app image may run as any uid (0660 refuses a non-root client)
 SOCKET_MODE = 0o666
 # How often the proxy checks that the host socket still accepts a connection. After a Docker engine update the
@@ -56,7 +58,7 @@ WATCHDOG_SECONDS = 30
 # The base read set every ``docker_api: read`` app gets: the liveness ping, the container list (status, names,
 # labels) and the network list. Neither carries a container's ``Config.Env``.
 BASE_PATHS = ("/_ping", "/containers/json", "/networks")
-# The closed vocabulary of container sub-endpoints an app may add on top (ADR-091 amendment, WP-272). ``stats``
+# The closed vocabulary of container sub-endpoints an app may add on top. ``stats``
 # carries cpu/memory/network counters only; ``json`` is inspect and returns every container's ``Config.Env``;
 # ``logs`` streams a container's log. No other path can be named here.
 CONTAINER_ENDPOINTS = frozenset({"json", "logs", "stats"})
@@ -85,10 +87,10 @@ def allow_get(endpoints: tuple[str, ...]) -> str:
     )
 
 
-# Alloy's regex (WP-256): ping, the container list, the network list, one container's inspect and its log stream.
-# Written out as the builder's output on purpose: WP-272's per-app change must leave it byte-identical, or Alloy's
+# Alloy's regex: ping, the container list, the network list, one container's inspect and its log stream.
+# Written out as the builder's output on purpose: a per-app change must leave it byte-identical, or Alloy's
 # golden fixture would move. Inspect is required (Alloy reads no log without it) and returns ``Config.Env``:
-# see ADR-091 for what that means.
+# in other words, that container's environment is readable.
 ALLOW_GET = allow_get(("json", "logs"))
 
 
@@ -120,4 +122,4 @@ def service(app_id: str) -> str:
 
 def volume_name(app_id: str) -> str:
     """Return the Docker name of the volume that carries an app's proxy socket."""
-    return f"cs-{app_id}-{KEY}"
+    return naming.dockerapi_volume(app_id)

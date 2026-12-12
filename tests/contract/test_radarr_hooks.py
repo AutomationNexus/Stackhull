@@ -1,4 +1,4 @@
-"""WP-27a: radarr's hooks against the in-process fakes (ADR-009 Forms login, the qBittorrent client, adopt)."""
+"""Radarr's hooks against the in-process fakes (Forms login, the qBittorrent client, adopt)."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def manifest(app):
 
 
 def evaluate_login_check(check, status, location=None):
-    """ARCH section 6: ``on`` when the status is expected (and a 3xx Location matches), ``off`` for another 2xx."""
+    """``on`` when the status is expected (and a 3xx Location matches), ``off`` for another 2xx."""
     if status is None:
         return "unknown"
     ok = any(str(e) == str(status) or (isinstance(e, str) and e.endswith("xx") and e[0] == str(status)[0])

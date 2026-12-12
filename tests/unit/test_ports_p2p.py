@@ -1,4 +1,4 @@
-"""WP-323b (D52, ADR-098): a p2p port is never published on the host while the app is on the shared VPN."""
+"""A p2p port is never published on the host while the app is on the shared VPN."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def test_an_operator_bind_of_a_p2p_port_is_refused_and_a_stored_one_ignored():
     problems = []
     alloc._check_binds(QBT, [entry], S, lambda path, why: problems.append((path, why)))
     assert problems == [("network.binds[0]", alloc.P2P_BIND)]
-    off = binds(options={"network": {"binds": [entry]}})  # a bind stored before WP-323b never breaks a render
+    off = binds(options={"network": {"binds": [entry]}})  # a bind stored by an older release never breaks a render
     assert ("main", 42069, "tcp", 52000) not in off
 
 
@@ -81,7 +81,7 @@ def test_the_tunnel_publishes_no_p2p_port_for_a_member():
 
 
 def test_a_stale_ports_row_never_reaches_the_tunnel():
-    """The real ``SharedMember.of`` filter: stale 42069 rows from before WP-323b are dropped, other binds stay."""
+    """The real ``SharedMember.of`` filter: stale 42069 rows from an older release are dropped, other binds stay."""
     from stackhull.net.ports import HostBind
     from stackhull.render.compose import RenderContext, SharedMember
     from test_render_vpn import DIGEST, STATE

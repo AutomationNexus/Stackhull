@@ -1,4 +1,4 @@
-"""The operator app packs (SECURITY S20): validation, trust, install/remove, registry and hooks."""
+"""The operator app packs: validation, trust, install/remove, registry and hooks."""
 
 from __future__ import annotations
 

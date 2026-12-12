@@ -1,4 +1,4 @@
-"""The v1 container-name table (WP-16, APPS.md)."""
+"""The v1 container-name table (APPS.md)."""
 
 from __future__ import annotations
 

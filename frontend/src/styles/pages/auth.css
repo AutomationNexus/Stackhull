@@ -1,10 +1,10 @@
-/* Settings, Auth (WP-53b): only what the shared blocks in components.css do not already cover —
+/* Settings, Auth: only what the shared blocks in components.css do not already cover —
    the two-factor block, the enrolment secret, the QR plate and the once-only recovery-code list.
    Tokens only; the QR's black on white is the code's own contrast, not a theme colour. See UI.md. */
 
 .auth-settings .panel { min-width: 0; }
 /* Short numeric controls (session hours, authenticator codes) keep a control-sized width, not the whole row;
-   password fields keep the full width they already had (v1.5 M1). */
+   password fields keep the full width they already had. */
 .auth-settings input[type="number"], .auth-settings input[inputmode="numeric"] { max-width: calc(var(--sp-8) * 5); }
 .auth-2fa { display: grid; gap: var(--sp-3); }
 .auth-2fa > p { margin: 0; }

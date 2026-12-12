@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# WP-348d Stalwart Exchange (ActiveSync) G-plan gate driver, run as root on the DISPOSABLE sandbox VM only (never
-# production). It drives the WP-348 test plan through `tests/gate/stalwart_exchange.py`:
+# Stalwart Exchange (ActiveSync) G-plan gate driver, run as root on the DISPOSABLE test VM only (never
+# production). It drives the test plan through `tests/gate/stalwart_exchange.py`:
 #   G1  Exchange is on after a fresh install, the JMAP toggle reads true, no restart in 2 minutes
 #   G2  Autodiscover answers 401/Basic without credentials and a POX with a Protocol with them
 #   G2b the client discovery order ends in ok (an ok-noauth answer is a RECORD, never a pass)
@@ -14,7 +14,7 @@
 #   G10 only when asked: delegate to stalwart_upgrade_gate.sh, then the tag is 1.2.3 and Exchange is off
 #   G8g, G9, G11, G12, G-W, G-H are printed as MANUAL steps with what to record (see the 348 spec)
 # Environment (no defaults for a host or a secret; nothing secret is passed on argv):
-#   CS_GATE_SANDBOX=1      required: confirms this is the sandbox VM
+#   CS_GATE_SANDBOX=1      required: confirms this is the test VM
 #   CS_GATE_DOMAIN         the gate zone, e.g. example.com (mail/autodiscover hosts derive from it)
 #   CS_GATE_USER           the ordinary test account (an email, or a local part taken as local@zone)
 #   CS_GATE_USER_PWFILE    0600 file of that account's password

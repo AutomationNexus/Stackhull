@@ -1,4 +1,4 @@
-"""WP-262, WP-261g: the install takes the no-domain fallback, refuses an app that needs a domain before it writes
+"""The install takes the no-domain fallback, refuses an app that needs a domain before it writes
 anything, and asks again for the risk acknowledgement the API asked for (the job is the enforcement point)."""
 
 from __future__ import annotations
@@ -20,10 +20,10 @@ EXPOSURES = {
     "any": "exposure: { default: domain, allowed: [internal, lan, domain] }",
     "domain_only": "exposure: { default: domain, allowed: [domain] }",
     "https": "exposure: { default: domain, allowed: [internal, lan, domain], needs_https: true }",
-    # Seerr's shape: its own login only (no SSO in front), and the first visitor is its admin (WP-261g)
+    # Seerr's shape: its own login only (no SSO in front), and the first visitor is its admin
     "visitor": "exposure: { default: domain, allowed: [internal, lan, domain] }\n"
                "auth: { default: app, allowed: [app] }\nown_login: true\nfirst_visitor_admin: true",
-    # D1: a first install starts behind Stackhull's sign-in; a later install must keep the operator's mode
+    # a first install starts behind StackHull's sign-in; a later install must keep the operator's mode
     "staged": "exposure: { default: domain, allowed: [internal, lan, domain] }\n"
               "own_login: true\nauth: { default: app, allowed: [app] }\n"
               "setup_check: { path: /s, expect: [403] }\ninstall_auth: sso",
@@ -121,7 +121,7 @@ def test_an_existing_row_is_not_a_first_install(build):
 
 
 def test_a_staged_app_installs_behind_the_sign_in_and_a_later_install_keeps_the_operators_mode(build):
-    """D1 applies to the first install only: after the switch (or a manual choice) a reinstall never restages it."""
+    """Staging applies to the first install only: after the switch (or a manual choice) a reinstall never restages it."""
     rt = build(web="staged")
     install_app(StubCtx(rt), "web")
     assert stored(rt, "web").auth_mode == "sso"
@@ -202,7 +202,7 @@ def test_a_switch_refuses_a_target_that_needs_a_domain_before_the_old_app_is_rem
     switch._install_refusals(rt, "web")
 
 
-# -- WP-261g: the job asks for the acknowledgement the API asked for ------------------------------
+# -- the job asks for the acknowledgement the API asked for ------------------------------
 
 
 def refused(rt, ctx, *args, **kw):

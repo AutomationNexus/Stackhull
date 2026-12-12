@@ -1,8 +1,8 @@
-"""WP-67: manager-owned startup — ``apps.desired_state`` and the scheduled reconcile (ADR-072).
+"""Manager-owned startup — ``apps.desired_state`` and the scheduled reconcile.
 
 Every fixture is a synthetic mount record and a fake daemon: no real host, no ``/dev/sdX``, no
-network. The ``linux`` tag is not used here: nothing in this WP reads the real
-``/proc/self/mountinfo`` (WP-66's suite covers the production reader).
+network. The ``linux`` tag is not used here: nothing here reads the real
+``/proc/self/mountinfo`` (the mount-gate suite covers the production reader).
 """
 
 from __future__ import annotations
@@ -275,7 +275,7 @@ def test_a_crash_is_recovered_and_an_unbound_app_is_left_to_docker(life, server)
 
 
 def test_an_absent_mount_holds_one_app_and_never_the_unrelated_one(life, server):
-    """Fail alone: one app's lost mount holds that app and does not keep another one down (R60)."""
+    """Fail alone: one app's lost mount holds that app and does not keep another one down."""
     rt = life.build(
         web={"port": server.port, "mounts": DATA_MOUNT},
         dns={"port": server.port, "mounts": CONFIG_MOUNT},
@@ -295,7 +295,7 @@ def test_an_absent_mount_holds_one_app_and_never_the_unrelated_one(life, server)
 
 
 def test_an_interrupted_update_is_not_started_under_the_reconcile(life, server):
-    """D21/ADR-010: the ``pending`` row is the update transaction's; the journal settles it first."""
+    """The ``pending`` row is the update transaction's; the journal settles it first."""
     rt = life.build(web={"port": server.port, "mounts": DATA_MOUNT})
     object.__setattr__(rt.settings.paths, "mounts", {"data_root": nfs()})
     rt.host = Host(DATA_MOUNTED)
@@ -383,7 +383,7 @@ def _gate_raising(monkeypatch, exc):
     DockerError(500, "server error"),
 ], ids=["health-gate", "docker-api"])  # fmt: skip
 def test_an_early_app_that_fails_its_start_does_not_abort_the_sweep(life, server, monkeypatch, exc):
-    """WP-85: crossseed's timed-out gate failed the whole job and skipped every app after it (R60)."""
+    """Crossseed's timed-out gate failed the whole job and skipped every app after it."""
     rt = _provider_and_consumer(life, server)
     _gate_raising(monkeypatch, exc)
     ctx = Ctx(rt)
@@ -404,7 +404,7 @@ def test_a_programming_error_still_fails_the_sweep(life, server, monkeypatch):
 
 
 def test_a_mount_refused_app_is_never_reported_as_verifying(box):
-    """WP-85: the sweep's own refusal is the answer; ``start_app`` is not tried, nor logged as verified."""
+    """The sweep's own refusal is the answer; ``start_app`` is not tried, nor logged as verified."""
     box.rt.docker.stop_container("cs-web")  # stopped, so nothing is held: only the refusal names it
     box.absent()
     box.rt.docker.calls.clear()
@@ -453,7 +453,7 @@ def test_the_sweep_is_wired_after_the_update_journal_is_settled():
     assert 60.0 <= startup.INTERVAL_S <= 600.0  # "every few minutes", not a busy loop
 
 
-# -- the panel and the CLI never see the column (P8/B1)
+# -- the panel and the CLI never see the column
 
 
 def test_no_api_model_route_or_cli_verb_exposes_the_intent():

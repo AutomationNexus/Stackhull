@@ -1,4 +1,4 @@
-"""The Stalwart 1.x JMAP client (WP-215a) against the in-process fake."""
+"""The Stalwart 1.x JMAP client against the in-process fake."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def test_a_server_without_the_stalwart_capability_is_unavailable():
 
 @pytest.mark.parametrize("where", ["capabilities", "primaryAccounts", "accountCapabilities"])
 def test_the_stalwart_capability_is_found_session_wide_or_per_account(where):
-    """1.1.1 lists ``urn:stalwart:jmap`` only per account (proven on the pinned image, WP-215g clone run)."""
+    """1.1.1 lists ``urn:stalwart:jmap`` only per account (proven on the pinned image, on a clone run)."""
     fake, jmap = make()
     doc = {"capabilities": {"urn:ietf:params:jmap:core": {}}, "accounts": {}, "primaryAccounts": {}}
     if where == "capabilities":
@@ -108,7 +108,7 @@ def test_set_helpers_are_idempotent_second_run_sends_no_set_call():
 
 
 def test_set_hostname_replaces_an_unresolved_placeholder_default_domain():
-    # WP-348f (gate VM 202): a fresh 1.2.3 store seeds a placeholder id that references no Domain
+    # Seen on a real host: a fresh 1.2.3 store seeds a placeholder id that references no Domain
     fake, jmap = make()
     did = jmap.ensure_domain("example.com").ids["example.com"]
     fake.single["SystemSettings"]["defaultDomainId"] = "p333333333333"

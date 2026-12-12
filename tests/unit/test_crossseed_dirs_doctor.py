@@ -1,4 +1,4 @@
-"""WP-119: doctor's ``apps.crossseed_dirs`` warns on a crossseed dataDirs/linkDirs entry it cannot use (read-only)."""
+"""Doctor's ``apps.crossseed_dirs`` warns on a crossseed dataDirs/linkDirs entry it cannot use (read-only)."""
 
 from __future__ import annotations
 

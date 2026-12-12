@@ -1,8 +1,8 @@
 """An in-process Plex Media Server for the contract tests: ``/identity`` and ``/:/prefs``.
 
 Modelled on Plex's documented API (``X-Plex-Token`` header, ``PUT /:/prefs?<id>=<value>``); NOT captured
-from the pinned image (WP-26/WP-38 prove it). ``puts`` lists each prefs write; ``sections`` starts empty like a freshly claimed server
-(``GET``/``POST /library/sections``, scanner and agent names as Plex's own web client sends them, ADR-056) and
+from the pinned image. ``puts`` lists each prefs write; ``sections`` starts empty like a freshly claimed server
+(``GET``/``POST /library/sections``, scanner and agent names as Plex's own web client sends them) and
 ``creates`` lists each section POST's query. ``refused_creates`` makes that many section POSTs answer 403 first,
 as a freshly claimed server does while it signs in: it serves reads before it accepts writes; ``create_error``
 makes every section POST answer one other status instead (a hard error, not a sign-in refusal).

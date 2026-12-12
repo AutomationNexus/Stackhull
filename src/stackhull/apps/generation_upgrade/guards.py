@@ -1,4 +1,4 @@
-"""Shared guards of a generation upgrade (WP-233a): the proof that the old generation's data dir was not written.
+"""Shared guards of a generation upgrade: the proof that the old generation's data dir was not written.
 
 A provider hashes the old data dir right after it stops the app and again before it restarts the old generation
 on a rollback before the cutover (safety invariant 3); a different hash means the old dir changed and the

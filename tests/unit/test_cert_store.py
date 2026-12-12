@@ -1,4 +1,4 @@
-"""WP-15a: the versioned store, the PFX, ``current``, pruning and the ``_tls.yml`` provider."""
+"""The versioned store, the PFX, ``current``, pruning and the ``_tls.yml`` provider."""
 
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def test_real_apply_edge_keeps_tls_yml_and_every_entry_point_registers_the_provi
 
 
 def test_the_default_wildcard_carries_the_nested_client_names(rt):
-    """WP-357: adguard's DoT/DoQ clients connect as <clientid>.adguard.<domain>."""
+    """Adguard's DoT/DoQ clients connect as <clientid>.adguard.<domain>."""
     certs = rt.settings.certs.model_copy(update={"wildcard": True, "challenge": "dns01_cloudflare"})
     rt.settings = rt.settings.model_copy(update={"certs": certs})
     add_app(rt, "adguard", exposure="domain")

@@ -1,4 +1,4 @@
-"""Builders for the WP-12 auth tests: a browser-like cookie jar over the test client."""
+"""Builders for the auth tests: a browser-like cookie jar over the test client."""
 
 from __future__ import annotations
 

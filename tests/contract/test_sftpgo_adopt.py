@@ -1,4 +1,4 @@
-"""WP-30c: sftpgo's ``adopt`` hook refuses stored paths that would stop resolving (OQ-4); it never writes."""
+"""Sftpgo's ``adopt`` hook refuses stored paths that would stop resolving (OQ-4); it never writes."""
 
 from __future__ import annotations
 

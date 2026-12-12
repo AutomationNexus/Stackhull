@@ -1,4 +1,4 @@
-/* WP-337(d): `api/useJobList` co-located. The list answers its own filter, pages backwards from its oldest row
+/* `api/useJobList` co-located. The list answers its own filter, pages backwards from its oldest row
    without ever showing a duplicate, refreshes the head only while a held row is queued or running (and never in
    a hidden tab), keeps held rows when a request fails, and `useJob` keeps a job on screen when a reload fails. */
 import { act, render, screen } from '@testing-library/react'

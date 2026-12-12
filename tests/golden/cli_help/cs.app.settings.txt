@@ -12,6 +12,6 @@ options:
   --unset-env NAME      remove an extra variable
   --exposure {internal,lan,domain}
                         move the app to internal, a LAN port or its domain (DNS, certificates, ports and the login follow; the app restarts once)
-  --yes-risk            accept the warning when the move lands where it is risky (a LAN port, or a domain with no Stackhull sign-in in front of the app's own login); required when not on a terminal
+  --yes-risk            accept the warning when the move lands where it is risky (a LAN port, or a domain with no StackHull sign-in in front of the app's own login); required when not on a terminal
   --no-wait             print the job id and return
   --json

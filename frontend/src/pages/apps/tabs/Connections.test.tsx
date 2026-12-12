@@ -28,7 +28,7 @@ test('each status renders, and Take over only for exists-unmanaged and conflict'
     expect(row.getByRole('button', { name: 'Sync' })).toBeInTheDocument()
     expect(!!row.queryByRole('button', { name: 'Take over' })).toBe(s === 'exists-unmanaged' || s === 'conflict')
   }
-  expect(screen.getByText(/Not managed by Stackhull/)).toBeInTheDocument()
+  expect(screen.getByText(/Not managed by StackHull/)).toBeInTheDocument()
   expect(screen.getByText('slot taken')).toBeInTheDocument()
   expect(screen.getByText('Take over to adopt it')).toBeInTheDocument()
 })
@@ -123,7 +123,7 @@ test('a link deferred until the consumer joins the shared VPN keeps its error te
   expect(r.getByText('pending')).toBeInTheDocument()
 })
 
-test("WP-120: a link deferred by WP-116 shows \"deferred\" until the app's first update, not pending or an alert", async () => {
+test("a link deferred to the first update shows \"deferred\" until then, not pending or an alert", async () => {
   const deferred = 'deferred: the consumer runs its v1 image until its upgrade (MIGRATION section 9)'
   stubFetch({ 'GET /api/apps/sonarr/links': res([link(1, 'pending', { last_error: deferred }), link(2, 'pending', { last_error: 'prov2 timed out' })]) })
   render(<Connections app={app} busy={false} onJob={vi.fn()} />)

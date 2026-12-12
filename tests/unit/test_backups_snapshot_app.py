@@ -1,4 +1,4 @@
-"""WP-218: ``snapshot_app`` takes one pinned set under a lock the caller already holds (D28)."""
+"""``snapshot_app`` takes one pinned set under a lock the caller already holds."""
 
 from __future__ import annotations
 

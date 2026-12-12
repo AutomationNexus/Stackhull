@@ -1,8 +1,8 @@
-"""External route routes (WP-187, ADR-083): operator-managed edge routes to backends that are not Stackhull apps.
+"""External route routes: operator-managed edge routes to backends that are not StackHull apps.
 
-Admin session and CSRF like every router. A route served without the Stackhull login (``auth: none``)
+Admin session and CSRF like every router. A route served without the StackHull login (``auth: none``)
 exposes a backend to the internet, so creating one, or any change whose result is ``auth: none``,
-needs a recent re-auth (SECURITY S8); a delete or an ``sso`` route does not.
+needs a recent re-auth; a delete or an ``sso`` route does not.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class ExternalRouteOut(BaseModel):
 
 
 class ExternalRouteCreate(BaseModel):
-    """``POST`` body; a new route defaults to the Stackhull login (SSO)."""
+    """``POST`` body; a new route defaults to the StackHull login (SSO)."""
 
     model_config = ConfigDict(extra="forbid")
 

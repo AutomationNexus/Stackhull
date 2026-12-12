@@ -1,5 +1,5 @@
-// RangeChart (v1.5 M4): one series over time as an inline SVG line, filled with the accent tint
-// (ADR-089: accent on the data figure only). The line breaks where nothing was sampled. The chart
+// RangeChart: one series over time as an inline SVG line, filled with the accent tint
+// (accent on the data figure only). The line breaks where nothing was sampled. The chart
 // is the picture; every figure is repeated in the page's own data table, so the SVG carries only a
 // one-sentence aria-label and the time axis is aria-hidden decoration.
 export interface ChartPoint {

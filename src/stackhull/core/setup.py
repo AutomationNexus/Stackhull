@@ -75,7 +75,7 @@ class SetupSummary:
 
 
 def domain_step_done(edge: Any) -> bool:
-    """Return whether the setup's domain step is complete: a domain is set or was skipped (WP-214).
+    """Return whether the setup's domain step is complete: a domain is set or was skipped.
 
     ``GET /api/system/setup`` reports it as ``domain``; a domain change needs a re-auth only after it.
     """
@@ -87,7 +87,7 @@ EDGE_HISTORY_SQL = "SELECT detail_json FROM activity WHERE action = 'settings.up
 
 
 def domain_step_ever_done(db: Any, edge: Any) -> bool:
-    """Return whether the domain step is done now or was ever chosen, so a settings PUT can't reopen it (WP-214).
+    """Return whether the domain step is done now or was ever chosen, so a settings PUT can't reopen it.
 
     The marker is the append-only activity log: every ``edge`` change of ``domain`` or ``domain_skipped`` records
     a ``settings.update`` row naming the key. Only a host that never chose a domain or skipped one is in the
@@ -137,8 +137,8 @@ def plan_setup(rt: Any, values: SetupValues) -> SetupPlan:
 
     net, mode = cur.network, values.v6_mode or cur.network.v6_mode
     live = rt.docker.network_inspect(net.name)
-    own = _live_subnets(live or {})  # the Stackhull network's own subnets are not a clash
-    taken = ipam.taken_for(rt, "core", own)  # the host, Docker (but this network), every stored subnet (WP-320)
+    own = _live_subnets(live or {})  # the StackHull network's own subnets are not a clash
+    taken = ipam.taken_for(rt, "core", own)  # the host, Docker (but this network), every stored subnet
     try:
         if values.v4_subnet and str(net.v4_subnet) != values.v4_subnet:
             v4 = ipam.validate_v4_subnet(values.v4_subnet, taken)
@@ -181,7 +181,7 @@ def run_setup(rt: Any, values: SetupValues, *, log: Callable[[str], None]) -> Se
     """Run the setup steps in order; a failing setup-phase check stops before any write.
 
     A root declared ``required_external`` must be present and identity-matching before anything is
-    persisted or created (ADR-071, R58): the ``storage.mountpoint`` check fails first, and the
+    persisted or created: the ``storage.mountpoint`` check fails first, and the
     explicit gate below repeats the mount-table test so a race cannot reach the store or the tree.
     """
     plan = plan_setup(rt, values)

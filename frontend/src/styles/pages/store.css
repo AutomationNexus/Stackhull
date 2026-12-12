@@ -1,4 +1,4 @@
-/* Store and custom app form (WP-57c, store filters M3): only what the shared blocks in components.css
+/* Store and custom app form (with the store filters): only what the shared blocks in components.css
    do not already cover — the filter row and its count, the per-group count, the app cards, a link
    styled as a small button, the form's field grid and rows, and the preview beside the form at
    1440 px (below it when narrower). Tokens only; no new colour or spacing values. See docs/design-system.md. */

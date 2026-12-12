@@ -1,4 +1,4 @@
-"""Test-only TLS echo for the M3 gate (WP-26). Standard library only.
+"""Test-only TLS echo for the gate run. Standard library only.
 
 The build arg VARIANT picks the behaviour:
   good   writes /config/version=1 only if absent; /health is 200.

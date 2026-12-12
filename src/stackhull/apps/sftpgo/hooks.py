@@ -1,10 +1,10 @@
-"""SFTPGo hooks: refuse the cutover when a stored path would stop resolving (WP-30 part c, OQ-4).
+"""SFTPGo hooks: refuse the cutover when a stored path would stop resolving (OQ-4).
 
 Notes
 -----
-Expected, unverified (WP-38 proves them on the pinned image; sources: the SFTPGo ``sqlite`` provider schema
+Expected, unverified (not yet proven on the pinned image; sources: the SFTPGo ``sqlite`` provider schema
 in ``internal/dataprovider/sqlcommon.go``): ``users.username`` / ``users.home_dir`` and ``folders.name`` /
-``folders.path`` hold the stored paths. v1 mounted the whole storage root at ``/homeserver``; Stackhull mounts only
+``folders.path`` hold the stored paths. v1 mounted the whole storage root at ``/homeserver``; StackHull mounts only
 ``data_root`` at ``/homeserver/data``, so a stored path resolves only under ``/homeserver/data`` and only when
 the adopted ``data_root`` is v1's ``<storage_root>/data``. The hook is read-only and never prints a path's contents.
 """
@@ -33,7 +33,7 @@ def adopt(ctx, v1):
     """Read-only: fail when a stored home or folder path is outside ``/homeserver/data`` or ``data_root`` moved."""
     try:
         rows = [*ctx.files.sqlite_query("config", DB, _USERS), *ctx.files.sqlite_query("config", DB, _FOLDERS)]
-    except Exception as exc:  # noqa: BLE001 - an unreadable store must stop the cutover, not pass it
+    except Exception as exc:  # an unreadable store must stop the cutover, not pass it
         raise LinkFailed(f"SFTPGo's {DB} cannot be read ({type(exc).__name__}); the stored paths are unchecked") from None
     home = next((m.get("Source") for m in v1.inspect.get("Mounts") or [] if m.get("Destination") == "/homeserver"), None)
     if home and ctx.settings.data_root.rstrip("/") != f"{home}/data".rstrip("/"):
@@ -41,7 +41,7 @@ def adopt(ctx, v1):
     bad = sorted({f"{name}: {path}" for name, path in rows if path and not _ok(str(path))})
     if bad:
         raise LinkFailed(f"{len(bad)} stored path(s) would stop resolving ({'; '.join(bad[:5])}). {HINT}")
-    ctx.secrets.kept("admin_password")  # WP-190: only a generated value is downgraded, never v1's own
+    ctx.secrets.kept("admin_password")  # only a generated value is downgraded, never v1's own
     return AdoptResult(notes=[
         "sftpgo: v1's admin is kept; the default-admin variables do nothing on an existing database",
         "sftpgo: a TLS certificate path set in the v1 shared certs dir must be changed to /opt/certs/current/",
@@ -49,7 +49,7 @@ def adopt(ctx, v1):
 
 
 def verify_credentials(ctx):
-    """One ``GET /api/v2/token`` with Basic ``admin`` (WP-192); an admin with two-factor auth checks nothing.
+    """One ``GET /api/v2/token`` with Basic ``admin``; an admin with two-factor auth checks nothing.
 
     Only when the store has an ``admin`` row: an unreadable store or another admin name is not checked.
     """
@@ -62,7 +62,7 @@ def verify_credentials(ctx):
             rows = ctx.files.sqlite_query("config", DB, "SELECT filters FROM admins WHERE username = ?", ("admin",))
         except (ScopeError, HookRevoked):  # cv.guard decides these: a scope violation, or the deadline
             raise
-        except Exception:  # noqa: BLE001 - a missing store or another shape both mean "cannot tell"
+        except Exception:  # a missing store or another shape both mean "cannot tell"
             return {"admin_password": cv.unknown("admins unreadable")}
         if not rows:
             return {"admin_password": cv.unknown("no admin user")}

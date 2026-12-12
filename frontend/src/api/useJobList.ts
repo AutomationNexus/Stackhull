@@ -1,4 +1,4 @@
-/* What the Jobs pages read (WP-330b): the filtered list, newest first, and one job. Both go through `api()` with
+/* What the Jobs pages read: the filtered list, newest first, and one job. Both go through `api()` with
    an AbortSignal, keep what they already hold when a request fails (the error shows beside it), and carry the
    key they answered, so a changed filter never shows the old filter's rows. */
 import { useCallback, useEffect, useRef, useState } from 'react'

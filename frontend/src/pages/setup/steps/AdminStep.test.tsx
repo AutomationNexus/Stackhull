@@ -27,7 +27,7 @@ test('one POST carries token, username and password, then the wizard continues s
   const p = stepProps()
   p.shared.token = 'fake-token-1'
   const refresh = vi.fn()
-  // The wizard runs before sign-in: `setup` also keeps the system-info provider quiet (WP-328).
+  // The wizard runs before sign-in: `setup` also keeps the system-info provider quiet.
   renderAt(<AdminStep {...p} />, '/setup', '*', { status: 'setup', refresh })
   await fill()
   await userEvent.click(screen.getByRole('button', { name: 'Create administrator' }))

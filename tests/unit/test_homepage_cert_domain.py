@@ -1,4 +1,4 @@
-"""WP-272 review M2: a certificate-assigned Homepage is allowed on, and linked to, the host the edge answers on.
+"""A certificate-assigned Homepage is allowed on, and linked to, the host the edge answers on.
 
 The edge routes an app on its certificate's base domain first (``lifecycle.edge.app_fqdn``). ``app.fqdn`` (so
 ``HOMEPAGE_ALLOWED_HOSTS``), the installed-apps view and the tile hrefs must read that same domain, else Homepage
@@ -100,7 +100,7 @@ def test_a_domain_app_on_a_certificate_needs_no_edge_domain(rt):
 
 
 def test_a_redeploy_onto_a_certificate_leaves_no_pending_options(rt):
-    """WP-272 review 2 (N1): the dry render follows the certificate's base domain, so nothing stays undeployed."""
+    """The dry render follows the certificate's base domain, so nothing stays undeployed."""
     m = rt.registry.get("homepage")
     deploy(rt)  # the running deployment, on edge.domain
     assert options.has_pending(rt, m) is False

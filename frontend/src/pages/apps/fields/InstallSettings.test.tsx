@@ -1,4 +1,4 @@
-/* WP-337(d): the install dialog's advanced section: "nothing to choose", Exposure and the Stackhull-login switch, each
+/* the install dialog's advanced section: "nothing to choose", Exposure and the StackHull-login switch, each
    emitting only what differs from the preview. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -38,11 +38,11 @@ test('changing Exposure emits just the new exposure', async () => {
   expect(onChange).toHaveBeenCalledWith({ exposure: 'internal' })
 })
 
-test('turning the Stackhull login off emits auth_mode=app (and the exposure already changed stays said)', async () => {
+test('turning the StackHull login off emits auth_mode=app (and the exposure already changed stays said)', async () => {
   stubFetch({ 'GET /api/apps/sonarr/options': res({ options: {} }) })
   const onChange = vi.fn()
   render(<InstallSettings preview={preview()} name="Sonarr" onChange={onChange} />)
-  const login = await screen.findByRole('checkbox', { name: 'Require Stackhull login' })
+  const login = await screen.findByRole('checkbox', { name: 'Require StackHull login' })
   expect(login).toBeChecked()
   fireEvent.click(login)
   await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ auth_mode: 'app' })))

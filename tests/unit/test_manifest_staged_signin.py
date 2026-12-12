@@ -1,4 +1,4 @@
-"""D1: ``install_auth`` / ``setup_check`` on the manifest, their validation and their hook declaration."""
+"""``install_auth`` / ``setup_check`` on the manifest, their validation and their hook declaration."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def test_without_the_fields_every_manifest_behavior_is_unchanged():
     )
     assert m.auth_allowed == ("sso", "app") and m.sso_mode == "sso"
     assert (m.install_auth, m.setup_check, m.staged_signin) == (None, None, False)
-    assert m.install_auth_mode == "app"  # auth.default, as before D1
+    assert m.install_auth_mode == "app"  # auth.default, as before staged sign-in
 
 
 def test_setup_check_without_install_auth_is_rejected():

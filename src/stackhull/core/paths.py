@@ -1,4 +1,4 @@
-"""State directory resolution and the root-owned state tree (ARCH section 3, S2)."""
+"""State directory resolution and the root-owned state tree."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 ENV_VAR = naming.env("STATE_DIR")
 NEXT_ENV_VAR = "HULL_STATE_DIR"  # read before ENV_VAR, so a unit can set the name later releases read
 ENV_VARS = (NEXT_ENV_VAR, ENV_VAR)
-DEFAULT_CS_TOML = Path("/etc/stackhull") / naming.CONFIG_FILE
+DEFAULT_CONFIG = Path("/etc/stackhull") / naming.CONFIG_FILE
 DEFAULT_STATE_DIR = Path("/var/lib/stackhull")
 _SUBDIRS = ("secrets", "docker-config", "stacks", "jobs", "locks", "packs")
 _WARNED: set[tuple[str | None, str | None]] = set()  # each differing pair is logged once per process
@@ -30,7 +30,7 @@ def _absolute(value: object, source: str) -> Path:
 
 
 def state_dir(
-    env: Mapping[str, str] | None = None, cs_toml: Path = DEFAULT_CS_TOML
+    env: Mapping[str, str] | None = None, config_path: Path = DEFAULT_CONFIG
 ) -> Path:
     """Resolve the state dir: ``HULL_STATE_DIR``, ``CS_STATE_DIR``, then ``cs.toml``, then the default.
 
@@ -46,11 +46,11 @@ def state_dir(
         if env.get(name):
             return _absolute(env[name], name)
     try:
-        data = tomllib.loads(Path(cs_toml).read_text(encoding="utf-8"))
+        data = tomllib.loads(Path(config_path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         data = {}
     if "state_dir" in data:
-        return _absolute(data["state_dir"], str(cs_toml))
+        return _absolute(data["state_dir"], str(config_path))
     return DEFAULT_STATE_DIR
 
 

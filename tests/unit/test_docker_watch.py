@@ -39,15 +39,35 @@ def test_the_scheduled_check_alone_raises_the_notification(life, monkeypatch):
     assert docker_watch.down() and docker_watch.severity() == "warning"
 
 
-def test_three_unattended_failures_turn_it_critical_and_notify_once(life, monkeypatch):
+def test_a_loss_that_outlasts_three_checks_turns_critical_and_notifies_once(life, monkeypatch):
     seen = recorder(monkeypatch)
+    clock = [500.0]
+    monkeypatch.setattr(docker_watch, "_clock", lambda: clock[0])
     rt = life.build(a={"port": 1})
-    for _ in range(3):
+    for _ in range(3):  # three checks, a minute apart: the loss is two minutes old
         rt.docker.fail_next("list_containers", DockerUnavailable("The Docker daemon is not reachable."))
         docker_watch.tick(rt)
-
-    assert docker_watch.severity() == "critical"
+        clock[0] += docker_watch.EVERY_S
+    assert docker_watch.severity() == "critical"  # three minutes since the episode opened
     assert len(seen) == 1  # the episode opened once; its escalation is not a second message
+
+
+def test_escalation_follows_the_episode_age_not_the_number_of_failures(monkeypatch):
+    """The panel's builds also record failures, every 15 s: many of them in a minute stay a warning."""
+    recorder(monkeypatch)
+    clock = [500.0]
+    monkeypatch.setattr(docker_watch, "_clock", lambda: clock[0])
+    for _ in range(10):
+        docker_watch.note_down()
+        clock[0] += 5
+    assert docker_watch.severity() == "warning"
+    clock[0] = 500.0 + docker_watch.CRITICAL_AFTER_S - 1
+    assert docker_watch.severity() == "warning"
+    clock[0] += 1
+    assert docker_watch.severity() == "critical"
+    docker_watch.note_ok()  # a reachable check ends the episode and its clock
+    docker_watch.note_down()
+    assert docker_watch.severity() == "warning"
 
 
 def test_a_reachable_check_ends_the_episode_and_the_next_loss_notifies_again(life, monkeypatch):

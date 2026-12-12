@@ -1,4 +1,4 @@
-"""The one wrapper for ``systemctl`` and ``systemd-run`` (ARCH section 2; WP-39, reused by WP-40).
+"""The one wrapper for ``systemctl`` and ``systemd-run``.
 
 Every call is an argv list (no shell) to an absolute binary with a fixed environment. Tests
 replace the ``run`` callable with a recorder, so nothing here ever needs a real systemd.

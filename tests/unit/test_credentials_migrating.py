@@ -1,4 +1,4 @@
-"""WP-115 scope 4: ``--current`` stores the qBittorrent password of an app a migration run is cutting over."""
+"""``--current`` stores the qBittorrent password of an app a migration run is cutting over."""
 
 from __future__ import annotations
 

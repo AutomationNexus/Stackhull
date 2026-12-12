@@ -1,4 +1,4 @@
-"""Doctor check ``certs.renewal``: a certificate in use that cannot renew (WP-189).
+"""Doctor check ``certs.renewal``: a certificate in use that cannot renew.
 
 A migration from v1 imported a valid certificate but left the ``certs`` settings at their defaults, so
 the daily check's issue failed its preflight ("No ACME challenge is chosen. No account email is set.")
@@ -48,7 +48,7 @@ def _would_issue(ctx: CheckContext, name: str) -> bool:
                            paths=ctx.paths or SimpleNamespace(root=Path()))  # names() never reads the disk
     try:
         return bool(CertStore(view).names(name))
-    except Exception:  # noqa: BLE001 - a check never fails on its own probe; warn rather than hide a gap
+    except Exception:  # a check never fails on its own probe; warn rather than hide a gap
         return True
 
 

@@ -1,4 +1,4 @@
-"""WP-321 (NET-6): live joins run under the app's lock, ``network`` before ``app:*``; nothing yields silently."""
+"""Live joins run under the app's lock, ``network`` before ``app:*``; nothing yields silently."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def test_reapply_outside_the_app_lock_raises_through_every_wrapper(grt):  # noqa
     tool = grt.registry.get("firefox")
     with pytest.raises(locks.LockNotHeld):
         stack_net.reapply(grt, tool)
-    with pytest.raises(locks.LockNotHeld):  # the wrapper never swallows it (WP-321 fix round)
+    with pytest.raises(locks.LockNotHeld):  # the wrapper never swallows it
         stack_net.reapply_app(grt, "firefox")
     with locks.acquire("app:firefox", timeout=1, paths=grt.paths):
         assert stack_net.reapply(grt, tool) == []
@@ -150,7 +150,7 @@ def test_start_lock_takes_network_first_only_when_a_network_would_be_created(grt
     assert redeploy._start_lock({"app": "firefox"}, grt)[:2] == ["network", "app:firefox"]
 
 
-# ---- declaration pin: where each compose-reaching kind takes `app:<id>` (WP-321 B4) ------------------------------
+# ---- declaration pin: where each compose-reaching kind takes `app:<id>` ------------------------------
 #
 # `reapply` asserts `app:<id>`, so a kind that composes without it fails loudly rather than skipping the join. The
 # conftest shim (tests/unit/conftest.py) takes the scope around a bare `reapply_app` call, which would hide a MISSING
@@ -182,14 +182,14 @@ _ROWS = [
     ("app.stop", {"app": "alpha"}, None, {"app:alpha"}),
     ("secret.rotate", {"app": "alpha", "secret": "db_password"}, None, {"network", "app:alpha"}),
     ("app.switch", {"from": "alpha", "to": "beta"}, "switch", {"network", "app:alpha", "app:beta"}),
-    # WP-321b: the relink runs inside this scope; `from`'s link consumers and their peers (reconcile.peers_of) join it
+    # the relink runs inside this scope; `from`'s link consumers and their peers (reconcile.peers_of) join it
     # (pinned in test_switch_job.test_locks_add_the_link_peers_in_canonical_order, which needs the switch fixture).
     ("update.apply", {"app": "alpha"}, "update", {"network", "app:alpha"}),
     ("backup.restore", {"app": "alpha"}, "restore", {"app:alpha"}),
     ("edge.apply", {"links": False}, "edge", {"network", "edge", "app:traefik"}),
     ("edge.reconcile", {}, "edge", {"network", "edge", "app:traefik"}),
     ("edge.set_app", {"app": "alpha"}, "edge_set", {"network", "edge", "app:alpha", "app:traefik"}),
-    ("net.segment", {}, "segment", {"network", "app:plex", "app:traefik"}),  # body-locked (WP-321c): every installed app
+    ("net.segment", {}, "segment", {"network", "app:plex", "app:traefik"}),  # body-locked: every installed app
     ("vpn.redeploy", {}, "vpn", {"app:vpn"}),  # shared_vpn.ID's own app lock; no `network` (it joins no stack net)
     ("vpn.boot_check", {}, "vpn", {"app:vpn"}),
     ("network.extra_delete", {"network": "x", "apps": ["alpha"]}, None, {"network", "app:alpha"}),
@@ -207,31 +207,31 @@ def test_kind_declarations_take_the_app_lock_where_the_kind_declares_one(grt, ki
 
     assert set(migrate_apply.LOCKS) == {"network", "edge"}  # the per-app scope is cutover.cutover's (test_migrate_*)
     if provider is None:
-        scopes = set(jobs._KINDS[kind].locks(params, grt))  # noqa: SLF001 - the registry is the contract
+        scopes = set(jobs._KINDS[kind].locks(params, grt))  # the registry is the contract
     elif provider == "install":
         scopes = set(install_mod._locks(params, grt))
     elif provider == "switch":
         scopes = set(switch_mod._locks(params, grt))
     elif provider == "update":
         scopes = set(updates_apply._update_locks(params["app"]))
-    elif provider in ("edge", "edge_set", "vpn"):  # WP-350: the kind registers none; its wrapper takes and verifies them
+    elif provider in ("edge", "edge_set", "vpn"):  # the kind registers none; its wrapper takes and verifies them
         from stackhull.lifecycle import edge as edge_mod
         from stackhull.lifecycle import shared_vpn as vpn_mod
 
-        assert jobs._KINDS[kind].locks(params, grt) == []  # noqa: SLF001
-        scopes = set({"edge": edge_mod._edge_locks, "edge_set": edge_mod._set_locks, "vpn": vpn_mod._locks}[provider](params, grt))  # noqa: SLF001
-    elif provider == "segment":  # WP-321c: the kind registers none; ``_job`` takes ``_lock_names`` and verifies them
+        assert jobs._KINDS[kind].locks(params, grt) == []
+        scopes = set({"edge": edge_mod._edge_locks, "edge_set": edge_mod._set_locks, "vpn": vpn_mod._locks}[provider](params, grt))
+    elif provider == "segment":  # the kind registers none; ``_job`` takes ``_lock_names`` and verifies them
         from stackhull.lifecycle import segment as segment_mod
 
-        assert jobs._KINDS[kind].locks(params, grt) == []  # noqa: SLF001
-        scopes = set(segment_mod._lock_names(grt))  # noqa: SLF001
+        assert jobs._KINDS[kind].locks(params, grt) == []
+        scopes = set(segment_mod._lock_names(grt))
     else:
         scopes = set(backups.restore._restore_locks(params["app"], []))
     assert must <= scopes, f"{kind}: {sorted(scopes)} misses {sorted(must - scopes)}"
 
 
 def test_the_body_locking_kinds_actually_call_their_scope_helper():
-    """The rows above read the helpers directly, so they would stay green if a body stopped calling one (WP-321 B4)."""
+    """The rows above read the helpers directly, so they would stay green if a body stopped calling one."""
     import inspect
 
     from stackhull import backups
@@ -240,8 +240,8 @@ def test_the_body_locking_kinds_actually_call_their_scope_helper():
     from stackhull.lifecycle import switch as switch_mod
     from stackhull.updates import apply as updates_apply
 
-    assert "ctx.locked(*names)" in inspect.getsource(segment_mod._job)  # noqa: SLF001
-    assert "ctx.run_locked(lambda: _locks(p, rt)" in inspect.getsource(install_mod._install_job)  # noqa: SLF001
-    assert "ctx.locked(*_locks(p, rt))" in inspect.getsource(switch_mod._switch)  # noqa: SLF001
-    assert "ctx.locked(*_update_locks(app_id))" in inspect.getsource(updates_apply._job)  # noqa: SLF001
-    assert "ctx.locked(*_restore_locks(app_id, deps))" in inspect.getsource(backups.restore._restore_app)  # noqa: SLF001
+    assert "ctx.locked(*names)" in inspect.getsource(segment_mod._job)
+    assert "ctx.run_locked(lambda: _locks(p, rt)" in inspect.getsource(install_mod._install_job)
+    assert "ctx.locked(*_locks(p, rt))" in inspect.getsource(switch_mod._switch)
+    assert "ctx.locked(*_update_locks(app_id))" in inspect.getsource(updates_apply._job)
+    assert "ctx.locked(*_restore_locks(app_id, deps))" in inspect.getsource(backups.restore._restore_app)

@@ -1,4 +1,4 @@
-"""WP-261d: the render attaches the observe apps to ``cs-observe`` and keeps the internal ones off the Stackhull network."""
+"""The render attaches the observe apps to ``cs-observe`` and keeps the internal ones off the StackHull network."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_isolation_only_the_allowlist_joins_and_loki_never_has_the_cs_network():
         if m.id not in LINK_NETWORK_ALLOWED:
             assert not m.containers.main.link_networks and m.containers.main.on_default_network, m.id
     members = {m.id for m in linknet.members(reg, "observe")}
-    # WP-267: an allowlisted sidecar (the metrics exporters) may join beside the app allowlist
+    # an allowlisted sidecar (the metrics exporters) may join beside the app allowlist
     assert members == set(LINK_NETWORK_ALLOWED) | {app for app, key in SIDECAR_LINK_NETWORK_ALLOWED}
     assert linknet.container_networks(reg.get("loki"), "main", "internal") == {"observe"}
 

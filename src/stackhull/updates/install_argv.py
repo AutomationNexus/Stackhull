@@ -1,4 +1,4 @@
-"""The one argv builder for the hash-checked dependency install (S16; WP-39, reused by self-update).
+"""The one argv builder for the hash-checked dependency install (reused by self-update).
 
 ``install.sh`` runs ``python -m stackhull.updates.install_argv`` inside the new venv and
 executes the printed arguments with ``uv``, so the flags live in this one place. Standard library
@@ -14,7 +14,7 @@ LOCK = Path(__file__).with_name("requirements.lock")
 
 
 def check_lock(lock: Path = LOCK) -> None:
-    """Raise ``ValueError`` when a requirement in ``lock`` has no ``--hash`` (S16): uv never sees such a lock."""
+    """Raise ``ValueError`` when a requirement in ``lock`` has no ``--hash``: uv never sees such a lock."""
     text = lock.read_text(encoding="utf-8").replace("\\\n", " ")
     entries = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if not entries:

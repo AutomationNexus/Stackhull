@@ -1,4 +1,4 @@
-/* The counter row (WP-56): one StatTile per question an operator asks on arrival. Each tile's label is
+/* The counter row: one StatTile per question an operator asks on arrival. Each tile's label is
    its link to the page that answers it. Counts come from the app records, never from Docker's
    reachability: an `/api/apps` failure reads as unavailable, never as "0 apps". */
 import { Link } from 'react-router'

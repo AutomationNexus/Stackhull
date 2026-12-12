@@ -1,4 +1,4 @@
-"""WP-118: an adopted v1 crossseed config keeps its dirs, the client link keeps or creates its link dir, no client stays valid."""
+"""An adopted v1 crossseed config keeps its dirs, the client link keeps or creates its link dir, no client stays valid."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_without_a_link_dir_the_link_creates_it_as_the_app_user(env, monkeypatch
     assert (env.data / cfg.LINK_SUBDIR).is_dir() and owners == [(s.puid, s.pgid)]
     assert env.block()["linkDirs"] == [cfg.LINK_DIR]
     unlink_qbit(env)
-    assert env.block()["linkDirs"] == []  # Stackhull's own LINK_DIR goes back to []
+    assert env.block()["linkDirs"] == []  # StackHull's own LINK_DIR goes back to []
 
 
 def test_a_link_dir_that_cannot_be_created_fails_the_link_naming_it(env):

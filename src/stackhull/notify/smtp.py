@@ -48,5 +48,5 @@ def send(channel: Any, secrets: dict[str, str], message: Message) -> SendResult:
         return SendResult(False, "smtp_error", getattr(exc, "smtp_code", None))
     except (TimeoutError, OSError) as exc:
         return SendResult(False, "timeout" if isinstance(exc, TimeoutError) else "connection")
-    except Exception:  # noqa: BLE001 - never format the exception
+    except Exception:  # never format the exception
         return SendResult(False, "send_error")

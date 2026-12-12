@@ -1,4 +1,4 @@
-"""The adoption ledger: one run directory whose state survives both renames (WP-3).
+"""The adoption ledger: one run directory whose state survives both renames.
 
 A run lives at ``/var/lib/stackhull-adoption/<ts>-<4hex>/`` (0700) — deliberately outside both
 state directories, because the adoption renames them. ``ledger.json`` (0600) is rewritten

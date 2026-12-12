@@ -1,4 +1,4 @@
-"""Credentials of an app: list, reveal, rotate, re-harvest and set (WP-34a2, ARCH section 21).
+"""Credentials of an app: list, reveal, rotate, re-harvest and set.
 
 No response, log line, job parameter or activity row carries a value, except the one reveal answer.
 Every answer is ``Cache-Control: no-store`` (the API middleware does it; the reveal sets it too).
@@ -6,6 +6,7 @@ Every answer is ``Cache-Control: no-store`` (the API middleware does it; the rev
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -17,7 +18,7 @@ from stackhull.api.deps import get_runtime
 from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.api.routers.apps import JobAccepted, _not_migrating, accepted, require_no_update
 from stackhull.apps.manifest import secret_label
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.lifecycle import credentials_verify, options, records, rotate
 from stackhull.links import reconcile
 from stackhull.links.harvest import ConfEditor, qbit_verify
@@ -26,13 +27,14 @@ from stackhull.migrate.ledger import UNFINALIZED, Ledger, migration_root
 from stackhull.migrate.reports import get_report, latest_report
 from stackhull.render.compose import config_dir
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")  # the full path lives on the router; see app.ROUTERS
 Runtime = Annotated[Any, Depends(get_runtime)]
 SENSITIVE = {"x-sensitive": True}
 QBIT_CONF = "qBittorrent/qBittorrent.conf"
 QBIT_USER, QBIT_DEFAULT_USER = r"WebUI\Username", "admin"  # qBittorrent's own default when the conf has none
 # The secrets ``_verify_current`` checks against v1's own config: the only ones ``current`` takes before the first
-# apply (WP-132). Any other secret of a not-installed app still needs an unfinalized run (WP-115).
+# apply. Any other secret of a not-installed app still needs an unfinalized run.
 OFFLINE_CHECKED = {("qbittorrent", "webui_password"), ("qbittorrent", "webui_username")}
 
 
@@ -44,19 +46,20 @@ class LinkUse(BaseModel):
 
 
 class CredentialCheckOut(BaseModel):
-    """The latest ``credentials.verify`` answer for one secret (WP-192): a verdict and a reason keyword only."""
+    """The latest ``credentials.verify`` answer for one secret: a verdict, a reason keyword and the check job."""
 
     verdict: Literal["accepted", "rejected", "unknown"]
     reason: str
     status: str | None = None  # the HTTP status class of the reply, e.g. ``4xx``
     at: str
+    job_id: int | None = None  # #31: the check that wrote this row, so a caller can tell it from an earlier one
 
 
 class CredentialOut(BaseModel):
     """One secret: its facts, never its value."""
 
     name: str
-    label: str  # WP-190: the human name (manifest ``label`` or the default for the secret name)
+    label: str  # the human name (manifest ``label`` or the default for the secret name)
     kind: str
     harvest: str
     rotatable: bool
@@ -64,10 +67,10 @@ class CredentialOut(BaseModel):
     rotated_at: str | None
     links: list[LinkUse]
     derived_from: str | None
-    in_use: bool | None = None  # WP-190: known live (true), known not (false: the app kept its own), unknown (null)
-    source: str | None = None  # WP-190: who wrote the value (core.secrets.SOURCES); null = unrecorded
-    verified_at: str | None = None  # WP-192: when a login last decided ``in_use`` (accepted or rejected)
-    last_check: CredentialCheckOut | None = None  # WP-192: the latest check of the stored value, whatever its verdict
+    in_use: bool | None = None  # known live (true), known not (false: the app kept its own), unknown (null)
+    source: str | None = None  # who wrote the value (core.secrets.SOURCES); null = unrecorded
+    verified_at: str | None = None  # when a login last decided ``in_use`` (accepted or rejected)
+    last_check: CredentialCheckOut | None = None  # the latest check of the stored value, whatever its verdict
 
 
 class CredentialsOut(BaseModel):
@@ -75,7 +78,7 @@ class CredentialsOut(BaseModel):
 
     app: str
     credentials: list[CredentialOut]
-    verifiable: bool = False  # WP-192: the app can check its stored values with one login
+    verifiable: bool = False  # the app can check its stored values with one login
 
 
 class Revealed(BaseModel):
@@ -83,7 +86,7 @@ class Revealed(BaseModel):
 
     name: str
     value: str
-    in_use: bool | None = None  # WP-190: false = not the app's current value (it kept its own)
+    in_use: bool | None = None  # false = not the app's current value (it kept its own)
 
 
 class SecretIn(BaseModel):
@@ -95,7 +98,7 @@ class SecretIn(BaseModel):
 
 
 class SecretSaved(BaseModel):
-    """The result of a ``PUT``; ``job_id`` is set for ``reset``."""
+    """The result of a ``PUT``; ``job_id`` is the reset job for ``reset``, the queued credential check for ``current``."""
 
     app: str
     secret: str
@@ -128,7 +131,7 @@ def _installed(rt: Any, app_id: str) -> bool:
 
 
 def _migrating(rt: Any, app_id: str) -> dict[str, Any] | None:
-    """Return the plan entry of ``app_id`` when an unfinalized migration run is cutting it over (WP-115)."""
+    """Return the plan entry of ``app_id`` when an unfinalized migration run is cutting it over."""
     if _installed(rt, app_id):
         return None
     led = Ledger.newest(rt.paths.root)
@@ -150,16 +153,16 @@ def _no_run(root: Any) -> bool:
 def _before_apply(rt: Any, app_id: str, name: str) -> dict[str, Any] | None:
     """Return the plan entry of ``app_id`` when no migration run exists and the newest dry-run report lists it.
 
-    Only for the secrets in ``OFFLINE_CHECKED``, whose value is then checked against v1's config (WP-132).
+    Only for the secrets in ``OFFLINE_CHECKED``, whose value is then checked against v1's config.
     """
     if (app_id, name) not in OFFLINE_CHECKED or _installed(rt, app_id) or not _no_run(rt.paths.root):
         return None
     return _plan_entry(latest_report(rt.db), app_id)
 
 
-def _need_rotatable(spec: Any, app_id: str) -> None:
-    if not rotate.rotatable(spec):
-        raise ApiError(ErrorCode.NOT_ROTATABLE, f"{app_id}.{spec.name} cannot be rotated by Stackhull")
+def _need_rotatable(rt: Any, spec: Any, app_id: str) -> None:
+    if not rotate.rotatable(spec, rotate.has_rotate_hook(rt, app_id)):
+        raise ApiError(ErrorCode.NOT_ROTATABLE, f"{app_id}.{spec.name} cannot be rotated by StackHull")
     if spec.harvest == "readback":
         raise ApiError(ErrorCode.CONFLICT, f"{spec.name} is made by the app: rotate it inside the app, then Re-harvest")
 
@@ -167,7 +170,7 @@ def _need_rotatable(spec: Any, app_id: str) -> None:
 def _no_pending(rt: Any, m: Any) -> None:
     """Refuse a rotation while the app is pending a redeploy: its re-render would apply the change too.
 
-    The message names a container a Stackhull update added (D49) when that is a cause, else the saved options.
+    The message names a container a StackHull update added when that is a cause, else the saved options.
     """
     if not options.has_pending(rt, m):
         return
@@ -175,7 +178,7 @@ def _no_pending(rt: Any, m: Any) -> None:
     new = options.new_containers(options.running_manifest(rt, m), active) if active is not None else []
     if new:
         raise ApiError(ErrorCode.CONFLICT, f"{m.id}: its new definition adds {', '.join(new)}, not deployed yet; "
-                                           f"redeploy it first (cs redeploy {m.id})")  # fmt: skip
+                                           f"redeploy it first ({naming.cmd('redeploy', m.id)})")  # fmt: skip
     raise ApiError(ErrorCode.CONFLICT, f"{m.id} has option changes not deployed yet; redeploy it first")
 
 
@@ -186,13 +189,14 @@ def list_credentials(app_id: str, rt: Runtime) -> dict[str, Any]:
     meta = {s.name: s for s in rt.secrets.list()}
     rows = [r for r in reconcile.rows(rt, app_id) if r["provider"] == app_id]
     checks = credentials_verify.last_checks(rt.db, app_id)
+    hook = rotate.has_rotate_hook(rt, app_id)
     out = []
     for s in m.secrets:
         full = f"{app_id}.{s.name}"
         carried = {p.capability for p in m.provides if p.auth and p.auth.secret == s.name}
         out.append({
             "name": s.name, "label": secret_label(s.name, s.label), "kind": s.kind, "harvest": s.harvest,
-            "rotatable": rotate.rotatable(s),
+            "rotatable": rotate.rotatable(s, hook),
             "set": full in meta, "rotated_at": meta[full].rotated_at if full in meta else None,
             "in_use": meta[full].in_use if full in meta else None,
             "source": meta[full].source if full in meta else None,
@@ -208,12 +212,18 @@ def list_credentials(app_id: str, rt: Runtime) -> dict[str, Any]:
 def _check(row: dict[str, Any] | None) -> dict[str, Any] | None:
     if not row or row.get("verdict") not in ("accepted", "rejected", "unknown") or not isinstance(row.get("reason"), str):
         return None
-    return {"verdict": row["verdict"], "reason": row["reason"], "status": row.get("status"), "at": row["ts"]}
+    return {
+        "verdict": row["verdict"],
+        "reason": row["reason"],
+        "status": row.get("status"),
+        "at": row["ts"],
+        "job_id": row.get("job_id"),
+    }
 
 
 @router.post("/apps/{app_id}/credentials/verify", response_model=JobAccepted)
 def verify_app_credentials(app_id: str, rt: Runtime, response: Response) -> dict[str, int]:
-    """Queue a check of the app's stored values: one login each against the running app (WP-192).
+    """Queue a check of the app's stored values: one login each against the running app.
 
     An equal or wider manual check already queued is reused. A manual check makes one fresh attempt even
     for a value already refused (automatic runs never retry one). Never a value in the answer, log or activity.
@@ -229,7 +239,7 @@ def verify_app_credentials(app_id: str, rt: Runtime, response: Response) -> dict
 
 @router.post("/credentials/verify", response_model=JobAccepted)
 def verify_all_credentials(rt: Runtime, response: Response) -> dict[str, int]:
-    """Queue a check of every installed app's stored values (WP-192); a queued one is reused."""
+    """Queue a check of every installed app's stored values; a queued one is reused."""
     _not_migrating(rt)
     return accepted(response, credentials_verify.request(rt, None, actor="operator", manual=True))
 
@@ -253,7 +263,7 @@ def reveal(app_id: str, name: str, rt: Runtime, response: Response) -> dict[str,
 def rotate_credential(app_id: str, name: str, rt: Runtime, response: Response) -> dict[str, int]:
     """Queue a rotation: a new generated value, the app restarted and proven healthy with it."""
     m, spec = _spec(rt, app_id, name)
-    _need_rotatable(spec, app_id)
+    _need_rotatable(rt, spec, app_id)
     _no_pending(rt, m)
     job = rt.runner.submit("secret.rotate", {"app": app_id, "secret": name}, app_id=app_id, actor="operator")
     activity.record(rt.db, actor="operator", action="secret.rotate", target=app_id, detail={"name": name})
@@ -306,9 +316,9 @@ def _verify_current(rt: Any, m: Any, name: str, value: str, v1: dict[str, Any] |
 def put_secret(app_id: str, name: str, body: SecretIn, rt: Runtime, response: Response) -> dict[str, Any]:
     """Store the value the app already uses (``current``) or make the app use a new one (``reset``).
 
-    ``current`` also works for an app a migration run is cutting over (not yet installed; WP-115).
+    ``current`` also works for an app a migration run is cutting over (not yet installed).
     """
-    # WP-132: also before the first apply, for qBittorrent's WebUI username and password, when no run
+    # also before the first apply, for qBittorrent's WebUI username and password, when no run
     # exists and the newest dry-run report lists the app. Both paths check the value against v1's config.
     v1 = (_migrating(rt, app_id) or _before_apply(rt, app_id, name)) if body.action == "current" else None
     m, spec = _spec(rt, app_id, name, installed=v1 is None)
@@ -328,8 +338,15 @@ def put_secret(app_id: str, name: str, body: SecretIn, rt: Runtime, response: Re
             raise ApiError(ErrorCode.VALIDATION_ERROR, "invalid secret value",
                            {"errors": [{"loc": ["value"], "msg": why, "type": "value_error"}]})  # fmt: skip
         rotate.store_current(rt, m, name, value, audit=audit)
+        # #31: check the stored value against the running app at once (one login, like the panel's Check);
+        # job_id lets the caller follow it. A check that cannot be queued never undoes the store.
+        if v1 is None and credentials_verify.has_verifier(rt, app_id):
+            try:
+                job = credentials_verify.request(rt, app_id, actor="operator", manual=True)
+            except Exception:
+                log.warning("credentials verify of %s after a stored value not queued", app_id, exc_info=True)
     else:
-        _need_rotatable(spec, app_id)
+        _need_rotatable(rt, spec, app_id)
         _no_pending(rt, m)
         token = rotate.hold(value)
         try:

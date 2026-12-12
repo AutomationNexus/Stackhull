@@ -27,7 +27,7 @@ export function JobView({ jobId, onEnd, head = true }: { jobId: number; onEnd?: 
     endRef.current?.(ended)
   }, [ended, jobId])
 
-  // WP-2: the named steps and the health gate's live result, read off the same log the view shows.
+  // the named steps and the health gate's live result, read off the same log the view shows.
   const steps = jobSteps(ev.lines)
   const gate = healthGate(ev.lines)
 

@@ -1,4 +1,4 @@
-"""WP-332: ``GET /api/system/attention`` and the ``lifecycle.attention`` registry."""
+"""``GET /api/system/attention`` and the ``lifecycle.attention`` registry."""
 
 from __future__ import annotations
 
@@ -443,7 +443,7 @@ def test_job_failed_grouping_clearing_and_window(api):
 
 
 def test_job_failed_links_to_the_jobs_filter(api):
-    """The action opens the Jobs center on exactly this failure group (WP-331 renamed the activity page away)."""
+    """The action opens the Jobs center on exactly this failure group (the activity page was renamed away)."""
     rt = api.rt
     job(rt, "app.install", "failed", iso(-timedelta(hours=1)), "p", "boom")
     job(rt, "backup.run", "failed", iso(-timedelta(hours=1)), None, "boom")
@@ -658,6 +658,10 @@ def test_a_lost_docker_daemon_is_a_warning_that_turns_critical(api, monkeypatch)
     def down(*a, **k):
         raise DockerUnavailable("The Docker daemon is not reachable.")
 
+    from stackhull.lifecycle import docker_watch
+
+    clock = [1000.0]
+    monkeypatch.setattr(docker_watch, "_clock", lambda: clock[0])
     install(api.rt, "a")
     for name in ("list_containers", "inspect_container"):
         monkeypatch.setattr(api.rt.docker, name, down)
@@ -667,8 +671,11 @@ def test_a_lost_docker_daemon_is_a_warning_that_turns_critical(api, monkeypatch)
     assert first["counts"]["warning"] == 1 and first["counts"]["critical"] == 0
     assert [e for e in events] == ["docker_unreachable"]  # one event as the episode opens
 
-    second = attention.collect(api.rt, now=NOW)
-    assert [i["severity"] for i in second["items"] if i["kind"] == "docker.unreachable"] == ["warning"]
+    for _ in range(4):  # a busy panel rebuilds every 15 s: a minute of builds is not the escalation window
+        clock[0] += 15
+        busy = attention.collect(api.rt, now=NOW)
+        assert [i["severity"] for i in busy["items"] if i["kind"] == "docker.unreachable"] == ["warning"]
+    clock[0] = 1000.0 + docker_watch.CRITICAL_AFTER_S  # the episode has now lasted the whole window
     third = attention.collect(api.rt, now=NOW)
     assert [i["severity"] for i in third["items"] if i["kind"] == "docker.unreachable"] == ["critical"]
     assert events == ["docker_unreachable"]  # the escalation does not repeat the event
@@ -683,6 +690,53 @@ def test_a_lost_docker_daemon_is_a_warning_that_turns_critical(api, monkeypatch)
     again = attention.collect(api.rt, now=NOW)
     assert [i["severity"] for i in again["items"] if i["kind"] == "docker.unreachable"] == ["warning"]
     assert events == ["docker_unreachable", "docker_unreachable"]
+
+
+def test_a_daemon_error_after_a_list_that_answered_opens_no_episode(api, monkeypatch):
+    """The container list reached Docker this build: one inspect's DockerUnavailable is that source's error only."""
+    from stackhull import notify
+    from stackhull.lifecycle import docker_watch, shared_vpn
+
+    events: list[str] = []
+    monkeypatch.setattr(notify, "SINKS", [lambda event, data: events.append(event)])
+
+    def down(*a, **k):
+        raise DockerUnavailable("The Docker daemon is not reachable.")
+
+    install(api.rt, "a")
+    monkeypatch.setattr(api.rt.docker, "list_containers", lambda labels, all=True: [])
+    monkeypatch.setattr(api.rt.docker, "inspect_container", down)
+    monkeypatch.setattr(shared_vpn, "deployed", lambda r: ["a"])
+    doc = attention.collect(api.rt, now=NOW)
+    assert [i for i in doc["items"] if i["kind"] == "docker.unreachable"] == []
+    assert "source.error:vpn.tunnel" in [i["id"] for i in doc["items"]]
+    assert not docker_watch.down() and events == []
+
+
+def test_a_slow_daemon_does_not_end_an_open_episode_each_build(api, monkeypatch):
+    """The list answers but an inspect cannot reach the daemon: the episode the tick opened stays open, no new event."""
+    from stackhull import notify
+    from stackhull.lifecycle import docker_watch, shared_vpn
+
+    events: list[str] = []
+    monkeypatch.setattr(notify, "SINKS", [lambda event, data: events.append(event)])
+
+    def down(*a, **k):
+        raise DockerUnavailable("The Docker daemon is not reachable.")
+
+    docker_watch.note_down()  # the scheduled check opened the episode
+    install(api.rt, "a")
+    monkeypatch.setattr(api.rt.docker, "list_containers", lambda labels, all=True: [])
+    monkeypatch.setattr(api.rt.docker, "inspect_container", down)
+    monkeypatch.setattr(shared_vpn, "deployed", lambda r: ["a"])
+    for _ in range(2):
+        doc = attention.collect(api.rt, now=NOW)
+        assert docker_watch.down()
+        assert [i["id"] for i in doc["items"] if i["kind"] == "docker.unreachable"] == ["docker.unreachable"]
+    assert events == ["docker_unreachable"]  # opened once; never ended and reopened
+    monkeypatch.setattr(api.rt.docker, "inspect_container", lambda name, **k: None)
+    attention.collect(api.rt, now=NOW)  # every call answered: the episode ends
+    assert not docker_watch.down()
 
 
 def test_a_raising_daemon_source_is_a_source_error_not_a_failed_route(api):
@@ -738,6 +792,108 @@ def test_a_queue_that_does_not_move_is_reported_and_clears_when_it_drains(api):
     assert only(rt, "jobs.stalled") == []
 
 
+# -- jobs.overdue ----------------------------------------------------------------------------------------------------
+
+
+def overdue_id(rt):
+    return rt.db.connection().execute("SELECT id FROM jobs").fetchone()[0]
+
+
+def test_a_running_job_past_its_deadline_is_reported_and_clears_when_it_stops(api):
+    rt = api.rt
+    queued(rt, "health.sweep", iso(timedelta(minutes=-20)), status="running", started=iso(timedelta(minutes=-20)))
+    (item,) = only(rt, "jobs.overdue")
+    assert item["id"] == f"jobs.overdue:{overdue_id(rt)}"
+    assert (item["kind"], item["severity"]) == ("jobs.overdue", "warning")
+    assert "health.sweep" in item["title"]
+    assert "worked 20 minutes" in item["detail"] and "15 minutes" in item["detail"]
+    assert "waiting for a lock" not in item["detail"]
+    # no worker of this manager runs it, so the Jobs page cannot cancel it: the advice says so
+    assert "another process" in item["detail"] and "cannot cancel it" in item["detail"]
+    assert item["action"] == {"label": "Open jobs", "to": "/jobs"}
+    with rt.db.transaction() as c:
+        c.execute("UPDATE jobs SET status = 'succeeded'")
+    assert only(rt, "jobs.overdue") == []
+
+
+def test_a_running_job_within_its_deadline_is_not_reported(api):
+    queued(api.rt, "health.sweep", iso(timedelta(minutes=-14)), status="running", started=iso(timedelta(minutes=-14)))
+    assert only(api.rt, "jobs.overdue") == []
+
+
+def test_the_deadline_boundary_itself_is_reported(api):
+    queued(api.rt, "health.sweep", iso(timedelta(minutes=-15)), status="running", started=iso(timedelta(minutes=-15)))
+    (item,) = only(api.rt, "jobs.overdue")
+    assert "15 minutes" in item["detail"]
+
+
+def test_just_past_the_deadline_is_reported(api):
+    queued(api.rt, "health.sweep", iso(timedelta(minutes=-16)), status="running", started=iso(timedelta(minutes=-16)))
+    (item,) = only(api.rt, "jobs.overdue")
+    assert "16 minutes" in item["detail"]
+
+
+def test_finished_jobs_are_never_overdue(api):
+    rt = api.rt
+    for status in ("succeeded", "failed", "cancelled", "interrupted"):
+        queued(rt, "health.sweep", iso(timedelta(minutes=-120)), status=status, started=iso(timedelta(minutes=-120)))
+    assert only(rt, "jobs.overdue") == []
+
+
+def test_a_running_kind_without_a_deadline_is_never_reported(api):
+    queued(api.rt, "backup.run", iso(timedelta(hours=-6)), status="running", started=iso(timedelta(hours=-6)))
+    assert only(api.rt, "jobs.overdue") == []
+
+
+def test_a_running_job_with_an_unreadable_start_time_is_skipped(api):
+    queued(api.rt, "health.sweep", iso(timedelta(minutes=-20)), status="running", started="not-a-time")
+    assert only(api.rt, "jobs.overdue") == []
+
+
+def test_overdue_detail_names_the_app(api):
+    rt = api.rt
+    with rt.db.transaction() as c:
+        c.execute("INSERT INTO jobs(kind, app_id, status, created_at, started_at, actor, log_path)"
+                  " VALUES ('links.sync','sonarr','running',?,?,'system','l')",
+                  (iso(timedelta(minutes=-90)), iso(timedelta(minutes=-90))))  # fmt: skip
+    (item,) = only(rt, "jobs.overdue")
+    assert item["app_id"] == "sonarr" and "sonarr" in item["detail"] and "15 minutes" in item["detail"]
+
+
+def test_kinds_whose_runtime_grows_with_data_or_link_speed_have_no_limit(api):
+    rt = api.rt
+    for kind in ("backup.verify", "backup.run", "update.apply", "app.redeploy", "app.install"):
+        queued(rt, kind, iso(timedelta(hours=-6)), status="running", started=iso(timedelta(hours=-6)))
+    assert only(rt, "jobs.overdue") == []
+
+
+def overdue_log(rt, *lines):
+    """Write the running job's log as ``JobContext.log`` would: ``<time> <text>`` per line."""
+    rt.runner.log_path(overdue_id(rt)).write_text("".join(f"{iso(d)} {t}\n" for d, t in lines))
+
+
+def test_time_spent_waiting_for_a_lock_does_not_count(api):
+    rt = api.rt
+    queued(rt, "links.sync", iso(timedelta(minutes=-40)), status="running", started=iso(timedelta(minutes=-40)))
+    overdue_log(rt, (timedelta(minutes=-40), "waiting for lock app:web"))  # still waiting: a backup holds it
+    assert only(rt, "jobs.overdue") == []
+    overdue_log(rt, (timedelta(minutes=-40), "waiting for lock app:web"),
+                (timedelta(minutes=-12), "got lock app:web"))  # fmt: skip
+    assert only(rt, "jobs.overdue") == []  # 40 minutes running, 28 of them waiting: 12 worked, inside the 15
+    overdue_log(rt, (timedelta(minutes=-40), "waiting for lock app:web"),
+                (timedelta(minutes=-38), "got lock app:web"))  # fmt: skip
+    (item,) = only(rt, "jobs.overdue")
+    assert "worked 38 minutes (not counting 2 minutes waiting for a lock)" in item["detail"]
+
+
+def test_a_job_this_manager_runs_is_cancelled_from_the_jobs_page(api, monkeypatch):
+    rt = api.rt
+    queued(rt, "health.sweep", iso(timedelta(minutes=-20)), status="running", started=iso(timedelta(minutes=-20)))
+    monkeypatch.setattr(rt.runner, "runs_here", lambda job_id: job_id == overdue_id(rt))
+    (item,) = only(rt, "jobs.overdue")
+    assert "If it is stuck, cancel it from the Jobs page; the job stops at its next step." in item["detail"]
+
+
 # -- jobs.interrupted ------------------------------------------------------------------------------------------------
 
 
@@ -786,5 +942,74 @@ def test_an_interrupted_group_describes_its_latest_job(api):
     assert "latest: it had started" in item["detail"] and "an earlier one" not in item["detail"]
 
 
+def test_a_started_update_is_left_to_the_update_item_only_while_that_item_shows(api, monkeypatch):
+    """One warning for an update the rollback advice covers; any other started update still shows here."""
+    from stackhull.updates import apply
+
+    rt = api.rt
+    install(rt, "web")
+    install(rt, "db")
+    monkeypatch.setattr(apply, "interrupted_restore_point",  # an open restore point for web only
+                        lambda r, app_id: {"job_id": 1, "outcome": "interrupted"} if app_id == "web" else None)
+    started = iso(-timedelta(hours=1, minutes=5))
+    interrupted(rt, "update.apply", iso(-timedelta(hours=1)), "web", started=started)
+    interrupted(rt, "update.rollback", iso(-timedelta(minutes=55)), "web", started=started)
+    interrupted(rt, "update.apply", iso(-timedelta(minutes=50)), "db", started=started)  # no restore point left open
+    interrupted(rt, "update.rollback", iso(-timedelta(minutes=45)), "db", started=started)  # e.g. of an applied one
+    ids = sorted(i["id"] for i in only(rt, "jobs.interrupted"))
+    assert ids == ["jobs.interrupted:update.apply:db", "jobs.interrupted:update.rollback:db"]
+    assert [i["id"] for i in only(rt, "update.interrupted")] == ["update.interrupted:web"]
+
+
+def test_a_rollback_that_succeeds_clears_an_interrupted_update(api, monkeypatch):
+    """The advised way out of an interrupted update is a rollback; once it succeeds, no retry warning is left."""
+    from stackhull.updates import apply
+
+    rt = api.rt
+    install(rt, "web")
+    monkeypatch.setattr(apply, "interrupted_restore_point", lambda r, app_id: None)  # the rollback closed it
+    interrupted(rt, "update.apply", iso(-timedelta(hours=1)), "web", started=iso(-timedelta(hours=1, minutes=5)))
+    assert [i["id"] for i in only(rt, "jobs.interrupted")] == ["jobs.interrupted:update.apply:web"]
+    job(rt, "app.redeploy", "succeeded", iso(-timedelta(minutes=40)), "web")  # another kind does not clear it
+    assert len(only(rt, "jobs.interrupted")) == 1
+    job(rt, "update.rollback", "succeeded", iso(-timedelta(minutes=30)), "web")
+    assert only(rt, "jobs.interrupted") == []
+
+
+def test_an_update_that_succeeds_does_not_clear_an_interrupted_rollback(api, monkeypatch):
+    """An update can succeed without touching the app (nothing to do), so it never stands in for the rollback."""
+    from stackhull.updates import apply
+
+    rt = api.rt
+    install(rt, "web")
+    monkeypatch.setattr(apply, "interrupted_restore_point", lambda r, app_id: None)
+    interrupted(rt, "update.rollback", iso(-timedelta(hours=1)), "web", started=iso(-timedelta(hours=1, minutes=5)))
+    job(rt, "update.apply", "succeeded", iso(-timedelta(minutes=30)), "web")
+    assert [i["id"] for i in only(rt, "jobs.interrupted")] == ["jobs.interrupted:update.rollback:web"]
+
+
+def test_a_queued_update_cut_off_before_it_started_is_still_listed(api, monkeypatch):
+    from stackhull.updates import apply
+
+    rt = api.rt
+    install(rt, "web")
+    monkeypatch.setattr(apply, "interrupted_restore_point", lambda r, app_id: {"job_id": 1, "outcome": "interrupted"})
+    interrupted(rt, "update.apply", iso(-timedelta(minutes=40)), "web")
+    (item,) = only(rt, "jobs.interrupted")
+    assert item["id"] == "jobs.interrupted:update.apply:web" and "none of its work was done" in item["detail"]
+
+
+def test_a_failing_update_check_hides_no_interrupted_row(api, monkeypatch):
+    from stackhull.updates import apply
+
+    def boom(r, app_id):
+        raise RuntimeError("unreadable snapshot")
+
+    install(api.rt, "web")
+    monkeypatch.setattr(apply, "interrupted_restore_point", boom)
+    interrupted(api.rt, "update.apply", iso(-timedelta(hours=1)), "web", started=iso(-timedelta(hours=1, minutes=5)))
+    assert [i["id"] for i in only(api.rt, "jobs.interrupted")] == ["jobs.interrupted:update.apply:web"]
+
+
 def test_interrupted_jobs_sit_beside_the_stalled_queue_source():
-    assert {"jobs.stalled", "jobs.interrupted"} <= set(attention._SOURCES)
+    assert {"jobs.stalled", "jobs.overdue", "jobs.interrupted"} <= set(attention._SOURCES)

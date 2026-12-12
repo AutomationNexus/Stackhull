@@ -1,4 +1,4 @@
-/* WP-337(d): the container keys the Logs and Shell tabs share. */
+/* the container keys the Logs and Shell tabs share. */
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'
 import { containerKeys, keyOf } from './containers'

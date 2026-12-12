@@ -1,10 +1,10 @@
-"""Carry v1's ACME settings into the ``certs`` settings group (WP-189, MIGRATION section 5 step 4).
+"""Carry v1's ACME settings into the ``certs`` settings group.
 
-Step 4 imports v1's certificate; this makes Stackhull able to renew it. From v1 Traefik's resolver
+Step 4 imports v1's certificate; this makes StackHull able to renew it. From v1 Traefik's resolver
 (``v1_acme``) and the imported certificate:
 
 - ``challenge``: Cloudflare DNS-01 -> ``dns01_cloudflare``, HTTP-01 -> ``http01``; TLS-ALPN-01 and other
-  DNS providers have no Stackhull equivalent and stay unset (a checklist item says so);
+  DNS providers have no StackHull equivalent and stay unset (a checklist item says so);
 - ``email``: the resolver's ACME account email;
 - ``wildcard``: on when the certificate carries ``*.<domain>`` and the challenge is ``dns01_cloudflare``;
 - ``staging``: off, since step 4 only imports a production certificate.
@@ -116,7 +116,7 @@ def carry_safely(env: Any, info: dict[str, Any] | None, best: Any, domain: str, 
     """``carry``, but a failure only warns and checklists: it never fails step 4 after the import."""
     try:
         carry(env, info, best, domain, resolver)
-    except Exception as exc:  # noqa: BLE001 - the imported certificate matters more than its settings
+    except Exception as exc:  # the imported certificate matters more than its settings
         env.ctx.log(f"certs: warning: v1's ACME settings were not carried ({type(exc).__name__})")
         env.ledger.add_checklist(NOT_CARRIED)
 

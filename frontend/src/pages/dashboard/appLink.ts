@@ -1,8 +1,8 @@
-/* The app link shared by the dashboard grid and the installed-apps page (WP-191). */
+/* The app link shared by the dashboard grid and the installed-apps page. */
 import type { Schemas } from '../../api/client'
 import { safeHref } from '../../lib/safeHref'
 
-/** The API may add a link to an app (ARCH section 12): a full `url`, or a LAN `lan_port`. */
+/** The API may add a link to an app: a full `url`, or a LAN `lan_port`. */
 export type Tile = Schemas['AppSummary'] & { url?: string | null; lan_port?: number | null }
 
 /**

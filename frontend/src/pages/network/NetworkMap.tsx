@@ -11,7 +11,7 @@ import { NetworksTable } from './NetworksTable'
 import { SegmentationCard } from './SegmentationCard'
 import { VpnPanel } from './VpnPanel'
 
-/** Networking -> Network map (WP-336): the networks, who is at home on each, what else is joined to what, what is
+/** Networking -> Network map: the networks, who is at home on each, what else is joined to what, what is
     published and the migration's state, all as configured (the server reads stored settings, not Docker). One read
     per visit and per window focus; the only write is the confirmed retry inside the segmentation card. */
 export function NetworkMap() {

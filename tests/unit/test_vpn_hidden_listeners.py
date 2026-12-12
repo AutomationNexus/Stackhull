@@ -1,4 +1,4 @@
-"""WP-89: listeners an image opens but no route, probe or bind uses count in the shared-VPN clash check.
+"""Listeners an image opens but no route, probe or bind uses count in the shared-VPN clash check.
 
 Campaign D leg (b): heimdall's php-fpm (127.0.0.1:9000), snappymail's php-fpm (9000) and portainer's web server
 (9000) shared one namespace, and the join was accepted because only portainer's 9000 was visible. One namespace
@@ -27,7 +27,7 @@ def shared(app_id):
 @pytest.mark.parametrize(("app_id", "hidden"), [
     ("heimdall", {443, 9000}), ("snappymail", {9000}), ("trawl", {8192}),
     ("plex", {8324, 32401, 32410, 32412, 32413, 32414, 32469, 32600})])  # fmt: skip
-def test_the_audited_hidden_listeners_are_declared(app_id, hidden):
+def test_the_reviewed_hidden_listeners_are_declared(app_id, hidden):
     assert hidden <= set(manifest(app_id).containers.main.listens)
     assert hidden <= shared(app_id) and hidden <= vpn.main_ports(manifest(app_id))  # every mode, never moved
 
@@ -55,7 +55,7 @@ def test_portainer_binds_9010_on_the_shared_vpn_only():
     svc = services(render("portainer", SHARED, exposure="domain"))["portainer"]
     assert svc["command"] == [*base, "--bind", ":9010"]
     assert services(render("portainer", OFF, exposure="domain"))["portainer"]["command"] == base
-    assert services(render("portainer", WG, exposure="domain"))["portainer"]["command"] == svc["command"]  # D22
+    assert services(render("portainer", WG, exposure="domain"))["portainer"]["command"] == svc["command"]
     compare("portainer-vpn-shared", render("portainer", SHARED, exposure="domain").compose_yaml)
 
 

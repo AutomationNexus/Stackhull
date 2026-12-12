@@ -1,4 +1,4 @@
-"""WP-14a: the built-in Traefik manifest, ``kind: state`` mounts, ``command`` and the pin rule."""
+"""The built-in Traefik manifest, ``kind: state`` mounts, ``command`` and the pin rule."""
 
 from __future__ import annotations
 

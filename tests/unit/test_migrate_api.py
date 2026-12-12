@@ -1,4 +1,4 @@
-"""WP-40 part d: ``/api/migrate`` apply, rollback, finalize and status, plus the update and install holds."""
+"""``/api/migrate`` apply, rollback, finalize and status, plus the update and install holds."""
 
 from __future__ import annotations
 

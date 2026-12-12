@@ -1,4 +1,4 @@
-/* WP-337(d): the Store's grouping, search, switch-group membership and stack ordering. */
+/* the Store's grouping, search, switch-group membership and stack ordering. */
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'
 import { dualWarning, groupApps, inStackOrder, matches, memberships, onlyOneNote, stackLabel, stackTitle } from './groups'

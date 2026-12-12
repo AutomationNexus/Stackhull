@@ -1,4 +1,4 @@
-"""Seed an app's config dir from a tar before its first start (WP-240).
+"""Seed an app's config dir from a tar before its first start.
 
 The tar sits in ``<state dir>/imports/`` (0700; the CLI copies it there). The file is opened once (``O_NOFOLLOW``, a
 regular file) and that one descriptor serves the check pass and the write pass. Every member is checked before one
@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from stackhull.core import naming
 from stackhull.core.paths import ensure_dir
 from stackhull.lifecycle import records, switch_paths
 from stackhull.lifecycle.ownership import config_owner
@@ -34,7 +35,7 @@ SUFFIXES = (".tar.gz", ".tar")
 DEFAULT_MAX_BYTES = 20 << 30
 MAX_MEMBERS = 200_000
 DISK_MARGIN = 64 << 20
-MAX_ENV = "CS_IMPORT_MAX_BYTES"
+MAX_ENV = naming.env("IMPORT_MAX_BYTES")
 _CHUNK = 1 << 20
 CHOWN: Callable[..., None] = getattr(os, "chown", lambda *a: None)  # tests replace it (no root needed)
 
@@ -108,11 +109,11 @@ HEADER_LIMIT = 1 << 20  # a GNU long name/link or pax header larger than this is
 class _SafeInfo(tarfile.TarInfo):
     """A ``TarInfo`` that refuses an oversized extended header before ``tarfile`` reads (and allocates) it."""
 
-    def _proc_gnulong(self, tarfile):  # noqa: ANN001, ANN202 - the stdlib's own private hook
+    def _proc_gnulong(self, tarfile):  # the stdlib's own private hook
         self._cap()
         return super()._proc_gnulong(tarfile)
 
-    def _proc_pax(self, tarfile):  # noqa: ANN001, ANN202
+    def _proc_pax(self, tarfile):
         self._cap()
         return super()._proc_pax(tarfile)
 

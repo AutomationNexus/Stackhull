@@ -1,12 +1,12 @@
 # Migrating from v1
 
-> **Do not upgrade v1 in place.** v1 is the `cognitivesystems` package (0.1.x). Stackhull is a
+> **Do not upgrade v1 in place.** v1 is the `cognitivesystems` package (0.1.x). StackHull is a
 > different PyPI package, installed into its own venv by `install.sh`, so it never replaces v1 by
 > accident; this guide adopts a running v1 host in place instead.
 >
 > The old `cognitivesystems` PyPI project is retired and its releases are no longer available
 > from PyPI. If you may need to reinstall v1 before migrating, keep the wheel you already have.
-> Stackhull's `cs`,
+> StackHull's `cs`,
 > run from v1's venv, refuses every verb except `--version`, `doctor` and `migrate --dry-run` and
 > prints the recovery.
 
@@ -100,7 +100,7 @@ The report lists, per section: the v1 version and apps, the mapping of each app 
 project, the path continuity check, the network to adopt, the secrets and certificates to import,
 the subnet-dependent settings, the firewall rules that mention the bridge subnets, and the
 reminders, and v1 Traefik's file-provider routes (backends that are not containers): each one is
-listed as imported (as an external route with no Stackhull login, as in v1; see
+listed as imported (as an external route with no StackHull login, as in v1; see
 [networking.md](networking.md#external-routes)), skipped because its backend address refused or did
 not answer a TCP connect within 2 seconds (add it later with `cs routes add`), or not imported with the
 reason. A backend name this host cannot resolve, or one left unprobed once the 20-second probe budget
@@ -190,7 +190,7 @@ stops and undoes that step only, and `--apply` can be run again:
 4. **Import** the secrets, keys, registry logins and certificates. No certificate is re-issued.
    v1 Traefik's ACME challenge (Cloudflare DNS-01 or HTTP-01), account email, wildcard and
    production choice carry into Networking → Domain & certs, each only while still at its default,
-   so Stackhull can renew the imported certificate. Anything that cannot carry (TLS-ALPN-01, another
+   so StackHull can renew the imported certificate. Anything that cannot carry (TLS-ALPN-01, another
    DNS provider, no email) is a checklist item and a `certs.renewal` doctor warning.
 5. **Ownership** of `data_root` and each app's config dir moves to `911:911`.
 6. **Cut over each app**, providers first: the v1 container stops, the new `cs-<app>` project

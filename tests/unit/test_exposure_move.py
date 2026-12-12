@@ -1,4 +1,4 @@
-"""WP-261j: the move policy (``lifecycle.exposure_move``) and the ``edge.set_app`` job that enforces it."""
+"""The move policy (``lifecycle.exposure_move``) and the ``edge.set_app`` job that enforces it."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def plan(app_id, src, dst, auth="sso", settings=WITH_DOMAIN, registry=BUNDLED):
 
 
 def test_lan_is_refused_for_an_app_with_a_web_page_and_no_login_of_its_own():
-    """The guard holds on its own logic: a manifest that still lists ``lan`` (WP-261i removes it from the catalog)."""
+    """The guard holds on its own logic: a manifest that still lists ``lan`` (the catalog no longer lists it)."""
     m = FIXTURE_APPS.get("appsso")
     assert "lan" in m.exposure.allowed and m.http_port and not m.own_login
     for src in ("internal", "domain"):
@@ -56,8 +56,8 @@ def test_lan_is_refused_for_an_app_with_a_web_page_and_no_login_of_its_own():
             plan("appsso", src, "lan", registry=FIXTURE_APPS)
         assert caught.value.code == exposure_move.LAN_NO_LOGIN
         assert "no login of its own" in str(caught.value)
-    assert exposure_move.refusal(m, WITH_DOMAIN, "domain") is None  # Stackhull sign-in is what puts it on the domain
-    # WP-261i: no bundled app without its own login allows a LAN port, so the manifest's own list refuses first
+    assert exposure_move.refusal(m, WITH_DOMAIN, "domain") is None  # StackHull sign-in is what puts it on the domain
+    # no bundled app without its own login allows a LAN port, so the manifest's own list refuses first
     assert not BUNDLED.get("heimdall").own_login and "lan" not in BUNDLED.get("heimdall").exposure.allowed
     with pytest.raises(exposure_move.MoveRefused) as caught:
         plan("heimdall", "domain", "lan")
@@ -88,8 +88,8 @@ def test_an_app_with_both_logins_keeps_its_mode_from_internal_and_takes_its_defa
     assert plan("sonarr", "internal", "domain", auth="app").auth_to == "app"  # the mode kept for this move
     assert plan("sonarr", "internal", "domain", auth="sso+bypass").auth_to == "sso+bypass"
     assert plan("grafana", "internal", "domain", auth="sso").auth_to == "sso"
-    # a LAN port skips Stackhull sign-in, so a stored ``app`` was inert there: the manifest default decides
-    # (WP-261i: sonarr's default is now its own login, so a stored ``app`` lands on ``app``, not the SSO mode)
+    # a LAN port skips StackHull sign-in, so a stored ``app`` was inert there: the manifest default decides
+    # (sonarr's default is now its own login, so a stored ``app`` lands on ``app``, not the SSO mode)
     assert plan("sonarr", "lan", "domain", auth="app").auth_to == "app"
     assert plan("grafana", "lan", "domain", auth="sso").auth_to == "app"
     assert plan("sonarr", "internal", "domain", auth="app").signin == exposure_move.SIGNIN_OWN
@@ -97,7 +97,7 @@ def test_an_app_with_both_logins_keeps_its_mode_from_internal_and_takes_its_defa
 
 
 def test_a_staged_app_keeps_the_sign_in_it_has_until_its_setup_is_finished():
-    """D1: while the stored mode is the SSO one the plan cannot probe here, so it keeps that mode (and its risks)."""
+    """While the stored mode is the SSO one the plan cannot probe here, so it keeps that mode (and its risks)."""
     move = plan("wizarr", "lan", "domain", auth="sso")
     assert (move.auth_to, move.signin, move.risks) == ("sso", exposure_move.SIGNIN_CS, ())
     assert plan("wizarr", "lan", "domain", auth="app").auth_to == "app"  # after the policy's switch
@@ -176,7 +176,7 @@ def test_the_view_lists_each_exposure_with_its_plan_refusal_and_link(world):
 
 
 def test_the_view_refuses_a_lan_port_for_an_app_with_no_login_and_the_domain_with_no_domain(world):
-    # WP-261i: no bundled app without its own login allows a LAN port, so the view lists internal and domain only
+    # no bundled app without its own login allows a LAN port, so the view lists internal and domain only
     m = place(world, "heimdall", "domain")
     v = exposure_move.view(world, m, records.get_app(world.db, "heimdall"))
     assert [o["exposure"] for o in v["options"]] == ["internal", "domain"]
@@ -205,7 +205,7 @@ def test_a_stored_mode_the_manifest_no_longer_allows_is_shown_and_moved_on_the_a
     m = place(world, "plex", "lan", auth="sso")
     v = exposure_move.view(world, m, records.get_app(world.db, "plex"))
     assert option(v, "internal")["refusal"] is None and option(v, "internal")["auth_mode"] == "app"
-    edge.set_app_edge(StubCtx(world), "plex", exposure="internal", acknowledge=["plex"])  # WP-323a: a closed port too
+    edge.set_app_edge(StubCtx(world), "plex", exposure="internal", acknowledge=["plex"])  # a closed port too
     assert records.get_app(world.db, "plex").auth_mode == "app"
 
 
@@ -258,7 +258,7 @@ def test_domain_to_lan_for_an_app_with_its_own_login_drops_the_route_and_publish
     assert (row.exposure, row.auth_mode) == ("lan", "app")
     assert web_routers(world, m) == {} and ("main", 8989, "tcp") in binds(world, m)
     assert host not in CertStore(world).names()  # dropped from the cert names, no forced re-issue
-    assert dns_names(world, m) == {host}  # a LAN app keeps its name (WP-262)
+    assert dns_names(world, m) == {host}  # a LAN app keeps its name
 
 
 def test_a_risky_move_is_refused_without_the_acknowledgement_and_changes_nothing(world, monkeypatch):
@@ -277,7 +277,7 @@ def test_the_job_refuses_lan_for_an_app_with_no_login_and_runs_nothing(world):
     m = place(world, "heimdall", "domain")
     before = state(world, m)
     world.acts.clear()
-    # WP-261i: the manifest no longer allows it at all (and the policy would still refuse a manifest that did)
+    # the manifest no longer allows it at all (and the policy would still refuse a manifest that did)
     with pytest.raises(LifecycleError, match="exposure 'lan' is not allowed \\(allowed: internal, domain\\)"):
         edge.set_app_edge(StubCtx(world), "heimdall", exposure="lan", acknowledge=["heimdall"])
     assert state(world, m) == before and world.acts == []
@@ -317,11 +317,11 @@ def test_an_app_whose_own_login_is_off_lands_on_the_domain_behind_cs_sign_in(wor
 
 @pytest.mark.parametrize(("state", "lands"), [("on", "app"), ("off", "sso+bypass"), ("unknown", "sso+bypass")])
 def test_a_policy_app_back_on_the_domain_lands_on_its_login_only_when_checked_on(world, monkeypatch, state, lands):
-    """WP-261i review: sonarr's default is now ``app``, so the way back from a LAN port re-checks the login.
+    """Sonarr's default is now ``app``, so the way back from a LAN port re-checks the login.
 
     A LAN port ran it on its own login; landing on the domain is the one place the plan cannot see the app, so the
     move itself is the backstop (``lifecycle/edge._settled_auth``): only ``on`` lands on ``app``, and ``off`` or an
-    answer Stackhull could not get lands on its SSO mode, where ``login_guard`` keeps it if the login stays off.
+    answer StackHull could not get lands on its SSO mode, where ``login_guard`` keeps it if the login stays off.
     """
     m = place(world, "sonarr", "lan", auth="app")
     monkeypatch.setattr(login_guard, "login_state", lambda ctx, app_id: state)
@@ -333,7 +333,7 @@ def test_a_policy_app_back_on_the_domain_lands_on_its_login_only_when_checked_on
 
 @pytest.mark.parametrize("probe", ["off", "unknown"])
 def test_a_lan_landing_of_an_unconfirmed_login_is_refused(world, monkeypatch, probe):
-    """WP-273a (audit L4): a LAN port skips Stackhull's sign-in, so its own login must be confirmed before it lands there."""
+    """A LAN port skips StackHull's sign-in, so its own login must be confirmed before it lands there."""
     m = place(world, "sonarr", "domain", auth="sso")  # the unconfirmed row a first install leaves
     monkeypatch.setattr(login_guard, "login_state", lambda ctx, app_id: probe)
     before, redeploys = state(world, m), list(world.acts)
@@ -352,10 +352,10 @@ def test_a_lan_landing_of_a_confirmed_login_proceeds(world, monkeypatch):
 
 @pytest.mark.parametrize(("state", "lands"), [("off", "sso"), ("unknown", "sso"), ("on", "app")])
 def test_a_staged_app_back_on_the_domain_keeps_sign_in_until_its_setup_is_finished(world, monkeypatch, state, lands):
-    """D1: the setup check, not a login check, is what lets a staged app take its own login after a move."""
+    """The setup check, not a login check, is what lets a staged app take its own login after a move."""
     m = place(world, "wizarr", "lan", auth="app")
     monkeypatch.setattr(login_guard, "setup_state", lambda ctx, app_id, **k: state)
-    # the acknowledgement covers the app's own-login domain risk; the settle step below is what D1 changes
+    # the acknowledgement covers the app's own-login domain risk; the settle step below is what staged sign-in changes
     edge.set_app_edge(StubCtx(world), "wizarr", exposure="domain", acknowledge=["wizarr"])
     assert records.get_app(world.db, "wizarr").auth_mode == lands
     middlewares = web_routers(world, m)["app-wizarr"]["middlewares"]
@@ -375,7 +375,7 @@ def test_a_staged_app_cannot_take_a_lan_port_until_its_setup_is_finished(world, 
 
 
 def test_a_lan_landing_of_an_app_outside_the_policy_is_not_re_verified(world, monkeypatch):
-    """L4 stays on the policy's apps: one Stackhull preseeded before the first start is not probed again (``login_policy``)."""
+    """L4 stays on the policy's apps: one StackHull preseeded before the first start is not probed again (``login_policy``)."""
     calls = []
     monkeypatch.setattr(login_guard, "login_state", lambda ctx, app_id: calls.append(app_id) or "unknown")
     m = place(world, "adguard", "domain", auth="app")
@@ -411,7 +411,7 @@ def test_a_tcp_app_has_its_entrypoints_follow_the_move(life, tmp_path, monkeypat
 
 
 def without_the_guard(real, app_id, calls):
-    """Wrap ``render_edge`` so its first call leaves ``app_id``'s router without Stackhull sign-in (a broken render)."""
+    """Wrap ``render_edge`` so its first call leaves ``app_id``'s router without StackHull sign-in (a broken render)."""
 
     def render(settings, apps, manager, **kw):
         out = real(settings, apps, manager, **kw)
@@ -438,7 +438,7 @@ def test_a_render_without_the_cs_guard_is_caught_and_the_app_is_put_back(world, 
     with pytest.raises(LifecycleError) as caught:
         edge.set_app_edge(ctx, "prometheus", exposure="domain")
     assert "was put back on internal" in str(caught.value) and "does not carry cs-sso@file" in str(caught.value)
-    assert "would be public with no Stackhull sign-in" in str(caught.value)
+    assert "would be public with no StackHull sign-in" in str(caught.value)
     assert state(world, m) == before  # row, routers, ports and DNS names are as they were
     assert len(calls) == 2 and ("redeploy_app", "prometheus") in world.acts
     assert sent == [] and not [r for r in activity.list_recent(world.db, 20) if r.action == "app.exposure"]
@@ -509,7 +509,7 @@ def test_an_unchanged_exposure_is_not_checked_against_the_manifest(world):
 
 
 def test_a_failed_check_after_an_auth_only_change_restores_the_row_too(world, monkeypatch):
-    place(world, "sonarr", "domain", auth="sso+bypass")  # WP-261i: its default is its own login now
+    place(world, "sonarr", "domain", auth="sso+bypass")  # its default is its own login now
     real, calls = edge.check_app_edge, []
 
     def once(*a, **k):
@@ -626,7 +626,7 @@ def test_every_host_of_a_moved_app_follows_the_domain(world):
     assert {f"{h}.{ZONE}" for h in app_hosts(m)} <= set(CertStore(world).names())
 
 
-# -- WP-272 review M3: a watcher's tile hrefs follow the exposure -------------------------------------------
+# -- a watcher's tile hrefs follow the exposure -------------------------------------------
 
 
 def test_an_exposure_move_refreshes_the_watchers_and_an_auth_change_does_not(world, monkeypatch):

@@ -330,7 +330,7 @@ def test_list_containers(client, docker_):
     client.add(StubContainer("web", MANAGED))
     (row,) = docker_.list_containers({MANAGED_LABEL: "true"})
     assert row.name == "web" and row.started_at == "t0"
-    # WP-3: ours first, then the predecessor-namespace twins (an adopted container's labels are immutable)
+    # ours first, then the predecessor-namespace twins (an adopted container's labels are immutable)
     assert client.list_filters == [{"label": ["io.stackhull.managed=true"]},
                                    {"label": ["io.cognitivesystems.managed=true"]}]  # fmt: skip
 
@@ -572,7 +572,7 @@ def test_network_remove_managed_and_missing(client, docker_):
 
 
 def test_volume_remove_takes_only_the_socket_proxy_volume_of_its_own_project(client, docker_):
-    """WP-261b: ``compose down`` keeps ``cs-<app>-dockerapi``; this removes that one volume, by exact name."""
+    """``compose down`` keeps ``cs-<app>-dockerapi``; this removes that one volume, by exact name."""
     client._volumes["cs-web-dockerapi"] = StubVolume("cs-web-dockerapi", {"com.docker.compose.project": "cs-web"})
     assert docker_.volume_remove("cs-web-dockerapi") is True
     assert client._volumes["cs-web-dockerapi"].removed
@@ -598,7 +598,7 @@ def test_volume_remove_refuses_a_volume_another_project_made(client, docker_):
 
 
 def test_compose_down_still_keeps_volumes_unless_asked(docker_, monkeypatch):
-    """WP-261b relies on this: the app's remove never passes ``--volumes`` (an image's anonymous volumes stay)."""
+    """Callers rely on this: the app's remove never passes ``--volumes`` (an image's anonymous volumes stay)."""
     calls = []
     monkeypatch.setattr(docker_, "_compose", lambda project, stack_dir, args, **kw: calls.append(args))
     docker_.compose_down(ProjectName.for_app("web"), Path("/x"))

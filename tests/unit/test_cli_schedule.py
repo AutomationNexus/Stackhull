@@ -1,4 +1,4 @@
-"""WP-46: ``cs schedule list`` and ``cs schedule run`` through the local API."""
+"""``cs schedule list`` and ``cs schedule run`` through the local API."""
 
 from __future__ import annotations
 

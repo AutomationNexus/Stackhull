@@ -1,4 +1,4 @@
-"""WP-323a (D49): an update or a plain redeploy never closes the ports of a grandfathered ``internal`` app.
+"""An update or a plain redeploy never closes the ports of a grandfathered ``internal`` app.
 
 Migration 2140 sets ``publish_legacy`` on an app that was installed on ``internal`` and published host ports. Every
 later redeploy reads the flag from the row, so the ``ports`` rows and the compose binds stay until the operator

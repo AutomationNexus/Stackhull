@@ -1,4 +1,4 @@
-"""WP-172: ``/api/system/forwards`` and the forward notification events (ADR-082)."""
+"""``/api/system/forwards`` and the forward notification events."""
 
 from __future__ import annotations
 

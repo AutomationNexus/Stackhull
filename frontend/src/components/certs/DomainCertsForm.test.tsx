@@ -1,4 +1,4 @@
-/* WP-337(d): the shared domain/certs form: loads the three settings, saves edge + certs together, keeps the
+/* the shared domain/certs form: loads the three settings, saves edge + certs together, keeps the
    Cloudflare token write-only, and only offers the wildcard (and the token) on DNS-01. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

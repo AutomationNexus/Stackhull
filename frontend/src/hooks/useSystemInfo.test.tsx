@@ -1,4 +1,4 @@
-/* WP-337(d): `hooks/useSystemInfo` co-located. The WP-328 contract: ONE poller per provider, shared by every
+/* `hooks/useSystemInfo` co-located. The contract: ONE poller per provider, shared by every
    consumer; it starts one fetch, ticks once per interval, pauses while signed out or hidden, keeps a failure as
    state, and stops on unmount. The wider shell-level test (Topbar + Dashboard share one request per tick) stays
    in `components/shell/useSystemInfo.test.tsx`; this file keeps the module's own contract next to the module. */

@@ -1,4 +1,4 @@
-"""``cs migrate --dry-run`` (WP-16 part a3): in-process, read-only, no state dir needed."""
+"""``cs migrate --dry-run``: in-process, read-only, no state dir needed."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""The checks behind ``cs selftest`` (ARCH section 20; WP-39 part b).
+"""The checks behind ``cs selftest``.
 
 Run by a freshly built venv before the swap and by ``install.sh`` on a re-run: every module
 imports, every bundled manifest loads, the migrations apply to a copy of ``cs.db`` and the

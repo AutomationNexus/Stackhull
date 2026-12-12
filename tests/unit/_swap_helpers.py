@@ -1,4 +1,4 @@
-"""WP-22a: a runtime with consumer apps, TLS stubs on 127.0.0.1 and a fake edge (no Docker, no network)."""
+"""A runtime with consumer apps, TLS stubs on 127.0.0.1 and a fake edge (no Docker, no network)."""
 
 from __future__ import annotations
 

@@ -4,7 +4,7 @@ import { useApi } from '../../api/useApi'
 import { Toggle } from '../ui/Field'
 import { Panel } from '../ui/Panel'
 
-/** WP-229: the LAN rewrites switch. Off by default; on, AdGuard answers only clients inside the host's LAN subnet. */
+/** the LAN rewrites switch. Off by default; on, AdGuard answers only clients inside the host's LAN subnet. */
 export function LanRewrites() {
   const settings = useApi<{ lan_rewrites: boolean }>('/api/settings/dns')
   const { error, run } = useAction()

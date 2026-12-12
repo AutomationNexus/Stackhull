@@ -1,4 +1,4 @@
-"""WP-40 part d: ``cs migrate --apply | --rollback | --finalize | --status`` (through the local API)."""
+"""``cs migrate --apply | --rollback | --finalize | --status`` (through the local API)."""
 
 from __future__ import annotations
 

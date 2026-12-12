@@ -1,11 +1,11 @@
-"""The v1 migration dry-run: report model, plan and sections (WP-16, MIGRATION.md section 3).
+"""The v1 migration dry-run: report model, plan and sections.
 
 Notes
 -----
-Strictly read-only against v1 (RISKS R14): Docker goes through ``ReadOnlyDocker``, commands
-through ``run_readonly`` and files through ``read_file``. No secret value is ever held (S1):
+Strictly read-only against v1: Docker goes through ``ReadOnlyDocker``, commands
+through ``run_readonly`` and files through ``read_file``. No secret value is ever held:
 only names and present flags reach the report. Sections 3, 5, 6 and 7 read app configs through ``v1_probes``.
-The live files are the truth (RISKS R62): a drifted host is reported as it is, and nothing here
+The live files are the truth: a drifted host is reported as it is, and nothing here
 renders, repairs or starts anything of v1's.
 """
 
@@ -78,13 +78,13 @@ OPERATOR_PRECONDITION = (
     "image between the copies and the apply",
 )
 STORED_HINT = "not stored: set up the manager first (cs setup), then run the dry-run again"
-TARGET_OWNER = (911, 911)  # D19
+TARGET_OWNER = (911, 911)
 NFS = ("nfs", "nfs4")
 EXPECTED_SQUASH_UID = "65534"
 CHOWN_ENTRIES_PER_S = 5000  # an estimate, shown as one
 STOP_S, EDGE_SWAP_S, DEFAULT_HEALTH_S = 10, 30, 120
 SCAN_SECONDS = 120.0
-ARCHIVE_BYTES_PER_S = 25_000_000  # the host B clone: about 25 min for about 37 GB (WP-129), an estimate
+ARCHIVE_BYTES_PER_S = 25_000_000  # the host B clone: about 25 min for about 37 GB, an estimate
 _PROJECT_LABEL = "com.docker.compose.project"
 CERT_WARN_DAYS = 14
 _HOST = re.compile(r"Host\(`([^`]+)`\)")
@@ -112,7 +112,7 @@ class Section:
 
 @dataclass
 class Plan:
-    """Everything WP-40 acts on; volatile measurements stay outside it."""
+    """Everything the cutover acts on; volatile measurements stay outside it."""
 
     apps: list[dict[str, Any]] = field(default_factory=list)
     order: list[str] = field(default_factory=list)
@@ -128,12 +128,12 @@ class Plan:
     settings: dict[str, Any] = field(default_factory=dict)
     v1_values: dict[str, Any] = field(default_factory=dict)
     links: list[dict[str, Any]] = field(default_factory=list)
-    mounts: dict[str, Any] = field(default_factory=dict)  # WP-70 declarations + foreign guards; WP-169 roots
+    mounts: dict[str, Any] = field(default_factory=dict)  # declarations + foreign guards, and the roots
 
 
 @dataclass
 class DryRunReport:
-    """The MIGRATION section 3 report; ``to_dict`` is exactly what ``--json`` prints."""
+    """The dry-run report; ``to_dict`` is exactly what ``--json`` prints."""
 
     id: str
     generated_at: str
@@ -163,17 +163,17 @@ class Probes:
     now: Callable[[], datetime] = lambda: datetime.now(UTC)  # noqa: E731
     scan_seconds: float = SCAN_SECONDS
     http: Callable[..., tuple[int, bytes]] = lambda *a: v1_probes.urllib_get(*a)  # noqa: E731
-    tcp: Callable[[str, int, float], bool] = lambda *a: v1_file_routes.tcp_connect(*a)  # noqa: E731 - WP-187
-    resolve: Callable[[str, int, float], list[str]] = lambda *a: v1_file_routes.resolve(*a)  # noqa: E731 - WP-187
+    tcp: Callable[[str, int, float], bool] = lambda *a: v1_file_routes.tcp_connect(*a)  # noqa: E731
+    resolve: Callable[[str, int, float], list[str]] = lambda *a: v1_file_routes.resolve(*a)  # noqa: E731
 
 
 def owner_scan(roots: list[tuple], probes: Probes) -> list[dict[str, Any]]:
-    """Count entries per root by ``uid:gid`` with WP-07's ``scan()`` and a time budget per root.
+    """Count entries per root by ``uid:gid`` with the ownership ``scan()`` and a time budget per root.
 
     Each item is ``(label, root)`` or ``(label, root, top)``; ``top=True`` counts the root dir
-    itself too, as the apply chowns a per-app root itself (WP-115). ``(label, root, parts)``
+    itself too, as the apply chowns a per-app root itself. ``(label, root, parts)``
     sums ``parts``, each ``(path, include_root, walk)``, into one row: an app's config top dir
-    (itself only) and the trees below it that the apply walks (WP-125). One time budget per row.
+    (itself only) and the trees below it that the apply walks. One time budget per row.
     """
     if not hasattr(os, "O_DIRECTORY"):
         return []
@@ -222,7 +222,7 @@ def config_top(source: str, config_root: str | None) -> Path | None:
 
 
 def operator_tops(settings: dict[str, Any]) -> set[str]:
-    """Return ``data_root`` and ``config_root``: their top dir keeps the operator's owner (WP-115)."""
+    """Return ``data_root`` and ``config_root``: their top dir keeps the operator's owner."""
     return {os.path.normpath(str(settings[k])) for k in ("data_root", "config_root") if settings.get(k)}
 
 
@@ -230,9 +230,9 @@ def pass_roots(entries: list[dict[str, Any]], settings: dict[str, Any], owned: b
     """Return one app's ownership pass roots as ``(trees, tops)``; the apply and section 8 both use it.
 
     ``entries`` are the plan entries of the app (main, then sidecars). ``trees`` are their ``config_mounts`` and
-    ``mount_sources`` paths, chowned with everything below them (WP-115 scope 7). ``tops`` are the resolved
-    ``config_root`` children holding the ``config_mounts``, chowned themselves only (WP-125). There are none when
-    ``owned`` is False (main runs as the image default, ADR-052), and never ``data_root``, ``config_root`` or a dir
+    ``mount_sources`` paths, chowned with everything below them. ``tops`` are the resolved
+    ``config_root`` children holding the ``config_mounts``, chowned themselves only. There are none when
+    ``owned`` is False (main runs as the image default), and never ``data_root``, ``config_root`` or a dir
     that is a tree already.
     """
     trees = sorted({p for e in entries for p in [*e.get("config_mounts", {}).values(), *(e.get("mount_sources") or {}).values()]})
@@ -332,7 +332,7 @@ class _Ctx:
         if key not in self._cache:
             try:
                 self._cache[key] = (fn(), None)
-            except Exception as exc:  # noqa: BLE001 - each section reports its own failure
+            except Exception as exc:  # each section reports its own failure
                 self._cache[key] = (None, exc)
         value, exc = self._cache[key]
         if exc is not None:
@@ -369,7 +369,7 @@ class _Ctx:
         return out
 
     def owners(self) -> list[dict[str, Any]]:
-        """Section 8's scan: ``data_root``, then each planned app's pass roots from ``pass_roots`` (WP-125).
+        """Section 8's scan: ``data_root``, then each planned app's pass roots from ``pass_roots``.
 
         A row per config top dir (the dir itself when the apply chowns it, plus the trees below it) and per tree
         outside ``config_root``, so the counts are what steps 7a, the top-up and 7b change.
@@ -419,7 +419,7 @@ class _Ctx:
     def dirs(self, app: str) -> list[Path]:
         """Return the dirs to probe for the app's files: its bind sources under ``config_root``, then its top dirs.
 
-        v1 mounts ``<config_root>/<App>/config`` (M2 gate), so the files sit below the top dir.
+        v1 mounts ``<config_root>/<App>/config``, so the files sit below the top dir.
         """
         out: list[Path] = []
         for row in self.rows:
@@ -438,7 +438,7 @@ class _Ctx:
         return out + [t for t in self.app_dirs().get(app, []) if t not in out]
 
     def keys(self) -> dict[str, tuple[str, Any]]:
-        """Each installed app's LINKS section 3 key as ``(status, Secret or None)``."""
+        """Each installed app's key as ``(status, Secret or None)``."""
         return self.cached("keys", lambda: {a: v1_probes.read_key(a, self.dirs(a), self.tmp)
                                             for a in sorted(v1_probes.KEY_APPS) if self.row(a)})  # fmt: skip
 
@@ -504,8 +504,8 @@ def _config_mounts(ctx: _Ctx, row: dict[str, Any]) -> tuple[dict[str, str], list
 def _mount_sources(ctx: _Ctx, row: dict[str, Any]) -> tuple[dict[str, str], list[dict[str, str]]]:
     """Propose ``options.mount_sources`` for the app's config mounts that v1 keeps outside ``config_root``.
 
-    A source that passes ``mount_source_problems`` is proposed (WP-40 writes it); one that does not is
-    reported with its reason and Stackhull's default applies.
+    A source that passes ``mount_source_problems`` is proposed (the cutover writes it); one that does not is
+    reported with its reason and StackHull's default applies.
     """
     man = ctx.manifest(row["app"]) if row["kind"] == "app" else None
     if man is None or not ctx.config_root:
@@ -531,7 +531,7 @@ def _mount_sources(ctx: _Ctx, row: dict[str, Any]) -> tuple[dict[str, str], list
 
 
 def _v1_named_paths(ctx: _Ctx) -> list[tuple[str, str]]:
-    """Return the v1 state dir, install dirs and compose dirs, named, for the config-root guard (ADR-084)."""
+    """Return the v1 state dir, install dirs and compose dirs, named, for the config-root guard."""
     site = (ctx.snap.values.get("site") or {}).get("paths") or {}
     layout = ctx.cached("layout", lambda: install_layout(ctx.env))
     named = [("the v1 state dir", str(ctx.snap.state_path.parent)), ("the v1 install dir", str(site.get("install_root") or "")),
@@ -548,7 +548,7 @@ def _workspace_configs_state(ctx: _Ctx, row: dict[str, Any]) -> tuple[bool, list
 
 
 def _workspace_covers_configs(ctx: _Ctx, row: dict[str, Any]) -> bool:
-    """Say whether v1 code-server's workspace source equals or contains the config root (ADR-084)."""
+    """Say whether v1 code-server's workspace source equals or contains the config root."""
     if row["kind"] != "app" or row["app"] != "code-server" or not ctx.config_root:
         return False
     return any(
@@ -590,7 +590,7 @@ def _entry(ctx: _Ctx, row: dict[str, Any]) -> dict[str, Any]:
         "extra_networks": sorted(n for n in nets if n != V1_PROJECT),
         "compose_working_dir": labels.get("com.docker.compose.project.working_dir"),
         "compose_files": [f for f in files.split(",") if f],
-        "compose_service": labels.get("com.docker.compose.service"),  # the snapshot's original-file check (WP-130)
+        "compose_service": labels.get("com.docker.compose.service"),  # the snapshot's original-file check
     }  # fmt: skip
 
 
@@ -635,20 +635,20 @@ DUMPER_OUTPUT = cert_output.DUMPER_OUTPUT  # traefik-certs-dumper's output dir i
 
 
 def _cert_covers_live(cert: dict, name: str, now: datetime) -> bool:
-    """Return whether ``cert`` is a non-staging cert for ``name`` that is past the warning threshold (WP-142)."""
+    """Return whether ``cert`` is a non-staging cert for ``name`` that is past the warning threshold."""
     if cert.get("staging") or not name or (datetime.fromisoformat(cert["not_after"]) - now).days < CERT_WARN_DAYS:
         return False
     return covers([cert["main"], *cert.get("sans", [])], name)
 
 
 def cert_output_dirs(ctx: _Ctx) -> list[str]:
-    """Return the host dirs v1's cert dumper binds on its output dir; step 0 copies them for a rollback (WP-183)."""
+    """Return the host dirs v1's cert dumper binds on its output dir; step 0 copies them for a rollback."""
     return sorted({m["Source"] for r in ctx.rows if cert_output.is_dumper(r["name"])
                    for m in ctx.mounts(r) if m.get("Type") == "bind" and m.get("Source") and m.get("Destination") == DUMPER_OUTPUT})  # fmt: skip
 
 
 def cert_consumers(ctx: _Ctx) -> list[str]:
-    """Return the apps that read v1's dumped certificates and become ``certs.consumers`` (WP-128).
+    """Return the apps that read v1's dumped certificates and become ``certs.consumers``.
 
     An app counts when one of its v1 containers (main or sidecar) bind-mounts the cert dumper's output dir,
     the dir itself, a dir inside it or a dir that holds it (v1's SFTPGo mounts ``shared``), its main container
@@ -697,7 +697,7 @@ def _build_plan(ctx: _Ctx, layout: dict[str, Any]) -> Plan:
         "containers": [
             {"container": r["name"], "kind": r["kind"],
              "kept_dirs": sorted(m["Source"] for m in ctx.mounts(r) if m.get("Type") == "bind" and m.get("Source")),
-             **compose_ref(_labels(r))}  # where step 10's undo recreates it from (WP-127)
+             **compose_ref(_labels(r))}  # where step 10's undo recreates it from
             for r in ctx.rows if r["kind"] in ("out_of_set", "leftover")
         ],
         "units": [u["name"] for u in read_units(ctx.env)],
@@ -758,7 +758,7 @@ def _s1(ctx: _Ctx, s: Section) -> None:
 
 
 def _disk(ctx: _Ctx, s: Section) -> None:
-    """Check the whole run's disk need (WP-129): the snapshot, both pinned backups and their headroom."""
+    """Check the whole run's disk need: the snapshot, both pinned backups and their headroom."""
     snap, backups, cut = ctx.space()
     if cut:
         s.warnings.append("disk estimate stopped at the time budget: it is a lower bound (step 0 measures in full)")
@@ -800,7 +800,7 @@ def _hardlinks(ctx: _Ctx, s: Section) -> None:
 def _squash(ctx: _Ctx, s: Section) -> None:
     try:
         roots = ctx.owners()
-    except Exception:  # noqa: BLE001 - the evidence is optional
+    except Exception:  # the evidence is optional
         s.warnings.append("ownership scan failed: root squash not inferred")
         return
     for r in roots:
@@ -818,7 +818,7 @@ def _squash(ctx: _Ctx, s: Section) -> None:
 
 
 def _repo_change(m: Any, row: dict[str, Any], ref: str) -> str | None:
-    """Return the info line of an app or v1 sidecar whose v1 repository is not the manifest's (WP-116), else None."""
+    """Return the info line of an app or v1 sidecar whose v1 repository is not the manifest's, else None."""
     from stackhull.migrate.cutover import _repo  # the cutover renders v1's repository until then
 
     key = "main" if row["kind"] == "app" else next((k for k, ns in m.v1.sidecars.items() if row["name"] in ns), None)
@@ -847,7 +847,7 @@ def _s2(ctx: _Ctx, s: Section) -> None:
                 )
             elif (m := ctx.manifest(app)) is not None and (line := _repo_change(m, r, img.repo_digests[0])):
                 s.lines.append(line)
-            if why := v1_health.dryrun_reason(v1_health.observe(r["info"], r["state"])):  # WP-134
+            if why := v1_health.dryrun_reason(v1_health.observe(r["info"], r["state"])):
                 s.warnings.append(f"{r['name']} ({app}) is not healthy in v1 ({why}); the migration replaces it, "
                                   "and a rollback puts it back as it is")  # fmt: skip
         if r["kind"] == "sidecar" and not any(
@@ -881,7 +881,7 @@ def _s4(ctx: _Ctx, s: Section) -> None:
     derived = trusted_cidrs(Settings(network=adopted))
     s.data["network"] = {"v6_mode": adopted.v6_mode, "derived_trusted_proxy_cidrs": derived}
     s.lines.append(f"network {V1_PROJECT}: adopted as {adopted.v6_mode}, trusted {', '.join(derived)}")
-    if adopted.v6_mode == "ula":  # a fact about the adopted network, not a choice (D20 addendum): information only
+    if adopted.v6_mode == "ula":  # a fact about the adopted network, not a choice: information only
         s.lines.append(f"note: {ULA_WARNING}")
     v1 = _cidr_list(((ctx.snap.values.get("site") or {}).get("network") or {}).get("trusted_proxy_cidrs"))
     stal = _stalwart(ctx)
@@ -894,9 +894,9 @@ def _s4(ctx: _Ctx, s: Section) -> None:
         ok, added = _covered(theirs, derived)
         s.data[code] = {"v1": theirs, "rendered": derived, "added": added, "ok": ok}
         if ok:
-            s.lines.append(f"{label}: ok" + (f", Stackhull adds {', '.join(added)}" if added else ""))
+            s.lines.append(f"{label}: ok" + (f", StackHull adds {', '.join(added)}" if added else ""))
         else:
-            ctx.blocker(4, code, f"{label}: v1 has {', '.join(theirs)}; Stackhull renders {', '.join(derived)}", hint)
+            ctx.blocker(4, code, f"{label}: v1 has {', '.join(theirs)}; StackHull renders {', '.join(derived)}", hint)
     if stal is None:
         s.warnings.append("Stalwart's config.toml was not found: trusted-networks not recorded")
     _firewall(ctx, s, [str(adopted.v4_subnet), str(adopted.v6_subnet)])
@@ -969,7 +969,7 @@ def _s3(ctx: _Ctx, s: Section) -> None:
             continue
         proposed, refused = ctx.cached(f"mount_sources:{row['name']}", lambda r=row: _mount_sources(ctx, r))
         for key, src in proposed.items():
-            s.lines.append(f"{row['app']}: {key} keeps its v1 source {src} (mount source; outside Stackhull backups)")
+            s.lines.append(f"{row['app']}: {key} keeps its v1 source {src} (mount source; outside StackHull backups)")
         covered, why_not = _workspace_configs_state(ctx, row)
         if covered and why_not:
             s.warnings.append(
@@ -992,7 +992,7 @@ def _s3(ctx: _Ctx, s: Section) -> None:
 def _s3_mounts(ctx: _Ctx, s: Section, plan: Plan, answers: dict[str, Any] | None) -> None:
     try:
         _s3(ctx, s)
-    finally:  # WP-70: the mount declarations and foreign guards (ADR-073)
+    finally:  # the mount declarations and foreign guards
         mount_policy.section(ctx, s, plan, answers, _mount_sources)
 
 
@@ -1010,7 +1010,7 @@ def _s5(ctx: _Ctx, s: Section, plan: Plan) -> None:
             used = {x.strip().split("@")[0] for x in str(labels.get(f"traefik.http.routers.{p[3]}.middlewares", "")).split(",")}
             m = _HOST.fullmatch(str(rule).strip())
             man = ctx.manifest(r["app"])
-            internal = man is not None and "domain" not in man.exposure.allowed  # WP-117: v2 never routes it
+            internal = man is not None and "domain" not in man.exposure.allowed  # v2 never routes it
             why = ("router on an out-of-set container" if r["kind"] not in ("app", "sidecar")
                    else "custom middleware" if used & mw else "the app is internal-only in v2" if internal
                    else None if m else "rule is not a single Host()")  # fmt: skip
@@ -1021,10 +1021,10 @@ def _s5(ctx: _Ctx, s: Section, plan: Plan) -> None:
             if why:
                 s.warnings.append(f"router {p[3]} cannot be mapped: {why}")
             elif changed:
-                s.warnings.append(f"router {p[3]}: host {host} changes in Stackhull")
+                s.warnings.append(f"router {p[3]}: host {host} changes in StackHull")
     plan.edge["mappings"] = sorted(maps, key=lambda x: x["router"])
     s.lines.append(f"{len(maps)} router(s), {sum(x['mappable'] for x in maps)} mappable")
-    for app in sorted(set(plan.edge.get("routers", {}).values()) - {"traefik"}):  # WP-117: step 6 skips these
+    for app in sorted(set(plan.edge.get("routers", {}).values()) - {"traefik"}):  # step 6 skips these
         man = ctx.manifest(app)
         if man is not None and "domain" not in man.exposure.allowed:  # step 5 gives a v1-routed app domain if allowed
             s.lines.append(f"v1 served {app} on a hostname; after the migration it is internal-only")
@@ -1035,28 +1035,28 @@ def _s5(ctx: _Ctx, s: Section, plan: Plan) -> None:
         s.lines.append(f"cert {c['main']}: expires {c['not_after']}" + (", staging" if c.get("staging") else ""))
         if days >= CERT_WARN_DAYS:
             continue
-        # WP-142: v1 keeps stale duplicates in older resolvers; only warn when no other cert covers the name
+        # v1 keeps stale duplicates in older resolvers; only warn when no other cert covers the name
         if any(_cert_covers_live(o, c["main"], now) for o in certs if o is not c):
             s.lines.append(f"cert {c['main']}: a stale duplicate; a valid certificate covers the name")
         else:
             s.warnings.append(f"cert {c['main']} expires in {days} day(s); the migration imports it and does not re-issue it")
     s.data["routers"], s.data["certs"] = plan.edge["mappings"], plan.edge.get("certs", [])
     trow = next((r for r in ctx.rows if r["app"] == "traefik" and r["kind"] == "app"), None)
-    try:  # WP-189: step 4 carries these; a failure to read them never fails the section
+    try:  # step 4 carries these; a failure to read them never fails the section
         acme, lines, warns = cert_settings.dry_run(trow["info"] if trow else None,
                                                    ctx.mounts(trow) if trow else [], certs, domain,
                                                    current=ctx.certs, now=now)  # fmt: skip
-    except Exception as exc:  # noqa: BLE001 - like the v1 file routes: report, never abort the dry-run
+    except Exception as exc:  # like the v1 file routes: report, never abort the dry-run
         acme, lines = {"error": type(exc).__name__}, []
         warns = [f"v1's ACME settings could not be read ({type(exc).__name__}); after the migration set the "
                  "challenge and the ACME account email under Networking → Domain & certs"]  # fmt: skip
     s.data["acme"] = acme
     s.lines += lines
     s.warnings += warns
-    s.data["cert_consumers"] = consumers = plan.edge.get("cert_consumers", [])  # WP-128: step 4 opts them in
+    s.data["cert_consumers"] = consumers = plan.edge.get("cert_consumers", [])  # step 4 opts them in
     s.lines.append(f"cert consumers (v1 mounted the cert dumper's output): {', '.join(consumers) or 'none'}")
     saved = []
-    for d in plan.edge.get("cert_output", []):  # WP-183: step 0 copies it, a rollback writes it back
+    for d in plan.edge.get("cert_output", []):  # step 0 copies it, a rollback writes it back
         n = cert_output.measure(d)
         saved.append({"dir": d, "files": n[0] if n else None, "bytes": n[1] if n else None})
         s.lines.append(f"cert output the snapshot keeps for a rollback: {d} "
@@ -1064,7 +1064,7 @@ def _s5(ctx: _Ctx, s: Section, plan: Plan) -> None:
     if not saved:
         s.lines.append("cert output the snapshot keeps for a rollback: none (no cert dumper output dir)")
     s.data["cert_output"] = saved
-    v1_file_routes.section(ctx, s, plan)  # WP-187: v1's file-provider routers -> external routes
+    v1_file_routes.section(ctx, s, plan)  # v1's file-provider routers -> external routes
     _edge_ports(ctx, s, plan)
 
 
@@ -1086,7 +1086,7 @@ def _edge_ports(ctx: _Ctx, s: Section, plan: Plan) -> None:
     """Check the host ports step 6 binds for Traefik as step 6 will: 80/443 plus the cut-over apps' TCP entrypoints.
 
     Step 5 skips this check (``allocate_app(edge_preflight=False)``): v1's edge holds these ports until step 6
-    stops it, so its containers are no clash; anything else holding one is a blocker for step 6 (WP-115).
+    stops it, so its containers are no clash; anything else holding one is a blocker for step 6.
     """
     from stackhull.lifecycle.alloc import desired_binds
     from stackhull.net.ports import PortAllocator, PortError
@@ -1265,9 +1265,9 @@ def _compose_files(d: Path) -> list[Path]:
 
 
 def _run_dir_labels(ctx: _Ctx, s: Section, project: list[dict[str, Any]]) -> set[str]:
-    """Flag v1 containers whose ``config_files`` label names a Stackhull snapshot copy (WP-130); return the originals found.
+    """Flag v1 containers whose ``config_files`` label names a StackHull snapshot copy; return the originals found.
 
-    A rollback before WP-130 recreated v1 from ``<state>/migration/<run>/v1/compose/``. The snapshot maps such a
+    An earlier rollback recreated v1 from ``<state>/migration/<run>/v1/compose/``. The snapshot maps such a
     label back to v1's own file (a warning); with no original left, the apply could not restore the container
     (a blocker).
     """
@@ -1282,10 +1282,10 @@ def _run_dir_labels(ctx: _Ctx, s: Section, project: list[dict[str, Any]]) -> set
             rows.append({"container": r["name"], "label": src.as_posix(), "original": orig.as_posix() if orig else None})
             if orig is not None:
                 found.add(_posix(orig))
-                s.warnings.append(f"{r['name']}: its compose label names a Stackhull snapshot copy "
+                s.warnings.append(f"{r['name']}: its compose label names a StackHull snapshot copy "
                                   f"({'/'.join(src.parts[-4:])}); the snapshot and the rollback use v1's {orig.as_posix()}")
             else:
-                ctx.blocker(9, "v1_compose_in_run_dir", f"{r['name']}: its compose label names a Stackhull "
+                ctx.blocker(9, "v1_compose_in_run_dir", f"{r['name']}: its compose label names a StackHull "
                             f"snapshot copy ({'/'.join(src.parts[-4:])}) and no v1 compose file defines its service",
                             f"put its compose file back in {wdir or 'its v1 working dir'}, recreate it from there, "
                             "then re-run the dry-run")  # fmt: skip
@@ -1367,7 +1367,7 @@ def _run(ctx: _Ctx, n: int, fn: Callable[..., None], *args: Any) -> Section:
     s = Section(n, SECTION_NAMES[n - 1])
     try:
         fn(ctx, s, *args)
-    except Exception as exc:  # noqa: BLE001 - the report is still produced
+    except Exception as exc:  # the report is still produced
         s.status, s.error = "error", type(exc).__name__
     else:
         has_blocker = any(b["section"] == n for b in ctx.blockers)
@@ -1388,13 +1388,13 @@ def run_dry_run(
     backup_target: str | Path | None = None, include_manager_db: bool = True,
     cs_hosts: dict[str, str] | None = None, certs: CertsSettings | None = None,
 ) -> DryRunReport:  # fmt: skip
-    """Build the dry-run report; unreadable v1 state raises ``ValueError``; ``mount_answers``: WP-70.
+    """Build the dry-run report; unreadable v1 state raises ``ValueError``; ``mount_answers``: the mount answers.
 
     ``edge`` is the manager's edge settings (the ports step 6 binds); the defaults without one.
-    ``backup_target`` and ``include_manager_db`` are the backup settings the pinned sets use (WP-129);
+    ``backup_target`` and ``include_manager_db`` are the backup settings the pinned sets use;
     without them, ``<state_dir>/backups`` and the database included. ``cs_hosts`` is ``{label: app_id}``
-    for the hosts the apps Stackhull already runs serve (WP-187: a v1 file route on one is not imported).
-    ``certs`` is the manager's certs settings (WP-189: a key already set is shown as kept); the defaults without one.
+    for the hosts the apps StackHull already runs serve (a v1 file route on one is not imported).
+    ``certs`` is the manager's certs settings (a key already set is shown as kept); the defaults without one.
     """
     probes = probes or Probes()
     snap = read_v1(state_path, env)

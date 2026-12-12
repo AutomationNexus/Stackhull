@@ -1,4 +1,4 @@
-"""WP-115: the migration's edge preflight (s5 skips it, s6 guards the edge ports, the dry-run predicts both)."""
+"""The migration's edge preflight (s5 skips it, s6 guards the edge ports, the dry-run predicts both)."""
 
 from __future__ import annotations
 

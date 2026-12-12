@@ -1,4 +1,4 @@
-// Table (WP-51b): compact, sticky-header, sortable. The sort is controlled by the caller; the header
+// Table: compact, sticky-header, sortable. The sort is controlled by the caller; the header
 // button sorts on Enter and Space (it is a native button) and aria-sort names the current direction.
 import type { ReactNode } from 'react'
 import { EmptyState } from './EmptyState'
@@ -25,7 +25,7 @@ export function Table<T>({ columns, rows, sort, onSort, caption, label, empty = 
 }) {
   const value = (row: T, c: Column<T>) =>
     c.render ? c.render(row) : String((row as Record<string, unknown>)[c.key] ?? '')
-  // WP-351: the wrapper scrolls sideways, so it is a Tab stop; a name makes it a region a screen reader can announce.
+  // the wrapper scrolls sideways, so it is a Tab stop; a name makes it a region a screen reader can announce.
   const region = label ?? caption
 
   return (

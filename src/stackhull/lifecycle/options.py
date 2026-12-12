@@ -1,4 +1,4 @@
-"""App options for the panel: validate, store, and say whether the stored render would change (WP-34a1)."""
+"""App options for the panel: validate, store, and say whether the stored render would change."""
 
 from __future__ import annotations
 
@@ -25,13 +25,13 @@ from stackhull.updates.policy import install_default
 
 log = logging.getLogger(__name__)
 
-# keys the API never accepts: only a migration or a job writes them (WP-27d pcd_state, WP-30b mount_sources)
+# keys the API never accepts: only a migration or a job writes them (``pcd_state``, ``mount_sources``)
 FORBIDDEN = frozenset({*records.PRIVATE_OPTIONS, "mount_sources"})
 # write-only credential fields per option group: kept in the SecretStore as <app>.<group>_<field>
 SECRET_FIELDS: dict[str, tuple[str, ...]] = {"vpn": vpn.SECRET_FIELDS, "pcd": ("token",)}
 SECRET_KIND = {"vpn": "password", "pcd": "token"}
 KEYS = frozenset({"network", "gpu", "vpn", "pcd", "auth_mode", "exposure", "workspace_configs", "settings", "extra_env"})
-# profilarr's profile-database mirror (ADR-015): the non-secret keys the hooks read from options.pcd
+# profilarr's profile-database mirror: the non-secret keys the hooks read from options.pcd
 PCD_KEYS = frozenset({"repo_url", "branch", "git_user_name", "git_user_email", "expected_profiles",
                       "upstream_names", "expected_tweaks"})
 
@@ -44,9 +44,9 @@ def secret_name(app_id: str, group: str, field: str) -> str:
 def view(rt: Any, app_id: str, options: dict[str, Any]) -> dict[str, Any]:
     """Return ``options`` for the panel: each credential field is ``{"set": bool}``, never a value."""
     out = {k: v for k, v in options.items() if k not in records.PRIVATE_OPTIONS}  # mount_sources is read-only, shown
-    if isinstance(out.get("vpn"), dict):  # D22; ``mode: shared`` keeps the panel's shared view (it reads mode)
+    if isinstance(out.get("vpn"), dict):  # ``mode: shared`` keeps the panel's shared view (it reads mode)
         out["vpn"] = {**vpn.app_group(out["vpn"]), "mode": "shared"}
-    if "extra_env" in out:  # WP-238: a secret entry shows ``{"set": bool}`` only
+    if "extra_env" in out:  # a secret entry shows ``{"set": bool}`` only
         out["extra_env"] = app_env.view(rt, app_id, out["extra_env"])
     for group, fields in SECRET_FIELDS.items():
         if isinstance(out.get(group), dict) or any(rt.secrets.exists(secret_name(app_id, group, f)) for f in fields):
@@ -56,20 +56,20 @@ def view(rt: Any, app_id: str, options: dict[str, Any]) -> dict[str, Any]:
 
 
 def needs_reauth(rt: Any, m: Any, incoming: Any) -> bool:
-    """Say whether a body sets a credential or moves a kept one (the VPN endpoint, the pcd mirror; S8, AUD-2)."""
+    """Say whether a body sets a credential or moves a kept one (the VPN endpoint, the pcd mirror)."""
     if not isinstance(incoming, dict):
         return False
     app = records.get_app(rt.db, m.id)
     old = dict(app.options) if app else {}
     body = incoming.get("vpn")
-    if isinstance(body, dict):  # an empty value is the panel's clear, not an endpoint change (D22)
+    if isinstance(body, dict):  # an empty value is the panel's clear, not an endpoint change
         body = {k: v for k, v in body.items() if not vpn.is_empty(v)}
     if vpn.needs_reauth(old.get("vpn"), body):
         return True
     if app_env.changed(old.get("extra_env"), incoming.get("extra_env")):
-        return True  # WP-238: any extra variable change (it can inject code or carry a credential)
+        return True  # any extra variable change (it can inject code or carry a credential)
     if incoming.get("workspace_configs") is True and old.get("workspace_configs") is not True:
-        return True  # ADR-084: mounting the config root (every app's config) needs a recent login
+        return True  # mounting the config root (every app's config) needs a recent login
     pcd_in, pcd_old = incoming.get("pcd"), old.get("pcd") or {}
     return isinstance(pcd_in, dict) and (isinstance(pcd_in.get("token"), str) or (
         "repo_url" in pcd_in and pcd_in["repo_url"] != pcd_old.get("repo_url")))  # fmt: skip
@@ -89,7 +89,7 @@ def validate(rt: Any, m: Any, incoming: dict[str, Any], *, installing: bool = Fa
     app = records.get_app(rt.db, m.id)
     for key, value in incoming.items():
         if key in FORBIDDEN:
-            bad(key, "set by migration only" if key == "mount_sources" else "written by Stackhull jobs only")
+            bad(key, "set by migration only" if key == "mount_sources" else "written by StackHull jobs only")
         elif key not in KEYS:
             bad(key, "unknown option")
         elif key == "network":
@@ -99,7 +99,7 @@ def validate(rt: Any, m: Any, incoming: dict[str, Any], *, installing: bool = Fa
                 errs.update(alloc.validate_network_options(rt, m, value))
                 stored = (app.options.get("vpn") if app else None) or {}
                 new = vpn.merge_app(stored, incoming["vpn"]) if isinstance(incoming.get("vpn"), dict) else stored
-                if vpn.is_shared(stored) or vpn.is_shared(new):  # ADR-074: a member has no address of its own
+                if vpn.is_shared(stored) or vpn.is_shared(new):  # a member has no address of its own
                     from stackhull.lifecycle import shared_vpn  # shared_vpn imports redeploy
 
                     for path, msg in shared_vpn.address_problems({"network": value}):
@@ -122,7 +122,7 @@ def validate(rt: Any, m: Any, incoming: dict[str, Any], *, installing: bool = Fa
                                            bool(attach)).items():  # fmt: skip
                 for msg in msgs:
                     bad(path, msg)
-            if vpn.is_shared(vpn.merge_app(stored, value)):  # ADR-074: the tunnel exists and the member's ports fit
+            if vpn.is_shared(vpn.merge_app(stored, value)):  # the tunnel exists and the member's ports fit
                 from stackhull.lifecycle import shared_vpn  # shared_vpn imports redeploy
 
                 net = incoming["network"] if "network" in incoming else (app.options if app else {}).get("network")
@@ -150,11 +150,11 @@ def validate(rt: Any, m: Any, incoming: dict[str, Any], *, installing: bool = Fa
 
 
 def _resolve_endpoint(value: dict[str, Any], stored: Any, bad: Any) -> None:
-    """Resolve a custom provider's endpoint hostname in place and pin the IP it returned (ADR-064).
+    """Resolve a custom provider's endpoint hostname in place and pin the IP it returned.
 
     The IP is always derived from the host: one sent beside a host is ignored. A host that does not
     resolve is an error and nothing is pinned; a blank host clears the field and keeps the stored IP.
-    ``endpoint_family`` picks the address (ADR-075); changing it alone re-resolves the stored host.
+    ``endpoint_family`` picks the address; changing it alone re-resolves the stored host.
     """
     stored = stored or {}
     raw = (value if "endpoint_host" in value or "endpoint_family" not in value else stored).get("endpoint_host")
@@ -180,7 +180,7 @@ def _resolve_endpoint(value: dict[str, Any], stored: Any, bad: Any) -> None:
 
 
 def _validate_workspace_configs(rt: Any, m: Any, value: Any, bad: Any) -> None:
-    """Check code-server only: a boolean, and ``config_root`` must be safe to mount (ADR-084)."""
+    """Check code-server only: a boolean, and ``config_root`` must be safe to mount."""
     if not any(mo.kind == "config_root" for c in m.all_containers.values() for mo in c.mounts):
         bad("workspace_configs", f"{m.id} cannot mount the config root")
     elif not isinstance(value, bool):
@@ -196,7 +196,7 @@ def _validate_workspace_configs(rt: Any, m: Any, value: Any, bad: Any) -> None:
 
 
 def _validate_pcd(rt: Any, m: Any, value: Any, bad: Any) -> None:
-    """Check profilarr only: known keys, a write-only ``token``, and the merged group must parse (ADR-034)."""
+    """Check profilarr only: known keys, a write-only ``token``, and the merged group must parse."""
     if m.id != "profilarr":
         bad("pcd", f"{m.id} has no profile database")
     elif not isinstance(value, dict):
@@ -217,7 +217,7 @@ def _validate_pcd(rt: Any, m: Any, value: Any, bad: Any) -> None:
 
 def _duplicate_key_apps(rt: Any, app_id: str) -> list[str]:
     """Return the other apps whose stored WireGuard private key equals this app's (compared by hash)."""
-    field, shared = "vpn_wireguard_private_key", "vpn.wireguard_private_key"  # the shared tunnel's (ADR-074)
+    field, shared = "vpn_wireguard_private_key", "vpn.wireguard_private_key"  # the shared tunnel's
     digests = {meta.name: hashlib.sha256(rt.secrets.get(meta.name).reveal().encode()).digest()
                for meta in rt.secrets.list() if meta.name.endswith("." + field) or meta.name == shared}  # fmt: skip
     mine = digests.get(f"{app_id}.{field}")
@@ -249,13 +249,13 @@ def _render_hash(rt: Any, m: Any, options: dict[str, Any], exposure: str, *, no_
                                     if eh.target != "gateway"}  # fmt: skip
     plan = alloc.rendered_plan(rt, m, options, exposure)
     # redeploy._prepare's own inputs, read here too so the dry render matches the running deployment: the
-    # certificate/route host (a named cert moves the host app.fqdn renders) and the gw_priority gate (WP-272).
-    from stackhull.lifecycle.edge import render_routes  # noqa: PLC0415 - edge imports this module's tree
+    # certificate/route host (a named cert moves the host app.fqdn renders) and the gw_priority gate.
+    from stackhull.lifecycle.edge import render_routes  # edge imports this module's tree
 
     cert, domain = render_routes(rt, m)
     settings = rt.settings
     if no_domain:  # a deploy with no edge domain: the certificate stays, the route host is its domain only
-        from stackhull.lifecycle.edge import _cert_domain  # noqa: PLC0415, PLC2701
+        from stackhull.lifecycle.edge import _cert_domain
 
         domain = _cert_domain(rt, m.id) or None
         settings = settings.model_copy(update={"edge": settings.edge.model_copy(update={"domain": None})})
@@ -286,9 +286,9 @@ def pending_redeploy(rt: Any, m: Any, old: dict[str, Any], new: dict[str, Any], 
 
 
 def new_containers(m: Any, active: Any) -> list[str]:
-    """Return the containers ``m`` renders that the running deployment has no image ref for (D49).
+    """Return the containers ``m`` renders that the running deployment has no image ref for.
 
-    A Stackhull update that adds a sidecar leaves the app's active deployment without that container's ref until the
+    A StackHull update that adds a sidecar leaves the app's active deployment without that container's ref until the
     app's next redeploy resolves one. The dry render cannot pin a digest it does not have, so this is how the
     update shows: such an app is pending a redeploy even though its dry render raises instead of differing.
     """
@@ -296,7 +296,7 @@ def new_containers(m: Any, active: Any) -> list[str]:
 
 
 def running_manifest(rt: Any, m: Any) -> Any:
-    """Return the generation of ``m`` this host runs (D32): ``m`` itself when it is that one.
+    """Return the generation of ``m`` this host runs: ``m`` itself when it is that one.
 
     A caller usually holds ``registry.get`` (generation 0); an app installed at a later generation (a fresh Stalwart
     takes ``app.g1.yml``) must be compared in that generation, or its dry render never matches its deployment. A
@@ -312,9 +312,9 @@ def running_manifest(rt: Any, m: Any) -> Any:
 
 
 def has_pending(rt: Any, m: Any) -> bool:
-    """Say whether the app runs something other than what Stackhull renders now (never for an app that is not deployed).
+    """Say whether the app runs something other than what StackHull renders now (never for an app that is not deployed).
 
-    True for a container the current manifest renders that the active deployment lacks (a sidecar a Stackhull update
+    True for a container the current manifest renders that the active deployment lacks (a sidecar a StackHull update
     added: :func:`new_containers`), and for stored options (or a route, a certificate) that render differently
     from the running deployment. An app that cannot be dry-rendered otherwise reads as not pending. ``m`` may be
     any generation of the app: the one the host runs is compared (:func:`running_manifest`).
@@ -335,7 +335,7 @@ def pending_reason(rt: Any, m: Any) -> str | None:
     The domain in effect at the last deploy is not stored, so the reason is read from the render: an app whose
     current render differs from the running deployment, but whose render with no edge domain equals it, was deployed
     before the domain was set (it embeds ``app.url``/``app.fqdn``), and a redeploy applies the new URL. Anything else
-    is the definition (a Stackhull update, a new container, changed options). Report-only (ADR-051).
+    is the definition (a StackHull update, a new container, changed options). Report-only.
 
     Known limits, both from the old domain not being stored: a domain changed from one value to another (A to B), or
     cleared, reads as ``definition``; and a definition change confined to a domain-gated template branch on a
@@ -371,7 +371,7 @@ def pending_verdict(rt: Any, m: Any) -> tuple[str | None, str | None]:
         return "definition", None
     try:
         now = _render_hash(rt, m, dict(app.options), app.exposure)
-    except Exception as exc:  # noqa: BLE001 - reported to the caller by type
+    except Exception as exc:  # reported to the caller by type
         log.debug("dry render of %s failed", m.id, exc_info=True)
         return None, type(exc).__name__
     if not now or now == active.render_hash:
@@ -383,27 +383,27 @@ def pending_verdict(rt: Any, m: Any) -> tuple[str | None, str | None]:
 
 
 def _default_gateway(rt: Any) -> str | None:
-    """Return the host's IPv4 default gateway, or ``None`` when it cannot be read (WP-152)."""
+    """Return the host's IPv4 default gateway, or ``None`` when it cannot be read."""
     host = getattr(rt, "host", None)
     try:
         rows = host.ip_json("-4", "route", "show", "default") if host is not None else None
-    except Exception:  # noqa: BLE001 - a warning input only
+    except Exception:  # a warning input only
         return None
     return next((str(r["gateway"]) for r in rows or [] if isinstance(r, dict) and r.get("gateway")), None)
 
 
 def _default_gateway6(rt: Any) -> str | None:
-    """Return the host's IPv6 default gateway, or ``None`` when it cannot be read (WP-345a)."""
+    """Return the host's IPv6 default gateway, or ``None`` when it cannot be read."""
     host = getattr(rt, "host", None)
     try:
         rows = host.ip_json("-6", "route", "show", "default") if host is not None else None
-    except Exception:  # noqa: BLE001 - a warning input only
+    except Exception:  # a warning input only
         return None
     return next((str(r["gateway"]) for r in rows or [] if isinstance(r, dict) and r.get("gateway")), None)
 
 
 def clear_legacy_credentials(rt: Any, app_id: str) -> list[str]:
-    """Delete the app's ``<app>.vpn_*`` credentials of the removed own tunnel (D22); return ``vpn.<field>`` names.
+    """Delete the app's ``<app>.vpn_*`` credentials of the removed own tunnel; return ``vpn.<field>`` names.
 
     The clear of ``PUT {"vpn": {"legacy_own": null}}``: an existence check and a delete per field, never a read.
     """
@@ -417,7 +417,7 @@ def clear_legacy_credentials(rt: Any, app_id: str) -> list[str]:
 
 
 def effective(old: Mapping[str, Any] | None, incoming: Mapping[str, Any] | None) -> dict[str, Any]:
-    """Return the options a store of ``incoming`` over ``old`` leaves, as a pure value (WP-323a, D52).
+    """Return the options a store of ``incoming`` over ``old`` leaves, as a pure value.
 
     It never writes anything: a credential field (the pcd token) and ``extra_env`` values live in the SecretStore and
     never enter the result, and ``auth_mode``/``exposure`` have their own routes. Only value merges are here: ``vpn``
@@ -460,7 +460,7 @@ def store(rt: Any, m: Any, incoming: dict[str, Any]) -> dict[str, Any]:
             continue  # validated only: each has its own route
         if key in SECRET_FIELDS:
             for f in SECRET_FIELDS[key]:
-                if key != "vpn" and isinstance(value.get(f), str):  # an app never stores a VPN credential (D22)
+                if key != "vpn" and isinstance(value.get(f), str):  # an app never stores a VPN credential
                     rt.secrets.set(secret_name(m.id, key, f), value[f], kind=SECRET_KIND[key], owner_app=m.id)
                     secrets_set.append(f"{key}.{f}")
             clear_legacy |= key == "vpn" and vpn.LEGACY_KEY in value and value[vpn.LEGACY_KEY] is None
@@ -487,7 +487,7 @@ def store(rt: Any, m: Any, incoming: dict[str, Any]) -> dict[str, Any]:
                            auth_mode=fresh.auth_mode if fresh else m.auth.default)  # fmt: skip
         if app is None:  # the row's creator sets the install default; a later install keeps the operator's toggle
             records.set_auto_update(rt.db, m.id, install_default(m, rt.settings))
-    if clear_legacy:  # only once the row no longer carries legacy_own: a failed write keeps both (REV-614 re-review #4)
+    if clear_legacy:  # only once the row no longer carries legacy_own: a failed write keeps both
         secrets_set += clear_legacy_credentials(rt, m.id)
     changed = sorted({k for k in new if new[k] != old.get(k)} | set(secrets_set))
     if any(x.startswith("vpn.") for x in secrets_set) and vpn.is_on((new.get("vpn") or {}).get("enabled")):

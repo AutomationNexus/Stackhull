@@ -5,8 +5,8 @@ import { safeHref } from '../../lib/safeHref'
    bullets, **bold**, *em* or _em_, `code`, `[text](url)`) — never as HTML (no raw-HTML injection API; the repo
    hygiene test bans it): raw HTML in a note stays literal text. A terminal escape or other control character is
    dropped, and only an http(s) URL becomes a link (`safeHref`); any other markdown link stays as its source text.
-   The same renderer shows Stackhull's own notes (Self-update) and an app's notes read from its GitHub releases
-   (WP-250). */
+   The same renderer shows StackHull's own notes (Self-update) and an app's notes read from its GitHub releases.
+   */
 
 export type Note = { version: string; text: string }
 
@@ -14,7 +14,7 @@ export type Note = { version: string; text: string }
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g
 const WARNING = /^\s*(?:[-*>]\s*)*(?:\*\*)?(warning|caution|breaking|important|migration)\b/i
-// WP-249: a breaking change or a required migration reads red; a plain warning stays amber.
+// a breaking change or a required migration reads red; a plain warning stays amber.
 const ALERT = /^\s*(?:[-*>]\s*)*(?:\*\*)?(breaking|migration)\b/i
 
 /** Strip control characters (ESC among them) from API text. */

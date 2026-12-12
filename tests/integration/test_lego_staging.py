@@ -1,8 +1,8 @@
-"""WP-15a2: a real Let's Encrypt STAGING certificate through ``run_lego`` and the store parser.
+"""A real Let's Encrypt STAGING certificate through ``run_lego`` and the store parser.
 
 Never runs in CI. It needs Linux, Docker, ``CS_TEST_ACME=1`` and an operator-supplied test zone
 through env: ``CS_TEST_ACME_DOMAIN`` (a name in a Cloudflare zone you control), ``CS_TEST_ACME_EMAIL``
-and ``CS_TEST_CF_TOKEN`` (Zone:DNS:Edit). The binding proof is the WP-17 gate.
+and ``CS_TEST_CF_TOKEN`` (Zone:DNS:Edit). The binding proof is the gate run.
 """
 
 from __future__ import annotations

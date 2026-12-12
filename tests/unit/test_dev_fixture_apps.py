@@ -1,4 +1,4 @@
-"""WP-24 part b: the dev fixture apps dir (ADR-007, SECURITY S20)."""
+"""The dev fixture apps dir."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ UID = os.getuid() if hasattr(os, "getuid") else 0
 
 
 def build(tmp_path, ids=("fx",), *, dir_mode=0o755, toml_mode=0o644, hooks=None, extra=None):
-    """A ``cs.toml`` and a fixture dir under ``tmp_path``; return ``(cs_toml, raw, fixture_dir)``."""
+    """A ``cs.toml`` and a fixture dir under ``tmp_path``; return ``(config_path, raw, fixture_dir)``."""
     fx = tmp_path / "fixtures"
     fx.mkdir()
     for app_id in ids:

@@ -95,7 +95,7 @@ function EntryForm({ entry, onSaved, onCancel }: { entry: Entry | null; onSaved:
       {bad('host')}
       <Setting label="Username" value={username} onChange={setUsername} />
       {bad('username')}
-      {/* write-only (SECURITY S1): starts empty, never prefilled, cleared on every submit */}
+      {/* write-only: starts empty, never prefilled, cleared on every submit */}
       <Setting label={entry ? 'Password (leave empty to keep)' : 'Password'} type="password" autoComplete="new-password"
         value={password} required={entry === null} onChange={setPassword} />
       {bad('password')}

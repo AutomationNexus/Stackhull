@@ -1,4 +1,4 @@
-"""The scheduled Stackhull self-update and its "update available" notice (WP-234, D34, ADR-086).
+"""The scheduled StackHull self-update and its "update available" notice.
 
 Every 15 minutes (``updates.self_auto_apply``), always registered:
 
@@ -40,11 +40,11 @@ EVERY_S = 900
 MIN_AGE_S = 24 * 3600  # a release this young is not auto-applied
 MIN_WINDOW_LEFT = timedelta(minutes=10)
 AUTO_BUMPS = ("patch", "minor")
-# WP-291 tried a `segment_pending` gate here (hold the 1.7 minor unattended). Removed: the release that first
+# A `segment_pending` gate was tried here (hold the 1.7 minor unattended). Removed: the release that first
 # ships migration 2110 is installed by the CURRENT version's code, which runs its own gates, so a gate added in
 # 1.7 cannot guard the 1.6 -> 1.7 step; and it would hold every later 1.7.x fix release unattended.
 REASONS = {
-    "off": "automatic Stackhull updates are off",
+    "off": "automatic StackHull updates are off",
     "up_to_date": "no newer release",
     "major": "a major release is always installed by hand",
     "unsafe_target": "the release is not a final X.Y.Z (a pre-release or a local build)",

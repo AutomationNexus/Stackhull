@@ -1,4 +1,4 @@
-"""The ACME HTTP-01 webroot: ``/.well-known/acme-challenge/<token>``, unauthenticated by design (S3)."""
+"""The ACME HTTP-01 webroot: ``/.well-known/acme-challenge/<token>``, unauthenticated by design."""
 
 from __future__ import annotations
 

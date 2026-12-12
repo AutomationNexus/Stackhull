@@ -1,4 +1,4 @@
-/* WP-337(d): extra networks: the list's empty state, a preview that only reads (apply=false), and the preview's
+/* extra networks: the list's empty state, a preview that only reads (apply=false), and the preview's
    findings carrying their tone and hint. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

@@ -1,4 +1,4 @@
-/* WP-337(d): importing reads the zone without writing, and only the picked suggestions are accepted. */
+/* importing reads the zone without writing, and only the picked suggestions are accepted. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Schemas } from '../../api/client'

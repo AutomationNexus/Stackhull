@@ -3,7 +3,7 @@
 The adoption renames the state dir in place and never touches a container, so every container
 deployed before it keeps a bind mount on the old path. Mounts render with ``create_host_path:
 False``, which means such a container cannot start again after a restart or reboot until it is
-redeployed. This module finds those containers: the doctor reports them (a warn, ADR-051: report,
+redeployed. This module finds those containers: the doctor reports them (a warn, by design: report,
 never fix) and ``--purge-old`` refuses while any remain.
 """
 

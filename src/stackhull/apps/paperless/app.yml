@@ -72,14 +72,14 @@ sidecars:
       blocks:
         - { from_below: "8.0.0", reason: "a new Redis major is never auto-offered; the task queue pairing is verified on 7" }
     runs_as: uid
-    command: [redis-server, --save, "", --appendonly, "no"]  # the task queue only, never persisted (ADR-031)
+    command: [redis-server, --save, "", --appendonly, "no"]  # the task queue only, never persisted
     health: { tcp: { container: redis, port: 6379 } }
 capabilities: [vpn]
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }
 own_login: true
 # Paperless builds Django's ALLOWED_HOSTS from PAPERLESS_URL plus ``localhost`` (the image's own healthcheck
-# target), and anything else is a 400 on every route, so CS probes it with Host: localhost:8000 (WP-281)
+# target), and anything else is a 400 on every route, so CS probes it with Host: localhost:8000
 login_check: { path: /, expect: ["3xx"], location: /accounts/login/, host: localhost:8000 }
 health: { http: { container: main, port: 8000, path: /, expect: [200, "3xx"], host: localhost:8000 }, timeout: 300 }
 secrets:
@@ -92,5 +92,5 @@ v1:
   container_names: [Paperless_webserver]
   sidecars: { gotenberg: [Paperless_gotenberg], tika: [Paperless_tika] }
 # on the shared VPN portainer keeps 8000 (its Edge tunnel); the image's webserver reads PAPERLESS_PORT, and its
-# HEALTHCHECK curls a hard-coded localhost:8000, so that is dropped there and CS's own probe follows (ADR-077)
+# HEALTHCHECK curls a hard-coded localhost:8000, so that is dropped there and CS's own probe follows
 vpn_shared: { ports: { 8000: 8010 }, env: { PAPERLESS_PORT: "8010" }, image_healthcheck: disable }

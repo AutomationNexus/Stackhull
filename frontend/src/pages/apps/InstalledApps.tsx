@@ -1,4 +1,4 @@
-/* The installed-apps page (WP-191, stacks in WP-255): the top-level "Apps" nav entry. One section per stack that
+/* The installed-apps page: the top-level "Apps" nav entry. One section per stack that
    has an installed app, in stack order, each with its roll-up and "Add apps…"; built-in and custom apps follow in
    "Other". A group the stack list does not know (or a failed `/api/stacks` read) is titled by its id, so the page
    never blanks. A name filter, and per-app name, status, quick-open link, detail link and "Remove…" (the same
@@ -28,7 +28,7 @@ import { SwitchBanner } from './SwitchBanner'
 import { PENDING } from './switchRules'
 
 const isOther = (a: Tile) => a.group === 'builtin' || a.group === 'custom'
-/** The page's reads refresh when the operator comes back to it (WP-328). */
+/** The page's reads refresh when the operator comes back to it. */
 const REFRESH_ON_FOCUS = { focusRefresh: true } as const
 
 export function InstalledApps() {
@@ -120,10 +120,10 @@ function Tiles({ list, onRemove }: { list: Tile[]; onRemove: (a: Tile) => void }
             <AppIcon id={a.id} name={a.name} hasIcon={a.has_icon} />
             <Link to={`/apps/${a.id}`} aria-label={`${a.name} details`}>{a.name}</Link>
             <State app={a} />
-            {/* the apps list already says whether any container has a pending version or digest offer (WP-24) */}
+            {/* the apps list already says whether any container has a pending version or digest offer */}
             {a.update_available && <Badge tone="info">Update available</Badge>}
             {a.publish_legacy && (
-              // text, never colour alone: the name says which app and what is open (WP-324); the detail link is the way in
+              // text, never colour alone: the name says which app and what is open; the detail link is the way in
               <span className="badge" data-tone="warn" role="note" aria-label={`Legacy ports open: ${a.name}`}>Legacy ports</span>
             )}
             <div className="actions row">

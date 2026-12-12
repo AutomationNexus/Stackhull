@@ -1,4 +1,4 @@
-"""WP-258/259: a runtime for the Observe stack tests (the bundled apps plus throwaway providers) in a tmp catalog."""
+"""A runtime for the Observe stack tests (the bundled apps plus throwaway providers) in a tmp catalog."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ BUNDLED = Path(__file__).parents[2] / "src" / "stackhull" / "apps"
 NTFY_HASH = "$2a$12$" + "a" * 53  # what the bundled ntfy's hook accepts as the stored password hash
 NTFY_TOKEN = "tk_" + "t" * 29  # ... and as its publish token
 
-# A throwaway ``log-store`` provider (the real Loki is bundled since WP-259), one that wants a credential, one behind a
-# path prefix, and ``metrics`` providers that want a credential (WP-260b: one per way Prometheus can send it).
+# A throwaway ``log-store`` provider (the real Loki is bundled), one that wants a credential, one behind a
+# path prefix, and ``metrics`` providers that want a credential (one per way Prometheus can send it).
 LOKIPROV = """id: lokiprov
 name: Lokiprov
 group: manage
@@ -101,7 +101,7 @@ exposure: { default: lan, allowed: [lan] }
 health: { docker: { container: main } }
 provides: [{ capability: metrics, port: 9707, path: /metrics }]
 """
-# WP-274: the exportarr shape proper — a sidecar that reads the app's own API key through ``container_env``, with
+# the exportarr shape proper — a sidecar that reads the app's own API key through ``container_env``, with
 # ``format: api_key_alnum`` because exportarr's arr commands parse it strictly (SABnzbd's exporter does not, hence
 # the format-less ``loose`` key), plus a password that the format rule must leave alone.
 EXPORTARRMETRICS = """id: exportarrmetrics
@@ -120,7 +120,7 @@ secrets:
   - { name: loose, kind: api_key, harvest: preseed, container_env: { exporter: LOOSEKEY } }
   - { name: pw, kind: password, harvest: preseed, container_env: { exporter: PASSWORD } }
 """
-# ``alert-sink`` providers (the real ntfy is bundled since WP-260a): one with no credential, one whose credential is
+# ``alert-sink`` providers (the real ntfy is bundled): one with no credential, one whose credential is
 # not an ``Authorization`` header, one with a credential and no scheme, and one behind a path prefix.
 OPENSINK = """id: opensink
 name: Opensink
@@ -176,7 +176,7 @@ EXTRA = {"lokiprov": LOKIPROV, "authloki": AUTHLOKI, "pathloki": PATHLOKI, "auth
          "pathsink": PATHSINK, "basicmetrics": BASICMETRICS, "bearermetrics": BEARERMETRICS, "keymetrics": KEYMETRICS,
          "reservedmetrics": RESERVEDMETRICS, "exportarrmetrics": EXPORTARRMETRICS}
 def _on_observe(text: str) -> str:
-    """Put a synthetic provider's main container on ``cs-observe`` beside the Stackhull network (ADR-093)."""
+    """Put a synthetic provider's main container on ``cs-observe`` beside the StackHull network."""
     assert text.count("runs_as: image, ") == 1, text
     return text.replace("runs_as: image, ", "runs_as: image, link_networks: [observe], ")
 
@@ -191,10 +191,10 @@ def observe_env(state_dir, tmp_path, monkeypatch, *apps):
     in ``UNSAVED`` is not there after the install (the operator saves it, as Uptime Kuma's API key is).
     """
     root = tmp_path / "obsapps"
-    # ADR-093 (WP-261d): a provider an observe consumer reaches shares cs-observe with it (the registry's reach
+    # a provider an observe consumer reaches shares cs-observe with it (the registry's reach
     # check); these synthetic providers stand in for the allowlisted bundled ones, so they join it too
     monkeypatch.setattr(registry, "LINK_NETWORK_ALLOWED", registry.LINK_NETWORK_ALLOWED | set(EXTRA))
-    # WP-274: the exportarr-shaped synthetic provider's sidecar joins cs-observe (the six real exporters' allowlist)
+    # the exportarr-shaped synthetic provider's sidecar joins cs-observe (the six real exporters' allowlist)
     monkeypatch.setattr(registry, "SIDECAR_LINK_NETWORK_ALLOWED",
                         registry.SIDECAR_LINK_NETWORK_ALLOWED | {("exportarrmetrics", "exporter")})
     for app in apps:
@@ -213,7 +213,7 @@ def observe_env(state_dir, tmp_path, monkeypatch, *apps):
             rt.secrets.set("ntfy.admin_password_hash", NTFY_HASH, kind="derived", owner_app="ntfy")
             rt.secrets.set("ntfy.token", NTFY_TOKEN, kind="token", owner_app="ntfy")
         rt.docker.add_container(f"cs-{app}", project=f"cs-{app}", service="main", labels={MANAGED_LABEL: "true"})
-        for key in rt.registry.get(app).sidecars:  # deployed as today's definition: every sidecar runs too (D49)
+        for key in rt.registry.get(app).sidecars:  # deployed as today's definition: every sidecar runs too
             rt.docker.add_container(f"cs-{app}-{key}", project=f"cs-{app}", service=key, labels={MANAGED_LABEL: "true"})
     healthy(monkeypatch, reconcile)
     env = SimpleNamespace(rt=rt, restarts=[], ctx=lambda: LinkCtx(rt))

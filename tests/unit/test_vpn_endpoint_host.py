@@ -1,6 +1,6 @@
-"""WP-50: a custom WireGuard endpoint may be a hostname, resolved on save and at redeploy (ADR-064).
+"""A custom WireGuard endpoint may be a hostname, resolved on save and at redeploy.
 
-The endpoint is the shared tunnel's (D22): it is saved by ``PUT /api/vpn`` and re-resolved when ``cs-vpn``
+The endpoint is the shared tunnel's: it is saved by ``PUT /api/vpn`` and re-resolved when ``cs-vpn``
 is reconciled; a member's own redeploy never resolves anything.
 """
 
@@ -59,7 +59,7 @@ def resolve(monkeypatch):
 
 
 def check(rt, body):
-    """Validate ``body["vpn"]`` as a ``PUT /api/vpn`` body: the shared tunnel holds the endpoint (D22)."""
+    """Validate ``body["vpn"]`` as a ``PUT /api/vpn`` body: the shared tunnel holds the endpoint."""
     return shared_vpn.validate(rt, dict(body["vpn"]))
 
 
@@ -209,7 +209,7 @@ def test_the_re_resolve_runs_before_the_tunnel_render_and_the_render_never_resol
     assert seen == [[HOST, HOST]]  # the save's lookup and the reconcile's re-resolve, both before the render
 
 
-def test_a_members_own_redeploy_never_resolves_an_endpoint(rt, resolve, monkeypatch):  # D22
+def test_a_members_own_redeploy_never_resolves_an_endpoint(rt, resolve, monkeypatch):
     put(rt, {"vpn": {**TUNNEL, "endpoint_host": HOST}})
     legacy = {"enabled": True, "legacy_own": {**{k: v for k, v in TUNNEL.items() if k not in vpn.SECRET_FIELDS},
                                               "endpoint_host": "old.example.com"}}  # fmt: skip

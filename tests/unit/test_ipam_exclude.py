@@ -1,4 +1,4 @@
-"""WP-320: ``network.ipam_exclude``, the upgrade no-op, strict ``differs``, extra-network overlaps and the doctor."""
+"""``network.ipam_exclude``, the upgrade no-op, strict ``differs``, extra-network overlaps and the doctor."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_a_gateway_only_difference_does_not_recreate_cs_observe(srt):  # noqa: F
     stack_net.ensure(srt, "observe")
     srt.db.connection().execute("UPDATE stack_networks SET v4_gateway = '10.89.200.250' WHERE stack = 'observe'")
     steps = []
-    segment._recreate_observe(SimpleNamespace(runtime=srt, step=steps.append))  # noqa: SLF001
+    segment._recreate_observe(SimpleNamespace(runtime=srt, step=steps.append))
     assert steps == []
 
 

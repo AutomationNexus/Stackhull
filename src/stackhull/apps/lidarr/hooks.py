@@ -1,4 +1,4 @@
-"""Lidarr hooks: key harvest, Forms login (ADR-009), the first root folder (ADR-076) and the qBittorrent download client (LINKS section 5).
+"""Lidarr hooks: key harvest, Forms login, the first root folder and the qBittorrent download client.
 
 Lidarr speaks the Servarr API ``v1`` (Sonarr and Radarr speak ``v3``) and files music under ``media/music``.
 """
@@ -36,7 +36,7 @@ def _root_fields(ctx):
 
 
 def configure(ctx):
-    """Forms login (ADR-009), then the ``music`` root folder on an arr that has none (ADR-076)."""
+    """Forms login, then the ``music`` root folder on an arr that has none."""
     _configure(ctx, API)
     ensure_root_folder(ctx, API, "music", more_fields=_root_fields)
 
@@ -74,5 +74,5 @@ def unlink_media_server(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """One login with the stored key and UI password against the running app (WP-192)."""
+    """One login with the stored key and UI password against the running app."""
     return _verify(ctx, API)

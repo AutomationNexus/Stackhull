@@ -1,9 +1,9 @@
-"""The hourly health sweep behind ``health_failed`` (ARCH section 17).
+"""The hourly health sweep behind ``health_failed``.
 
-It reuses the WP-08 probe for every installed app, emits after 2 consecutive failures and once
+It reuses the health probe for every installed app, emits after 2 consecutive failures and once
 per failure episode, and only reports: it never restarts anything. An app whose main container
 is stopped is skipped and its episode ends: with ``restart: unless-stopped`` a crash restarts the
-container, so ``exited`` means the operator stopped it (the WP-22a rule).
+container, so ``exited`` means the operator stopped it.
 """
 
 from __future__ import annotations

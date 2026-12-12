@@ -1,4 +1,4 @@
-"""WP-46: ``Scheduler.entries()`` and ``Scheduler.run_now()`` (ADR-062)."""
+"""``Scheduler.entries()`` and ``Scheduler.run_now()``."""
 
 from __future__ import annotations
 

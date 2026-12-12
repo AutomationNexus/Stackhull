@@ -55,7 +55,7 @@ export const dualWarning = (g: Group) =>
 
 type Stack = Schemas['StackOut']
 
-/** A stack's title; its id when `/api/stacks` is unavailable or does not know it, so a page never blanks (WP-255). */
+/** A stack's title; its id when `/api/stacks` is unavailable or does not know it, so a page never blanks. */
 export const stackTitle = (id: string, stacks?: Stack[]) => stacks?.find((s) => s.id === id)?.title ?? id
 
 /** What an app's "Stack" line shows: `builtin` and `custom` belong to no stack. */

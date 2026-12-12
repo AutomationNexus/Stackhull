@@ -1,4 +1,4 @@
-"""WP-27a: jackett's key readback, salted admin hash and the FlareSolverr slot in ``ServerConfig.json``."""
+"""Jackett's key readback, salted admin hash and the FlareSolverr slot in ``ServerConfig.json``."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def salted(password, key=KEY):
 
 
 def solver(env, name="link_cf_solver", alias="flaresolverr", port=8191):
-    """The synthetic ``cf-solver`` provider (WP-28 ships the real ones): no secret, a fixed alias and port."""
+    """The synthetic ``cf-solver`` provider (the real ones ship separately): no secret, a fixed alias and port."""
     ctx = hookctx.build_context(LinkCtx(env.rt), "jackett", mode="reconcile")
     ctx.provider = ProviderView(alias, alias, alias, port, f"http://{alias}:{port}", None, None)
     fn = hookctx.loader_for(env.rt.registry).function("jackett", name)

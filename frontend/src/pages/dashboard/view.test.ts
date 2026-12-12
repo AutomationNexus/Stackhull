@@ -1,4 +1,4 @@
-/* WP-337(d): the remembered apps view, split out of the old helpers.test.ts so the inventory sees a co-located
+/* the remembered apps view, split out of the old helpers.test.ts so the inventory sees a co-located
    test for view.ts. */
 import { afterEach, expect, test, vi } from 'vitest'
 import { APP_VIEW_KEY, readView, writeView } from './view'

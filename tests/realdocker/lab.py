@@ -1,4 +1,4 @@
-"""Helpers the real-Docker suite shares: gluetun and Compose services on a ``Lab`` (WP-296).
+"""Helpers the real-Docker suite shares: gluetun and Compose services on a ``Lab``.
 
 Kept out of ``conftest.py`` so the tests import plain functions; every object goes through ``Lab`` so its
 teardown still removes it.

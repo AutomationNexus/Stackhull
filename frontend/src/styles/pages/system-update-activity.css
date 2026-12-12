@@ -1,4 +1,4 @@
-/* System, Self-update and Migration, and Activity (WP-59b): only what the shared blocks in components.css
+/* System, Self-update and Migration, and Activity: only what the shared blocks in components.css
    do not already cover. Tokens only; no new colour or spacing values. See docs/design-system.md. */
 
 /* Panels stack with the page's rhythm. */
@@ -9,10 +9,10 @@
 .self-update .warn-text { color: var(--status-warn-text); }
 .self-update dd p[role="status"] { margin: 0; }
 .self-update .su-result { margin: 0 0 var(--sp-1); }
-/* The notes renderer is shared (WP-250: Self-update and an app's own notes), so these rules are global. */
+/* The notes renderer is shared (Self-update and an app's own notes), so these rules are global. */
 .su-note-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1em; }
 .su-note-warn { color: var(--status-warn-text); background: var(--status-warn-tint); border-left: 3px solid var(--status-warn); padding-left: var(--sp-1); }
-/* WP-249: a breaking change or a required migration reads red; red is never used for a bump class alone. */
+/* a breaking change or a required migration reads red; red is never used for a bump class alone. */
 .su-note-alert { color: var(--status-fail-text); background: var(--status-fail-tint); border-left: 3px solid var(--status-fail); padding-left: var(--sp-1); }
 
 /* Migration: the step list's dot follows each step's state; paths wrap and read as code. */
@@ -29,7 +29,7 @@
 /* Activity: the filters fill the toolbar row; the log is a compact table with the action as code. */
 .activity .toolbar { display: block; }
 /* A grid, so the five inputs and Apply share one row from 1024 px and fall into even columns below it,
-   never a ragged 4 + 2 (WP-61). */
+   never a ragged 4 + 2. */
 .activity .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 0; align-items: end; }
 .activity .filters input { width: 100%; min-width: 0; }
 .activity .filters > button { justify-self: start; }

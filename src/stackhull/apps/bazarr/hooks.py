@@ -1,4 +1,4 @@
-"""Bazarr hooks: key readback, the seeded login and the Sonarr/Radarr slots in ``config.yaml`` (LINKS sections 3, 5)."""
+"""Bazarr hooks: key readback, the seeded login and the Sonarr/Radarr slots in ``config.yaml``."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def configure(ctx):
         return out
 
     edit_config(ctx, CFG, seed)
-    # WP-190: applied when the file now carries Stackhull's value (seeded, or already ours); else the app kept its own
+    # applied when the file now carries StackHull's value (seeded, or already ours); else the app kept its own
     if seen.get("applied"):
         ctx.secrets.applied("admin_password")
     else:
@@ -122,7 +122,7 @@ def unlink_arr_movies(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """One form login with the stored password (WP-192); a refusal needs ``config.yaml``'s hash to differ too."""
+    """One form login with the stored password; a refusal needs ``config.yaml``'s hash to differ too."""
 
     def run():
         pw = cv.stored(ctx, "admin_password")

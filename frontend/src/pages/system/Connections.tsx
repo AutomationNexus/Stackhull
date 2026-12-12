@@ -1,4 +1,4 @@
-/* Apps → App links (WP-331; formerly System → Connections, WP-59a): every app-to-app link as a
+/* Apps → App links (formerly System → Connections): every app-to-app link as a
    consumer × provider matrix. Each cell carries a StatusDot
    beside its status word (colour is never the only cue), the capability and the mode; "Sync all" runs the
    existing sync job and the matrix reloads when it ends. Per-link changes live on the app's Connections tab. */

@@ -1,4 +1,4 @@
-"""WP-116: an app cut over at its v1 digest keeps v1's image repository and (opted in) v1's user until its first update."""
+"""An app cut over at its v1 digest keeps v1's image repository and (opted in) v1's user until its first update."""
 
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ def test_the_update_moves_to_the_manifest_repository_and_runs_as(v1web):
     c = v1web.main()
     assert (c["image"], c["user"]) == (f"example.com/web@{NEW}", v1web.media)
     ref = records.active_deployment(v1web.rt.db, "web").image_refs["main"]
-    assert ref == {"repo": "example.com/web", "tag": "1", "digest": NEW, "adopted": True}  # the aliases stay (WP-119)
+    assert ref == {"repo": "example.com/web", "tag": "1", "digest": NEW, "adopted": True}  # the aliases stay
     redeploy_app(StubCtx(v1web.rt), "web")  # off the v1 digest a redeploy never returns to v1's user
     assert v1web.main()["user"] == v1web.media
 
@@ -282,7 +282,8 @@ def test_skipped_and_deferred_hooks_on_the_v1_image(v1rt, monkeypatch):
     assert (res.ok, res.status, ran) == (True, "skipped", [])
     link = hookctx.run_phase(StubCtx(rt), "web", "link_arr_tv")
     assert isinstance(link.error, LinkDeferred) and _map(link, "web") == ("deferred", LINK_DEFERRED)
-    assert hookctx.run_phase(StubCtx(rt), "web", "unlink_arr_tv").ok and ran == ["unlink_arr_tv"]  # not deferred
+    unlink = hookctx.run_phase(StubCtx(rt), "web", "unlink_arr_tv")
+    assert isinstance(unlink.error, LinkDeferred) and not unlink.ok and ran == []  # unlink hooks defer too
     ran.clear()
     assert hookctx._v1_skipped(rt, "web", "post_install") is None and ran == []  # not listed: it runs
 

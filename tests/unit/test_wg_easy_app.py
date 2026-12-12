@@ -48,7 +48,7 @@ def test_the_migration_step_names_the_connection_fields_the_import_leaves_empty(
 
 def test_the_operator_docs_route_the_rotation_into_the_app():
     text = " ".join((DOCS / "apps.md").read_text(encoding="utf-8").split())
-    assert "cannot be rotated by Stackhull" in text
+    assert "cannot be rotated by StackHull" in text
     assert "not_rotatable" not in text  # the refusal is described in words, not by its API code
     assert "Account → Password" in text  # the panel's own change-password control
     assert "cli db:admin:reset" in text and "cli db:admin:reset --password" in text

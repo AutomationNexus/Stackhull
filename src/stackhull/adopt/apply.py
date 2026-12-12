@@ -1,4 +1,4 @@
-"""``cs adopt --apply``: move a cognitivesystems 1.x install in place (WP-3).
+"""``cs adopt --apply``: move a cognitivesystems 1.x install in place.
 
 The order matters: everything that reads the old paths happens before the renames; cs.toml is
 rewritten before ``install_unit`` (which keeps an existing state_dir); the service starts only
@@ -90,7 +90,8 @@ def default_health(port: int, *, timeout: float = 90.0) -> bool:
     url = f"http://127.0.0.1:{port}/api/health"
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(url, timeout=3) as reply:
+            # the URL is a loopback health probe built above
+            with urllib.request.urlopen(url, timeout=3) as reply:  # nosec B310
                 if reply.status == 200:
                     return True
         except (OSError, urllib.error.URLError):
@@ -100,7 +101,7 @@ def default_health(port: int, *, timeout: float = 90.0) -> bool:
 
 
 def _default_out(text: str) -> None:
-    print(text, flush=True)  # noqa: T201 (the CLI's job is to print)
+    print(text, flush=True)  # (the CLI's job is to print)
 
 
 def is_skeleton(root: Path) -> bool:
@@ -133,7 +134,7 @@ def _check_target(layout: Layout, install: Install, systemd: Systemd) -> None:
     """Refuse before anything changes: destination data, another manager, cross-fs renames."""
     if not layout.target_exec.is_file():
         raise AdoptError(
-            f"no {layout.target_exec}; install Stackhull first: `sudo sh install.sh --no-start`"
+            f"no {layout.target_exec}; install StackHull first: `sudo sh install.sh --no-start`"
         )
     if not is_skeleton(layout.target_state):
         raise AdoptError(
@@ -170,15 +171,15 @@ def _refuse_prior(prior: Ledger | None) -> None:
 
 
 # ---------------------------------------------------------------------- helpers
-def _rewrite_state_dir(cs_toml: Path, state: Path) -> None:
+def _rewrite_state_dir(config_path: Path, state: Path) -> None:
     """Point ``state_dir`` in cs.toml at ``state`` (the file keeps everything else)."""
-    text = cs_toml.read_text(encoding="utf-8")
+    text = config_path.read_text(encoding="utf-8")
     line = f"state_dir = {json.dumps(str(state))}"  # JSON escapes are valid TOML string escapes
     new, found = re.subn(r"(?m)^state_dir\s*=.*$", lambda _m: line, text)
     if not found:
         new = text + ("" if text.endswith("\n") else "\n") + line + "\n"
     if new != text:
-        atomic_write(cs_toml, new.encode("utf-8"), 0o644)
+        atomic_write(config_path, new.encode("utf-8"), 0o644)
 
 
 def _link(link: Path, target: str) -> None:
@@ -258,12 +259,12 @@ def _step_rename_etc(ctx: Context) -> None:
     elif not target.is_dir():
         raise AdoptError(f"neither {source} nor {target} exists; refusing to continue")
     # On a resume the rename may already have happened and this file may still name the old dir.
-    _rewrite_state_dir(ctx.layout.target_cs_toml, ctx.layout.target_state)
+    _rewrite_state_dir(ctx.layout.target_config_path, ctx.layout.target_state)
 
 
 def _step_install_unit(ctx: Context) -> None:
     changed = install_unit(
-        ctx.install.port, unit_path=ctx.layout.target_unit, cs_toml=ctx.layout.target_cs_toml,
+        ctx.install.port, unit_path=ctx.layout.target_unit, config_path=ctx.layout.target_config_path,
         systemd=ctx.systemd,
     )  # fmt: skip
     ctx.out("unit and cs.toml in place" + (f" (changed: {', '.join(changed)})" if changed else ""))
@@ -385,7 +386,7 @@ def run_steps(ctx: Context, *, only_pending: bool = False) -> None:
                 "The host is unchanged for the steps that did not run. Finish with "
                 "`sudo cs adopt --resume`, or undo everything with `sudo cs adopt --rollback`."
             ) from exc
-        except Exception as exc:  # noqa: BLE001 (something unexpected: record and stop)
+        except Exception as exc:  # (something unexpected: record and stop)
             ctx.ledger.set_step(step, "failed", type(exc).__name__)
             raise AdoptError(
                 f"adoption stopped at {step}: {type(exc).__name__} — see `cs adopt --dry-run` and "
@@ -403,7 +404,7 @@ def install_from_ledger(ledger: Ledger) -> Install:
         version=str(source.get("version") or ""),
         port=int(source.get("port") or 8800),
         state=Path(source["state"]),
-        cs_toml_text="",
+        config_text="",
         schema=None,
         apps=tuple(source.get("apps") or ()),
         state_bytes=0,

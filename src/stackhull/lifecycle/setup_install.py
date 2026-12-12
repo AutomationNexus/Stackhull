@@ -1,14 +1,14 @@
-"""The install plan: the order runs here, not in the browser (WP-49, ARCH section 22; WP-254).
+"""The install plan: the order runs here, not in the browser.
 
 ``start`` resolves the order exactly as the review step showed it (``lifecycle/order.py``: each
 selected app's missing ``requires`` first, then the app, first occurrence wins), stores it and
 submits one normal ``app.install`` job at a time. The runner listener advances the plan when the
 row's own job ends; a failure stops it until the operator retries or skips. A restart marks the
-running row failed and resubmits nothing (R47).
+running row failed and resubmits nothing.
 
 One plan per host, whoever started it: the plan's ``source`` is ``setup`` (the wizard) or
 ``stack:<id>`` (an "Install stack" batch, ``stack_order``). A live plan of either source blocks
-a start of the other, and retry/skip from one source never moves the other's plan (WP-254).
+a start of the other, and retry/skip from one source never moves the other's plan.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class UnknownApp(ValueError):
 
 
 class ModulesMissing(ValueError):
-    """An app in the order needs a kernel module that is not loaded (the route answers 422, WP-73)."""
+    """An app in the order needs a kernel module that is not loaded (the route answers 422)."""
 
     def __init__(self, missing: Sequence[tuple[str, str]]):
         super().__init__(kernel_modules_message(missing))
@@ -63,7 +63,7 @@ class ModulesMissing(ValueError):
 
 
 class NeedsDomain(ValueError):
-    """An app of the plan cannot be installed until the host has a domain (the route answers 422, WP-262)."""
+    """An app of the plan cannot be installed until the host has a domain (the route answers 422)."""
 
     def __init__(self, apps: Sequence[Any]):
         super().__init__(exposure_default.plan_message(apps))
@@ -80,7 +80,7 @@ class Row:
     job_id: int | None
     error: str | None
     source: str = SETUP
-    acknowledged: bool = False  # the operator accepted this app's risk when the plan started (WP-261g)
+    acknowledged: bool = False  # the operator accepted this app's risk when the plan started
 
 
 _COLUMNS = "position, app, status, job_id, error, source, acknowledged"
@@ -188,12 +188,12 @@ def start(rt: Any, apps: Sequence[str], *, source: str = SETUP, acknowledge: Ite
     """Store ``apps``' install order and submit the first install; a live plan of any source is a conflict.
 
     A kernel module the order needs and the host has not loaded refuses the whole batch before
-    any row or job exists (WP-73); the install job keeps its own check as the last line. So does an app
-    that needs a domain on a host with none (``NeedsDomain``, WP-262). The wizard
+    any row or job exists; the install job keeps its own check as the last line. So does an app
+    that needs a domain on a host with none (``NeedsDomain``). The wizard
     (``source="setup"``) keeps the review step's order; a stack plan (``stack:<id>``) uses ``stack_order``.
 
     A new app that would land on a risky placement (``exposure_default.exposure_risks``: a LAN port, or a domain with
-    no SSO in front) needs its id in ``acknowledge`` (``LanRiskUnacknowledged`` otherwise, WP-261c, WP-261g): the check
+    no SSO in front) needs its id in ``acknowledge`` (``LanRiskUnacknowledged`` otherwise): the check
     runs over the whole order, so a ``requires`` app the caller did not tick is covered too. An acknowledgement for an
     app with no risk is ignored. The plan stores the acknowledged ids, so each job (a retry and a skip's next one too)
     carries them and enforces the same check (``install.require_risk_acknowledged``).
@@ -208,7 +208,7 @@ def start(rt: Any, apps: Sequence[str], *, source: str = SETUP, acknowledge: Ite
             raise ModulesMissing(missing)
         fresh = [rt.registry.get(a) for a in order if a not in installed]
         if need := [m for m in fresh if exposure_default.needs_domain(m, rt.settings)]:
-            raise NeedsDomain(need)  # the plan stores no exposure: each install resolves it (WP-262)
+            raise NeedsDomain(need)  # the plan stores no exposure: each install resolves it
         acknowledge = list(acknowledge)
         exposure_default.require_acknowledged(
             ((m, *exposure_default.placement(m, rt.settings, records.get_app(rt.db, m.id), None)) for m in fresh),
@@ -255,7 +255,7 @@ def skip(rt: Any, *, source: str | None = None) -> int | None:
 
 
 def _refusals(rt: Any, order: Sequence[str], installed: set[str]) -> dict[str, str]:
-    """Return the apps an exclusive switch group refuses (D27), each with its message; the rest proceed.
+    """Return the apps an exclusive switch group refuses, each with its message; the rest proceed.
 
     A refused app is not counted as installed for the ones after it, so only the first of two rivals in the
     batch gets in.
@@ -277,7 +277,7 @@ def _write(db: Database, order: Sequence[str], refused: dict[str, str] | None = 
     """Replace the plan with these apps, all pending (one plan per install: the table stays small).
 
     A refused app is stored skipped with its message, so the wizard shows why and the plan carries on.
-    Every row carries the plan's ``source`` and whether its app was acknowledged (``acknowledge``, WP-261g).
+    Every row carries the plan's ``source`` and whether its app was acknowledged (``acknowledge``).
     """
     now = now_iso()
     refused = refused or {}

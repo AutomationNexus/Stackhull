@@ -1,4 +1,4 @@
-"""WP-154: a rolled-back shared tunnel takes the job's own app along; gluetun's key previews stay out of job logs."""
+"""A rolled-back shared tunnel takes the job's own app along; gluetun's key previews stay out of job logs."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_a_rollback_moves_the_jobs_own_member_onto_the_restored_tunnel(srt, monk
     with pytest.raises((LifecycleError, HealthGateFailed)):
         shared_vpn.reconcile(ctx, "b")
     live = tunnel_id(srt)
-    for a in ("a", "b"):  # before WP-154, b stayed on the replaced gluetun's id with only `lo`
+    for a in ("a", "b"):  # before the fix, b stayed on the replaced gluetun's id with only `lo`
         assert joined(srt, a) == f"container:{live}", a
         assert srt.docker.inspect_container(f"cs-{a}")["State"]["Running"], a
         assert not health.namespace_gone(srt, a), a
@@ -159,7 +159,7 @@ def test_an_ordinary_log_line_is_left_alone():
 @pytest.mark.parametrize("label", ["Private_key", "API key", "Key", "Passphrase", "Key passphrase", "Password",
                                    "Secret", "Client secret", "Token", "Auth tokens", "Wireguard PSK",
                                    "PrivateKey", "ApiKey", "API_KEY", "APIKEY", "clientSecret", "Public key password",
-                                   "Publicity token", "Republic key"])  # camel case and the public exemption (L3)
+                                   "Publicity token", "Republic key"])  # camel case and the public exemption
 @pytest.mark.parametrize("glyph", [B, L, "|--", "`--"])
 def test_an_unlisted_credential_label_in_the_tree_is_masked(label, glyph):
     """The fallback: a label the explicit list does not name still has its value masked inside the tree."""
@@ -170,7 +170,7 @@ def test_an_unlisted_credential_label_in_the_tree_is_masked(label, glyph):
 @pytest.mark.parametrize("line", [
     f"|   |   {B} Server public key: srvpub=",  # a public key is not secret
     f"|   {B} Public key: pub=",
-    f"|   {B} PublicKey: pub=",  # camel case too (REV-166 L3)
+    f"|   {B} PublicKey: pub=",  # camel case too
     f"|   {B} Server_public_key: pub=",
     f"|   {B} Keyboard layout: us",  # camel or not, "key" only as a whole word
     f"|   |   {B} Keep-alive interval: 25s",  # "key" only as a whole word

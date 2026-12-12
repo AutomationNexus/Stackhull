@@ -1,4 +1,4 @@
-"""WP-30c: snappymail's ``mail-server`` link writes one managed domain file and restarts once."""
+"""Snappymail's ``mail-server`` link writes one managed domain file and restarts once."""
 
 from __future__ import annotations
 
@@ -151,7 +151,7 @@ def test_login_check_answers_on_off_unknown(pilot):
     assert phase(env, "login_check").value == "on"
 
 
-# -- WP-261i: the first admin password goes to Credentials, never to a log --------------------------
+# -- the first admin password goes to Credentials, never to a log --------------------------
 
 PASSFILE = "_data_/_default_/admin_password.txt"
 
@@ -166,7 +166,7 @@ def test_harvest_stores_the_first_admin_password_and_never_logs_it(pilot):
     assert res.ok, res.message
     assert env.rt.secrets.get("snappymail.admin_password").reveal() == "first-admin-pass"  # stripped
     assert "first-admin-pass" not in ctx.text
-    assert not passfile.exists()  # WP-273a (audit L6): the plain value does not stay on disk
+    assert not passfile.exists()  # the plain value does not stay on disk
 
 
 def test_harvest_asks_the_admin_page_when_the_file_is_not_there_yet(pilot, monkeypatch):

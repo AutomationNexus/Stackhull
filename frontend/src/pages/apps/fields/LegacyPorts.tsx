@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * The notice for an internal app whose host ports are still open from before the upgrade (WP-324). Pure: it renders the
+ * The notice for an internal app whose host ports are still open from before the upgrade. Pure: it renders the
  * props it is given and asks its callbacks to act, so the Settings Access panel and (later) the Needs-attention panel
  * mount the same one with no second fetch. It keeps no state that outlives the reload that removes it.
  */

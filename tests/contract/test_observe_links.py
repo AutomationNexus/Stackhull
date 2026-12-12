@@ -1,4 +1,4 @@
-"""WP-258/259: the Observe stack wires itself: Traefik, Loki and Alloy -> Prometheus -> Grafana, Alloy -> Loki, no operator step."""
+"""The Observe stack wires itself: Traefik, Loki and Alloy -> Prometheus -> Grafana, Alloy -> Loki, no operator step."""
 
 from __future__ import annotations
 

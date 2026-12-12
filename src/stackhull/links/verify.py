@@ -1,4 +1,4 @@
-"""Helpers for ``verify_credentials`` hooks (WP-192): one login with the stored value, a verdict, nothing else.
+"""Helpers for ``verify_credentials`` hooks: one login with the stored value, a verdict, nothing else.
 
 Notes
 -----

@@ -1,4 +1,4 @@
-"""WP-106 (WP-42 D-1, D-2): the online SQLite copy never follows a link swapped in after the walk.
+"""The online SQLite copy never follows a link swapped in after the walk.
 
 The race is simulated at seams, never by timing: ``archive._walk`` is wrapped so the tree changes
 after the walk and before the copy, ``archive._spawn_copy`` so it changes after the copy's own
@@ -207,7 +207,7 @@ def test_a_db_swapped_after_the_pre_check_is_caught_by_the_open_file_check(tmp_p
 def test_a_db_flipped_to_a_link_only_while_sqlite_opens_it_is_archived_stopped(tmp_path, monkeypatch):
     """Both path checks pass; the open-file check sees another inode, so the app is stopped instead.
 
-    The link is gone again by then, so the stop path archives the app's own database (N-2).
+    The link is gone again by then, so the stop path archives the app's own database.
     """
     src = tmp_path / "src"
     wal_db(src / "app.db", "app").close()

@@ -1,4 +1,4 @@
-"""v1.5 M4: the 60-second stats history sampler and ``GET /api/system/stats/history``."""
+"""The 60-second stats history sampler and ``GET /api/system/stats/history``."""
 
 from __future__ import annotations
 

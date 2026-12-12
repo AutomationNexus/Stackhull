@@ -1,4 +1,4 @@
-"""WP-193: ``cs forwards list|confirm`` through the local API."""
+"""``cs forwards list|confirm`` through the local API."""
 
 from __future__ import annotations
 

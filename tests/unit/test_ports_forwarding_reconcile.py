@@ -1,4 +1,4 @@
-"""WP-323b: provider port forwarding for qBittorrent: the UP script, the stateless reconcile, configure, the doctor."""
+"""Provider port forwarding for qBittorrent: the UP script, the stateless reconcile, configure, the doctor."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_a_refused_login_stops_the_up_command_after_one_attempt(tmp_path):
 
 
 @pytest.mark.skipif(SH is None, reason="needs a POSIX sh")
-@pytest.mark.parametrize("login", ["204", "ok"])  # F2: qBittorrent 5.3 answers 204 with no body; older, 200 "Ok."
+@pytest.mark.parametrize("login", ["204", "ok"])  # qBittorrent 5.3 answers 204 with no body; older, 200 "Ok."
 def test_the_up_command_sets_the_listen_port_and_no_secret_reaches_argv_or_output(tmp_path, login):
     r = _run_script(tmp_path, login=login)
     assert r.proc.returncode == 0, r.proc.stderr
@@ -203,19 +203,19 @@ def test_every_reconcile_runs_configure_with_the_current_port_and_stores_nothing
     _file(fwd, f"{PORT}\n")
     out = shared_vpn.reconcile_forwarding(fwd)
     assert "51820" in out
-    assert fwd.calls == [("qbittorrent", "configure", "redeploy", PORT, shared_vpn.FORWARD_EXEC_S)]  # F6: bounded
+    assert fwd.calls == [("qbittorrent", "configure", "redeploy", PORT, shared_vpn.FORWARD_EXEC_S)]  # bounded
     shared_vpn.reconcile_forwarding(fwd)  # idempotent in the hook (its listen_port compare), not in stored state
     _file(fwd, "51999")
     shared_vpn.reconcile_forwarding(fwd)
     assert [c[3] for c in fwd.calls] == [PORT, PORT, 51999]
-    assert records.get_app(fwd.db, "vpn").options == before  # F1/F5: no stored marker to drift or to race a PUT
+    assert records.get_app(fwd.db, "vpn").options == before  # no stored marker to drift or to race a PUT
     assert not hasattr(shared_vpn, "FORWARD_KEY") and not hasattr(shared_vpn, "applied_port")
 
 
 def test_the_reconcile_takes_the_real_app_lock_and_a_redeploy_holding_it_does_not_retake_it(fwd, monkeypatch):
     _file(fwd, str(PORT))
     shared_vpn.reconcile_forwarding(fwd)
-    assert fwd.locks[-1] == ("app:qbittorrent",)  # F7: acquired for real, the one name, nothing else held
+    assert fwd.locks[-1] == ("app:qbittorrent",)  # acquired for real, the one name, nothing else held
     monkeypatch.setattr(shared_vpn.locks, "held", lambda: ("app:qbittorrent",))
     monkeypatch.setattr(shared_vpn.locks, "acquire", lambda *a, **k: pytest.fail("held already"))
     shared_vpn.reconcile_forwarding(fwd, SimpleNamespace(log=lambda m: None))
@@ -223,7 +223,7 @@ def test_the_reconcile_takes_the_real_app_lock_and_a_redeploy_holding_it_does_no
 
 
 def test_a_stored_previous_port_does_not_hide_a_different_actual_port(fwd):
-    """F1: the old marker says P, qBittorrent really listens on 42069: the doctor warns, the reconcile applies P."""
+    """The old marker says P, qBittorrent really listens on 42069: the doctor warns, the reconcile applies P."""
     records.upsert_app(fwd.db, "vpn", options={**records.get_app(fwd.db, "vpn").options, "forwarded_port": PORT},
                        exposure="internal", auth_mode="none")
     _file(fwd, str(PORT))
@@ -322,7 +322,7 @@ def test_the_reconcile_stands_alone_when_the_up_command_did_nothing(fwd, monkeyp
     assert seen["qb"].prefs["listen_port"] == PORT
 
 
-# --- provider validation (F3) and the per-app PUT (nit) --------------------------------------------------------------
+# --- provider validation and the per-app PUT (nit) --------------------------------------------------------------
 
 
 def _problems(**kw):
@@ -365,7 +365,7 @@ def test_stale_p2p_port_rows_do_not_make_a_member_pending(srt, monkeypatch):
     member(srt, "qbittorrent")
     alloc.allocate_app(srt, qbt, {"vpn": {"enabled": True, "mode": "shared"}}, "lan")
     conn = srt.db.connection()
-    for proto in ("tcp", "udp"):  # what a pre-WP-323b install left behind
+    for proto in ("tcp", "udp"):  # what an older install left behind
         conn.execute("INSERT INTO ports(app_id, container, container_port, proto, family, host_ip, host_port, created_at) "
                      "VALUES ('qbittorrent', 'main', 42069, ?, 'v4', '0.0.0.0', 42069, 0)", (proto,))
     conn.commit()
@@ -458,7 +458,7 @@ def test_a_refused_login_is_one_login_then_none_until_the_stored_secret_changes(
     _file(real, str(PORT))
     with caplog.at_level("WARNING"):
         _ticks(real, 6)
-    assert real.st.logins == 1  # not 6, and no ban for Stackhull's own address
+    assert real.st.logins == 1  # not 6, and no ban for StackHull's own address
     assert real.st.audits.count("hook.failed") == 1  # one activity row
     assert len([r for r in caplog.records if "refused the stored WebUI credentials" in r.getMessage()]) == 1
     assert real.st.qb.prefs["listen_port"] == 42069

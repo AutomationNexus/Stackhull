@@ -22,7 +22,7 @@ capabilities: [vpn]
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
 login_check: hook
@@ -38,7 +38,7 @@ checklist:
   - { id: pcd-link, title: "Profilarr: set the profile database mirror (options.pcd) and its read-only token, then choose the profiles to sync for each Arr", unless_secret: pcd_token }
 snapshot: { exclude: [config/logs], sqlite: [config/data/profilarr.db] }
 auto_update: { default: true }
-# v1.cutover (WP-116): profilarr stays on v1's docker.io/santiagosayshey/profilarr (the v1 line) until the MIGRATION
+# v1.cutover: profilarr stays on v1's docker.io/santiagosayshey/profilarr (the v1 line) until the MIGRATION
 # section 9.1 upgrade, and this manifest is written for v2. v1's entrypoint is root-only (it drops privileges itself)
 # and fails "mkdir /home/appuser" under 911:911, so it runs as v1 did (Config.User 0:0). The v1 line answers v2's
 # /api/v1/health with 401 (it needs auth; host B), so that is healthy too. Its hooks ran fine at v1 (host B): none skipped.

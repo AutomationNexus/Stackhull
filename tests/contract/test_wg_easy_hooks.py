@@ -1,4 +1,4 @@
-"""WP-29a: wg-easy's domain requirement and its read-only ``adopt`` notes; WP-38h: its login check."""
+"""Wg-easy's domain requirement and its read-only ``adopt`` notes, and its login check."""
 
 from __future__ import annotations
 

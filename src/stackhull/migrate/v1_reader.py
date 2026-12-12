@@ -1,8 +1,8 @@
-"""Reads a v0.1.5 install without changing it (WP-16, MIGRATION.md section 1, SECURITY S1).
+"""Reads a v0.1.5 install without changing it.
 
 Notes
 -----
-The v1 state is parsed as plain JSON, never by importing v1 code (D1). Allowlisted fields are kept
+The v1 state is parsed as plain JSON, never by importing v1 code. Allowlisted fields are kept
 as values; every other key yields its name and a present flag only, and the value is dropped at once.
 """
 
@@ -51,7 +51,7 @@ _SCHED = ("cadence", "interval", "schedule", "enabled", "time")
 
 @dataclass(frozen=True)
 class SecretRow:
-    """One v1 secret and Stackhull secret it becomes (first present of ``v1_keys`` wins)."""
+    """One v1 secret and StackHull secret it becomes (first present of ``v1_keys`` wins)."""
 
     new_name: str
     v1_keys: tuple[str, ...]
@@ -62,7 +62,7 @@ def _svc_password(v1_id: str) -> tuple[str, ...]:
     return (f"passwords.svc.private/{v1_id}", f"passwords.svc.{v1_id}", "passwords.container_service")
 
 
-# Only source secrets: derived ones are re-made by WP-05's ensure_derived(). Packs add app rows.
+# Only source secrets: derived ones are re-made by ensure_derived(). Packs add app rows.
 SECRET_MAP = (
     SecretRow("cloudflare.dns_token", ("cf_dns_token",)),
     SecretRow("crossseed.api_key", ("api_keys.crossseed",)),
@@ -297,7 +297,7 @@ def read_units(env: HostEnv) -> list[dict[str, str]]:
     """Return the ``cognitivesystems*`` units with their active and enabled state.
 
     ``list-units`` and ``list-timers`` show loaded units only, so a disabled timer that nothing
-    references (and its static service) is found through ``list-unit-files`` (WP-130). Template
+    references (and its static service) is found through ``list-unit-files``. Template
     unit files (``name@.service``) are not units and are left out.
     """
     names: set[str] = set()
@@ -415,7 +415,7 @@ def detect_v1(
     if docker is not None:
         try:
             present = bool(docker.list_containers(_PROJECT_LABEL, True))
-        except Exception:  # noqa: BLE001 - a missing daemon just means no signal
+        except Exception:  # a missing daemon just means no signal
             present, failed = False, True
     if not (unit or state or present):
         return None

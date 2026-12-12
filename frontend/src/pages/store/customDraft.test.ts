@@ -1,4 +1,4 @@
-/* WP-337(d): the custom-app form's pure translation: text stays text until send, an untouched secret goes back
+/* the custom-app form's pure translation: text stays text until send, an untouched secret goes back
    as `{name, secret}` so the API keeps it, and a numeric-looking expect code is sent as a number. */
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'

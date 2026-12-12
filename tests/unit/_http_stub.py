@@ -14,7 +14,7 @@ class Stub:
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):  # noqa: N802 - the BaseHTTPRequestHandler name
+            def do_GET(self):  # the BaseHTTPRequestHandler name
                 stub.seen.append(self.path)
                 answers = stub.routes.get(self.path) or [(404, b"")]
                 status, body = answers.pop(0) if len(answers) > 1 else answers[0]

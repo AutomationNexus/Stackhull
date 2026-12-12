@@ -1,4 +1,4 @@
-"""WP-55b: ``cs custom`` list, show, preview, add, edit and rm through the local API (ADR-068, S1, S12)."""
+"""``cs custom`` list, show, preview, add, edit and rm through the local API."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from stackhull.cli import commands
 from stackhull.cli.client import LocalClient
 
 BASE = "/api/custom-apps"
-SECRET = "wp55b-test-value-1"
+SECRET = "custom-test-value-1"
 YAML = "slug: demo\nimage: example/demo\ntag: '1.0'\nweb_port: 8080\n"
 GUARDED = YAML + "privileged: true\ncap_add: [net_admin]\n"
 
@@ -163,7 +163,7 @@ def test_show_an_unknown_id_is_a_usage_error(api, capsys):
     assert "unknown app 'custom-nope'" in capsys.readouterr().err
 
 
-# -- guardrails (S12, ADR-068 rule 3) ------------------------------------------------------
+# -- guardrails ------------------------------------------------------
 
 
 def test_a_triggered_guardrail_without_acknowledge_refuses_before_any_write(api, tmp_path, capsys):
@@ -277,7 +277,7 @@ def test_edit_refuses_another_slug_and_an_unknown_id(api, tmp_path, capsys):
     assert ("PUT", f"{BASE}/custom-demo") not in writes(api.calls)
 
 
-# -- rm (ADR-068 rule 2) ---------------------------------------------------------------------
+# -- rm ---------------------------------------------------------------------
 
 
 def test_rm_off_a_terminal_needs_yes(api, tmp_path, capsys):

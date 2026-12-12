@@ -1,4 +1,4 @@
-"""WP-330a: ``GET /api/jobs`` filters (``kind``, ``actor``, ``before``) and ``JobRunner.list``."""
+"""``GET /api/jobs`` filters (``kind``, ``actor``, ``before``) and ``JobRunner.list``."""
 
 from __future__ import annotations
 

@@ -7,7 +7,7 @@ export type LifecycleVerb = 'stop' | 'restart'
 
 const HEADING: Record<LifecycleVerb, string> = { stop: 'Stop', restart: 'Restart' }
 
-/** The apps a stop or restart takes down, one sentence per non-empty list (UI-7, WP-315/WP-316). */
+/** The apps a stop or restart takes down, one sentence per non-empty list. */
 export function StopDialog({ appId, name, verb, dependents, onClose, onStarted }: {
   appId: string
   name: string

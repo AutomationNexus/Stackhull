@@ -1,4 +1,4 @@
-"""WP-25 part a: crash recovery of an interrupted update and the image refs cleanup must keep."""
+"""Crash recovery of an interrupted update and the image refs cleanup must keep."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_only_the_newest_superseded_is_protected(upd):
     assert {f"example.com/web@{NEW}", f"example.com/web@{OTHER}"} <= got
 
 
-# -- WP-25 part b: rollback to previous ----------------------------------------------------------
+# -- rollback to previous ----------------------------------------------------------
 
 import pytest  # noqa: E402
 from _update_helpers import tree_hash  # noqa: E402
@@ -90,7 +90,7 @@ def applied_update(upd):
 
 @pytest.mark.parametrize("upd", [{"snapshot": '{ exclude: ["transcode/**"], sqlite: [] }'}], indirect=True)
 def test_a_rollback_never_restores_the_excluded_transcode_dir(upd):
-    """WP-63: scratch data outside the snapshot is neither captured nor put back."""
+    """Scratch data outside the snapshot is neither captured nor put back."""
     scratch = upd.cfg / "transcode" / "session.ts"
     scratch.parent.mkdir()
     scratch.write_bytes(b"old" * 16)
@@ -542,3 +542,32 @@ def test_a_snapshot_that_could_not_be_marked_is_still_shown_and_restorable(upd, 
     assert interrupted_items(upd) and apply.source_snapshot(upd.rt, "web") == snap
     assert run_rollback(upd).status == "succeeded"
     assert upd.read_snap(snap)["outcome"] == "restored" and interrupted_items(upd) == []
+
+
+def jobs_interrupted_ids(upd):
+    """The generic interrupted-jobs item alone, beside the update's own item."""
+    saved = dict(attention._SOURCES)
+    try:
+        attention._SOURCES.clear()
+        attention._SOURCES["jobs.interrupted"] = saved["jobs.interrupted"]
+        return [i["id"] for i in attention.collect(upd.rt)["items"]]
+    finally:
+        attention._SOURCES.clear()
+        attention._SOURCES.update(saved)
+
+
+def test_an_interrupted_update_with_an_open_restore_point_is_one_warning(upd):
+    interrupted_update(upd)
+    assert [i["id"] for i in interrupted_items(upd)] == ["update.interrupted:web"]
+    assert jobs_interrupted_ids(upd) == []  # the rollback advice covers it; no second "retry it" line
+
+
+def test_a_death_rolling_back_an_applied_update_is_still_reported(upd, monkeypatch):
+    """An applied source is never an open restore point, so the update item stays quiet: the job item reports it."""
+    applied_update(upd)
+    die_putting_the_config_back(monkeypatch)
+    with pytest.raises(Died):
+        run_rollback(upd)
+    restart(upd, apply.ROLLBACK)
+    assert interrupted_items(upd) == []
+    assert jobs_interrupted_ids(upd) == ["jobs.interrupted:update.rollback:web"]

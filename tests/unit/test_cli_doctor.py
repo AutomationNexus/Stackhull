@@ -1,4 +1,4 @@
-"""WP-09 part a: ``cs doctor``, its JSON shape and the one ``--fix``."""
+"""``cs doctor``, its JSON shape and the one ``--fix``."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def _external_data(cli, table, base):
 
 def test_doctor_json_fails_the_mountpoint_check_when_the_mount_is_absent(cli, capsys):
     """Acceptance C at the CLI: a missing required mount is a FAIL in ``cs doctor --json``."""
-    base = f"/srv/wp65-{secrets.token_hex(4)}"
+    base = f"/srv/check-{secrets.token_hex(4)}"
     _external_data(cli, ROOTFS, base)  # only ``/`` covers base/data: a directory, not the mount
     _, data = doctor_json(cli, capsys)
     row = next(c for c in data["checks"] if c["id"] == "storage.mountpoint")
@@ -80,7 +80,7 @@ def test_doctor_json_fails_the_mountpoint_check_when_the_mount_is_absent(cli, ca
 
 
 def test_doctor_json_passes_the_mountpoint_check_when_the_mount_matches(cli, capsys):
-    base = f"/srv/wp65-{secrets.token_hex(4)}"
+    base = f"/srv/check-{secrets.token_hex(4)}"
     mounted = ROOTFS + f"36 35 0:32 / {base}/data rw shared:3 - nfs4 srv.example.com:/export rw\n"
     _external_data(cli, mounted, base)
     _, data = doctor_json(cli, capsys)

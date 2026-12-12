@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# WP-46 automations gate, run as root on the sandbox VM after a fresh install (see
-# the WP-46 schedules record). It runs every scheduled automation once, now, through
-# `cs schedule run <name> --json` (the schedule's own action, guards included; ADR-062) and checks the
+# Automations gate, run as root on the test VM after a fresh install (see
+# the schedules record). It runs every scheduled automation once, now, through
+# `cs schedule run <name> --json` (the schedule's own action, guards included) and checks the
 # outcome in cs.db:
 #   check 1        `cs schedule list --json` names exactly the 16 registered schedules
 #   checks 2-17    one line per schedule, in name order: the job reaches a finished state within the
@@ -11,7 +11,7 @@
 # Not read-only for adguard: on a fresh adguard install (the hook.adguard.fresh marker) under the
 # dns01_cloudflare challenge whose allowed clients hold a ClientID, `schedule run adguard.dot_reconcile`
 # really turns the wildcard on, adds adguard to the certificate consumers, binds host port 853/tcp+udp
-# and queues an adguard redeploy (WP-173). Run it on the sandbox VM only.
+# and queues an adguard redeploy. Run it on the test VM only.
 # Flags:
 #   --fault edge|drift|health  also run that fault case (repeatable; never by default). Each one puts back
 #                              what it changed from an EXIT trap, even when its check fails:
@@ -73,7 +73,7 @@ fi
 
 CS="${CS_GATE_CS:-cs}"
 PY3=""
-CSPY=""
+HULLPY=""
 TMP=""
 STATE=""
 DB=""
@@ -91,7 +91,7 @@ T_RC=0 T_JOB="" T_ERR=""
 W_STATUS=""
 F_JOB="" F_STATUS=""
 
-# The registered schedules (16 since WP-173), in the order the API lists them, and the job kind each action queues.
+# The registered schedules (16 of them), in the order the API lists them, and the job kind each action queues.
 NAMES=(
     adguard.dot_reconcile app.pcd_check auth.login_guard backups.run certs.check certs.safety_net edge.reconcile
     health.sweep jobs.prune links.sync mounts.reconcile net.forward_check system.drift_check updates.auto_apply
@@ -310,9 +310,9 @@ pyrun() { "$PY3" -I -c "$@"; }
 
 dbq() { pyrun "$DB_PY" "$DB" "$@" || echo error; }
 
-csx() { # <cs args>: stdout to $TMP/out, stderr to $TMP/err, the exit code in RC
+hullx() { # <cs args>: stdout to $TMP/out, stderr to $TMP/err, the exit code in RC
     RC=0
-    timeout "${CSX_TIMEOUT:-120}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null || RC=$?
+    timeout "${HULLX_TIMEOUT:-120}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null || RC=$?
 }
 
 errtext() { tr '\n' ' ' <"$TMP/err" | cut -c1-300; }
@@ -370,12 +370,12 @@ end_row() { # <base activity id> <kind> <id>: the job.<kind>.end status, waiting
 
 trigger() { # <schedule>: run it now; sets T_RC, T_JOB (empty when nothing was queued) and T_ERR
     T_JOB="" T_ERR=""
-    csx schedule run "$1" --json
+    hullx schedule run "$1" --json
     if [ "$RC" != 0 ] && grep -Eq 'is still running|already queued or running' "$TMP/err"; then
         # 409: the schedule's last job (a natural fire) or another job of its kind is live; run once it ends.
         info "$1: a ${KIND_OF[$1]} job is live; waiting for it, then running once more"
         wait_idle "${KIND_OF[$1]}" "$(timeout_of "$1")"
-        csx schedule run "$1" --json
+        hullx schedule run "$1" --json
     fi
     T_RC="$RC"
     if [ "$RC" != 0 ]; then
@@ -410,15 +410,15 @@ find_python() {
     PY3="$(command -v python3 2>/dev/null || true)"
     cs_bin="$(readlink -f "$(command -v "$CS" 2>/dev/null)" 2>/dev/null || true)"
     if [ -n "$cs_bin" ] && [ -x "$(dirname "$cs_bin")/python" ]; then
-        CSPY="$(dirname "$cs_bin")/python"
+        HULLPY="$(dirname "$cs_bin")/python"
     fi
     return 0
 }
 
 resolve_state() { # the state dir from the installed code's own path layout; cs.db lives in it
     local s=""
-    if [ -n "$CSPY" ]; then
-        s="$("$CSPY" -I -c 'from stackhull.core.runtime import load_bootstrap_config
+    if [ -n "$HULLPY" ]; then
+        s="$("$HULLPY" -I -c 'from stackhull.core.runtime import load_bootstrap_config
 print(load_bootstrap_config().state_dir)' 2>/dev/null || true)"
     fi
     [ -n "$s" ] || s="$(pyrun "$STATE_PY" 2>/dev/null || true)"
@@ -455,7 +455,7 @@ cleanup() {
 
 check_list() {
     local n=1 check=schedule.list got want off
-    csx schedule list --json
+    hullx schedule list --json
     if [ "$RC" != 0 ]; then
         bad "$n" "$check" "cs schedule list --json exited $RC: $(errtext)"
         return 0
@@ -477,14 +477,14 @@ check_list() {
 
 cert_due() { # yes|no|unknown: whether the default certificate is due for issue (cs cert status)
     local d
-    csx cert status --json
+    hullx cert status --json
     if [ "$RC" != 0 ]; then
         echo unknown
         return 0
     fi
     d="$(pyrun "$CERT_PY" <"$TMP/out" 2>/dev/null || echo unknown)"
     if [ -z "$d" ]; then # no certificate row yet: due exactly when edge.domain is set
-        csx settings show edge --json
+        hullx settings show edge --json
         if [ "$RC" != 0 ]; then
             echo unknown
             return 0
@@ -496,7 +496,7 @@ cert_due() { # yes|no|unknown: whether the default certificate is due for issue 
 }
 
 window_state() { # "yes|no <start>-<end>": whether host-local now is inside updates.window
-    csx settings show updates --json
+    hullx settings show updates --json
     if [ "$RC" != 0 ]; then
         echo "unknown -"
         return 0
@@ -719,7 +719,7 @@ drift_restore() { # redeploy the removed app; sets RESTORE_ERR when that did not
         DRIFT_APP=""
         return 0
     fi
-    job="$("$CSPY" -I -c "$REDEPLOY_PY" "$DRIFT_APP" 2>/dev/null || true)"
+    job="$("$HULLPY" -I -c "$REDEPLOY_PY" "$DRIFT_APP" 2>/dev/null || true)"
     if ! [[ "$job" =~ ^[0-9]+$ ]]; then
         RESTORE_ERR="the redeploy of $DRIFT_APP was not queued"
         info "cs-$DRIFT_APP is still removed: redeploy $DRIFT_APP from the panel"
@@ -743,7 +743,7 @@ fault_drift() { # <n>
         bad "$n" "$check" "no app to remove: no installed app has a running main container (pass --app <id>)"
         return 0
     fi
-    if [ -z "$CSPY" ]; then
+    if [ -z "$HULLPY" ]; then
         bad "$n" "$check" "the cs venv python was not found, so the removed container could not be redeployed"
         return 0
     fi

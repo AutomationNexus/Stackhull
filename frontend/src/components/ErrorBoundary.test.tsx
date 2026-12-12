@@ -56,7 +56,7 @@ test('the fallback replaces only its own subtree: content outside the boundary k
   expect(screen.getByRole('heading', { name: 'This page hit an error' })).toBeInTheDocument()
 })
 
-// WP-334: a stale page chunk after a self-update gets a Reload prompt, not the crash panel.
+// a stale page chunk after a self-update gets a Reload prompt, not the crash panel.
 test.each([
   ['Chromium', chromium()],
   ['Firefox', new TypeError('error loading dynamically imported module: http://127.0.0.1/assets/Storage-1a2b3c4d.js')],

@@ -1,4 +1,4 @@
-"""WP-233a: the generation-upgrade provider conformance recorder.
+"""The generation-upgrade provider conformance recorder.
 
 Every registered provider gets a harness here (invariant 9) and each harness is held to the framework's safety
 invariants through the real ``app.generation_upgrade`` job: 1 operator only and never queued by automation,
@@ -44,7 +44,7 @@ def _run(box, action="upgrade", actor="operator"):
     ctx.job_id = job_id
     try:
         gjob._job(ctx, params)
-    except BaseException as exc:  # noqa: BLE001 - returned to the test
+    except BaseException as exc:  # returned to the test
         return ctx, exc
     return ctx, None
 

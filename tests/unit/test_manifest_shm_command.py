@@ -1,4 +1,4 @@
-"""WP-28a: ``shm_size`` and the exec-form ``command`` render; ``{{ }}`` in ``command`` is refused."""
+"""``shm_size`` and the exec-form ``command`` render; ``{{ }}`` in ``command`` is refused."""
 
 from __future__ import annotations
 

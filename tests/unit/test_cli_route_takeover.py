@@ -1,4 +1,4 @@
-"""WP-240: ``cs install --take-over-route`` / ``--import`` and ``cs app takeover-undo`` through the real job runner."""
+"""``cs install --take-over-route`` / ``--import`` and ``cs app takeover-undo`` through the real job runner."""
 
 from __future__ import annotations
 

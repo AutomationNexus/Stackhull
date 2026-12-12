@@ -1,4 +1,4 @@
-"""WP-30c: vaultwarden's ``ADMIN_TOKEN`` is an argon2id PHC string derived from the stored admin token."""
+"""Vaultwarden's ``ADMIN_TOKEN`` is an argon2id PHC string derived from the stored admin token."""
 
 from __future__ import annotations
 

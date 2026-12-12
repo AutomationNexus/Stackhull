@@ -1,15 +1,15 @@
-"""The login-default policy: an app with its own login starts behind the Stackhull sign-in, then moves to it (WP-261i).
+"""The login-default policy: an app with its own login starts behind the StackHull sign-in, then moves to it.
 
 Notes
 -----
-The rule (``apps/registry.py``) makes every app with its own login default to ``app``; Stackhull sets that login up itself
+The rule (``apps/registry.py``) makes every app with its own login default to ``app``; StackHull sets that login up itself
 (the app's hooks: seeded credentials, a claimed first-admin). This module closes the window between the container
-starting and that setup finishing (``docs``: the 2026-11-29 decision "start behind Stackhull sign-in, switch once verified"):
+starting and that setup finishing (``docs``: the 2026-11-29 decision "start behind StackHull sign-in, switch once verified"):
 
 1. a first install of a ``login_policy`` app renders its SSO mode (``AppManifest.install_auth_mode``);
 2. after the install job succeeds, the app's ``login_check`` runs; when it says ``on`` the stored mode moves to
    ``app`` through the normal edge path (one re-render, activity ``app.auth_mode``, reason "own login verified"),
-   otherwise Stackhull sign-in stays on and the doctor and the app's checklist say why;
+   otherwise StackHull sign-in stays on and the doctor and the app's checklist say why;
 3. an installed app from before the policy is judged once per host: only a row on its old SSO mode is a candidate,
    any other stored mode (the operator's) is left alone, and an app that is not running is retried per app.
 
@@ -17,7 +17,7 @@ The per-app row in ``login_policy`` (migration 2100) is the flag of the spec (``
 exists is never enrolled again, so the sweep never re-runs and never fights a later operator choice, while a retry
 for one app stays one app. The 15-minute schedule retries rows that are still ``pending`` or ``unconfirmed``.
 
-``login_guard.py`` keeps its job: an ``app``-mode app whose own login turns off goes back behind the Stackhull sign-in.
+``login_guard.py`` keeps its job: an ``app``-mode app whose own login turns off goes back behind the StackHull sign-in.
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def enroll(rt: Any, m: Any, rec: Any) -> None:
     if not m.staged_signin or m.id in rows(rt):
         return
     if m.install_auth is not None:
-        # D1 is a first-install rule: the install job creates the ``pending`` row (``stage_first_install``). A host
+        # This is a first-install rule: the install job creates the ``pending`` row (``stage_first_install``). A host
         # upgraded with the app already on SSO keeps the operator's mode, as every installed host must.
         _set(rt, m.id, KEPT, f"stored mode {rec.auth_mode!r} left alone")
         return
@@ -86,10 +86,10 @@ def enroll(rt: Any, m: Any, rec: Any) -> None:
 
 
 def stage_first_install(rt: Any, m: Any, mode: str) -> None:
-    """Mark a first install that rendered the SSO mode, so the policy knows it may switch it later (D1).
+    """Mark a first install that rendered the SSO mode, so the policy knows it may switch it later.
 
     Called by ``install._install_one`` for a fresh install (including the reinstall of a removed app). An installed
-    app (an upgrade or a redeploy) never gets its row changed, which is what keeps D1 to new installs only. Rows
+    app (an upgrade or a redeploy) never gets its row changed, which is what keeps this to new installs only. Rows
     survive removal, so a reinstall replaces the ``kept`` row an upgraded host's app got; a row the policy is already
     judging (``pending``, ``unconfirmed``, ``switched``) is left alone.
     """
@@ -104,7 +104,7 @@ def _running(rt: Any, app_id: str) -> bool:
     """Report whether the app's main container runs now; an app that is down is retried, never judged."""
     try:
         info = rt.docker.inspect_container(container_name(app_id, "main"))
-    except Exception:  # noqa: BLE001 - no daemon answer is "not running" here: the next run retries
+    except Exception:  # no daemon answer is "not running" here: the next run retries
         return False
     return bool(info) and ((info.get("State") or {}).get("Status") == "running")
 
@@ -170,7 +170,7 @@ def _process(ctx: JobContext, app_id: str) -> None:
         return
     if detail is not None:
         _set(rt, app_id, UNCONFIRMED, detail)
-        ctx.log(f"{app_id}: its own login is not confirmed ({detail}); the Stackhull sign-in stays on")
+        ctx.log(f"{app_id}: its own login is not confirmed ({detail}); the StackHull sign-in stays on")
         return
     reason = "setup finished" if m.install_auth is not None else "own login verified"
     def switch() -> None:
@@ -180,7 +180,7 @@ def _process(ctx: JobContext, app_id: str) -> None:
         stored = now.auth_mode  # name the actual stored SSO variant in the activity row and the log
         try:
             edge.set_app_edge(ctx, app_id, auth="app")
-        except Exception as exc:  # noqa: BLE001 - one app never stops the rest; it stays where it is and retries
+        except Exception as exc:  # one app never stops the rest; it stays where it is and retries
             _set(rt, app_id, UNCONFIRMED, f"the switch failed: {type(exc).__name__}")
             ctx.log(f"{app_id}: the switch to its own login failed: {type(exc).__name__}")
             return
@@ -202,7 +202,7 @@ def run_policy(ctx: JobContext, app_id: str | None = None) -> None:
     for one in ids:
         try:
             _process(ctx, one)
-        except Exception as exc:  # noqa: BLE001 - one app's failure never stops the rest
+        except Exception as exc:  # one app's failure never stops the rest
             ctx.log(f"{one}: login policy failed: {type(exc).__name__}")
 
 
@@ -242,11 +242,11 @@ def _needed(rt: Any) -> bool:
 
 
 def _submit_if_needed(rt: Any) -> int | None:
-    """Submit the job unless it is provably a no-op (WP-313): no job when no app has work. A failing check submits."""
+    """Submit the job unless it is provably a no-op: no job when no app has work. A failing check submits."""
     try:
         if not _needed(rt):
             return None
-    except Exception:  # noqa: BLE001 - when unsure, run the job
+    except Exception:  # when unsure, run the job
         log.debug("login policy precheck failed; submitting", exc_info=True)
     return rt.runner.submit(KIND, {}, actor="scheduler")
 
@@ -259,7 +259,7 @@ def register_schedule(scheduler: Any) -> None:
 
 
 def check_policy(ctx: CheckContext) -> CheckResult:
-    """``auth.login_policy``: an app whose own login Stackhull could not confirm still sits behind the Stackhull sign-in."""
+    """``auth.login_policy``: an app whose own login StackHull could not confirm still sits behind the StackHull sign-in."""
     if ctx.db is None:
         return CheckResult(CHECK, "ok", "no app is waiting for its own login to be confirmed")
     installed = set(records.installed_apps(ctx.db))
@@ -269,14 +269,14 @@ def check_policy(ctx: CheckContext) -> CheckResult:
         return CheckResult(CHECK, "ok", "every app with its own login is confirmed or not judged yet", data=data)
     names = ", ".join(found)
     return CheckResult(
-        CHECK, "warn", f"{names}: Stackhull could not confirm the app's own login, so the Stackhull sign-in stays on",
+        CHECK, "warn", f"{names}: StackHull could not confirm the app's own login, so the StackHull sign-in stays on",
         "finish the app's login setup (its admin, password or first key), then it moves on the next check; "
-        "turn the Stackhull sign-in off by hand in the app's Login switch once the login works", data,
+        "turn the StackHull sign-in off by hand in the app's Login switch once the login works", data,
     )  # fmt: skip
 
 
 def check_lan_without_login(ctx: CheckContext) -> CheckResult:
-    """``edge.lan_without_login``: an installed app with no login of its own on a LAN port (WP-261i, grandfather)."""
+    """``edge.lan_without_login``: an installed app with no login of its own on a LAN port (grandfather)."""
     if ctx.db is None or ctx.registry is None:
         return CheckResult(LAN_CHECK, "ok", "no app without a login of its own is on a LAN port")
     found = []
@@ -292,7 +292,7 @@ def check_lan_without_login(ctx: CheckContext) -> CheckResult:
     if not found:
         return CheckResult(LAN_CHECK, "ok", "no app without a login of its own is on a LAN port", data=data)
     summary = " ".join(
-        f"{name} is on a LAN port, which skips Stackhull sign-in: move it to your domain (App → Settings → Address)."
+        f"{name} is on a LAN port, which skips StackHull sign-in: move it to your domain (App → Settings → Address)."
         for _, name in found
     )
     return CheckResult(LAN_CHECK, "warn", summary,

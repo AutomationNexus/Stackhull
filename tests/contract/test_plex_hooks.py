@@ -1,4 +1,4 @@
-"""WP-27b: plex's token readback, adopt and the custom-certificate renewal against the in-process fake."""
+"""Plex's token readback, adopt and the custom-certificate renewal against the in-process fake."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_readback_stores_the_token_and_an_unclaimed_server_fails_with_the_expire
 
 
 def test_readback_waits_for_the_claim_that_lands_after_the_health_probe(pilot, fake_config_wait, monkeypatch):
-    """WP-38 run 4: the image writes ``PlexOnlineToken`` only after its first-boot server passed the probe."""
+    """Gate run: the image writes ``PlexOnlineToken`` only after its first-boot server passed the probe."""
     from stackhull.links import formats
 
     env = pilot("plex")
@@ -122,7 +122,7 @@ def test_the_passphrase_and_token_never_reach_the_log(pilot):
 
 
 def test_preferences_survive_recreate_except_the_managed_claim_and_cert_fields(pilot):
-    """WP-63: ``Preferences.xml`` lives on the ``/config`` bind, so a recreate reuses it and no hook
+    """``Preferences.xml`` lives on the ``/config`` bind, so a recreate reuses it and no hook
     rewrites it; only a cert renewal PUTs, and only the three ``customCertificate*`` ids the manager owns."""
     env = pilot("plex")
     put(env, "disk-token")

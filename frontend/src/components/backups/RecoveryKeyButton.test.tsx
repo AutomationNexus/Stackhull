@@ -1,4 +1,4 @@
-/* WP-337(d): "Show recovery key" posts once and shows the key in a dialog; the key is not fetched on mount. */
+/* "Show recovery key" posts once and shows the key in a dialog; the key is not fetched on mount. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { res, stubFetch } from '../../test/helpers'

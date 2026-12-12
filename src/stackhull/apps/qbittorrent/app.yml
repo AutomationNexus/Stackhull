@@ -14,16 +14,16 @@ containers:
     web_port: 8080
     env:
       TORRENTING_PORT: "42069"
-      # VueTorrent 2.36.1, pinned by digest (resolved 2026-10-17 from ghcr.io; see WP-21 Handback)
+      # VueTorrent 2.36.1, pinned by digest (resolved 2026-10-17 from ghcr.io)
       DOCKER_MODS: ghcr.io/vuetorrent/vuetorrent-lsio-mod:2.36.1@sha256:2750543ce2f9868e12bca941482431eb59b5517e89c2538cb2229124aa79d2c2
     mounts:
       - { kind: config, subpath: config, target: /config }
       - { kind: data, target: /homeserver/data }
       - { kind: files, target: /scripts }  # ext_webhooks.sh, webhooks.env, sinks.json (hook-written)
     ports:
-      - { container: 42069, proto: tcp, default_host: 42069, p2p: true }  # never on the host while on the shared VPN (WP-323b)
+      - { container: 42069, proto: tcp, default_host: 42069, p2p: true }  # never on the host while on the shared VPN
       - { container: 42069, proto: udp, default_host: 42069, p2p: true }
-# WP-267: a metrics exporter beside qBittorrent, on the CS network (reaches qbittorrent:8080, through the gluetun alias
+# a metrics exporter beside qBittorrent, on the CS network (reaches qbittorrent:8080, through the gluetun alias
 # when it is VPN-routed) and on cs-observe (Prometheus reaches it), in both VPN states. No web route, no host port
 sidecars:
   exporter:
@@ -38,19 +38,19 @@ sidecars:
         repo: martabal/qbittorrent-exporter
     runs_as: uid
     link_networks: [observe]
-    # WP-273a (audit L3): verified read-only in the WSL smoke: /healthz answers 200 as 911:911
+    # verified read-only in a smoke test: /healthz answers 200 as 911:911
     read_only: true
-    # WP-275 (D47): metrics only; a dead exporter never fails the app, its update or its other links
+    # metrics only; a dead exporter never fails the app, its update or its other links
     essential: false
     env:
       QBITTORRENT_BASE_URL: "http://qbittorrent:8080"
       # qBittorrent 5.2+ names its session cookie after the WebUI port, and the hook pins the WebUI to
       # containers.main.web_port (8080, above): the exporter defaults to the pre-5.2 name "SID", gets 403 on every
-      # call and answers 503 (found in the WP-267 smoke). Keep this literal and QBITTORRENT_BASE_URL's port in step
+      # call and answers 503 (found in a smoke test). Keep this literal and QBITTORRENT_BASE_URL's port in step
       # with that web_port
       QBITTORRENT_COOKIE_NAME: "QBT_SID_8080"
       EXPORTER_PORT: "8090"
-    # no health probe: a non-essential sidecar's probe is never judged (D47); its metrics link and Prometheus'
+    # no health probe: a non-essential sidecar's probe is never judged; its metrics link and Prometheus'
     # ``up`` report it instead
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }

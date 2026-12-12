@@ -1,10 +1,10 @@
-"""The ownership fix: scan, then apply, never leaving the validated roots (WP-07, S11, R23).
+"""The ownership fix: scan, then apply, never leaving the validated roots.
 
 Notes
 -----
-These are plain functions; WP-08 wraps them in the ``storage.ownership`` job. The walk is
+These are plain functions; The ``storage.ownership`` job wraps them. The walk is
 written against directory file descriptors, so a directory swapped for a symlink mid-walk
-cannot redirect a chown outside the root. Modes are never changed (D19).
+cannot redirect a chown outside the root. Modes are never changed.
 """
 
 from __future__ import annotations
@@ -40,11 +40,11 @@ Chown = Callable[..., None]
 
 
 class PathEscapeError(ValueError):
-    """A path would leave its validated root (S11)."""
+    """A path would leave its validated root."""
 
 
 class RootSquashError(OSError):
-    """``chown`` returned EPERM: the filesystem does not let root change owners (R8)."""
+    """``chown`` returned EPERM: the filesystem does not let root change owners."""
 
     def __init__(self, path: str) -> None:
         super().__init__(errno.EPERM, f"cannot chown {path}: {SQUASH_HINT}")
@@ -127,13 +127,13 @@ _app_dirs_provider: Callable[[], list[str]] = list
 
 
 def set_app_dirs_provider(fn: Callable[[], list[str]]) -> None:
-    """Register the function listing the config dirs of ``puid:pgid`` apps (WP-08)."""
+    """Register the function listing the config dirs of ``puid:pgid`` apps."""
     global _app_dirs_provider
     _app_dirs_provider = fn
 
 
 def app_dirs() -> list[str]:
-    """Return the registered app dir names (empty until WP-08 registers a provider)."""
+    """Return the registered app dir names (empty until a provider is registered)."""
     return list(_app_dirs_provider())
 
 
@@ -226,8 +226,8 @@ MANAGED_SECRET_MODE = 0o640  # hookctx ``write(..., secret=True)`` on the config
 def managed_secret(st: os.stat_result, gid: int) -> bool:
     """Return whether ``st`` is a manager-rendered secret: a regular file ``0:<gid>``, mode ``0640``.
 
-    The render sets that owner on purpose (S1) and resets it on every write, so it is neither
-    counted nor chowned (WP-74).
+    The render sets that owner on purpose and resets it on every write, so it is neither
+    counted nor chowned.
     """
     return (
         stat.S_ISREG(st.st_mode) and st.st_uid == 0 and st.st_gid == gid
@@ -257,7 +257,7 @@ def scan(
 
     A hardlinked file is counted once per ``(st_dev, st_ino)``. Stops early, with
     ``truncated`` set, when ``budget`` runs out. ``include_root`` counts each root dir itself,
-    as ``apply(include_root=True)`` chowns it; ``walk=False`` counts nothing below it (WP-125).
+    as ``apply(include_root=True)`` chowns it; ``walk=False`` counts nothing below it.
     """
     report = ScanReport()
     start, seen_links, total = clock(), set(), 0
@@ -357,13 +357,13 @@ def apply(
     """Chown every wrong-owner entry under ``roots`` to ``uid:gid``; modes are untouched.
 
     ``include_root`` chowns each root dir itself as well (the walk never yields it); a symlinked
-    root then raises ``PathEscapeError`` instead of being followed (WP-115). ``walk=False`` touches nothing
-    below a root: with ``include_root`` only the root dir itself (a config top dir, WP-125).
+    root then raises ``PathEscapeError`` instead of being followed. ``walk=False`` touches nothing
+    below a root: with ``include_root`` only the root dir itself (a config top dir).
 
     Resumable: a checkpoint for the same root and uid:gid skips everything at or before the
     last processed path. A symlink's own owner changes; its target and symlinked
     directories are never touched or entered. A second call chowns only what is still wrong.
-    ``on_change(path, old_uid, old_gid)`` is called after each successful chown (WP-40 b).
+    ``on_change(path, old_uid, old_gid)`` is called after each successful chown.
 
     Raises
     ------
@@ -411,7 +411,7 @@ def _chown_root(
     do_chown: Chown, root: str, uid: int, gid: int, report: ApplyReport,
     on_change: Callable[[str, int, int], None] | None,
 ) -> None:  # fmt: skip
-    """Chown ``root`` itself when its owner is wrong, never following a symlink (S11)."""
+    """Chown ``root`` itself when its owner is wrong, never following a symlink."""
     try:
         st = os.lstat(root)
     except FileNotFoundError:

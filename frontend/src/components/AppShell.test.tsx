@@ -333,7 +333,7 @@ describe('the shell', () => {
     expect(document.querySelector('.app')).toHaveAttribute('data-nav', 'full')
   })
 
-  // WP-333: the shell owns the one attention poller; the sidebar badge is its first reader.
+  // the shell owns the one attention poller; the sidebar badge is its first reader.
   test('the shell asks for the attention list once and shows the badge on the Needs attention link', async () => {
     const f = stubFetch({ 'GET /api/system/attention': res(attentionDoc([...manyItems(2, 'critical'), ...manyItems(3, 'info')])) })
     mount()

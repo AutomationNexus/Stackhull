@@ -1,4 +1,4 @@
-"""WP-158: a VPN app that is not on the shared tunnel yet joins it on start, never starts plain."""
+"""A VPN app that is not on the shared tunnel yet joins it on start, never starts plain."""
 
 from __future__ import annotations
 
@@ -66,12 +66,12 @@ def test_restarting_a_pending_joiner_runs_the_join(srt, seen, monkeypatch):
     monkeypatch.setattr(redeploy, "redeploy_app", join)
     stamps = redeploy.restart_app(StubCtx(srt), "a")
     after = srt.docker.inspect_container("cs-a")["State"]["StartedAt"]
-    assert after and stamps == {"cs-a": (None, after)}  # the new container's start, no "before" (WP-166)
+    assert after and stamps == {"cs-a": (None, after)}  # the new container's start, no "before"
     assert seen == ["redeploy a"]
     assert "compose_restart" not in methods(srt)
 
 
-def test_a_container_that_vanished_after_the_join_is_skipped_in_the_stamps(srt, seen, monkeypatch):  # L4
+def test_a_container_that_vanished_after_the_join_is_skipped_in_the_stamps(srt, seen, monkeypatch):
     joiner(srt)
     srt.docker.add_container("cs-a-redis", project="cs-a", service="a-redis")
     monkeypatch.setattr(redeploy, "redeploy_app", lambda ctx, app_id, **_: srt.docker.start_container("cs-a"))
@@ -83,7 +83,7 @@ def test_a_container_that_vanished_after_the_join_is_skipped_in_the_stamps(srt, 
 
 
 def test_a_failed_join_on_start_leaves_the_app_stopped(srt, monkeypatch):
-    """The join's reconcile: cs-vpn cannot come up, so the rollback keeps the plain main stopped (WP-149).
+    """The join's reconcile: cs-vpn cannot come up, so the rollback keeps the plain main stopped.
 
     The stub app cannot render, so the redeploy is cut down to the join it runs first.
     """

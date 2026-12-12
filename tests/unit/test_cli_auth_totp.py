@@ -1,4 +1,4 @@
-"""WP-53a: ``cs auth totp status|disable`` from the host, and ``--reset-admin`` clearing the factor."""
+"""``cs auth totp status|disable`` from the host, and ``--reset-admin`` clearing the factor."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def test_disable_with_yes_turns_the_factor_off_and_forgets_the_secrets(cli, caps
     )
 
 
-# -- the host-only recovery path (R50) -----------------------------------------------------
+# -- the host-only recovery path -----------------------------------------------------
 
 
 def test_reset_admin_clears_the_factor_too(cli, capsys):

@@ -1,4 +1,4 @@
-"""WP-297: ``/api/network/grants`` — admin auth, CSRF, shapes and the refusals."""
+"""``/api/network/grants`` — admin auth, CSRF, shapes and the refusals."""
 
 from __future__ import annotations
 

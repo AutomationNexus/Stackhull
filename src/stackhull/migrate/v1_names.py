@@ -1,4 +1,4 @@
-"""Where v1 container names map to v2 app ids (WP-16, MIGRATION.md section 2, APPS.md).
+"""Where v1 container names map to v2 app ids.
 
 Notes
 -----

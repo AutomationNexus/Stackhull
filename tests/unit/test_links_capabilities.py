@@ -1,4 +1,4 @@
-"""WP-21a: ``provides`` parsing and provider lookup (LINKS section 1)."""
+"""``provides`` parsing and provider lookup."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def test_the_observe_capabilities_are_part_of_the_vocabulary():
 
 
 def test_tautulli_provides_media_stats_on_its_web_port_with_no_path():
-    # as SABnzbd's usenet-client (WP-265, WP-299): no path, because Tautulli takes the key as the ``apikey`` query
+    # as SABnzbd's usenet-client: no path, because Tautulli takes the key as the ``apikey`` query
     # parameter, never a header; the entry still names the api_key secret the consumer reads
     entries = {e.capability: e for e in parse_provides(Registry.load().get("tautulli"))}
     entry = entries[str(Capability.MEDIA_STATS)]

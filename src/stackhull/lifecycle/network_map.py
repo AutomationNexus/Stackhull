@@ -1,4 +1,4 @@
-"""The network map: one read-only picture of who is on which network (WP-335, design D-7).
+"""The network map: one read-only picture of who is on which network.
 
 The map is **configured intent**, computed from the database and the registry, never an inspection of Docker: it says
 which networks each installed app is meant to be on, which of those joins are live (outside compose, so a recreate
@@ -112,7 +112,7 @@ def _read(call: Any, source: str, errors: list[dict[str, str]], *, default: Any)
     """Run one source; on any failure record it and return ``default`` (the section stays empty)."""
     try:
         return call()
-    except Exception as exc:  # noqa: BLE001 - one broken source never fails the whole map
+    except Exception as exc:  # one broken source never fails the whole map
         _fail(errors, source, exc)
         return default
 
@@ -121,7 +121,7 @@ def _read(call: Any, source: str, errors: list[dict[str, str]], *, default: Any)
 
 
 def _p2p(m: Any) -> set[tuple[Any, ...]]:
-    """Return the app's declared peer-to-peer ports (WP-323b's ``alloc.p2p_ports``), computed once per app."""
+    """Return the app's declared peer-to-peer ports (``alloc.p2p_ports``), computed once per app."""
     return set(alloc.p2p_ports(m))
 
 
@@ -161,7 +161,7 @@ def _declared_links(rt: Any, ids: list[str], errors: list[dict[str, str]]) -> li
     for app_id in ids:
         try:
             names.update(linknet.declared(rt.registry.get(app_id)))
-        except Exception:  # noqa: BLE001 - an app gone from the catalog declares nothing; _apps reports it
+        except Exception:  # an app gone from the catalog declares nothing; _apps reports it
             continue
     return [n for n in linknet.NAMES if n in names]
 
@@ -186,7 +186,7 @@ def _apps(rt: Any, ids: list[str], core: str, by_app: dict[str, list[dict[str, A
     for app_id in ids:
         try:
             out.append(_app(rt, app_id, core, by_app.get(app_id, []), by_tool.get(app_id, [])))
-        except Exception as exc:  # noqa: BLE001 - one unreadable app is skipped; the rest of the map stays
+        except Exception as exc:  # one unreadable app is skipped; the rest of the map stays
             _fail(errors, f"app:{app_id}", exc)
     return out
 
@@ -231,7 +231,7 @@ def _memberships(rt: Any, m: Any, rec: Any, core: str, home: str, member: bool,
     for key in m.all_containers:
         for name in linknet.container_networks(m, key, rec.exposure):
             net = linknet.docker_name(name)
-            if name != linknet.CS and net != home:  # Stackhull marker = home; an observe app's link net IS its home
+            if name != linknet.CORE and net != home:  # Stackhull marker = home; an observe app's link net IS its home
                 out.append(_membership(net, "link_net"))
     for name in stack_net.extra_host_nets(rt, m):
         out.append(_membership(name, "extra_hosts"))
@@ -296,7 +296,7 @@ def _vpn(rt: Any, errors: list[dict[str, str]]) -> dict[str, Any]:
         for app_id in members:
             try:
                 m = rt.registry.get(app_id)
-            except Exception:  # noqa: BLE001 - a member gone from the catalog joins nothing
+            except Exception:  # a member gone from the catalog joins nothing
                 continue
             nets.update(stack_net.vpn_nets(rt, m))
         carried = shared_vpn.deployed(rt)

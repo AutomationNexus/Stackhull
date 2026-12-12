@@ -15,7 +15,7 @@ containers:
       notes:
         repo: prometheus/prometheus
     runs_as: uid
-    # ADR-093: on the private cs-observe network; off the CS network unless exposed by domain
+    # on the private cs-observe network; off the CS network unless exposed by domain
     link_networks: [observe]
     on_default_network: false
     web_port: 9090
@@ -28,7 +28,7 @@ containers:
       - { kind: config, subpath: data, target: /prometheus }
       # prometheus.yml (a template) and scrape/<provider>.yml (written by the metrics link hook), read-only
       - { kind: files, target: /etc/prometheus }
-# no login of its own: defaults to the domain behind the Stackhull sign-in, or internal on request; never a LAN port
+# no login of its own: defaults to the domain behind the StackHull sign-in, or internal on request; never a LAN port
 exposure: { default: domain, allowed: [internal, domain] }
 auth: { default: sso, allowed: [sso] }
 health: { http: { container: main, port: 9090, path: /-/ready, expect: [200] }, timeout: 120 }

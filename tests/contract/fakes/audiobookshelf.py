@@ -1,6 +1,6 @@
-"""An in-process Audiobookshelf 2.38 for the WP-270 hook contract tests.
+"""An in-process Audiobookshelf 2.38 for the hook contract tests.
 
-The answers follow the WP-270 smoke on the pinned image: ``/status.isInit``, ``POST /init`` (500 once initialised),
+The answers follow the smoke run on the pinned image: ``/status.isInit``, ``POST /init`` (500 once initialised),
 ``POST /login`` -> ``user.accessToken`` (401 for a wrong password), ``/api/me``, ``/api/api-keys`` (the clear key only in
 the POST answer), ``/api/libraries`` (401 without a token; ``POST`` is not idempotent: the same name and folder twice
 make two libraries). Tokens and keys are reissued on every count; a request is authenticated only with a session
@@ -37,7 +37,7 @@ class FakeAudiobookshelf:
         return token if token in self.tokens or token in keys else ""
 
     def claim(self, username="admin", password="theirs"):
-        """The first visitor's claim, made outside Stackhull (no write counted)."""
+        """The first visitor's claim, made outside StackHull (no write counted)."""
         self.admins[username] = password
 
     def handle(self, method, path, headers, body):

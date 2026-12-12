@@ -1,4 +1,4 @@
-"""WP-259: the Loki bundled app (manifest, rendered config, retention, capabilities, nothing published)."""
+"""The Loki bundled app (manifest, rendered config, retention, capabilities, nothing published)."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def test_the_store_is_app_data_that_a_snapshot_skips_and_the_config_is_the_stack
 
 def test_it_has_no_login_so_it_is_a_signed_in_domain_page_or_internal(manifest):
     assert (manifest.exposure.default, manifest.exposure.allowed) == ("domain", ("internal", "domain"))
-    # auth defaults to sso: on the domain the route sits behind the Stackhull sign-in
+    # auth defaults to sso: on the domain the route sits behind the StackHull sign-in
     assert (manifest.auth.default, manifest.auth_allowed) == ("sso", ("sso",))
     assert not manifest.own_login and manifest.login_check is None
 
@@ -97,7 +97,7 @@ def test_retention_is_fourteen_days_and_the_compactor_enforces_it(config):
 
 
 def test_the_log_delete_api_is_off_and_retention_does_not_need_it(config):
-    """WP-261b: Loki has no login, so a container on the Stackhull network must not be able to erase logs through it."""
+    """Loki has no login, so a container on the StackHull network must not be able to erase logs through it."""
     assert config["limits_config"]["deletion_mode"] == "disabled"
     compactor = config["compactor"]
     assert compactor["retention_enabled"] is True and config["limits_config"]["retention_period"] == "336h"

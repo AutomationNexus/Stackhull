@@ -1,4 +1,4 @@
-"""WP-335: ``GET /api/network/map`` — admin auth, GET-only, shape, no Docker, locks held, read-only."""
+"""``GET /api/network/map`` — admin auth, GET-only, shape, no Docker, locks held, read-only."""
 
 from __future__ import annotations
 

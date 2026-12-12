@@ -11,24 +11,91 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
 jobs:
-  build:
-    name: build
+  verify:
+    name: verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: check the tagged commit is on main
+        run: |
+          # A release is cut from main only: a matching tag on a branch commit
+          # would otherwise publish code that never went through review.
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::the tagged commit $GITHUB_SHA is not on main; tag a commit that main contains"
+            exit 1
+          fi
+          echo "tagged commit $GITHUB_SHA is on main"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-node@v4
+      - name: check the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          tag="${TAG#v}"
+          # PyPI and TestPyPI reject PEP 440 local versions, so a tag carrying a "+"
+          # suffix (for example v1.0.2+gate10) would fail after the build. Reject it
+          # here with a clear message; a gate build with a local version installs the
+          # wheel file itself and is never published.
+          case "$tag" in
+            *+*)
+              echo "::error::tag v$tag has a PEP 440 local version (+...); PyPI and TestPyPI reject it. For a gate build install the wheel from the CI package job's dist artifact; tag a final version here."
+              exit 1
+              ;;
+          esac
+          if [ "$tag" != "$version" ]; then
+            echo "::error::tag v$tag does not match pyproject.toml version $version"
+            exit 1
+          fi
+          echo "tag v$tag matches pyproject.toml version $version"
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest tests/unit tests/contract tests/golden -q --no-cov -p no:randomly
+
+  build:
+    name: build
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: python -m pip install build
+      - run: python -m pip install "build==1.6.1" "hatchling==1.33.0"
+      - name: record the commit timestamp for a reproducible build
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
       - run: python -m build
-      - uses: actions/upload-artifact@v4
+      - name: assert the wheel ships the built dashboard
+        run: |
+          python - <<'PY'
+          import glob
+          import sys
+          import zipfile
+
+          wheels = glob.glob("dist/*.whl")
+          if len(wheels) != 1:
+              sys.exit(f"expected exactly one wheel, got {wheels}")
+          names = zipfile.ZipFile(wheels[0]).namelist()
+          assets = [n for n in names if "/web/static/assets/" in n and n.endswith(".js")]
+          if not assets:
+              sys.exit("wheel has no built dashboard assets (web/static/assets/*.js)")
+          print(f"wheel ships {len(assets)} dashboard asset(s)")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist/
@@ -43,7 +110,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dist
           path: dist/
@@ -57,7 +124,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: dist
           path: dist/
@@ -67,4 +134,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --verify-tag --generate-notes --title "$TAG"
+        run: gh release create "$TAG" dist/* --verify-tag --generate-notes --title "StackHull $TAG"

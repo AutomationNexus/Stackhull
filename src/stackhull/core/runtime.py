@@ -23,7 +23,7 @@ from stackhull.core import totp as _totp  # noqa: F401  (registers auth.totp_off
 from stackhull.core.db import Database
 from stackhull.core.gpu import detect_gpu_facts
 from stackhull.core.jobs import JobRunner
-from stackhull.core.paths import DEFAULT_CS_TOML, StatePaths, ensure_state_tree, state_dir
+from stackhull.core.paths import DEFAULT_CONFIG, StatePaths, ensure_state_tree, state_dir
 from stackhull.core.secrets import SecretStore
 from stackhull.core.settings import Settings, SettingsStore
 from stackhull.docker.controller import Docker
@@ -92,7 +92,7 @@ class BootstrapConfig:
 
 
 def load_bootstrap_config(
-    path: Path = DEFAULT_CS_TOML, env: dict[str, str] | None = None
+    path: Path = DEFAULT_CONFIG, env: dict[str, str] | None = None
 ) -> BootstrapConfig:
     """Read ``port`` and the state dir; a missing file means the defaults."""
     try:
@@ -118,14 +118,14 @@ class Runtime:
                  docker: Any, registry: Registry, secrets: SecretStore, images: Any,
                  host: Any, fixtures: FixtureState | None = None,
                  packs: PackState | None = None) -> None:  # fmt: skip
-        self.fixtures = fixtures or FixtureState()  # the dev fixture apps dir (ADR-007)
+        self.fixtures = fixtures or FixtureState()  # the dev fixture apps dir
         self.packs = packs or PackState()  # the operator app packs
         self.bootstrap, self.paths, self.db, self.docker = bootstrap, paths, db, docker
         self.registry, self.secrets, self.images, self.host = registry, secrets, images, host
         self.store = SettingsStore(db)
         self.runner = JobRunner(self)
-        self.gpu_facts = detect_gpu_facts  # tests replace it with a callable returning GpuFacts (WP-32)
-        self.cleanup_previews = PreviewStore()  # WP-36e: image cleanup previews, ten minutes each
+        self.gpu_facts = detect_gpu_facts  # tests replace it with a callable returning GpuFacts
+        self.cleanup_previews = PreviewStore()  # image cleanup previews, ten minutes each
         self.abandoned = False  # set by the CLI after a second Ctrl-C left a job thread running
 
     @property
@@ -141,7 +141,7 @@ class Runtime:
                             packs=self.packs)  # fmt: skip
 
     def manifest_for(self, app_id: str) -> AppManifest:
-        """Return the manifest ``app_id`` runs on this host: its recorded generation (D32), else generation 0."""
+        """Return the manifest ``app_id`` runs on this host: its recorded generation, else generation 0."""
         return _manifest_for(self, app_id)
 
     def close(self) -> None:
@@ -157,7 +157,7 @@ def open_runtime(
     """Open the state dir and database, wire the services, and sweep interrupted jobs."""
     bootstrap = bootstrap or load_bootstrap_config()
     from stackhull.adopt.resume import refuse_if_incomplete  # local import: adopt imports this module
-    from stackhull.adopt import legacy_mounts as _legacy_mounts  # noqa: F401, PLC0415  (registers adopt.legacy_mounts)
+    from stackhull.adopt import legacy_mounts as _legacy_mounts  # noqa: F401  (registers adopt.legacy_mounts)
 
     refuse_if_incomplete()
     paths = ensure_state_tree(bootstrap.state_dir)
@@ -181,7 +181,7 @@ def open_runtime(
                  secrets=secrets, images=images, host=host or SystemHostProbe(), fixtures=fixtures,
                  packs=packs)  # fmt: skip
     records.register_providers(db, registry)
-    custom.refresh(rt)  # the operator's custom apps join the registry in place (WP-35)
+    custom.refresh(rt)  # the operator's custom apps join the registry in place
     rt.runner.sweep()
     return rt
 
@@ -191,7 +191,7 @@ def bridge_endpoint(rt: Runtime, port: int | None = None) -> tuple[str, int] | N
 
     Configured, not live: it answers whether or not the bridge listener is up yet.
     """
-    # core by design (WP-289): the host answers at the core gateway; a segmented app on cs-<stack> reaches it through
+    # core by design: the host answers at the core gateway; a segmented app on cs-<stack> reaches it through
     # the host's routing table and the listener checks no source subnet, so nothing to widen here
     net = rt.settings.network
     if net.v4_subnet is None:

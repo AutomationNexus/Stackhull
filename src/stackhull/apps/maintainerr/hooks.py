@@ -1,17 +1,17 @@
-"""Maintainerr 3.x hooks: the media-server, media-stats, Sonarr and Radarr slots in its settings API (LINKS sections 4, 5).
+"""Maintainerr 3.x hooks: the media-server, media-stats, Sonarr and Radarr slots in its settings API.
 
 Notes
 -----
 Maintainerr has no API key and no login (SSO fronts it), so ``ctx.http`` needs no header. Each slot is
 single: it is ours when empty or when it names the provider alias; anything else is the operator's
-(``SlotConflict``). Shapes (sources: Maintainerr ``apps/server/src/modules/settings/*``; the M4 gate run 2 proved
+(``SlotConflict``). Shapes (sources: Maintainerr ``apps/server/src/modules/settings/*``; a real host proved
 the create envelope against the pinned 3.x image):
 
 - media server: ``GET /api/settings`` -> ``plex_hostname`` / ``plex_port`` / ``plex_ssl`` / ``plex_auth_token``;
   the token goes in with ``POST /api/settings/plex/token``, then ``PATCH /api/settings`` carries only
   ``media_server_type``, ``plex_hostname``, ``plex_port`` and ``plex_ssl`` (an int 0/1; zod refuses ``null``, and the
-  server refuses Plex server settings until a token is stored, WP-38f); ``DELETE /api/settings/plex/auth`` clears it;
-  the ``GET`` masks a stored token as its first and last 3 characters around ``...`` (M4 gate run 7), so the
+  server refuses Plex server settings until a token is stored); ``DELETE /api/settings/plex/auth`` clears it;
+  the ``GET`` masks a stored token as its first and last 3 characters around ``...``, so the
   masked form of ours counts as stored;
 - media stats (Tautulli): ``GET /api/settings/tautulli`` -> ``{url, api_key}`` (the raw key: that controller returns
   ``settings.tautulli_api_key`` unmasked, unlike the ``GET /api/settings`` row, which masks it); ``POST
@@ -76,7 +76,7 @@ PLEX_ONLY = "media-server-plex-only"
 def link_media_server(ctx, provider):
     """Fill the Plex slot with the provider; a slot that names another host is the operator's."""
     if provider.id != "plex":
-        # WP-269: ``plex_*`` settings and the token Stackhull posts are Plex's (Jellyfin has no ``token`` secret here); the
+        # ``plex_*`` settings and the token StackHull posts are Plex's (Jellyfin has no ``token`` secret here); the
         # operator wires another server in Maintainerr's own settings, and this note says so instead of crashing
         raise ChecklistPending(PLEX_ONLY, f"Maintainerr works with Plex only: connect {provider.name} in its own "
                                           "settings by hand")  # fmt: skip

@@ -1,4 +1,4 @@
-// StatTile (WP-51b): a counter tile whose figure is always text; a Meter or Sparkline may sit under it.
+// StatTile: a counter tile whose figure is always text; a Meter or Sparkline may sit under it.
 import type { ReactNode } from 'react'
 
 export function StatTile({ label, value, meta, as: Tag = 'div', children }: {

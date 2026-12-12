@@ -1,4 +1,4 @@
-"""WP-35a: the custom definition, its manifest, the registry integration and the refusals for everyone else."""
+"""The custom definition, its manifest, the registry integration and the refusals for everyone else."""
 
 from __future__ import annotations
 
@@ -180,7 +180,7 @@ def test_set_custom_refuses_a_non_custom_manifest_or_a_taken_id_and_changes_noth
     {"mounts": [{"kind": "host", "source": "/srv/x", "target": "/x"}]},
 ])
 def test_a_bundled_or_fixture_manifest_cannot_declare_the_custom_only_settings(main, tmp_path):
-    with pytest.raises(Exception, match="need group: custom"):  # noqa: B017,PT011
+    with pytest.raises(Exception, match="need group: custom"):  # noqa: B017
         ok(make(containers=main_with(**main)))
     d = tmp_path / "evil"
     d.mkdir()
@@ -210,7 +210,7 @@ def test_a_custom_app_still_cannot_use_docker_socket_or_sysctls_or_docker_api(ma
 
 
 def test_a_custom_app_cannot_ride_the_docker_api_allowlist_by_name(rt, monkeypatch):
-    """ADR-091: the allowlist names bundled apps; a custom app that takes one's id is still refused."""
+    """The allowlist names bundled apps; a custom app that takes one's id is still refused."""
     monkeypatch.setattr(registry, "DOCKER_API_ALLOWED", frozenset({("custom-x", "main")}))
     m = ok(make(id="custom-x", name="custom-x", group="custom", containers=main_with(docker_api="read")))
     with pytest.raises(RegistryError, match="docker_api is not allowed"):

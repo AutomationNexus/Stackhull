@@ -1,4 +1,4 @@
-"""WP-199: restoring a DNS backup puts the Stackhull-tagged records back and never touches a foreign one."""
+"""Restoring a DNS backup puts the StackHull-tagged records back and never touches a foreign one."""
 
 from __future__ import annotations
 
@@ -146,7 +146,7 @@ def test_plan_restore_matches_a_recreated_record_by_identity_not_by_id():
 
 
 def test_a_restore_keeps_dkim_and_the_tlsa_pins_an_approval_could_not_delete(rt):
-    # WP-205 S3: a restore applies the apply path's delete refusals; refused deletes are skipped, with a reason
+    # a restore applies the apply path's delete refusals; refused deletes are skipped, with a reason
     zone = base()
     bid = snapshot(rt, zone)
     zone.add("d1", "TXT", f"s1._domainkey.{Z}", "v=DKIM1; k=rsa; p=c3ludGhldGlj", tag("mail:dkim:s1"))
@@ -171,7 +171,7 @@ def _pin(zone, rid, hexd, source="tlsa:current"):
 
 
 def test_a_pre_rollover_backup_never_patches_its_old_pin_over_the_live_one(rt):
-    # WP-205 B1: TLSA sources are always tlsa:current/next, so an identity match would PATCH ``aa`` over ``bb``
+    # TLSA sources are always tlsa:current/next, so an identity match would PATCH ``aa`` over ``bb``
     zone = base()
     _pin(zone, "t1", "aa" * 32)
     bid = snapshot(rt, zone)

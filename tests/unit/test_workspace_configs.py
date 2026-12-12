@@ -1,4 +1,4 @@
-"""WP-188 (ADR-084): code-server can mount the config root behind the ``workspace_configs`` option."""
+"""Code-server can mount the config root behind the ``workspace_configs`` option."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def test_option_on_binds_the_config_root_read_write():
     res = render({"workspace_configs": True}, config_root="/srv/cs/config")
     b = binds(res)[TARGET]
     assert b["source"] == "/srv/cs/config" and b["read_only"] is False
-    assert "/srv/cs/config/Code-Server/workspace/configs" in res.managed_config_dirs  # a Stackhull-owned mountpoint stub
+    assert "/srv/cs/config/Code-Server/workspace/configs" in res.managed_config_dirs  # a StackHull-owned mountpoint stub
 
 
 @pytest.mark.parametrize("state", ["/srv/cs/config/state", "/srv/cs/config"])
@@ -302,7 +302,7 @@ def test_install_keeps_an_option_set_before_the_install(life, tmp_path, monkeypa
 
 def test_tautulli_starts_on_sso_then_keeps_only_api_open_to_its_own_login():
     m = load_manifest(BUNDLED / "tautulli" / "app.yml")
-    # WP-261i: its own login is the default; a first install renders SSO first and moves once login_check passes
+    # its own login is the default; a first install renders SSO first and moves once login_check passes
     assert m.auth.default == "app" and m.install_auth_mode == "sso+bypass"
     assert tuple(m.auth.bypass_paths) == ("/api",)
     out = render_edge(Settings.model_validate({"network": NETWORK, "edge": {"domain": "example.com"}}),

@@ -1,4 +1,4 @@
-"""CortenDesk as a remote-desktop member with a recipe from BetterDesk (WP-222, D27, D29)."""
+"""CortenDesk as a remote-desktop member with a recipe from BetterDesk."""
 
 from __future__ import annotations
 
@@ -41,13 +41,13 @@ def test_the_betterdesk_recipe_carries_the_key_pair_only():
     r = recipe(reg, "betterdesk", "cortendesk")
     assert r is not None and r.hook is False
     by_src = {f.src: f for f in r.files}
-    # D29 amended: BetterDesk's db_v2.sqlite3 also holds console password hashes, TOTP secrets and API tokens
+    # BetterDesk's db_v2.sqlite3 also holds console password hashes, TOTP secrets and API tokens
     assert set(by_src) == {"server/id_ed25519", "server/id_ed25519.pub"}
     assert all(f.required for f in r.files)
     assert all(f.kind == "file" and f.dst.startswith("rustdesk/") for f in r.files)
     assert set(r.carries) == {"server key pair"}
     assert set(r.drops) == {"device list (devices re-register)", "console accounts", "address book", "audit logs"}
-    back = recipe(reg, "cortendesk", "betterdesk")  # WP-230: the way back carries the key pair only too
+    back = recipe(reg, "cortendesk", "betterdesk")  # the way back carries the key pair only too
     assert back is not None and back.hook is False and set(back.carries) == {"server key pair"}
     assert [(f.src, f.dst, f.required) for f in back.files] == [
         ("rustdesk/id_ed25519", "server/id_ed25519", True), ("rustdesk/id_ed25519.pub", "server/id_ed25519.pub", True)]

@@ -1,4 +1,4 @@
-"""WP-197: the DNS facts (public v4, host v6, suffix math, the nat4 proof)."""
+"""The DNS facts (public v4, host v6, suffix math, the nat4 proof)."""
 
 from __future__ import annotations
 

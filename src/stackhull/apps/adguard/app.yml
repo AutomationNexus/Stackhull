@@ -19,13 +19,13 @@ containers:
       # conf first: it is ctx.paths.config_dir (the hooks read AdGuardHome.yaml there)
       - { kind: config, subpath: conf, target: /opt/adguardhome/conf }
       - { kind: config, subpath: work, target: /opt/adguardhome/work }
-      # rendered only while adguard is in certs.consumers (WP-22); DoT/DoQ read current/ there (WP-170)
+      # rendered only while adguard is in certs.consumers; DoT/DoQ read current/ there
       - { kind: certs, target: /opt/certs }
     ports:
       # DNS is opt-in: nothing is published until the operator binds it (checklist dns-bind)
       - { container: 53, proto: tcp, default_host: null }
       - { container: 53, proto: udp, default_host: null }
-      # DoT (tcp) and DoQ (udp) are opt-in too (checklist dot-doq, WP-170)
+      # DoT (tcp) and DoQ (udp) are opt-in too (checklist dot-doq)
       - { container: 853, proto: tcp, default_host: null, forward: required, probe: tls }
       - { container: 853, proto: udp, default_host: null, forward: required, probe: quic }
 exposure: { default: domain, allowed: [internal, lan, domain] }
@@ -61,6 +61,6 @@ checklist:
       An empty allowed clients list leaves it open to anyone, otherwise it is an allowlist: add your LAN subnet(s).
 auto_update: { default: true }
 v1: { container_names: [AdGuard] }
-# operator decision 2026-11-04 (WP-86): the in-namespace 53 clash with gluetun's DNS was avoidable; DNS
+# operator decision 2026-11-04: the in-namespace 53 clash with gluetun's DNS was avoidable; DNS
 # availability is the reason. custom.py's VPN_DNS keeps the 53 reason: for a custom app that clash is real
 vpn_unsupported: "It is the DNS server for your LAN and DoH clients: behind the VPN, a tunnel drop or a gluetun restart would stop name resolution for every device"

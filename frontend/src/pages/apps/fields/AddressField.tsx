@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Schemas } from '../../../api/client'
 import { portText } from '../../../components/exposure'
+import { SIGNIN_PRODUCT } from '../../../lib/naming'
 import { Button } from '../../../components/ui/Button'
 import { message } from './model'
 
@@ -8,24 +9,24 @@ interface Props {
   name: string
   view: Schemas['ExposureOut']
   busy: boolean
-  /** Move the app; the panel follows the job it queues (WP-261j). */
+  /** Move the app; the panel follows the job it queues. */
   onMove: (exposure: string, acknowledge: string[]) => Promise<void>
 }
 
 const TITLE: Record<string, string> = { internal: 'Internal', lan: 'LAN port', domain: 'Domain' }
 const MEANING: Record<string, string> = {
-  internal: 'Only other apps on the Stackhull network can reach it.',
-  lan: 'A port on this server, plain http: anyone on your network can open it, and it skips the Stackhull sign-in.',
-  domain: 'Reachable from the internet through the Stackhull edge.',
+  internal: 'Only other apps on the StackHull network can reach it.',
+  lan: 'A port on this server, plain http: anyone on your network can open it, and it skips the StackHull sign-in.',
+  domain: 'Reachable from the internet through the StackHull edge.',
 }
 
 /** The one-line result of a move, as the server planned it (never guessed here). */
 function signinNote(option: Schemas['ExposureOptionOut']): string {
-  if (option.signin === 'cs') return 'On your domain behind Stackhull sign-in.'
+  if (option.signin === SIGNIN_PRODUCT) return 'On your domain behind StackHull sign-in.'
   if (option.exposure === 'domain') {
-    return 'On your domain with its own login (Stackhull sign-in can be turned on with the Login switch).'
+    return 'On your domain with its own login (StackHull sign-in can be turned on with the Login switch).'
   }
-  if (option.signin === 'own') return 'On a LAN port with its own login: the Stackhull sign-in is skipped there.'
+  if (option.signin === 'own') return 'On a LAN port with its own login: the StackHull sign-in is skipped there.'
   return 'Internal only: nothing is published and no route is made.'
 }
 
@@ -35,7 +36,7 @@ function address(option: Schemas['ExposureOptionOut']): string | null {
 }
 
 /**
- * The sentence for a `forward: required` port a move to `internal` would close (WP-324): at internal the port cannot
+ * The sentence for a `forward: required` port a move to `internal` would close: at internal the port cannot
  * work, so the operator must stay on LAN/domain. The server's `internal_ports_closed` sentence is used when it sent
  * one; otherwise a plain sentence naming the ports. Null for any other landing, and for no such port.
  */
@@ -63,7 +64,7 @@ function PortList({ id, label, ports }: { id: string; label: string; ports: read
 }
 
 /**
- * The Address control in App -> Settings (WP-261j): a native radio group of the exposures the app can have, each with
+ * The Address control in App -> Settings: a native radio group of the exposures the app can have, each with
  * what it means and its address, the sign-in the server planned, and the risks of a risky move as a checkbox. A move
  * that the server refuses (no domain, a LAN port with no login) is disabled with the server's own sentence.
  */

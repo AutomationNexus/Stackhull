@@ -1,4 +1,4 @@
-"""Stackhull: Docker app deployer and web panel ("swizzin for Docker").
+"""StackHull: Docker app deployer and web panel ("swizzin for Docker").
 
 Notes
 -----

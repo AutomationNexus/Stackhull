@@ -1,4 +1,4 @@
-"""WP-240: an install takes over an external route's host, rolls back on any failure, and can be undone."""
+"""An install takes over an external route's host, rolls back on any failure, and can be undone."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def test_a_health_failure_restores_the_identical_row(life, server, tmp_path, app
 
 
 def test_a_failed_install_still_tells_the_watchers_what_it_started_from(life, server, tmp_path, applies, monkeypatch):
-    """WP-272 M3: a failed install may have left the set changed (the watcher then refreshes), and never hides the error."""
+    """A failed install may have left the set changed (the watcher then refreshes), and never hides the error."""
     from stackhull.lifecycle import watchers
 
     rt = build(life, server, tmp_path)
@@ -198,7 +198,7 @@ def test_undo_removes_the_app_keeps_data_and_restores_the_route(life, server, tm
 
 
 def test_undo_refreshes_the_watchers_tiles_once_the_app_is_gone(life, server, tmp_path, applies, monkeypatch):
-    """WP-272 M3: the undone app leaves the installed set, so Homepage drops its tile; a refused undo refreshes nothing."""
+    """The undone app leaves the installed set, so Homepage drops its tile; a refused undo refreshes nothing."""
     from stackhull.lifecycle import watchers
 
     rt = build(life, server, tmp_path)
@@ -448,7 +448,7 @@ def test_an_import_into_an_operator_mount_source_is_refused(life, server, tmp_pa
 
 
 def test_a_failed_import_stops_the_app_before_its_files_go(life, server, tmp_path, applies, monkeypatch):
-    """WP-241: a crash-looping container wrote a fresh config into the emptied dir and blocked the retry."""
+    """A crash-looping container wrote a fresh config into the emptied dir and blocked the retry."""
     rt = build(life, server, tmp_path, mounts=CONFIG)
     make_tar(app_import.imports_dir(rt.paths.root) / "d.tar", [("conf/a.ini", "file", b"k", 0o644)])
     monkeypatch.setattr(app_import, "CHOWN", lambda *a, **k: None)

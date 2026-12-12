@@ -1,4 +1,4 @@
-/* Guarded parsing of server-sent events (WP-318, UI-12). An EventSource handler that throws on one partial or
+/* Guarded parsing of server-sent events. An EventSource handler that throws on one partial or
    malformed event stops that view for good and says nothing, so a bad event is skipped and counted instead,
    and a run of bad ones is reported. */
 
@@ -17,12 +17,12 @@ export const RECONNECT_STABLE_MS = 5000
 /** This many bad events in a row end the stream and report it. */
 export const BAD_EVENT_LIMIT = 3
 
-/** The fields a log view hands to the renderer; when present they must be strings (WP-329). */
+/** The fields a log view hands to the renderer; when present they must be strings. */
 const TEXT_FIELDS = ['line', 'message'] as const
 
 /**
  * The event in `data`, or `null` when it is not JSON, not an object, has no string `type`, or carries a `line`
- * or `message` that is present but not a string (WP-329: a log pane must never receive a non-string to render).
+ * or `message` that is present but not a string (a log pane must never receive a non-string to render).
  * An absent `line`/`message` is fine; `null` is present and is refused.
  */
 export function parseEvent<T extends { type: string }>(data: string): T | null {

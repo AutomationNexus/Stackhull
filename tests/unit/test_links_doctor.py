@@ -56,7 +56,7 @@ def test_a_conflict_fails(rt):
 
 
 def test_an_exists_unmanaged_row_warns(rt):
-    seed(rt, "exists-unmanaged", "an entry Stackhull did not make")
+    seed(rt, "exists-unmanaged", "an entry StackHull did not make")
     res = reconcile.check_links(ctx(rt))
     assert res.status == "warn" and "exists-unmanaged" in res.summary and "Take over" in res.hint
 
@@ -78,7 +78,7 @@ def test_the_intended_states_do_not_fail(rt, status, error):
 @pytest.mark.parametrize("status,error", [
     ("error", "provider returned 500"),
     ("pending", None),
-    ("exists-unmanaged", "an entry Stackhull did not make"),
+    ("exists-unmanaged", "an entry StackHull did not make"),
 ])  # fmt: skip
 def test_a_manual_link_is_not_checked(rt, status, error):
     seed(rt, status, error, mode="manual")  # the operator's own decision, not a fault
@@ -103,7 +103,7 @@ def test_the_sync_summary_flags_a_link_that_did_not_sync(rt, monkeypatch):
     ])  # fmt: skip
     monkeypatch.setattr(reconcile, "sync", lambda ctx, scope=None, **kw: report)
     job = LinkCtx(rt)
-    reconcile._job(job, {"app": "linkapi"})  # noqa: SLF001 - the job's own summary
+    reconcile._job(job, {"app": "linkapi"})  # the job's own summary
     assert "1 not ok" in job.text  # the deferred v1 link is intended, not a failure
     assert "warning: linkapi ← linkprov (arr:tv): error (provider returned 500)" in job.text
 
@@ -115,5 +115,5 @@ def test_the_sync_summary_of_a_clean_run_carries_no_warning(rt, monkeypatch):
     ])  # fmt: skip
     monkeypatch.setattr(reconcile, "sync", lambda ctx, scope=None, **kw: report)
     job = LinkCtx(rt)
-    reconcile._job(job, {"app": "linkapi"})  # noqa: SLF001
+    reconcile._job(job, {"app": "linkapi"})
     assert "0 not ok" in job.text and "warning:" not in job.text  # a manual link is not the sync's business

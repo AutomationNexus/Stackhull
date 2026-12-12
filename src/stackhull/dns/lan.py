@@ -1,16 +1,16 @@
-"""DNS on the LAN (WP-202, ADR-085; WP-229): AdGuard answers LAN clients with the host's LAN address (no hairpin).
+"""DNS on the LAN: AdGuard answers LAN clients with the host's LAN address (no hairpin).
 
 ``desired_rewrites`` is pure. ``sync_rewrites`` talks to AdGuard only through its ``dns_rewrites`` hook
 (``apps/adguard/hooks.py``); it never calls Cloudflare.
 
-WP-229: the feature is off by default and, when on, LAN-client-scoped. A plain ``/control/rewrite/*`` entry
-answers every client, including remote DoT/DoQ/DoH users, who then received private addresses. Stackhull now writes AdGuard
+the feature is off by default and, when on, LAN-client-scoped. A plain ``/control/rewrite/*`` entry
+answers every client, including remote DoT/DoQ/DoH users, who then received private addresses. StackHull now writes AdGuard
 *user rules* instead: ``|name^$dnsrewrite=NOERROR;A;<lan addr>,client=<lan cidr>[|<cidr>...]`` (AdGuard's
 ``client`` modifier takes IPs/CIDRs separated by ``|``). The rule uses the exact-match form (one leading pipe, which
 anchors at the start of the hostname): ``||name^`` would match the name and every subdomain, so an apex row would
 answer the whole zone (the wildcard exclusion below would be defeated). Only clients inside the host's LAN
 subnet(s) get the LAN answer. The rules live between ``! Stackhull-BEGIN`` / ``! Stackhull-END`` comment markers; ``/control/filtering/set_rules``
-replaces all user rules, so Stackhull reads them, swaps only the marked block and writes everything else back unchanged.
+replaces all user rules, so StackHull reads them, swaps only the marked block and writes everything else back unchanged.
 A ``$dnsrewrite`` for ``A`` alone leaves ``AAAA`` empty (NODATA) for the name, so the host's global IPv6 gets its
 own scoped ``AAAA`` rule, as before.
 
@@ -25,7 +25,7 @@ Cloudflare call).
 
 The wildcard ``*.<zone>`` is never rewritten: in AdGuard a wildcard rewrite answers every subdomain without an
 exact rewrite, so it would send a manual host without a ``lan_addr`` (a router), a manual CNAME/TXT name or a
-foreign zone record to the Stackhull host on the LAN. DoT/DoQ ClientID names keep their public answer there. The result
+foreign zone record to the StackHull host on the LAN. DoT/DoQ ClientID names keep their public answer there. The result
 counts go to ``dns_state`` (``lan_last``, conflicts as masked labels); logs carry counts only, never a name or an
 address.
 """
@@ -51,7 +51,7 @@ from stackhull.net import forward
 log = logging.getLogger(__name__)
 
 APP, PHASE = "adguard", "dns_rewrites"
-LEDGER, LAST, RULES = "lan_rewrites", "lan_last", "lan_rules"  # LEDGER: the legacy plain rewrites (pre WP-229)
+LEDGER, LAST, RULES = "lan_rewrites", "lan_last", "lan_rules"  # LEDGER: the legacy plain rewrites
 BEGIN, END = "! Stackhull-BEGIN lan-rewrites (managed by Stackhull)", "! Stackhull-END lan-rewrites"
 # Every block spelling the splitter treats as ours: the current one, the display-cased spelling a rename adopts,
 # and the predecessor's own block. Writes keep the current spelling until both changes land together.
@@ -120,7 +120,7 @@ def _lan_iface(rt: Any) -> tuple[str, ipaddress.IPv4Address, int | None] | None:
                     if ip is not None and (net is None or ip not in net):
                         plen = a.get("prefixlen")
                         return dev, ip, plen if isinstance(plen, int) and 0 < plen <= 32 else None
-    except Exception:  # noqa: BLE001 - unknown: no rewrite at all
+    except Exception:  # unknown: no rewrite at all
         log.info("dns lan: the host's LAN IPv4 could not be read")
     return None
 
@@ -129,7 +129,7 @@ def host_lan_v4(rt: Any) -> str | None:
     """Return the private IPv4 on the host's default-route interface, or ``None``.
 
     ``ip -j -4 route show default`` names the interface, ``ip -j -4 addr show dev <if>`` its address. A bridge
-    interface (Docker, veth, CNI) and an address in the Stackhull Docker network are never used.
+    interface (Docker, veth, CNI) and an address in the StackHull Docker network are never used.
     """
     got = _lan_iface(rt)
     return str(got[1]) if got else None
@@ -158,7 +158,7 @@ def host_lan_nets(rt: Any) -> list[str]:
                     net6 = str(ipaddress.IPv6Network(f"{ip6}/{plen6}", strict=False))
                     if net6 not in out:
                         out.append(net6)
-    except Exception:  # noqa: BLE001 - IPv6 is optional
+    except Exception:  # IPv6 is optional
         log.info("dns lan: the host's LAN IPv6 could not be read")
     return out
 
@@ -169,9 +169,9 @@ def _enabled(rt: Any) -> bool:
 
 
 def desired_rewrites(rt: Any, desired: Any, facts: F.Facts, lan_v4: str | None = None) -> list[Pair]:
-    """Return the sorted ``(domain, answer)`` pairs Stackhull wants in AdGuard; no call is made.
+    """Return the sorted ``(domain, answer)`` pairs StackHull wants in AdGuard; no call is made.
 
-    Every Stackhull A/AAAA name of ``desired`` (never the wildcard, see the module docstring) gets the host's LAN IPv4 and, when the host has one,
+    Every StackHull A/AAAA name of ``desired`` (never the wildcard, see the module docstring) gets the host's LAN IPv4 and, when the host has one,
     its global IPv6 (so AdGuard never answers AAAA empty for a rewritten name). A manual ``host`` row with a
     ``lan_addr`` gets that address, plus its computed IPv6 when it has a ``v6_suffix``; one without keeps its
     public answer. Nothing while the feature is off, AdGuard is not installed or ``lan_v4`` is unknown.
@@ -198,7 +198,7 @@ def desired_rewrites(rt: Any, desired: Any, facts: F.Facts, lan_v4: str | None =
 
 
 def ledger(rt: Any) -> set[Pair]:
-    """Return the pairs Stackhull owns in AdGuard (``dns_state`` ``lan_rewrites``)."""
+    """Return the pairs StackHull owns in AdGuard (``dns_state`` ``lan_rewrites``)."""
     try:
         got = json.loads(store.get_state(rt.db, LEDGER) or "[]")
     except ValueError:
@@ -213,7 +213,7 @@ def _save_ledger(rt: Any, pairs: set[Pair]) -> None:
 
 
 def rules_state(rt: Any) -> list[str]:
-    """Return the rule lines Stackhull last wrote (``dns_state`` ``lan_rules``); non-empty means a block may exist."""
+    """Return the rule lines StackHull last wrote (``dns_state`` ``lan_rules``); non-empty means a block may exist."""
     try:
         got = json.loads(store.get_state(rt.db, RULES) or "[]")
     except ValueError:
@@ -232,7 +232,7 @@ def render_rules(pairs: list[Pair], nets: list[str]) -> list[str]:
         try:
             ip = ipaddress.ip_address(answer)
         except ValueError:
-            continue  # Stackhull only ever writes address answers
+            continue  # StackHull only ever writes address answers
         if not _NAME.fullmatch(domain) or not nets:
             continue
         out.add(f"|{domain}^$dnsrewrite=NOERROR;{'A' if ip.version == 4 else 'AAAA'};{ip},client={scope}")
@@ -240,12 +240,12 @@ def render_rules(pairs: list[Pair], nets: list[str]) -> list[str]:
 
 
 def split_block(rules: list[str]) -> tuple[list[str], list[str], int] | None:
-    """Split user rules into ``(rules without the Stackhull blocks, all their rule lines, the first index)``.
+    """Split user rules into ``(rules without the StackHull blocks, all their rule lines, the first index)``.
 
     A host adopted from the predecessor (or renamed for display) can carry more than one complete managed
     block: every accepted spelling is ours, so they are all removed and the caller writes exactly one current
     block, converging the host. ``None`` when the markers are unbalanced -- a BEGIN without a matching END, a
-    stray END, two BEGINs with no END between them -- so Stackhull writes nothing rather than guess.
+    stray END, two BEGINs with no END between them -- so StackHull writes nothing rather than guess.
     """
     marks = [(i, r.strip()) for i, r in enumerate(rules) if r.strip() in BEGINS or r.strip() in ENDS]
     if not marks:
@@ -306,7 +306,7 @@ def _answer(text: str) -> str:
     try:
         return str(ipaddress.ip_address(text.strip()))
     except ValueError:
-        return text.strip()  # a CNAME or a keyword answer (never one of Stackhull's)
+        return text.strip()  # a CNAME or a keyword answer (never one of StackHull's)
 
 
 def _store(rt: Any, res: LanResult) -> LanResult:
@@ -331,7 +331,7 @@ def plan(want: list[Pair], live: list[Pair], legacy: set[Pair]) -> dict[str, Any
 
 
 def sync_rewrites(rt: Any, *, ctx: Any = None, survey: Any = None) -> LanResult:
-    """Bring AdGuard's Stackhull rewrites in line with the desired set; never raises.
+    """Bring AdGuard's StackHull rewrites in line with the desired set; never raises.
 
     ``survey`` is the zone run's (``reconcile.Survey``); without one (the run was skipped or failed) only the
     switch-off clean-up runs, so a failed survey never removes a rewrite. ``review`` mode stores the plan counts
@@ -339,18 +339,18 @@ def sync_rewrites(rt: Any, *, ctx: Any = None, survey: Any = None) -> LanResult:
     """
     try:
         return _sync(rt, ctx or SimpleNamespace(runtime=rt, log=lambda _m: None), survey)
-    except Exception as exc:  # noqa: BLE001 - a LAN failure never fails the zone run
+    except Exception as exc:  # a LAN failure never fails the zone run
         log.info("dns lan: the sync failed (%s)", type(exc).__name__)
         try:
             return _store(rt, LanResult("failed", type(exc).__name__))
-        except Exception:  # noqa: BLE001
+        except Exception:
             return LanResult("failed", type(exc).__name__)
 
 
 def _sync(rt: Any, jctx: Any, survey: Any) -> LanResult:
     legacy, had = ledger(rt), rules_state(rt)
     on = _enabled(rt)
-    if not _adguard(rt):  # state is kept: a reinstall with the old config still has Stackhull's rewrites and rules
+    if not _adguard(rt):  # state is kept: a reinstall with the old config still has StackHull's rewrites and rules
         res = LanResult("skipped", "adguard is not installed")
         return _store(rt, res) if legacy or had else res
     if on and survey is None:
@@ -417,9 +417,9 @@ def _current_block(rules: list[str]) -> list[str]:
 def _write_block(rt: Any, jctx: Any, cur: list[str], lines: list[str], res: LanResult) -> None:
     """Swap the marked block for ``lines`` and write all user rules back (only when something changed)."""
     split = split_block(cur)
-    if split is None:  # unbalanced markers: someone edited them; Stackhull writes nothing rather than guess
+    if split is None:  # unbalanced markers: someone edited them; StackHull writes nothing rather than guess
         res.failed += 1
-        res.reason = "unbalanced Stackhull markers in the user rules"
+        res.reason = "unbalanced StackHull markers in the user rules"
         return
     rest, old, at = split
     new = with_block(rest, at, lines)

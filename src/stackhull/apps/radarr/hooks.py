@@ -1,4 +1,4 @@
-"""Radarr hooks: key harvest, Forms login (ADR-009), the first root folder (ADR-076) and the qBittorrent download client (LINKS section 5)."""
+"""Radarr hooks: key harvest, Forms login, the first root folder and the qBittorrent download client."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def adopt(ctx, v1):
 
 
 def configure(ctx):
-    """Forms login (ADR-009), then the ``movies`` root folder on an arr that has none (ADR-076)."""
+    """Forms login, then the ``movies`` root folder on an arr that has none."""
     _configure(ctx, API)
     ensure_root_folder(ctx, API, "movies")
 
@@ -61,5 +61,5 @@ def unlink_media_server(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """One login with the stored key and UI password against the running app (WP-192)."""
+    """One login with the stored key and UI password against the running app."""
     return _verify(ctx, API)

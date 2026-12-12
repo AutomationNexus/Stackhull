@@ -1,4 +1,4 @@
-"""``cs adopt --purge-old``: remove the predecessor's unit, install tree and alias (WP-3).
+"""``cs adopt --purge-old``: remove the predecessor's unit, install tree and alias.
 
 Only after a verified adoption. The snapshot and ledger in the run directory stay as evidence;
 the state and config directories must already have been moved (their old paths absent) or this

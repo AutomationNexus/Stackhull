@@ -1,4 +1,4 @@
-"""WP-21b: prowlarr <- sonarr (the ``Sonarr (CS)`` application) against the in-process fakes."""
+"""Prowlarr <- sonarr (the ``Sonarr (CS)`` application) against the in-process fakes."""
 
 from __future__ import annotations
 

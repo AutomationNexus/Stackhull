@@ -1,4 +1,4 @@
-"""WP-36 part a2: activity filters and cursor paging."""
+"""Activity filters and cursor paging."""
 
 from __future__ import annotations
 

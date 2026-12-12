@@ -1,4 +1,4 @@
-"""WP-40 part c: step 9, the trusted-networks assert (synthetic RFC 1918 and 2001:db8 networks)."""
+"""Step 9, the trusted-networks assert (synthetic RFC 1918 and 2001:db8 networks)."""
 
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def test_a_stalwart_stopped_in_v1_with_its_own_config_is_skipped(x, tmp_path):
     write_traefik(x, REQ)
     write_stalwart(x, tmp_path, ["172.30.0.0/24"])  # v1's own, unedited: none of the required networks
     x.env.plan["apps"][-1]["was_running"] = False
-    s9.do(x.env)  # WP-134: step 5 skipped it, nothing reaches it
+    s9.do(x.env)  # step 5 skipped it, nothing reaches it
     assert x.led.data["facts"]["subnet_settings"]["stalwart_trusted_networks"] == {"found": False, "skipped": "stopped in v1"}
 
 
@@ -113,7 +113,7 @@ def test_a_cut_over_stalwart_without_the_cidrs_still_fails(x, tmp_path, was_runn
     ("configured", False, True),  # cut over: the ledger wins over the plan
 ])  # fmt: skip
 def test_a_stalwart_left_in_v1_is_checked_only_while_it_runs(x, tmp_path, ledger, was_running, checked):
-    """WP-141: the ledger's ``skipped`` alone does not skip the check; a stopped stalwart does."""
+    """The ledger's ``skipped`` alone does not skip the check; a stopped stalwart does."""
     write_traefik(x, REQ)
     write_stalwart(x, tmp_path, ["172.30.0.0/24"])  # v1's own, unedited: none of the required networks
     x.env.plan["apps"][-1]["was_running"] = was_running

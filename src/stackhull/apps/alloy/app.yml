@@ -15,11 +15,11 @@ containers:
       notes:
         repo: grafana/alloy
     runs_as: uid
-    # ADR-093: on the private cs-observe network; off the CS network unless exposed by domain
+    # on the private cs-observe network; off the CS network unless exposed by domain
     link_networks: [observe]
     on_default_network: false
     web_port: 12345
-    # one of two bundled apps that read the Docker API (ADR-091; Homepage is the other, stats only): through the
+    # one of two bundled apps that read the Docker API (Homepage is the other, stats only): through the
     # GET-only socket proxy CS renders beside it, never the host socket. It lists the CS containers and follows
     # their logs; DOCKER_HOST is set by CS
     docker_api: read
@@ -36,7 +36,7 @@ containers:
       # config.alloy (a template; the log-store link hook rewrites it), read-only
       - { kind: files, target: /etc/alloy }
 # its status page lists every discovered target and the config, and it has no login of its own: it defaults to the
-# domain behind the Stackhull sign-in, or internal on request; never a LAN port
+# domain behind the StackHull sign-in, or internal on request; never a LAN port
 exposure: { default: domain, allowed: [internal, domain] }
 auth: { default: sso, allowed: [sso] }
 health: { http: { container: main, port: 12345, path: /-/ready, expect: [200] }, timeout: 120 }

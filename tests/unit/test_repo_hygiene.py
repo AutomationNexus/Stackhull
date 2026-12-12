@@ -1,21 +1,36 @@
-"""Repo hygiene (WP-42): org rules and RC-1 stay enforced in CI after release.
+"""Repo hygiene: org rules stay enforced in CI after release.
 
 Sample addresses are built at runtime from parts, so no public literal appears in this file,
-and the file excludes itself from every scan.
+and the file excludes itself from every scan. The retired product names in the old-name examples
+are built from parts as well, so a mechanical rename of the tree leaves those examples intact.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import ipaddress
 import json
 import pathlib
 import re
 import subprocess
+import sys
+from collections import Counter
 
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SELF = pathlib.Path(__file__).resolve().relative_to(ROOT).as_posix()
+
+
+def _load_old_names():
+    spec = importlib.util.spec_from_file_location("repo_hygiene_old_names", ROOT / "tools" / "old_names.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses resolve the class's module through sys.modules
+    spec.loader.exec_module(module)
+    return module
+
+
+old_names = _load_old_names()
 
 V4 = re.compile(r"(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?!\.?\d)")
 V4_OK = re.compile(
@@ -44,7 +59,7 @@ def _v6(*hextets: int) -> str:
 # SECURITY §8 "Public probe targets and sample addresses": every public literal, per path.
 _ANYCAST = _v4(1, 1, 1, 1)
 ALLOW_V4 = {
-    "src/stackhull/net/preflight.py": {_ANYCAST},  # TUNNEL_PROBE_HOSTS (WP-91)
+    "src/stackhull/net/preflight.py": {_ANYCAST},  # TUNNEL_PROBE_HOSTS
     # the live DNSSEC/TLSA probe's default validating resolvers: Cloudflare and Quad9 (STACKHULL_DNS_PROBES)
     "src/stackhull/dns/live.py": {_ANYCAST, _v4(9, 9, 9, 9)},
     "tests/gate/m4_gate.sh": {_ANYCAST},
@@ -52,14 +67,14 @@ ALLOW_V4 = {
     "tests/unit/test_gate_m5.py": {_v4(8, 8, 8, 8)},
     "tests/unit/test_dns_preflight.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com
     "tests/unit/test_registry_client.py": {_v4(93, 184, 216, 34)},
-    "tests/unit/test_registry_head.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com (WP-280)
+    "tests/unit/test_registry_head.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com
     "tests/unit/test_vpn_options.py": {_v4(8, 8, 8, 0)},  # refused-subnet negatives
     "tests/unit/test_ipam.py": {_v4(8, 0, 0, 0)},
     "tests/unit/test_manifest.py": {_v4(1, 2, 3, 4)},
-    "tests/unit/test_external_routes.py": {_v4(0, 1, 2, 3)},  # refused 0.0.0.0/8 negative (WP-187)
+    "tests/unit/test_external_routes.py": {_v4(0, 1, 2, 3)},  # refused 0.0.0.0/8 negative
     # PEP 440 version strings, not addresses
     "tests/unit/test_gate_validation.py": {_v4(2, 9, 2, 1), _v4(1, 1, 1, 0), _v4(1, 0, 0, 0), _ANYCAST},
-    # the retired SnappyMail v3.0.1.2 pin, named where its retirement is recorded (WP-273a): a four-part
+    # the retired SnappyMail v3.0.1.2 pin, named where its retirement is recorded: a four-part
     # version, not an address
     "src/stackhull/apps/snappymail/app.yml": {_v4(3, 0, 1, 2)},
     # the Paperless Tika sidecar pin (3.3.1.0) and the releases its test names: four-part image versions,
@@ -74,8 +89,8 @@ ALLOW_V6 = {
     "src/stackhull/net/preflight.py": {_CF6},
     "tests/integration/test_vpn_killswitch.py": {_CF6},
     "tests/unit/test_gate_m5.py": {_CF6},
-    "tests/unit/test_registry_head.py": {_CF6},  # a routable v6 address, since 2001:db8 is refused (WP-280)
-    # 6to4 wrappers of 127.0.0.1 (refused) and 192.0.2.1 (allowed) in backend validation (WP-187)
+    "tests/unit/test_registry_head.py": {_CF6},  # a routable v6 address, since 2001:db8 is refused
+    # 6to4 wrappers of 127.0.0.1 (refused) and 192.0.2.1 (allowed) in backend validation
     "tests/unit/test_external_routes.py": {_v6(0x2002, 0x7F00), _v6(0x2002, 0xC000)},
 }
 SKIP_SUFFIXES = (".svg",)  # path data is runs of dotted decimals
@@ -203,7 +218,7 @@ def test_no_dangerously_set_inner_html_in_the_spa():
 def test_the_csp_header_is_unchanged():
     from stackhull.api.errors import SECURITY_HEADERS
 
-    assert SECURITY_HEADERS["Content-Security-Policy"] == CSP  # SECURITY S22; change both together
+    assert SECURITY_HEADERS["Content-Security-Policy"] == CSP  # change both together
 
 
 def test_no_private_app_name_in_the_public_tree():
@@ -212,3 +227,97 @@ def test_no_private_app_name_in_the_public_tree():
     hits = [f"{rel}:{n}" for rel in _tracked() if rel != SELF
             for n, line in enumerate((_text(ROOT / rel) or "").splitlines(), 1) if needle in line.lower()]
     assert hits == []
+
+
+_TAG = "c" + "s"
+_LONG = "cognitive" + "systems"
+
+
+@pytest.fixture(scope="module")
+def old_name_scan():
+    return old_names.scan(ROOT, _tracked())
+
+
+def test_old_name_hits_never_grow(old_name_scan):
+    """No tracked file carries more retired-name hits than the committed baseline allows."""
+    grown = old_names.content_regressions(old_name_scan, old_names.load_baseline())
+    assert not grown, "\n".join(grown)
+
+
+def test_no_new_tracked_path_carries_an_old_name(old_name_scan):
+    """A tracked path naming the retired product is allowed only when the baseline already lists it."""
+    new = old_names.path_regressions(old_name_scan, old_names.load_baseline())
+    assert not new, "\n".join(new)
+
+
+def test_the_old_name_baseline_is_stored_in_its_stable_form():
+    """The baseline is sorted, one-space indented JSON with a trailing newline, so rewrites diff cleanly."""
+    text = old_names.BASELINE.read_text(encoding="utf-8")
+    assert text == old_names.dump(json.loads(text))
+
+
+def test_the_ratchet_names_the_file_both_counts_and_the_fix():
+    result = old_names.Scan(
+        files={"a.py": Counter(short=3), "b.md": Counter(long=1), "c.sh": Counter(short=1)},
+        paths=["kept/path", "new/path"],
+    )
+    baseline = {"files": {"a.py": 2, "c.sh": 5}, "paths": ["kept/path"]}
+    grown = old_names.content_regressions(result, baseline)
+    assert [g.split(":", 1)[0] for g in grown] == ["a.py", "b.md"]  # c.sh dropped below baseline: passes
+    assert "3 retired-name hits, baseline allows 2" in grown[0]
+    assert "1 retired-name hits, baseline allows 0" in grown[1]
+    assert all(old_names.REGENERATE in g for g in grown)
+    new = old_names.path_regressions(result, baseline)
+    assert len(new) == 1 and new[0].startswith("new/path:") and old_names.REGENERATE in new[0]
+    assert old_names.content_regressions(result, {"files": {"a.py": 3, "b.md": 1, "c.sh": 1}}) == []
+
+
+@pytest.mark.parametrize("text", [
+    _TAG, f"{_TAG}-sso", f"{_TAG}_foo", f"foo_{_TAG}_bar", f"{_TAG}.db", f"{_TAG}.toml",
+    f"{_TAG.upper()}_CONFIG", f"bin/{_TAG}", f'"{_TAG}"', f"{_TAG}-net", f"({_TAG.upper()})",
+    f"run {_TAG} doctor", "line\\n" + f"{_TAG} pack", "..%2f" + f"{_TAG}.db",
+])
+def test_the_short_name_counts_as_a_whole_token(text):
+    assert old_names.count(text) == Counter(short=1)
+
+
+@pytest.mark.parametrize("text", [
+    "docs", "css", "csrf", "CSRF", "CSP", "CSV", "CSR", "CSI", "PKCS", "VCS", "LIBCS", "GF_ANALYTICS_X",
+    "ICS_", "metrics", "topics", "abcs", "csum", "cstr", "cset", "cstats", "cs2", "CSD[crossseed]",
+])
+def test_words_that_only_contain_the_two_letters_do_not_count(text):
+    assert old_names.count(text) == Counter()
+
+
+@pytest.mark.parametrize("text", [
+    _TAG.upper() + "BK1", _TAG.upper() + "FP", _TAG.upper() + "Gate", _TAG + "gate-vpnleak",
+    _TAG + "rd-venv", _TAG.upper() + "RD_PYTHON", _TAG + "x()", _TAG.upper() + "PY", _TAG + "dep==1.0.0",
+    "/srv/" + _TAG + "data", _TAG + "net", "/tmp/" + _TAG + "automations.X", "1.1.0+" + _TAG + "1", "no" + _TAG,
+])
+def test_derived_names_glued_to_the_tag_count(text):
+    assert old_names.count(text) == Counter(derived=1)
+
+
+@pytest.mark.parametrize("text", [
+    "Cognitive" + "Systems", "cognitive" + "-systems", "Cognitive" + " Systems", "cognitive" + "_systems",
+    "/var/lib/" + _LONG,
+])
+def test_the_long_name_counts_in_every_spelling(text):
+    assert old_names.count(text) == Counter(long=1)
+
+
+def test_the_old_name_scan_counts_occurrences_skips_binaries_and_reports_paths(tmp_path):
+    files = {
+        "a.md": f"{_TAG} {_TAG}-x {_TAG.upper()}_Y\n{_LONG}\n",
+        "b/package-lock.json": f'"{_TAG}"',
+        "c.png": f"{_TAG} {_TAG}",
+        "d.bin": "\0" + _TAG,
+        f"{_TAG}.help.txt": "clean\n",
+    }
+    for rel, body in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(body, encoding="utf-8")
+    result = old_names.scan(tmp_path, [*files, "gone.txt"])
+    assert result.totals() == {"a.md": 4}
+    assert result.by_category() == Counter(short=3, long=1)
+    assert result.paths == [f"{_TAG}.help.txt"]

@@ -1,4 +1,4 @@
-"""WP-36 part c (orchestrator review): ``_SdkTty.hangup`` signals only a pid proven to be in its container."""
+"""``_SdkTty.hangup`` signals only a pid proven to be in its container."""
 
 from __future__ import annotations
 

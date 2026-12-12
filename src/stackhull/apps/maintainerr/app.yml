@@ -29,8 +29,8 @@ health:
   http: { container: main, port: 6246, path: /api/health/ready, expect: [200] }
   timeout: 120
 consumes:
-  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only (WP-269)
-  - { capability: media-stats, need: optional, cardinality: one, prefer: [tautulli] }  # WP-299: Tautulli's URL and key
+  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only
+  - { capability: media-stats, need: optional, cardinality: one, prefer: [tautulli] }  # Tautulli's URL and key
   - { capability: arr:tv, need: optional, cardinality: one }
   - { capability: arr:movies, need: optional, cardinality: one }
 checklist:

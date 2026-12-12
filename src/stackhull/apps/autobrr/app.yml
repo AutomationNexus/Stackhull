@@ -4,7 +4,7 @@ group: downloads
 manifest_version: 1
 containers:
   main:
-    # pinned: the download-client API is /api/downloaders since v1.86.0 and the hooks use it (v1.89.0, WP-38b)
+    # pinned: the download-client API is /api/downloaders since v1.86.0 and the hooks use it (v1.89.0)
     image: ghcr.io/autobrr/autobrr
     tag: v1.92.0
     update:
@@ -24,9 +24,9 @@ containers:
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }
 own_login: true
-# 401 without a session, before and after onboarding (ADR-048: the harvest closes onboarding at install)
+# 401 without a session, before and after onboarding (the harvest closes onboarding at install)
 login_check: { path: /api/auth/validate, expect: [401, 403] }
-# onboarding is open until the first account exists; a first install starts behind Stackhull's sign-in (D1)
+# onboarding is open until the first account exists; a first install starts behind StackHull's sign-in
 install_auth: sso
 setup_check: hook
 capabilities: [vpn]

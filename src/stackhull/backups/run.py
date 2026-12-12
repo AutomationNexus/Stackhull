@@ -1,8 +1,8 @@
-"""Backup sets (ARCH section 16): ``backup.run``, GFS retention, ``reindex`` and the schedule.
+"""Backup sets: ``backup.run``, GFS retention, ``reindex`` and the schedule.
 
 A set is ``<backup_target>/<set-id>/`` (0700) holding ``manager.tar.gz``, ``apps/<id>.tar.gz`` and,
 written last, ``index.json``; a directory without a valid index is ``incomplete``. With
-``backups.encrypt`` on, every archive is encrypted (ADR-014) and the index records ``key_id``.
+``backups.encrypt`` on, every archive is encrypted and the index records ``key_id``.
 """
 
 from __future__ import annotations
@@ -27,9 +27,9 @@ from stackhull.core.locks import LockBusy, acquire
 from stackhull.core.scheduler import Daily
 from stackhull.core.settings import Settings
 from stackhull.apps.registry import RegistryError
-from stackhull.docker.controller import ProjectName
+from stackhull.docker.controller import DockerError, DockerUnavailable, ProjectName
 from stackhull.lifecycle import records, stack_net
-from stackhull.lifecycle.health import HealthGateFailed, health_gate
+from stackhull.lifecycle.health import HealthGateFailed, container_name, health_gate
 from stackhull.notify import emit
 
 log = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ def _when(set_id: str) -> datetime:
 
 def _target(rt: Any) -> Path:
     paths = rt.settings.paths
-    t = paths.backup_target or rt.paths.root / "backups"  # ARCH section 3: backups/ in the state dir
+    t = paths.backup_target or rt.paths.root / "backups"  # backups/ in the state dir
     if not Path(t).is_absolute():
         raise _Fail("preflight_target")
     t = Path(os.path.abspath(t))
@@ -157,7 +157,7 @@ def space_need(rt: Any, apps: list[str], with_manager: bool,
     """Return the backup target, the bytes a set of ``apps`` (and the manager) needs there, and its free bytes.
 
     The need is the uncompressed estimate x1.1 plus ``HEADROOM``, which is what ``_preflight`` refuses
-    below. Finalize asks for it before its pinned backup (WP-129). ``free`` replaces ``_free_bytes``.
+    below. Finalize asks for it before its pinned backup. ``free`` replaces ``_free_bytes``.
     """
     target = _target(rt)
     need = 0
@@ -184,7 +184,7 @@ def _schema_version(rt: Any) -> int:
 def _entry(res: archive.ArchiveResult, name: str, excludes: list[str]) -> dict[str, Any]:
     entry: dict[str, Any] = {"file": name, "sha256": res.sha256, "size": res.size, "excludes": excludes, "sqlite": res.methods}
     if res.refused:
-        entry["refused"] = list(res.refused)  # swapped after the walk (AUD-4)
+        entry["refused"] = list(res.refused)  # swapped after the walk
     if res.skipped_links:
         entry["skipped_links"] = list(res.skipped_links)  # left out: a restore's filter would refuse them
     return entry
@@ -203,11 +203,25 @@ def _running(rt: Any, app_id: str) -> bool:
     return any(c.state == "running" for c in rt.docker.list_containers(labels, all=True))
 
 
+def _main_running(ctx: JobContext, rt: Any, app_id: str) -> bool:
+    """Return True when the app's main container is running; True as well when the daemon cannot say."""
+    try:
+        info = rt.docker.inspect_container(container_name(app_id, "main")) or {}
+    except (DockerError, DockerUnavailable) as exc:  # unknown: never leave down an app that may have been up
+        ctx.log(f"{app_id}: Docker could not report the main container ({exc}); it is started again after the copy")
+        return True
+    return bool((info.get("State") or {}).get("Running"))
+
+
 def _stopper(ctx: JobContext, rt: Any, app_id: str, manifest: Any, health: list[bool]):
     """Return a ``stop`` for the archiver: stop, then start in a ``finally`` and run the health gate.
 
     A failed gate is noted in ``health`` rather than raised, so the finished archive is kept. An app
-    that is not running (the operator stopped it) is archived as it is and left stopped.
+    that is not running (the operator stopped it) is archived as it is and left stopped. An app
+    recorded as stopped whose main container was already down (only a sidecar kept running) is not
+    started again: a start would bring up the whole app the operator stopped. An app whose main
+    container was running is always started again, whatever its recorded intent, so a backup never
+    takes down an app it found up.
     """
 
     @contextlib.contextmanager
@@ -217,18 +231,22 @@ def _stopper(ctx: JobContext, rt: Any, app_id: str, manifest: Any, health: list[
             yield
             return
         proj, sd = ProjectName.for_app(app_id), rt.paths.stacks / app_id
+        restart = records.wants_running(rt.db, app_id) or _main_running(ctx, rt, app_id)  # decided before the stop
         try:  # a stop that fails part-way still gets its start
             res = rt.docker.compose_stop(proj, sd, on_line=ctx.log)
             if not res.ok or res.timed_out:  # the app is still up: its databases are not copied from it
                 raise _StopFailed(f"compose stop did not stop {app_id}")
             yield
         finally:
-            rt.docker.compose_start(proj, sd, on_line=ctx.log)
-            stack_net.reapply_app(rt, app_id)  # best effort: a start keeps the joins, a restore's recreate did not
-            try:
-                health_gate(ctx, manifest)
-            except HealthGateFailed:
-                health.append(True)
+            if restart:
+                rt.docker.compose_start(proj, sd, on_line=ctx.log)
+                stack_net.reapply_app(rt, app_id)  # best effort: a start keeps the joins, a restore's recreate did not
+                try:
+                    health_gate(ctx, manifest)
+                except HealthGateFailed:
+                    health.append(True)
+            else:
+                ctx.log(f"{app_id}: not restarted; recorded as stopped and only a sidecar was up")
 
     return stop
 
@@ -266,7 +284,7 @@ def _write_index(setdir: Path, index: dict[str, Any]) -> None:
 
 
 def _notify(ctx: JobContext, err: str, app: str | None = None) -> None:
-    """Emit ``backup_failed`` (job id, the app if one, an error class) and mark it for WP-33."""
+    """Emit ``backup_failed`` (job id, the app if one, an error class) and mark it for the notifier."""
     fields: dict[str, Any] = {"job_id": ctx.job_id, "error": err}
     if app:
         fields["app"] = app
@@ -320,7 +338,7 @@ def _manager_part(ctx: JobContext, rt: Any, setdir: Path, run: _Run) -> None:
     except LockBusy:
         run.errors.append(("lock_busy", None))
         ctx.log("manager: skipped (busy)")
-    except Exception as e:  # noqa: BLE001 - one failed part must not end the set
+    except Exception as e:  # one failed part must not end the set
         run.errors.append(("archive", None))
         ctx.log(f"manager: failed ({type(e).__name__})")
 
@@ -343,7 +361,7 @@ def _app_part(ctx: JobContext, rt: Any, app_id: str, setdir: Path, run: _Run, *,
     except LockBusy:
         run.errors.append(("lock_busy", app_id))
         ctx.log(f"{app_id}: skipped (busy)")
-    except Exception as e:  # noqa: BLE001 - one failed app must not end the set
+    except Exception as e:  # one failed app must not end the set
         run.errors.append(("archive", app_id))
         ctx.log(f"{app_id}: failed ({type(e).__name__})")
     if health:  # the archive is good; the app did not come back healthy
@@ -417,7 +435,7 @@ def _job(ctx: JobContext, params: dict[str, Any]) -> None:
             ctx.log("retention: failed")
     if status == "ok":
         return
-    err, app = (run.errors or [("archive", None)])[0]  # one failure, one message (WP-33)
+    err, app = (run.errors or [("archive", None)])[0]  # one failure, one message
     _notify(ctx, err, app)
     raise RuntimeError(f"backup {status}")
 
@@ -512,6 +530,14 @@ def _read_index(d: Path) -> dict[str, Any] | None:
     return idx if ok else None
 
 
+def _size(f: Any) -> int:
+    """One file's size from an index entry; a corrupt entry counts as 0 rather than stopping retention."""
+    try:
+        return int(f.get("size") or 0) if isinstance(f, dict) else 0
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def reindex(rt: Any) -> int:
     """Re-add sets that have a valid ``index.json`` and no row, and settle an ``incomplete`` row its index finishes.
 
@@ -537,7 +563,7 @@ def reindex(rt: Any) -> int:
             continue
         status = idx.get("status") if idx.get("status") in ("ok", "partial") else "ok"
         apps = idx.get("apps") or []
-        size = sum(int(f.get("size", 0)) for f in idx["files"])
+        size = sum(_size(f) for f in idx["files"])
         # a set that holds the manager is a full set; an index does not carry the word "all", only its files
         files = [f.get("file") for f in idx["files"] if isinstance(f, dict)]
         scope = "all" if not apps or "manager.tar.gz" in files else ",".join(apps)
@@ -556,7 +582,7 @@ def list_sets(rt: Any) -> list[dict[str, Any]]:
     """Return every set, newest first, with ``apps`` and ``finished_at`` from its index (or ``None``).
 
     ``encrypted`` and ``key_id`` come from the same index; a set made while encryption was off is
-    listed as plain and stays plain (ADR-067).
+    listed as plain and stays plain.
     """
     reindex(rt)
     out = []

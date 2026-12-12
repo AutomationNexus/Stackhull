@@ -1,4 +1,4 @@
-"""WP-262: where a new install lives with no domain (the LAN fallback, "needs a domain", the no-login warning).
+"""Where a new install lives with no domain (the LAN fallback, "needs a domain", the no-login warning).
 
 The set tests run over EVERY bundled manifest and guard the sets: an app that changes one of them must update the
 test on purpose. The install side is in test_install_exposure.py.
@@ -20,9 +20,9 @@ from stackhull.lifecycle import exposure_default as ed
 NO_DOMAIN = Settings.model_validate({**SETTINGS, "edge": {}})
 WITH_DOMAIN = settings()
 
-# The sets the WP-262 rule yields over the bundled catalog (no domain). A new app that changes one fails these tests
+# The sets the default rule yields over the bundled catalog (no domain). A new app that changes one fails these tests
 # until the set is updated on purpose.
-# WP-261i: an app with no login of its own no longer allows a LAN port, so with no domain it needs one
+# an app with no login of its own no longer allows a LAN port, so with no domain it needs one
 NEEDS_DOMAIN = {"stalwart", "vaultwarden", "snappymail", "chrome", "firefox", "heimdall", "maintainerr", "threadfin",
                 "cleanuparr", "homepage", "prometheus", "loki", "alloy"}
 LAN_WITHOUT_LOGIN: set[str] = set()
@@ -121,7 +121,7 @@ def test_the_needs_a_domain_set(bundled):
 def test_the_reasons_behind_the_needs_a_domain_set(bundled):
     """Stalwart allows only domain, chrome and firefox allow no lan, vaultwarden and snappymail need https.
 
-    WP-261i: an app with no login of its own has no LAN placement either, so with no domain it needs one too.
+    an app with no login of its own has no LAN placement either, so with no domain it needs one too.
     """
     assert bundled["stalwart"].exposure.allowed == ("domain",)
     for app in ("chrome", "firefox"):
@@ -135,7 +135,7 @@ def test_the_reasons_behind_the_needs_a_domain_set(bundled):
 
 
 def test_the_lan_without_login_set(bundled):
-    """The builtin traefik is left out: its LAN exposure is the edge itself (its dashboard is off, S14)."""
+    """The builtin traefik is left out: its LAN exposure is the edge itself (its dashboard is off)."""
     found = {i for i, m in bundled.items()
              if m.group != "builtin" and ed.lan_without_login(m, ed.install_exposure(m, NO_DOMAIN))}  # fmt: skip
     assert found == LAN_WITHOUT_LOGIN

@@ -356,7 +356,7 @@ def test_bridge_host_existing_listener_needs_health_200():
 
 def test_bridge_probe_host_header_passes_the_bridge_allowlist(monkeypatch):
     # run the real probe script against a socket, then hand its Host header to the real allowlist
-    # as if it arrived on the bridge listener (M2 gate: "Host: manager" was rejected with 400)
+    # as if it arrived on the bridge listener (seen on a real host: "Host: manager" was rejected with 400)
     from stackhull.api import hosts
 
     srv = socket.create_server(("127.0.0.1", 0))

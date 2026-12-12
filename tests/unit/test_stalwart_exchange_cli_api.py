@@ -1,4 +1,4 @@
-"""WP-348b: ``/api/stalwart/exchange`` and ``cs stalwart exchange``; the deprecated upgrade aliases stay as they were."""
+"""``/api/stalwart/exchange`` and ``cs stalwart exchange``; the deprecated upgrade aliases stay as they were."""
 
 from __future__ import annotations
 

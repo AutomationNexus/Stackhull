@@ -1,4 +1,4 @@
-"""Remembering the zone a domain change leaves behind, and listing what it still holds (read-only).
+"""Remembering the zone a domain change leaves behind, and listing what it still holds (no zone writes).
 
 Every test runs against the in-memory zone fake: no real zone is ever read or written, and each listing
 asserts the fake saw no write method.
@@ -245,6 +245,33 @@ def test_export_content_is_json_with_the_records(rt, monkeypatch, tmp_path):
     assert run_cli(monkeypatch, rt, "--export", str(out)) == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert {r["name"] for r in doc["records"]} == {f"nas.{OTHER}", f"www.{OTHER}"} and TOKEN not in out.read_text(encoding="utf-8")
+
+
+def test_a_failed_export_leaves_an_existing_file_untouched(rt, tmp_path):
+    out = tmp_path / "old.json"
+    out.write_bytes(b"known contents\n")
+    payload = {"zone": OTHER, "zone_id": "z1", "at": None,
+               "records": [{"name": "x", "value": {"not", "serialisable"}}]}  # fmt: skip
+    with pytest.raises(TypeError):
+        old_zone.export(out, payload)
+    assert out.read_bytes() == b"known contents\n"
+    assert not list(tmp_path.glob(".old.json.*"))  # no stray temp file
+
+
+def test_a_failed_rename_leaves_the_old_file_and_no_temp_behind(rt, monkeypatch, tmp_path):
+    out = tmp_path / "old.json"
+    out.write_bytes(b"known contents\n")
+
+    def broken_replace(src, dst):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "replace", broken_replace)
+    payload = {"zone": OTHER, "zone_id": "z1", "at": None, "records": []}
+    with pytest.raises(OSError) as caught:
+        old_zone.export(out, payload)
+    assert caught.value.errno == 28, "the write error surfaces unchanged"
+    assert out.read_bytes() == b"known contents\n"
+    assert not list(tmp_path.glob(".old.json.*")), "the temp file must not be left behind"
 
 
 def test_forget_clears_the_note_and_makes_no_call(rt, monkeypatch, capsys):

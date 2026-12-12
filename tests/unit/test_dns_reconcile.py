@@ -1,4 +1,4 @@
-"""WP-198: the DNS reconcile against an in-memory Cloudflare zone behind the WP-196 opener seam."""
+"""The DNS reconcile against an in-memory Cloudflare zone behind the opener seam."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_review_mode_writes_nothing_and_queues(rt):
 def test_auto_writes_cs_records_with_a_backup_first_and_never_touches_foreign(rt):
     zone = Zone()
     zone.add("f1", "TXT", Z, "google-site-verification=abc")
-    zone.add("f2", "A", PANEL, "198.51.100.9")  # a foreign A where Stackhull wants one: adopt, in review
+    zone.add("f2", "A", PANEL, "198.51.100.9")  # a foreign A where StackHull wants one: adopt, in review
     seen = []
     zone.on_write = lambda: seen.append(len(store.list_backups(rt.db)))
     res = go(rt, zone)
@@ -229,6 +229,29 @@ def test_apply_pending_skips_an_unreadable_row_and_applies_the_rest(rt):
     bad_id = next(q.id for q in store.list_pending(rt.db) if q.id != p.id)
     res = reconcile.apply_pending(rt, [p.id, bad_id], client=CloudflareClient(TOKEN, opener=zone, backoff=0))
     assert (res.applied, res.skipped) == (1, 1) and "old1" not in zone.records
+
+
+def test_apply_pending_settles_a_legacy_action_row_once_instead_of_failing_every_apply(rt):
+    """A queue row with the removed ``update_foreign`` action (the SQL CHECK still allows it) is dropped, not sent."""
+    zone = Zone()
+    stale_cs(zone)
+    go(rt, zone)
+    [p] = store.list_pending(rt.db)
+    with rt.db.transaction() as conn:  # an adopted or hand-edited database: nothing queues this action today
+        conn.execute("INSERT INTO dns_pending(action, record_json, live_id, reason, created_at)"
+                     " VALUES ('update_foreign', ?, ?, 'legacy', '2026-01-01T00:00:00Z')", (p.record_json, p.live_id))
+    legacy = next(q.id for q in store.list_pending(rt.db) if q.action == "update_foreign")
+    client = CloudflareClient(TOKEN, opener=zone, backoff=0)
+    before = len(zone.writes())
+
+    res = reconcile.apply_pending(rt, [legacy], client=client)
+
+    assert (res.applied, res.failed, res.skipped) == (0, 0, 1) and res.status == "ok"  # the counts show the row
+    assert res.rows[0]["status"] == "skipped" and res.rows[0]["reason"].startswith("dropped:")
+    assert "no longer supported" in res.rows[0]["reason"]
+    assert [q.id for q in store.list_pending(rt.db)] == [p.id]  # the legacy row is gone, the real one stays
+    assert len(zone.writes()) == before and "old1" in zone.records
+    assert reconcile.apply_pending(rt, [legacy], client=client).reason == "nothing approved"
 
 
 def test_apply_pending_reports_busy_instead_of_waiting_forever(rt, monkeypatch):

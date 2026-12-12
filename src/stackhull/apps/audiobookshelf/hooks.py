@@ -1,8 +1,8 @@
-"""Audiobookshelf hooks: claim the root account, make the API key once, create the first two libraries (WP-270).
+"""Audiobookshelf hooks: claim the root account, make the API key once, create the first two libraries.
 
 Notes
 -----
-Verified on the pinned image (WP-270 smoke, 2.38.0, run as uid 911):
+Verified on the pinned image (smoke test, 2.38.0, run as uid 911):
 
 * A fresh server has no account: ``GET /status`` answers ``isInit: false``, and ``POST /init`` with
   ``{"newRoot": {"username", "password"}}`` makes the root account (200). Once it exists ``/status`` says
@@ -17,7 +17,7 @@ Verified on the pinned image (WP-270 smoke, 2.38.0, run as uid 911):
   library and the folder when it is missing, but it is NOT idempotent: the same name and folder twice make two
   libraries. So the hook creates the two only on a server that has no library, and never again.
 
-The account is Stackhull's (``admin`` and the stored ``admin_password``); if Audiobookshelf already has one Stackhull cannot sign in
+The account is StackHull's (``admin`` and the stored ``admin_password``); if Audiobookshelf already has one StackHull cannot sign in
 to (somebody claimed it first), the hooks leave it alone: the password is marked not in use and nothing else is done.
 """
 
@@ -26,7 +26,7 @@ from __future__ import annotations
 from stackhull.lifecycle.hooks import LinkFailed
 from stackhull.links.markers import CURRENT, NAMES
 
-USER = "admin"  # the account Stackhull claims; its password is under Credentials
+USER = "admin"  # the account StackHull claims; its password is under Credentials
 KEY_NAME = CURRENT  # the API key's name in Audiobookshelf, written under the current spelling
 DATA = "/homeserver/data"  # where the data mount lands in the container
 # (name, mediaType, folder under media/): the folders are in the manifest's media.libraries, so the layout job made them
@@ -55,7 +55,7 @@ def _initialised(ctx):
 
 
 def _password(ctx):
-    """Return Stackhull's admin password, or None when this app has none stored."""
+    """Return StackHull's admin password, or None when this app has none stored."""
     try:
         return ctx.secrets.get("admin_password").reveal()
     except KeyError:  # SecretNotFound
@@ -71,7 +71,7 @@ def _claim(ctx, password):
 
 
 def _signin(ctx, password):
-    """Sign in as Stackhull's admin and keep the token for the next calls; return the user id, or None when refused."""
+    """Sign in as StackHull's admin and keep the token for the next calls; return the user id, or None when refused."""
     ctx.remember(password)
     # auth=True: a sign-in changes nothing in the app, so the login check may make one
     resp = ctx.http.post("/login", json={"username": USER, "password": password}, auth=True,
@@ -104,16 +104,16 @@ def _libraries(ctx):
 
 
 def _drop_stale(ctx, keep):
-    """Delete every key Stackhull made earlier except ``keep``: their clear values are gone, so they only clutter the list."""
+    """Delete every key StackHull made earlier except ``keep``: their clear values are gone, so they only clutter the list."""
     listed = ctx.http.get("/api/api-keys")
     if listed.status != 200:
-        ctx.progress(f"Audiobookshelf: could not list the API keys (HTTP {listed.status}); old Stackhull keys stay")
+        ctx.progress(f"Audiobookshelf: could not list the API keys (HTTP {listed.status}); old StackHull keys stay")
         return
     for item in _json(listed, "/api/api-keys").get("apiKeys") or []:
         if isinstance(item, dict) and item.get("name") in NAMES and str(item.get("id")) != keep:
             gone = ctx.http.request("DELETE", f"/api/api-keys/{item['id']}")
             if gone.status != 200:
-                ctx.progress(f"Audiobookshelf: an old Stackhull API key was not deleted (HTTP {gone.status})")
+                ctx.progress(f"Audiobookshelf: an old StackHull API key was not deleted (HTTP {gone.status})")
 
 
 def _has_key(ctx):
@@ -124,7 +124,7 @@ def _has_key(ctx):
 
 
 def _account(ctx):
-    """Make sure Stackhull's account exists and sign in; return the user id, or None for an account that is not Stackhull's."""
+    """Make sure StackHull's account exists and sign in; return the user id, or None for an account that is not StackHull's."""
     password = _password(ctx)
     if password is None:
         # no crash and no claim: the operator signs in themselves, and nothing here can prove whose account it is
@@ -132,16 +132,16 @@ def _account(ctx):
             state = "already has a root account" if _initialised(ctx) else "has no root account yet"
         except LinkFailed:
             state = "could not be asked for its state"
-        ctx.progress(f"Audiobookshelf {state} and Stackhull holds no admin password for it; sign in to it as "
+        ctx.progress(f"Audiobookshelf {state} and StackHull holds no admin password for it; sign in to it as "
                      "your own admin, or re-add the admin password under Credentials")  # fmt: skip
         return None
     if not _initialised(ctx):
         _claim(ctx, password)
-        ctx.progress("Audiobookshelf: the root account is claimed by Stackhull")
+        ctx.progress("Audiobookshelf: the root account is claimed by StackHull")
     uid = _signin(ctx, password)
     if uid is None:
-        ctx.secrets.kept("admin_password")  # WP-190: the stored password is not the app's
-        ctx.progress("Audiobookshelf: it already has a root account Stackhull cannot sign in to; "
+        ctx.secrets.kept("admin_password")  # the stored password is not the app's
+        ctx.progress("Audiobookshelf: it already has a root account StackHull cannot sign in to; "
                      "its libraries and API key are left to you")  # fmt: skip
     else:
         ctx.secrets.applied("admin_password")
@@ -149,7 +149,7 @@ def _account(ctx):
 
 
 def post_install(ctx):
-    """Claim the root account with Stackhull's password and create the first libraries (install only, never on an app with one)."""
+    """Claim the root account with StackHull's password and create the first libraries (install only, never on an app with one)."""
     if ctx.dry_run:
         ctx.progress("Audiobookshelf: would claim the root account and create the Audiobooks and Podcasts libraries")
         return
@@ -162,7 +162,7 @@ def configure(ctx):
     if _has_key(ctx):
         return
     if ctx.dry_run:
-        ctx.progress("Audiobookshelf: would create the Stackhull API key")
+        ctx.progress("Audiobookshelf: would create the StackHull API key")
         return
     uid = _account(ctx)
     if uid is None:
@@ -173,7 +173,7 @@ def configure(ctx):
     if not made.get("apiKey") or not made.get("id"):
         raise LinkFailed("Audiobookshelf did not return the API key it was asked to create")
     ctx.secrets.put("api_key", made["apiKey"])  # at once: the key is shown only in this answer
-    ctx.progress("Audiobookshelf: the Stackhull API key is created")
+    ctx.progress("Audiobookshelf: the StackHull API key is created")
     _drop_stale(ctx, str(made["id"]))
 
 
@@ -181,8 +181,8 @@ def login_check(ctx):
     """Return ``on`` when the login stands, ``off`` while there is no account, ``unknown`` when not provable.
 
     ``GET /api/libraries`` is 401 with or without an account, so only ``/status.isInit`` can say ``off``. With an
-    account, Stackhull's own admin is proven by signing in with the stored password: a refusal means somebody else made the
-    account, and the Stackhull login then stays in front (``unknown``). An account with no stored password (none Stackhull made) is
+    account, StackHull's own admin is proven by signing in with the stored password: a refusal means somebody else made the
+    account, and the StackHull login then stays in front (``unknown``). An account with no stored password (none StackHull made) is
     ``on`` when the API refuses an anonymous call.
     """
     try:
@@ -192,5 +192,5 @@ def login_check(ctx):
         if password is None:
             return "on" if ctx.http.get("/api/libraries").status == 401 else "unknown"
         return "on" if _signin(ctx, password) is not None else "unknown"
-    except Exception:  # noqa: BLE001 - no answer is "unknown", never a claim that the login is on
+    except Exception:  # no answer is "unknown", never a claim that the login is on
         return "unknown"

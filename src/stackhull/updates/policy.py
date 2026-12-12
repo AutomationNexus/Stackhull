@@ -1,4 +1,4 @@
-"""Auto-update policy (ARCH sections 6 and 15): the install default and the effective toggle."""
+"""Auto-update policy: the install default and the effective toggle."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def profile_of(rt: Any, app_id: str) -> str:
 
 
 def install_default(manifest: AppManifest, settings: Settings) -> bool:
-    """Return the first-install value of ``apps.auto_update`` (WP-212, D26): off unless the operator opted in.
+    """Return the first-install value of ``apps.auto_update``: off unless the operator opted in.
 
     ``updates.notify_only_default`` is true by default, so a manifest ``auto_update.default: true`` can no longer
     turn it on. With the setting turned off the manifest default applies; a manifest can still force off.
@@ -43,7 +43,7 @@ def _key(image: str) -> tuple[str, str]:
 
 
 def follows_release(image: str) -> bool:
-    """Return True for a helper image (Traefik, lego, probes): it moves with the manager release (S15)."""
+    """Return True for a helper image (Traefik, lego, probes): it moves with the manager release."""
     try:
         repo, tag = _key(image)
         for helper in HELPER_IMAGES.values():
@@ -58,7 +58,7 @@ def follows_release(image: str) -> bool:
 def update_source(rt: Any, app_id: str, key: str, ref: dict[str, Any]) -> tuple[str, str]:
     """Return the ``(repo, tag)`` an update checks and pulls for one container ref.
 
-    A ref still on its adopted v1 image (``v1``, WP-116) may name v1's repository (an old org, Docker Hub); the
+    A ref still on its adopted v1 image (``v1``) may name v1's repository (an old org, Docker Hub); the
     first update moves it to the manifest's repository and tag. Every other ref checks its own repo and tag.
     """
     if ref.get("v1"):
@@ -71,7 +71,7 @@ def update_source(rt: Any, app_id: str, key: str, ref: dict[str, Any]) -> tuple[
 
 
 def ceiling_of(rt: Any, app_id: str, key: str) -> tuple[int, ...] | None:
-    """Return the parsed tested ceiling of one container (WP-349), read from its manifest each time.
+    """Return the parsed tested ceiling of one container, read from its manifest each time.
 
     ``None`` when the container has no ``update:`` block, no ceiling (exempt, custom, dormant) or an unknown app.
     """
@@ -85,7 +85,7 @@ def ceiling_of(rt: Any, app_id: str, key: str) -> tuple[int, ...] | None:
 
 
 def above_ceiling(rt: Any, app_id: str, key: str, tag: str | None) -> bool:
-    """Return True when ``tag`` parses in the container's series and lies above its tested ceiling (WP-349)."""
+    """Return True when ``tag`` parses in the container's series and lies above its tested ceiling."""
     ceiling = ceiling_of(rt, app_id, key)
     if ceiling is None or not tag:
         return False
@@ -95,7 +95,7 @@ def above_ceiling(rt: Any, app_id: str, key: str, tag: str | None) -> bool:
 
 
 def container_auto_update(rt: Any, app_id: str, container: str) -> bool:
-    """Return the container's own manifest flag, whatever the app toggle says (WP-24).
+    """Return the container's own manifest flag, whatever the app toggle says.
 
     A sidecar inherits the app toggle unless its manifest sets ``auto_update: false`` (immich's database and ml
     sidecars, paperless's Gotenberg). False for an unknown app or container.

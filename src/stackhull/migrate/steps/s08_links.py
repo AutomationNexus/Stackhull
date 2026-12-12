@@ -1,28 +1,28 @@
-"""Step 8, link takeover (MIGRATION section 5 step 8, WP-40 part c).
+"""Step 8, link takeover.
 
 Before any write the v1 link entries the plan marks ``takeover`` or ``remove`` are read live from each
 arr app and saved to ``<run>/v1/links/<app>.json`` (0600, the one place entry bodies are kept; the
-ledger and the log carry names only, S1), and crossseed's v1 ``config.js`` is saved beside them. Then the
+ledger and the log carry names only), and crossseed's v1 ``config.js`` is saved beside them. Then the
 rarrnomore entries are deleted and ``links.reconcile.sync(takeover=True)`` adopts the rest, which also
 writes qBittorrent's webhook sinks and AutoRun and fills crossseed's managed block. The two post-checks
 fail the step when either did not happen. ``undo`` puts the saved entries back (PUT while the id exists,
 otherwise POST) and restores ``config.js`` in place.
 
 Prowlarr's indexer proxies are one of those kinds: the ``cf-solver`` link renames v1's FlareSolverr proxy, retargets it
-and tags it ``cs-cf`` (WP-139); any other v1 solver proxy is retargeted under its own name and tags (WP-140), so the
+and tags it ``cs-cf``; any other v1 solver proxy is retargeted under its own name and tags, so the
 snapshot saves every proxy the hook's ``_solver_proxy`` names, whether the plan lists it or not. Its restore PUT passes
 ``forceSave``, because Prowlarr tests a proxy on save and v1's solver is not running while step 8 is undone. The
 snapshot also keeps prowlarr's tags, so the undo deletes a ``cs-cf`` tag v1 did not have once nothing uses it
 (``tag/detail``), the rule of the hook's ``unlink_cf_solver``.
 
-crossseed's config mount is v1's own directory (in place, D13), so step 5's ``configure`` has already split
+crossseed's config mount is v1's own directory (in place), so step 5's ``configure`` has already split
 the live ``config.js`` when this step starts. The saved copy is therefore the pre-migration file from step
-0's archive of that mount (WP-118), never the split one: the undo and a rollback (``restore_config_js``)
+0's archive of that mount, never the split one: the undo and a rollback (``restore_config_js``)
 leave v1's file byte-identical to the snapshot. A step re-run after that undo splits the file again first.
 
 The split and every link edit replace the file with the hook writer's managed secret (a new ``0:<pgid>`` 0640
-inode), which the ownership passes skip (WP-74). So the restore gives that inode the D19 owner 911:911 and v1's
-mode from the archive; a file Stackhull did not write keeps its owner and mode (MIGRATION section 6, WP-137).
+inode), which the ownership passes skip. So the restore gives that inode the owner 911:911 and v1's
+mode from the archive; a file StackHull did not write keeps its owner and mode (MIGRATION section 6).
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ def _crossseed_migrated(env: Env) -> bool:
     """Whether step 5 cut crossseed over: only then is its ``config.js`` split, so only then is it checked.
 
     A crossseed the plan skipped (stopped in v1, no manifest) or never selected keeps v1's own unsplit file
-    in its config mount; nothing here may split it or fail on it (WP-133).
+    in its config mount; nothing here may split it or fail on it.
     """
     return env.ledger.data["apps"].get("crossseed", {}).get("state") == "configured"
 
@@ -146,7 +146,7 @@ def _snapshot(env: Env) -> None:
         if (out / f"{aid}.json").exists():
             continue
         http, saved, wanted = _client(env, aid), {}, _wanted(env, aid, "takeover", "remove")
-        if aid == "prowlarr":  # every proxy the cf-solver takeover may change, listed in the plan or not (WP-140)
+        if aid == "prowlarr":  # every proxy the cf-solver takeover may change, listed in the plan or not
             wanted.setdefault(PROXIES, set())
         for res, names in wanted.items():
             saved[res] = [e for e in _live(http, aid, res) if e.get("name") in names
@@ -207,9 +207,9 @@ def do(env: Env) -> None:
     bad = [r for r in report.results if r.status == "error"]
     for r in bad:
         env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) failed")
-    deferred = [r for r in report.results if r.status == "deferred"]  # a v1-line consumer (WP-116)
+    deferred = [r for r in report.results if r.status == "deferred"]  # a v1-line consumer
     for r in deferred:
-        env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) deferred until its upgrade (MIGRATION section 9)")
+        env.ctx.log(f"links: {r.consumer} <- {r.provider} ({r.capability}) deferred until its upgrade")
     if bad:
         raise StepError("links_error")
     _check_results(env)
@@ -248,7 +248,7 @@ def _drop_cf_tag(http: Any, aid: str, saved: dict[str, list[dict[str, Any]]]) ->
 def undo(env: Env) -> None:
     """Put the saved entries and crossseed's ``config.js`` back; a no-op when nothing was saved.
 
-    While crossseed is still Stackhull's (step 5 not undone), v1's file is split again at once, so the running
+    While crossseed is still StackHull's (step 5 not undone), v1's file is split again at once, so the running
     ``cs-crossseed`` keeps a valid file: the same one step 5 left. A rollback's step 5 undo then writes v1's bytes.
     """
     out = _dir(env)
@@ -259,7 +259,7 @@ def undo(env: Env) -> None:
             _restore_app(env, aid, json.loads((out / f"{aid}.json").read_text("utf-8")))
         except (OSError, ValueError, StepError, KeyError, RuntimeError, ConnectionError):
             env.ledger.add_checklist(f"{aid}: could not restore its v1 links from the saved copy; see {out}")
-    if _crossseed_migrated(env):  # a crossseed left in v1 keeps its own file, even if edited since step 0 (WP-141)
+    if _crossseed_migrated(env):  # a crossseed left in v1 keeps its own file, even if edited since step 0
         restore_config_js(env)
     try:
         _resplit(env)
@@ -277,8 +277,8 @@ def _fchown(fd: int, uid: int, gid: int) -> None:
 def _put_back(dest: Path, data: bytes, mode: int | None) -> bool:
     """Write ``data`` into ``dest``'s own inode (never through a symlink); return whether anything changed.
 
-    A file Stackhull wrote (``ownership.managed_secret``: ``0:<pgid>`` 0640, the hook writer's ``secret=True`` render) is
-    also given the D19 owner and v1's ``mode`` (when known), even when it already holds ``data``; any other file
+    A file StackHull wrote (``ownership.managed_secret``: ``0:<pgid>`` 0640, the hook writer's ``secret=True`` render) is
+    also given the 911:911 owner and v1's ``mode`` (when known), even when it already holds ``data``; any other file
     keeps its owner and mode.
     """
     fd = os.open(dest, os.O_RDWR | _NOFOLLOW | getattr(os, "O_BINARY", 0))
@@ -307,8 +307,8 @@ def restore_config_js(env: Env) -> bool:
 
     The source is this step's saved copy, else step 0's archive, so a rollback that never reached step 8 still
     undoes step 5's split. Nothing is written when neither exists or the live file already holds those bytes and
-    is not Stackhull's. The file Stackhull's split and link edits left (a ``0:<pgid>`` 0640 managed secret, which the ownership
-    passes skip) ends 911:911 with v1's archived mode (MIGRATION section 6, WP-137); any other keeps its owner and mode.
+    is not StackHull's. The file StackHull's split and link edits left (a ``0:<pgid>`` 0640 managed secret, which the ownership
+    passes skip) ends 911:911 with v1's archived mode; any other keeps its owner and mode.
     """
     saved, dest = _dir(env) / "crossseed-config.js", _config_js(env)
     if dest is None:

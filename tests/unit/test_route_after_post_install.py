@@ -1,4 +1,4 @@
-"""WP-146: no Traefik route exists for an app until its install, post_install included, has succeeded (R29)."""
+"""No Traefik route exists for an app until its install, post_install included, has succeeded."""
 
 from __future__ import annotations
 

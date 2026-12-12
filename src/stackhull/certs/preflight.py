@@ -1,4 +1,4 @@
-"""The DNS preflight: do the names point at this host before anything is requested (ARCH section 14).
+"""The DNS preflight: do the names point at this host before anything is requested.
 
 Pure over injected readers (resolver, host interfaces, HTTP fetcher), so tests never touch the
 network. Only a ``fail`` blocks the issue job; ``warn`` results go to the job log and the API.
@@ -16,6 +16,7 @@ from typing import Any
 
 from stackhull.certs.lego import acme_dirs
 from stackhull.core.checks import CheckResult
+from stackhull.core import naming
 
 TOKEN_SECRET = "cloudflare.dns_token"  # noqa: S105 - the secret's name, not a value
 PROBE_TIMEOUT = 5
@@ -78,7 +79,7 @@ def dns_preflight(
     rt: Any, names: tuple[str, ...], *, resolver: Resolver = system_resolver,
     interfaces: Callable[[], set[str]] | None = None, fetch: Fetch = fetch_challenge,
 ) -> list[CheckResult]:  # fmt: skip
-    """Check the saved settings and each name's DNS answer; see the table in WP-15."""
+    """Check the saved settings and each name's DNS answer."""
     s = rt.settings
     http01 = s.certs.challenge == "http01"
     out: list[CheckResult] = []
@@ -99,7 +100,7 @@ def dns_preflight(
         fail("certs.token", "No Cloudflare API token is stored.", "Store a token with Zone:Read and DNS:Edit on the zone.")
     if not s.certs.email:
         fail("certs.email", "No account email is set.", "Set certs.email.")
-    probe_names = [f"cs-probe-{secrets.token_hex(3)}.{n[2:]}" if n.startswith("*.") else n for n in names]
+    probe_names = [f"{naming.CERT_PROBE_PREFIX}{secrets.token_hex(3)}.{n[2:]}" if n.startswith("*.") else n for n in names]
     mine = (interfaces or (lambda: host_addresses(rt.host)))()
     for name in dict.fromkeys(probe_names):
         found = resolver(name)
