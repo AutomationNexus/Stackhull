@@ -15,7 +15,7 @@ type Paths = Schemas['PathsSettingsResponse']
 type Media = Schemas['MediaSettingsResponse']
 
 /**
- * Settings → Storage (WP-58a): the folders and the owner ids in one form with one save bar, then the
+ * Settings → Storage: the folders and the owner ids in one form with one save bar, then the
  * storage check, the ownership tools and the categories and libraries, each in its own Panel.
  */
 export function Storage() {

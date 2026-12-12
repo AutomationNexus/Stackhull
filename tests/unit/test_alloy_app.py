@@ -1,4 +1,4 @@
-"""WP-259: the Alloy bundled app (manifest, the one docker_api allowlist entry, its compose, the unlinked config)."""
+"""The Alloy bundled app (manifest, the one docker_api allowlist entry, its compose, the unlinked config)."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def test_alloy_is_one_of_two_bundled_apps_allowed_to_read_the_docker_api(manifes
 
 
 def test_its_proxy_regex_is_still_byte_identical_after_the_per_app_change():
-    """WP-272 made the regex per app; Alloy's must be exactly what WP-256 shipped or its golden fixture moves."""
+    """The regex is per app; Alloy's must be exactly what it shipped with first or its golden fixture moves."""
     expected = (
         r"^(?:/v[0-9]+\.[0-9]+)?(?:/_ping|/containers/json|/networks|/containers/[0-9a-f]{64}/(?:json|logs))"
         r"(\?[A-Za-z0-9%=&._~:+,-]*)?$"
@@ -77,7 +77,7 @@ def test_positions_are_app_data_outside_the_image_directory_and_the_config_is_th
 
 
 def test_it_has_no_login_so_it_is_a_signed_in_domain_page_or_internal_never_a_lan_port(manifest):
-    """WP-262: the domain behind Stackhull SSO by default, internal on request, and no `lan` (its UI lists every target)."""
+    """The domain behind StackHull SSO by default, internal on request, and no `lan` (its UI lists every target)."""
     assert (manifest.exposure.default, manifest.exposure.allowed) == ("domain", ("internal", "domain"))
     assert (manifest.auth.default, manifest.auth_allowed) == ("sso", ("sso",))
     assert not manifest.own_login and manifest.login_check is None

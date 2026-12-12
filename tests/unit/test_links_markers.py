@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from stackhull.links.markers import (
-    ADOPTED_PROXY_TAG, ADOPTED_SUFFIX, CURRENT_PROXY_TAG, CURRENT_SUFFIX, PROXY_TAGS, SUFFIXES,
-    is_ours_name, is_ours_tag, strip_suffix, with_suffix,
+    ADOPTED_PROXY_TAG, ADOPTED_SUFFIX, CURRENT_PROXY_TAG, CURRENT_SUFFIX, LEGACY_PROXY_TAG, LEGACY_SUFFIX,
+    PROXY_TAGS, SUFFIXES, is_ours_name, is_ours_tag, strip_suffix, with_suffix,
 )
 
 
 def test_with_suffix_writes_todays_spelling():
     assert CURRENT_SUFFIX == " (CS)"
+    assert LEGACY_SUFFIX == " (CS)"  # the pre-flip spelling reads keep accepting
     assert with_suffix("Sonarr") == "Sonarr (CS)"
     assert with_suffix("Mirror") == "Mirror (CS)"
 
@@ -31,6 +32,7 @@ def test_strip_suffix_removes_either_spelling():
 
 def test_proxy_tag_reads_both_spellings_and_writes_the_current_one():
     assert CURRENT_PROXY_TAG == "cs-cf"
+    assert LEGACY_PROXY_TAG == "cs-cf"  # the pre-flip tag reads keep accepting
     assert PROXY_TAGS == (ADOPTED_PROXY_TAG, CURRENT_PROXY_TAG) == ("hull-cf", "cs-cf")
     assert is_ours_tag("cs-cf")
     assert is_ours_tag("hull-cf")

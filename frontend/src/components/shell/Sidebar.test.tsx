@@ -156,7 +156,7 @@ test('a first-load failure draws no badge', async () => {
   expect(attentionLink()).toHaveAttribute('aria-label', 'Needs attention')
 })
 
-// WP-337(c): detail pages keep their section highlighted; only the Dashboard (whose path is the prefix of every
+// detail pages keep their section highlighted; only the Dashboard (whose path is the prefix of every
 // other one) needs an exact match.
 function mountAt(route: string) {
   return render(

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { NAV, NAV_ICONS } from './nav'
 
-// WP-331 regroups the table into six sections; the exact sequence is the sidebar's reading order. WP-333 adds the
-// Needs attention entry straight after Dashboard; WP-336 adds Network map right after Networks & ports; WP-340b adds
+// The table is grouped into six sections; the exact sequence is the sidebar's reading order. It has the
+// Needs attention entry straight after Dashboard; Network map right after Networks & ports; and
 // Logs right after Jobs.
 test('the nav is 26 entries in six sections, in table order', () => {
   expect(NAV).toEqual([

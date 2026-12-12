@@ -1,4 +1,4 @@
-"""WP-08b: the health gate (HTTP, TCP and docker probes, fatal states, the pass line)."""
+"""The health gate (HTTP, TCP and docker probes, fatal states, the pass line)."""
 
 from __future__ import annotations
 
@@ -392,7 +392,7 @@ def test_a_sidecar_probe_failure_names_the_sidecar(web):
     gate.app = with_fake_sidecars(gate.app, redis=SimpleNamespace(
         health=SimpleNamespace(probe=lambda: DockerProbe(container="redis"),
                                probes=lambda: (DockerProbe(container="redis"),))
-    ))  # WP-29 adds the real field
+    ))  # the real field comes later
     result = probe_once(gate.app, gate.rt)
     assert not result.ok and result.detail.startswith("sidecar redis:")
 
@@ -409,7 +409,7 @@ def test_the_pass_line_is_in_exactly_one_source_line():
 
 
 def test_a_nonessential_sidecar_that_is_down_does_not_fail_the_app(web):
-    # WP-275 (D47): the exporter crash-looping on a key it refuses costs its metrics, never the app
+    # the exporter crash-looping on a key it refuses costs its metrics, never the app
     gate, _ = web
     gate.add()
     gate.add("cs-web-exporter", status="restarting")
@@ -437,7 +437,7 @@ def test_a_fake_sidecar_is_a_copy_and_never_poisons_the_session_parse_cache(tmp_
 
 
 def test_http_get_sends_the_host_header_it_is_given(tmp_path):
-    """WP-281: the login check reaches Paperless with the Host it allows, not the bridge address."""
+    """The login check reaches Paperless with the Host it allows, not the bridge address."""
     server, port = host_server("localhost:8000")
     try:
         gate = Gate(tmp_path, port=port)

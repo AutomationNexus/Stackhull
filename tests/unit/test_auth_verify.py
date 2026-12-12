@@ -1,4 +1,4 @@
-"""WP-14b: forwardAuth ``verify`` (302 to the login, filtered Cookie, strip mode), ``safe_rd``, login ``rd``."""
+"""forwardAuth ``verify`` (302 to the login, filtered Cookie, strip mode), ``safe_rd``, login ``rd``."""
 
 from __future__ import annotations
 

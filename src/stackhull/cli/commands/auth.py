@@ -1,4 +1,4 @@
-"""``cs auth``: the admin login's second factor (status, and the host-side disable of R50).
+"""``cs auth``: the admin login's second factor (status, and the host-side disable).
 
 Notes
 -----
@@ -16,6 +16,7 @@ from typing import Any
 from stackhull.cli.client import LocalClient
 from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
+from stackhull.core import naming
 
 TOTP = "/api/auth/totp"
 
@@ -34,7 +35,7 @@ def _status(client: LocalClient, a: Any) -> int:
         say_json(state)
         return 0
     if not state["enabled"]:
-        say("TOTP: off; cs doctor warns while the panel is published")
+        say(f"TOTP: off; {naming.CLI} doctor warns while the panel is published")
         return 0
     say(f"TOTP: on since {state['enrolled_at']}; recovery codes left: {state['recovery_codes_left']}")
     return 0
@@ -44,7 +45,7 @@ def _disable(client: LocalClient, a: Any) -> int:
     """Turn the factor off, confirming first exactly as ``cs setup --reset-admin`` does."""
     if not a.yes:
         if not _common.interactive():
-            warn("cs auth totp disable needs --yes when not run from a terminal")
+            warn(f"{naming.cmd('auth', 'totp', 'disable')} needs --yes when not run from a terminal")
             return 2
         if not ask("Turn off the second factor and delete its recovery codes? [y/N] "):
             say("aborted; nothing was changed")
@@ -62,7 +63,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     totp_act = t.add_subparsers(dest="totp_action", required=True)
     st = totp_act.add_parser("status", help="whether a factor is enrolled and how many codes are left")
     st.add_argument("--json", action="store_true", help="print the API answer as JSON")
-    d = totp_act.add_parser("disable", help="turn the factor off from the host (the recovery path, R50)")
+    d = totp_act.add_parser("disable", help="turn the factor off from the host (the recovery path)")
     d.add_argument("--yes", action="store_true", help="do not ask for confirmation")
 
 

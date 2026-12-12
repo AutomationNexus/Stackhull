@@ -1,4 +1,4 @@
-"""WP-201: the CAA set, the DNSSEC status read and the SMTP TLSA pins in the desired set and the plan.
+"""The CAA set, the DNSSEC status read and the SMTP TLSA pins in the desired set and the plan.
 
 Only documentation addresses (192.0.2.0/24, 2001:db8::/32), example.com and synthetic keys.
 """

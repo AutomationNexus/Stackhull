@@ -23,7 +23,7 @@ test is marked `linux` and/or `docker`; without `CS_TEST_DOCKER=1`, or when no d
 a ping, they skip. CI sets `CS_TEST_DOCKER=1` in the `integration (docker)` job, which runs
 only the light set: tests also marked `docker_heavy` skip with a reason there, because they
 need root, iptables, long image pulls or a test host that reaches the container bridge
-(`test_r6_announce_capture.py`, `test_migrate_adopted_network_probe.py`, `test_probe_v6_real.py`,
+(`test_qbittorrent_ipv6_announce_capture.py`, `test_migrate_adopted_network_probe.py`, `test_probe_v6_real.py`,
 `test_vpn_killswitch.py`, `test_shared_vpn_real.py` and `test_link_network_real.py`). The
 link-network test is also marked as an expected failure: its fixture builds a runtime without a
 database, and the network allocator now records its pick there. To run the heavy set too,
@@ -48,7 +48,7 @@ local default daemon only (`DOCKER_HOST` unset or exactly `unix:///var/run/docke
 DOCKER_REAL=1 PYTHONPATH=./src python -m pytest tests/realdocker -q --no-cov -p no:cacheprovider
 ```
 
-Never add `-n`: under pytest-xdist the tests skip themselves, because each lab's teardown sweeps every `csrd-`
+Never add `-n`: under pytest-xdist the tests skip themselves, because each lab's teardown sweeps every `hullrd-`
 object on the daemon and would remove another worker's lab mid-test. For the same reason, never run two copies of
 the suite against one daemon at once.
 
@@ -57,15 +57,15 @@ the guard refuses (not Linux, no daemon, a remote `DOCKER_HOST`, too old an engi
 all-skipped green run.
 
 Or `tools/real-docker-tests.sh`: on Linux it runs in place, from Windows Git Bash it hands over to WSL (set
-`CSRD_PYTHON` to a Linux Python with the project's dev dependencies, default `~/csrd-venv/bin/python`; extra
-arguments go to pytest). It passes `-rs`, lists any `csrd-` leftovers, and exits non-zero when pytest failed, when
+`HULLRD_PYTHON` to a Linux Python with the project's dev dependencies, default `~/hullrd-venv/bin/python`; extra
+arguments go to pytest). It passes `-rs`, lists any `hullrd-` leftovers, and exits non-zero when pytest failed, when
 no test passed at all, or when anything was left behind.
 
 `test_core_with_more_ports_than_one_multiport_rule` skips when the daemon reports more published ports than one multiport rule can carry (`port_filter.MULTIPORT_MAX`).
 
-Every object the suite creates is prefixed `csrd-`, labelled `io.csrd.test=wp296`, and lives on the
+Every object the suite creates is prefixed `hullrd-`, labelled `io.hullrd.test=1`, and lives on the
 `10.220.0.0/16` / `fd00:220::/48` pool, outside this app's own subnets; the session preflight refuses to start
-while any `csrd-` object is left over and asserts none is left at the end. It never touches another network, container or volume on the daemon. The VPN
+while any `hullrd-` object is left over and asserts none is left at the end. It never touches another network, container or volume on the daemon. The VPN
 test starts the same gluetun image the catalog pins, with a tunnel that can never handshake: the firewall is
 built before the connect, which is the state the filter is asserted in.
 

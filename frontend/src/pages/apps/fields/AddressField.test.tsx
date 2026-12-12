@@ -36,22 +36,22 @@ test('a native radio group of the allowed exposures, each with its meaning and a
   const radios = screen.getAllByRole('radio')
   expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(['internal', 'lan', 'domain'])
   expect(screen.getByLabelText('Domain (current)')).toBeChecked()
-  expect(screen.getByText('Only other apps on the Stackhull network can reach it.')).toBeInTheDocument()
+  expect(screen.getByText('Only other apps on the StackHull network can reach it.')).toBeInTheDocument()
   expect(screen.getByText(/plain http: anyone on your network can open it/)).toBeInTheDocument()
   expect(screen.getByText(/http:\/\/<this server>:8989/)).toBeInTheDocument()
   expect(screen.getByText(/https:\/\/sonarr\.example\.com/)).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('On your domain behind Stackhull sign-in.')
+  expect(screen.getByRole('status')).toHaveTextContent('On your domain behind StackHull sign-in.')
   expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled() // no move chosen
 })
 
 test('the sign-in result follows the chosen exposure, as the server planned it', async () => {
   show()
   await userEvent.click(screen.getByLabelText('LAN port'))
-  expect(screen.getByRole('status')).toHaveTextContent('On a LAN port with its own login: the Stackhull sign-in is skipped there.')
+  expect(screen.getByRole('status')).toHaveTextContent('On a LAN port with its own login: the StackHull sign-in is skipped there.')
   await userEvent.click(screen.getByLabelText('Internal'))
   expect(screen.getByRole('status')).toHaveTextContent('Internal only: nothing is published and no route is made.')
   await userEvent.click(screen.getByLabelText('Domain (current)'))
-  expect(screen.getByRole('status')).toHaveTextContent('On your domain behind Stackhull sign-in.')
+  expect(screen.getByRole('status')).toHaveTextContent('On your domain behind StackHull sign-in.')
 })
 
 test('a domain with its own login says so, and points at the Login switch', async () => {
@@ -65,7 +65,7 @@ test('a domain with its own login says so, and points at the Login switch', asyn
   show(v)
   await userEvent.click(screen.getByLabelText('Domain'))
   expect(screen.getByRole('status')).toHaveTextContent(
-    'On your domain with its own login (Stackhull sign-in can be turned on with the Login switch).')
+    'On your domain with its own login (StackHull sign-in can be turned on with the Login switch).')
 })
 
 test('a domain with no domain set is disabled with the server sentence', () => {
@@ -87,7 +87,7 @@ test('a LAN port for an app with no login of its own is disabled with the senten
     app: 'heimdall', exposure: 'domain', auth_mode: 'sso',
     options: [
       option({ exposure: 'internal', signin: 'none' }),
-      option({ exposure: 'lan', refusal: 'Heimdall has no login of its own, and a LAN port skips the Stackhull sign-in',
+      option({ exposure: 'lan', refusal: 'Heimdall has no login of its own, and a LAN port skips the StackHull sign-in',
         refusal_code: 'lan_no_login' }),  // fmt: skip
       option({ exposure: 'domain', current: true, signin: 'cs', url: 'https://heimdall.example.com' }),
     ],
@@ -132,7 +132,7 @@ test('busy disables the radio group and the move', async () => {
   for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled()
 })
 
-// WP-324 (test 1): each option says what it publishes now and what moving there stops publishing, one line per port;
+// Each option says what it publishes now and what moving there stops publishing, one line per port;
 // an empty list says nothing at all, not "0 ports".
 test('each option lists what it publishes and what moving there stops publishing, one line per port', () => {
   const v = view({
@@ -153,7 +153,7 @@ test('each option lists what it publishes and what moving there stops publishing
   expect(screen.queryByText(/0 ports/)).toBeNull()
 })
 
-// WP-324 (test 1): a forward: required port cannot work at internal; the server sentence is used when sent, otherwise a
+// A forward: required port cannot work at internal; the server sentence is used when sent, otherwise a
 // plain one naming the port. It is said once, never twice in the risk box as well.
 test('a would_close port that needs a router forward says it cannot work while internal', () => {
   const plain = view({
@@ -217,10 +217,10 @@ test('a radio is described by its meaning, its port lists and its forward note',
   show(v)
   expect(screen.getByLabelText('Internal')).toHaveAccessibleDescription(/Only other apps.*Stops publishing: main 42069\/udp on host 42069.*needs a router forward/)
   expect(screen.getByLabelText('LAN port (current)')).toHaveAccessibleDescription(/Publishes: main 8989\/tcp on host 8989/)
-  expect(screen.getByLabelText('Domain')).toHaveAccessibleDescription('Reachable from the internet through the Stackhull edge. https://sonarr.example.com')
+  expect(screen.getByLabelText('Domain')).toHaveAccessibleDescription('Reachable from the internet through the StackHull edge. https://sonarr.example.com')
 })
 
-// WP-324 (test 2): the internal_ports_closed risk the server names on an internal landing is shown in the server's
+// The internal_ports_closed risk the server names on an internal landing is shown in the server's
 // words and gates Move behind the same acknowledgement checkbox the other risks use.
 test('an internal option that closes grandfathered ports shows the sentence and needs the acknowledgement', async () => {
   const said = 'Sonarr would stop publishing host ports 8989/tcp on internal, where it is reachable only inside its stack.'

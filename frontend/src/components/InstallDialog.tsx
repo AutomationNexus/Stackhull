@@ -25,14 +25,14 @@ interface Props {
 }
 
 /** What an install needs, connects to, stores, exposes and protects; Confirm queues `app.install`.
-    WP-262: the preview's exposure is the one a new install takes (the LAN fallback with no domain), so Advanced
+    the preview's exposure is the one a new install takes (the LAN fallback with no domain), so Advanced
     starts on it. An app that needs a domain cannot be confirmed until the operator picks an exposure under Advanced
-    (the API refuses it otherwise). WP-261c: a LAN port that puts something at risk (no login of its own, a first
+    (the API refuses it otherwise). A LAN port that puts something at risk (no login of its own, a first
     visitor who becomes the administrator, no https) carries one warning line per risk, in the server's words, and
     Confirm then sends `acknowledge`: the API refuses a risky LAN install without it, and a 422 shows its message.
-    WP-261g: so does a domain with no Stackhull sign-in in front of the app (its own login is the only one):
+    so does a domain with no StackHull sign-in in front of the app (its own login is the only one):
     the first visitor to open it becomes its admin, so it is said in the domain's words.
-    WP-271: a manifest `install_note` (Immich's RAM) is shown under the summary; it is advice, never a gate. */
+    a manifest `install_note` (Immich's RAM) is shown under the summary; it is advice, never a gate. */
 export function InstallDialog({ preview, name, hasIcon, onClose, onStarted }: Props) {
   const ref = useModal()
   const reason = useId()
@@ -55,8 +55,8 @@ export function InstallDialog({ preview, name, hasIcon, onClose, onStarted }: Pr
   // the risks the API names for the placement in force; shown, and so acknowledged, only while it is in force: a LAN
   // port (any of the three), or a domain once the app's own login is the only one in front of it (`auth_mode: app`)
   const authMode = choices.auth_mode ?? text(auth.mode)
-  // WP-261i: an app with its own login says so; a login-policy app's first install renders the Stackhull sign-in and
-  // moves to its own login once Stackhull confirms it
+  // an app with its own login says so; a login-policy app's first install renders the StackHull sign-in and
+  // moves to its own login once StackHull confirms it
   const login = loginNote({
     own_login: exposure.own_login === true,
     mode: authMode,
@@ -97,7 +97,7 @@ export function InstallDialog({ preview, name, hasIcon, onClose, onStarted }: Pr
       <form onSubmit={submit}>
         <h2><AppIcon id={preview.app} name={name} hasIcon={hasIcon} /> {`Install ${name}`}</h2>
         <p>{`Install ${preview.order.join(', ')}.`}</p>
-        {/* WP-271: the manifest's advisory line about the install's cost; shown, and never a gate */}
+        {/* the manifest's advisory line about the install's cost; shown, and never a gate */}
         {text(preview.install_note) && <p role="note" className="muted">{text(preview.install_note)}</p>}
 
         <h3>Requires</h3>
@@ -149,7 +149,7 @@ export function InstallDialog({ preview, name, hasIcon, onClose, onStarted }: Pr
 
         <h3>Auth</h3>
         {login ? <p>{login}</p> : <p>{`Mode: ${text(auth.mode)}`}</p>}
-        {list(auth.bypass_paths).length > 0 && <p>{`Without Stackhull login: ${list(auth.bypass_paths).join(', ')}`}</p>}
+        {list(auth.bypass_paths).length > 0 && <p>{`Without StackHull login: ${list(auth.bypass_paths).join(', ')}`}</p>}
 
         {routes.length > 0 && (
           <label className="dialog-secret">

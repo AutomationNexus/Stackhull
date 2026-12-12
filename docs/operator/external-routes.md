@@ -1,7 +1,7 @@
 # External routes: taking one over
 
-An external route publishes a service that is not a Stackhull app (another LAN host) on `<host>.<domain>`. When you move
-that service into Stackhull as an app under the same name, one install can do it, with its data, and put everything back
+An external route publishes a service that is not a StackHull app (another LAN host) on `<host>.<domain>`. When you move
+that service into StackHull as an app under the same name, one install can do it, with its data, and put everything back
 if it fails.
 
 ## Install over a route

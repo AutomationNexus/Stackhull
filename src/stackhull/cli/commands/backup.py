@@ -13,6 +13,7 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
+from stackhull.core import naming
 
 ENCRYPTION = "/api/backups/encryption"
 
@@ -51,12 +52,12 @@ def backup(client: LocalClient, a: Any) -> int:
     on = False
     with contextlib.suppress(Exception):
         on = bool(client.get("/api/settings")["backups"]["values"]["encrypt"])
-    say("encryption: on, AES-256-GCM (see SECURITY S17)" if on else "encryption: none (see SECURITY S17)")
+    say(f"encryption: {'on, AES-256-GCM' if on else 'none'} (see docs/updates-and-backups.md)")
     return 0
 
 
 def _print_recovery(text: str) -> None:
-    """Print the recovery key on its own line; ``say()`` would redact it, as in ``cs setup`` (S1)."""
+    """Print the recovery key on its own line; ``say()`` would redact it, as in ``cs setup``."""
     print(text, flush=True)
 
 
@@ -64,18 +65,18 @@ def _encryption(client: LocalClient, a: Any) -> int:
     """``cs backup encryption status|on|off``: the state, then the switch (``on`` prints a new key once)."""
     if a.encryption_action == "status":
         s = client.get(ENCRYPTION)
-        say(f"encryption: {'on, AES-256-GCM' if s['encrypt'] else 'off'} (see SECURITY S17)")
+        say(f"encryption: {'on, AES-256-GCM' if s['encrypt'] else 'off'} (see docs/updates-and-backups.md)")
         if s["key_id"]:
             say(f"key id {s['key_id']}: recovery key "
-                f"{'saved' if s['recovery_key_saved'] else 'NOT saved (cs backup recovery-key)'}")  # fmt: skip
+                f"{'saved' if s['recovery_key_saved'] else 'NOT saved (' + naming.cmd('backup', 'recovery-key') + ')'}")  # fmt: skip
         return 0
     on = a.encryption_action == "on"
     out = client.put(ENCRYPTION, {"encrypt": on})
-    say(f"encryption: {'on, AES-256-GCM' if on else 'off'} (see SECURITY S17)")
+    say(f"encryption: {'on, AES-256-GCM' if on else 'off'} (see docs/updates-and-backups.md)")
     if out.get("recovery_key"):
         say("save this recovery key away from this host; it is the only way into the sets made with it:")
         _print_recovery(out["recovery_key"])
-        say("then run `cs backup recovery-key --ack`")
+        say(f"then run `{naming.cmd('backup', 'recovery-key', '--ack')}`")
     elif out.get("key_id"):
         say("the key is kept, so the sets made with it stay readable")
     return 0
@@ -87,7 +88,7 @@ def _reveal_recovery(client: LocalClient, a: Any) -> int:
     say(f"recovery key for {out['key_id']}:")
     _print_recovery(out["recovery_key"])
     if a.ack:
-        say(f"acknowledged {client.post(f'{ENCRYPTION}/recovery-key/ack')['key_id']}: cs doctor stops warning")
+        say(f"acknowledged {client.post(f'{ENCRYPTION}/recovery-key/ack')['key_id']}: {naming.CLI} doctor stops warning")
     else:
         say("keep it away from this host; add --ack once you have")
     return 0
@@ -156,12 +157,12 @@ def _export_set(client: LocalClient, a: Any) -> int:
         warn(f"{out} exists; pass --yes to overwrite it")
         return 1
     n = client.download(f"/api/backups/{a.set}/export", out)
-    say(f"wrote {out} ({n} bytes); unpack it, then `cs backup restore <the set dir> --manager` on the new host")
+    say(f"wrote {out} ({n} bytes); unpack it, then `{naming.cmd('backup', 'restore', '<the set dir>', '--manager')}` on the new host")
     return 0
 
 
 def restore_manager(a: Any) -> int:
-    """``cs backup restore SET --manager``: runs in this process with the service stopped (ADR-006)."""
+    """``cs backup restore SET --manager``: runs in this process with the service stopped."""
     from stackhull.backups import restore as _restore
 
     cfg = _common.load_bootstrap_config()
@@ -194,7 +195,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     r.add_argument("--label", help="a note stored in the set's index")
     r.add_argument("--no-wait", action="store_true", help="print the job id and return")
     act.add_parser("list", help="the backup sets").add_argument("--json", action="store_true")
-    e = act.add_parser("encryption", help="show or switch the at-rest encryption of new sets (SECURITY S17)")
+    e = act.add_parser("encryption",
+                       help="show or switch the at-rest encryption of new sets (docs/updates-and-backups.md)")
     ea = e.add_subparsers(dest="encryption_action", required=True)
     ea.add_parser("status", help="the setting, the key id and whether the recovery key was saved")
     ea.add_parser("on", help="encrypt new sets from now on (prints the recovery key the first time)")

@@ -1,7 +1,7 @@
-"""WP-249: a version move's warning (a breaking change, a required migration) is shown red, never silently.
+"""A version move's warning (a breaking change, a required migration) is shown red, never silently.
 
-Two sources feed it. Stackhull's own release notes are read locally (they ship in the wheel), so a marker line in a
-section is detected. An app's notes are an upstream link Stackhull never fetches, so its manifest states the warning.
+Two sources feed it. StackHull's own release notes are read locally (they ship in the wheel), so a marker line in a
+section is detected. An app's notes are an upstream link StackHull never fetches, so its manifest states the warning.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from stackhull.apps.manifest import UpdateRisk, UpdateSpec
 from stackhull.updates import release_notes
 
 
-# --- the marker in Stackhull's own release notes ---------------------------------------------------------------
+# --- the marker in StackHull's own release notes ---------------------------------------------------------------
 
 
 @pytest.mark.parametrize(("line", "kind", "note"), [

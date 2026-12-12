@@ -1,4 +1,4 @@
-"""WP-261d: every branch of the ``net.stack_networks`` doctor check (ADR-093)."""
+"""Every branch of the ``net.stack_networks`` doctor check."""
 
 from __future__ import annotations
 

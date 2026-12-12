@@ -1,4 +1,4 @@
-"""WP-159 (D22): the per-app "own" VPN mode is removed; every VPN app uses the one shared tunnel.
+"""The per-app "own" VPN mode is removed; every VPN app uses the one shared tunnel.
 
 Covers the 1590 migration (and :func:`vpn.app_group`, which mirrors it on read), the per-app ``PUT``
 422s, the stale ``cs-<app>-gluetun`` removal by name, and the ``vpn.legacy_own`` doctor check.
@@ -78,7 +78,7 @@ EDGES = {
 @pytest.fixture
 def db(state_dir):
     d = Database(state_dir.db)
-    d.migrate(BEFORE)  # an install from before WP-159
+    d.migrate(BEFORE)  # an install from before the own mode was removed
     yield d
     d.close()
 
@@ -122,7 +122,7 @@ def test_the_migration_and_app_group_agree_on_every_edge_row(db):
                                            "legacy_own": {"provider": "pia"}}  # fmt: skip
     assert got["enabled_one"]["vpn"] == {"enabled": True, "legacy_own": {"provider": "pia"}}
     on = {a for a, g in got.items() if a.startswith("enabled_") and g["vpn"]["enabled"] is True}
-    assert on == {"enabled_one", "enabled_str", "enabled_odd_str", "enabled_real"}  # REV-614 re-review #2
+    assert on == {"enabled_one", "enabled_str", "enabled_odd_str", "enabled_real"}
     assert got["echoes"]["vpn"] == {"enabled": True}
     assert got["nested"]["vpn"]["legacy_own"] == {"provider": "old", "type": None, "endpoint_port": 51820,
                                                   "server_hostnames": ["a.example.com"], "x": {"y": [1, None]}}
@@ -249,7 +249,7 @@ def test_another_project_s_container_of_that_name_is_left_alone(srt):
     assert any("left alone" in line for line in ctx.lines)
 
 
-def test_stop_stops_a_stale_gluetun_but_keeps_it_and_never_uses_remove_orphans(srt, monkeypatch):  # REV-614 #4
+def test_stop_stops_a_stale_gluetun_but_keeps_it_and_never_uses_remove_orphans(srt, monkeypatch):
     ctx = StubCtx(srt)
     member(srt, "a", {"enabled": True})
     monkeypatch.setattr(redeploy, "_need_installed", lambda rt, a: srt.registry.get(a))
@@ -261,7 +261,7 @@ def test_stop_stops_a_stale_gluetun_but_keeps_it_and_never_uses_remove_orphans(s
     assert not any(c.args.get("remove_orphans") for c in srt.docker.calls)
 
 
-def test_the_shared_tunnel_is_never_a_stale_gluetun(srt):  # REV-614 #6
+def test_the_shared_tunnel_is_never_a_stale_gluetun(srt):
     ctx = StubCtx(srt)
     srt.docker.add_container("cs-vpn-gluetun", project="cs-vpn", service="vpn-gluetun", labels=MANAGED)
     assert not redeploy.remove_stale_gluetun(ctx, vpn.SHARED_ID)
@@ -291,12 +291,12 @@ def app_ups(rt):
     return [c.args for c in rt.docker.calls if c.method == "compose_up" and c.args["project"] == "cs-a"]
 
 
-def test_a_redeploy_stops_the_stale_gluetun_before_its_up_and_the_up_drops_it(life, monkeypatch, port):  # REV-614 #3
+def test_a_redeploy_stops_the_stale_gluetun_before_its_up_and_the_up_drops_it(life, monkeypatch, port):
     rt, ctx, order = _redeploy(life, monkeypatch, port, lambda: None)
     rt.docker.calls.clear()
     redeploy.redeploy_app(ctx, "a")
     assert order.index(("stop_container", "cs-a-gluetun")) < order.index("gate")
-    assert rt.docker.inspect_container("cs-a-gluetun") is None  # an orphan of cs-a: `up --remove-orphans` (REV-166)
+    assert rt.docker.inspect_container("cs-a-gluetun") is None  # an orphan of cs-a: `up --remove-orphans`
     assert ("remove_container", "cs-a-gluetun") not in order  # nothing left for remove_stale_gluetun
     assert len(app_ups(rt)) == 1
 
@@ -309,7 +309,7 @@ def test_a_redeploy_whose_gate_fails_after_its_up_has_no_old_tunnel_to_go_back_t
     with pytest.raises(redeploy.LifecycleError):
         redeploy.redeploy_app(ctx, "a")
     assert ("remove_container", "cs-a-gluetun") not in order  # never removed by name before a passed gate
-    assert rt.docker.inspect_container("cs-a-gluetun") is None  # the up's orphan cleanup took it (REV-166)
+    assert rt.docker.inspect_container("cs-a-gluetun") is None  # the up's orphan cleanup took it
     assert "start_container" not in {c.method for c in rt.docker.calls if c.args.get("name") == "cs-a-gluetun"}
 
 
@@ -340,7 +340,7 @@ def test_the_doctor_is_quiet_without_old_settings(srt):
     assert check(srt) is None
 
 
-# --- the vpn.pending_join doctor check (REV-614 #8) --------------------------------------------------------
+# --- the vpn.pending_join doctor check --------------------------------------------------------
 
 
 def pending_check(rt):
@@ -363,9 +363,9 @@ def test_the_doctor_names_apps_that_have_not_joined_the_shared_vpn(srt):
     assert (res.id, res.status) == ("vpn.pending_join", "warn")
     assert res.data == {"apps": ["a"], "on_old_tunnel": ["a"]}
     assert "redeploy" in res.hint.lower() and "join the shared VPN" in res.hint
-    assert res.summary.endswith("still on their old per-app tunnel: a")  # named, not only in data (WP-166)
+    assert res.summary.endswith("still on their old per-app tunnel: a")  # named, not only in data
     assert "vpn.ipv6 checks the shared tunnel only" in res.hint
-    assert "vpn.egress checks only its IPv4 route, DNS and sidecar routes, not IPv6" in res.hint  # REV-166 M2
+    assert "vpn.egress checks only its IPv4 route, DNS and sidecar routes, not IPv6" in res.hint
     srt.docker.containers["cs-a"].inspect_extra = {"HostConfig": {"NetworkMode": "stackhull"}}
     assert "old per-app tunnel:" not in pending_check(srt).summary  # pending, but not in its old tunnel
 
@@ -377,7 +377,7 @@ def test_the_pending_join_check_is_quiet_when_every_vpn_app_is_on_the_tunnel(srt
 
 
 @pytest.mark.parametrize("value", [True, 1, 2.5, "true", "TRUE", " yes ", "1", "on"])
-def test_an_odd_stored_enabled_that_looks_on_fails_closed_onto_the_tunnel(value):  # REV-614 re-review #2
+def test_an_odd_stored_enabled_that_looks_on_fails_closed_onto_the_tunnel(value):
     assert vpn.is_on(value) and vpn.is_shared({"enabled": value})
     assert vpn.app_group({"enabled": value}) == {"enabled": True}
 
@@ -399,7 +399,7 @@ def test_a_put_still_takes_a_json_boolean_only(value):
 
 @pytest.mark.parametrize("old_health", ["healthy", "unhealthy"])
 def test_a_join_that_fails_before_its_up_goes_back_onto_the_old_tunnel_or_stays_stopped(
-        life, monkeypatch, port, old_health):  # WP-166, REV-614 #3; fail closed  # fmt: skip
+        life, monkeypatch, port, old_health):  # fail closed  # fmt: skip
     """A redeploy-level join: the real ``_free_ports`` stops main and the old gluetun, then the app's pull fails.
 
     The rollback starts the old gluetun again (it was never removed), then main in it only when it is healthy.

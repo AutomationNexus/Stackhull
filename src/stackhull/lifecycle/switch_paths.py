@@ -1,4 +1,4 @@
-"""Where a switch recipe path lives on the host and in the container (WP-230).
+"""Where a switch recipe path lives on the host and in the container.
 
 A recipe path (``switch.from.<source>.files[].src`` and ``.dst``) is relative to the **app root**
 ``<config_root>/<Name>``: ``AppManifest._switch_problems`` requires each ``dst`` to start with the ``subpath`` of

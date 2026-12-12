@@ -1,4 +1,4 @@
-"""WP-129: the run's disk need (snapshot + both pinned backups), rebased snapshot globs, prune, finalize."""
+"""The run's disk need (snapshot + both pinned backups), rebased snapshot globs, prune, finalize."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ EXCLUDES = ["library/Cache/**", "library/Metadata/**"]
 
 def test_rebased_globs_exclude_below_the_mount(tmp_path):
     _, lib = _plex(tmp_path)
-    assert archive.estimate(lib, EXCLUDES) == 1270  # unrebased: the globs never match (the WP-129 bug)
+    assert archive.estimate(lib, EXCLUDES) == 1270  # unrebased: the globs never match (the old bug)
     assert archive.estimate(lib, EXCLUDES, glob_base="library") == 70
     assert archive.measure(lib, EXCLUDES, "library") == (70, False)
     assert archive.measure(lib, ["library/**"], "library") == (0, False)  # the mount itself is excluded

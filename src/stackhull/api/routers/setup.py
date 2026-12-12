@@ -1,6 +1,6 @@
 """``system/setup`` routes the wizard needs: state, preflight, the apply job and the install plan.
 
-ARCH sections 21 and 22.
+These are the routes the setup wizard calls.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ class SetupStatus(BaseModel):
     """Which wizard steps are done (``domain``: a domain is set or was skipped).
 
     ``install_live`` resumes the install step instead of the dashboard: the plan still has a
-    pending, running or failed row, so the wizard must show it (WP-49).
+    pending, running or failed row, so the wizard must show it.
     """
 
     admin: bool
@@ -67,9 +67,9 @@ class SetupInstallPlan(BaseModel):
 class InstallStart(BaseModel):
     """The apps the wizard selected (``start`` only; the other actions ignore it)."""
 
-    # WP-261g (SEC-W1b LOW-3): bounded like a stack's list, before the handler runs: ``MAX_APPS`` ids, each an app id
+    # Bounded like a stack's list, before the handler runs: ``MAX_APPS`` ids, each an app id
     apps: list[AppId] = Field(default_factory=list, max_length=MAX_APPS)
-    # WP-261c: the apps whose risk the operator was shown (a LAN port, or a domain with no SSO in front); a new install
+    # the apps whose risk the operator was shown (a LAN port, or a domain with no SSO in front); a new install
     # on a risky placement needs it (a 422 names them)
     acknowledge: AckList = []
 
@@ -106,7 +106,7 @@ def _network_exists(rt: Any) -> bool:
 def setup_status(rt: Runtime) -> dict[str, bool]:
     """Report which of admin, storage, network and the domain choice exist, and a live wizard install plan.
 
-    A running stack install (WP-254) is not the wizard's plan: it never sends an operator back to the wizard.
+    A running stack install is not the wizard's plan: it never sends an operator back to the wizard.
     """
     try:
         network = _network_exists(rt)
@@ -156,7 +156,7 @@ def _not_migrating(rt: Any) -> None:
 def install_plan(rt: Runtime) -> dict[str, Any]:
     """Return the wizard's install plan: its rows and the job to follow (empty before the first start).
 
-    A stack's plan (WP-254) is not shown here: the wizard sees the empty plan while one is stored.
+    A stack's plan is not shown here: the wizard sees the empty plan while one is stored.
     """
     found = setup_install.plan(rt)
     return found if found["source"] == setup_install.SETUP else {"rows": [], "job_id": None, "source": None}
@@ -167,12 +167,12 @@ def install_action(
     action: Literal["start", "retry", "skip"], rt: Runtime, response: Response,
     body: InstallStart = InstallStart(),
 ) -> dict[str, int | None]:  # fmt: skip
-    """Start the selected apps, or retry/skip the failed one; the manager runs the rest (WP-49).
+    """Start the selected apps, or retry/skip the failed one; the manager runs the rest.
 
     ``start`` on a live plan and ``retry``/``skip`` without a failed row are 409s, an unknown
-    app id or a kernel module the order needs and the host has not loaded is a 422 (WP-73: the
+    app id or a kernel module the order needs and the host has not loaded is a 422 (the
     wizard renders a 422's message, while a 409 means another tab started the plan). An app that needs a domain
-    on a host with none is a 422 naming it (WP-262). Each app
+    on a host with none is a 422 naming it. Each app
     is a normal ``app.install`` job, so the job list and its log are the same as for a
     dashboard install.
     """
@@ -187,8 +187,8 @@ def install_action(
 def plan_job(response: Response, call: Callable[[], int | None]) -> dict[str, int | None]:
     """Run one install-plan action and answer 202 with its job; the plan's refusals become API errors.
 
-    The setup routes and the stack routes (WP-254) share this mapping: an unknown app, a missing kernel
-    module and an app that needs a domain (WP-262) are 422s, a plan that refuses the action is a 409.
+    The setup routes and the stack routes share this mapping: an unknown app, a missing kernel
+    module and an app that needs a domain are 422s, a plan that refuses the action is a 409.
     """
     try:
         job_id = call()

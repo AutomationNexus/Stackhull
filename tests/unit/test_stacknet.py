@@ -1,4 +1,4 @@
-"""WP-284: the pure per-stack network model and the Docker connect/disconnect primitives."""
+"""The pure per-stack network model and the Docker connect/disconnect primitives."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def test_stack_of_never_raises_without_a_group():
 
 def test_name_prefixes_a_stack_and_keeps_core():
     assert [stacknet.name(s) for s in ("arr", "observe", "custom")] == ["cs-arr", "cs-observe", "cs-custom"]
-    assert stacknet.name(stacknet.CORE) == stacknet.CORE  # the caller supplies the Stackhull network's real name
+    assert stacknet.name(stacknet.CORE) == stacknet.CORE  # the caller supplies the StackHull network's real name
     assert stacknet.name("arr", prefix="x-") == "x-arr"
 
 
@@ -68,8 +68,8 @@ def test_labels_and_is_ours():
 
 
 def test_is_ours_accepts_the_legacy_link_label_on_the_observe_stack():
-    # D50: cs-observe IS the observe stack net; a network made before D50 still carries the ADR-093 link label,
-    # and the migration (WP-287) recreates it with the stack label. One network, either label.
+    # cs-observe IS the observe stack net; a network made earlier still carries the old link label,
+    # and the migration recreates it with the stack label. One network, either label.
     legacy = {"Labels": {linknet.MANAGED_LABEL: "true", linknet.NETWORK_LABEL: "link:observe"}}
     assert stacknet.is_ours(legacy, "observe")
     assert stacknet.is_ours({"Labels": stacknet.labels("observe")}, "observe")
@@ -161,7 +161,7 @@ def test_a_link_to_the_builtin_app_joins_nothing():
 
 
 def test_maintainerr_joins_cs_media_by_the_tautulli_link_alone():
-    # WP-299: only the media-stats row is needed (Plex not linked); media-server would have pulled it there by accident
+    # only the media-stats row is needed (Plex not linked); media-server would have pulled it there by accident
     apps = {a: load_manifest(BUNDLED / a / "app.yml") for a in ("maintainerr", "tautulli", "plex")}
     got = stacknet.memberships(apps, [_row("maintainerr", "tautulli")])
     assert got["maintainerr"] == frozenset({"media"}) and got["tautulli"] == frozenset()

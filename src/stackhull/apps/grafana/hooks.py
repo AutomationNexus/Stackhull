@@ -1,4 +1,4 @@
-"""grafana hooks: a provisioned datasource per linked store (WP-258) and a contact point for the alert sink (WP-260a).
+"""grafana hooks: a provisioned datasource per linked store and a contact point for the alert sink.
 
 Notes
 -----
@@ -8,13 +8,14 @@ datasource, so an unlink replaces the file with one that holds only ``deleteData
 is a no-op once the datasource is gone, survives every restart and is replaced by the next link of the same provider.
 
 The ``alert-sink`` link writes ``alerting/cs-<provider>.yml``: a webhook contact point that carries the provider's
-credential, so the file is written with the secret flag. Stackhull never provisions a notification policy (a provisioned one
+credential, so the file is written with the secret flag. StackHull never provisions a notification policy (a provisioned one
 takes over Grafana's whole policy tree and makes it read-only in the UI): the operator picks the contact point as the
 default one, which the app's checklist says. An unlink writes ``deleteContactPoints`` for the same uid.
 """
 
 from __future__ import annotations
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import LinkFailed, ManagedRef
 import stackhull.links.observe as obs
 
@@ -24,7 +25,7 @@ def _link(ctx, provider, kind, *, default):
         raise LinkFailed(f"{provider.name} has no port to read")
     ctx.files.write("stack", obs.datasource_file(provider.id),
                     obs.datasource(provider.id, provider.name, kind, provider.url, default=default))  # fmt: skip
-    return [ManagedRef("datasource", f"cs-{provider.id}", provider.name)]
+    return [ManagedRef("datasource", naming.grafana_uid(provider.id), provider.name)]
 
 
 def _unlink(ctx, provider):
@@ -78,7 +79,7 @@ def link_alert_sink(ctx, provider):
     except ValueError as e:
         raise LinkFailed(f"{provider.name}: {e}") from None
     ctx.files.write("stack", obs.contact_point_file(provider.id), text, secret=True)
-    return [ManagedRef("contact-point", f"cs-{provider.id}", provider.name)]
+    return [ManagedRef("contact-point", naming.grafana_uid(provider.id), provider.name)]
 
 
 def unlink_alert_sink(ctx, provider):

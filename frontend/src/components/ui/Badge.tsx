@@ -1,4 +1,4 @@
-// Badge and StatusDot (WP-51b): colour is never the only cue — a dot sits next to its word, and a
+// Badge and StatusDot: colour is never the only cue — a dot sits next to its word, and a
 // standalone dot takes a label so it is announced as an image instead of vanishing.
 import type { ReactNode } from 'react'
 

@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-// WP-345b: a new LAN subnet that holds the CS network answers 409 until the same body is re-sent acknowledged. The
-// 409 is WP-345a's backend rule; this spec drives only the panel it opens, so `PUT /api/vpn` is answered by the test
+// a new LAN subnet that holds the CS network answers 409 until the same body is re-sent acknowledged. The
+// 409 is the backend's rule; this spec drives only the panel it opens, so `PUT /api/vpn` is answered by the test
 // (nothing is stored, the seeded server's tunnel is untouched, no real host sees a write). Same axe tags, widths and
 // reduced motion as visual.spec.ts.
 
@@ -13,7 +13,7 @@ const SUBNET = '10.0.0.0/8' // an example range, not a real network
 
 test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
 
-/** The WP-52 switch in the shell: click it until the root attribute shows the wanted theme. */
+/** The theme switch in the shell: click it until the root attribute shows the wanted theme. */
 async function setTheme(page: Page, theme: 'dark' | 'light') {
   const current = () => page.evaluate(() => document.documentElement.dataset.theme ?? 'dark')
   if ((await current()) !== theme) await page.getByRole('button', { name: 'Switch theme' }).click()

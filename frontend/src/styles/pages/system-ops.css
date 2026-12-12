@@ -1,4 +1,4 @@
-/* System operations (WP-59a): Doctor, Stats, Connections, Cleanup. Only what the shared blocks in
+/* System operations: Doctor, Stats, Connections, Cleanup. Only what the shared blocks in
    components.css do not already cover — the doctor's message and hint cells, the disk-use cell, the link
    matrix cells and the cleanup digests. Tokens only; no new colour or spacing values. See docs/design-system.md. */
 
@@ -14,8 +14,8 @@
 .use-cell { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .use-cell .meter { width: 80px; }
 
-/* Stats history (v1.5 M4): the range control beside Refresh, and token-styled range charts where the
-   accent sits on the data line only (ADR-089). The figures repeat in a disclosure table. */
+/* Stats history: the range control beside Refresh, and token-styled range charts where the
+   accent sits on the data line only. The figures repeat in a disclosure table. */
 .history-tools { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .chart { margin: 0; }
 .chart svg { display: block; width: 100%; height: 140px; }

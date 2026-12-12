@@ -5,7 +5,7 @@ import { Panel } from '../ui/Panel'
 import { RecoveryKeyButton } from './RecoveryKeyButton'
 
 /**
- * "Save your recovery key" (ADR-067): shown wherever a set may already be encrypted but the operator
+ * "Save your recovery key": shown wherever a set may already be encrypted but the operator
  * has not acknowledged the key yet — the wizard's Review step and the dashboard.
  *
  * The server owns the visibility. `recovery_key_saved` comes from `GET /api/backups/encryption` (no key

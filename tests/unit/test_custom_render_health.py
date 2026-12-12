@@ -1,4 +1,4 @@
-"""WP-35a: how a custom app renders (host network, privileged, host mount, label) and is health-probed."""
+"""How a custom app renders (host network, privileged, host mount, label) and is health-probed."""
 
 from __future__ import annotations
 

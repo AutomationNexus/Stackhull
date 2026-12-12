@@ -1,4 +1,4 @@
-"""WP-09 part b: the OS and state-directory doctor checks."""
+"""The OS and state-directory doctor checks."""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ def test_perms_holds_an_update_snapshot_s_files_copy_to_the_files_rule(tree):
 
 @linux
 def test_perms_holds_a_net_segment_snapshot_to_the_files_rule(tree):
-    """The migration's own copy (snapshots/_netseg/<app>/) keeps the stack's files/ modes (WP-291, found by the gate)."""
+    """The migration's own copy (snapshots/_netseg/<app>/) keeps the stack's files/ modes (found by the gate)."""
     root = tree.paths.root
     snap = root / "snapshots" / "_netseg" / "web"
     for d in (root / "snapshots", root / "snapshots" / "_netseg", snap):
@@ -208,7 +208,7 @@ def test_perms_wants_lego_s_tree_owned_by_65534_and_names_the_owner(tree, monkey
 
 @linux
 def test_perms_holds_a_dns_run_s_token_dir_to_lego_s_owner(tree, monkeypatch):
-    """M3 gate run 3: a doctor run while lego held acme/run/<job>/ reported it as wrong."""
+    """Seen on a real host: a doctor run while lego held acme/run/<job>/ reported it as wrong."""
     root = tree.paths.root
     put(root / "acme", 0o700, directory=True)
     put(root / "acme" / "run", 0o700, directory=True)
@@ -222,7 +222,7 @@ def test_perms_holds_a_dns_run_s_token_dir_to_lego_s_owner(tree, monkeypatch):
 
 @linux
 def test_perms_holds_a_kept_pre_restore_copy_to_the_moved_parts_rules(tree):
-    """M3 gate run 4: the copy a manager restore keeps failed the doctor on certs/ and files/."""
+    """Seen on a real host: the copy a manager restore keeps failed the doctor on certs/ and files/."""
     name = ".pre-restore-20261017T132828Z"
     pre = tree.paths.root / name
     put(pre, 0o700, directory=True)

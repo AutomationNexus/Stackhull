@@ -1,4 +1,4 @@
-"""WP-18 part a2: install/remove/redeploy allocate and release ports and addresses."""
+"""install/remove/redeploy allocate and release ports and addresses."""
 
 from __future__ import annotations
 
@@ -211,7 +211,7 @@ def test_docker_and_host_probes_run_outside_the_db_write_transaction(life, serve
 
 
 def test_the_dry_render_plan_reads_the_persisted_auto_address(life, server, tmp_path):
-    """WP-272 review 2: a redeploy reuses an ``auto`` address, so the options dry render must read the same row."""
+    """A redeploy reuses an ``auto`` address, so the options dry render must read the same row."""
     rt = make(life, server, tmp_path)
     m, opts = manifest_of(rt), {"network": {"static_v4": "auto"}}
     alloc.allocate_app(rt, m, opts, "lan")
@@ -227,7 +227,7 @@ def test_the_dry_render_plan_normalizes_a_literal_address(life, server, tmp_path
     assert plan.addresses == {"main": {"v4": "172.30.0.9"}}  # ipam.allocate_address's canonical form
 
 
-# --- WP-150: the internal sidecar network's subnets (ADR-079) ---------------------------------------------
+# --- the internal sidecar network's subnets ---------------------------------------------
 
 SIDECAR_MANIFEST = MANIFEST.replace("exposure:", "sidecars:\n  cache:\n    image: example.com/cache\n    tag: \"1\"\n    runs_as: image\n"
                                     "capabilities: [vpn]\nexposure:", 1)
@@ -268,7 +268,7 @@ def test_an_app_without_sidecars_or_without_the_vpn_gets_none(life, server, tmp_
     assert alloc.vpn_subnets(rt.db, "web") == ()
 
 
-# -- WP-285: statics live on the app's stack network once ``stack_networks`` has a row for its stack
+# -- statics live on the app's stack network once ``stack_networks`` has a row for its stack
 
 
 def _stack_row(rt, stack="manage"):

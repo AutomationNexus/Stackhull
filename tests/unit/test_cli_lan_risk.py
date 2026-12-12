@@ -1,4 +1,4 @@
-"""WP-261c, WP-261g: ``cs install`` shows the risks of a new install and acknowledges them only on a yes or ``--yes-risk``.
+"""``cs install`` shows the risks of a new install and acknowledges them only on a yes or ``--yes-risk``.
 
 The CLI goes through the local API, which refuses a risky LAN install with no acknowledgement (a 422); the CLI is
 the other half: it prints the same sentences, asks on a terminal, and sends ``acknowledge`` only after that.
@@ -48,7 +48,7 @@ def terminal(monkeypatch, answer):
 def test_off_a_terminal_a_risky_install_is_refused_with_the_sentence_and_the_flag_to_pass(world, capsys):
     assert world.run("install", "base") == 2
     err = capsys.readouterr().err
-    assert "Base has no login of its own, and a LAN port skips the Stackhull sign-in" in err
+    assert "Base has no login of its own, and a LAN port skips the StackHull sign-in" in err
     assert "pass --yes-risk to accept it" in err and "on the LAN" in err
     assert jobs(world) == 0  # refused before anything was sent
 
@@ -103,7 +103,7 @@ def test_the_flag_without_a_requires_or_a_risk_sends_what_is_needed_only(cli):
 
 def test_a_risk_in_the_preview_is_acknowledged_by_name(cli):
     cli.build()
-    note = "Plex has no login of its own, and a LAN port skips the Stackhull sign-in: anyone on your network can open it."
+    note = "Plex has no login of its own, and a LAN port skips the StackHull sign-in: anyone on your network can open it."
     preview = {"missing_requires": [], "one_shot": [], "installed": False,
                "exposure": {"lan_risks": ["no_login"], "lan_risk_messages": {"no_login": note}}}  # fmt: skip
     t = Fake({("POST", "/api/apps/plex/install/preview"): [jdoc(preview)], ("POST", "/api/apps/plex/install"): [jdoc({"job_id": 1}, 202)]})
@@ -112,7 +112,7 @@ def test_a_risk_in_the_preview_is_acknowledged_by_name(cli):
     assert (json.loads(body) if isinstance(body, str | bytes) else body)["acknowledge"] == ["plex"]
 
 
-# -- WP-323a: an internal landing that closes the host ports the app published ---------------------
+# -- an internal landing that closes the host ports the app published ---------------------
 
 INTERNAL_NOTE = ("Web would stop publishing host ports 39000/tcp on internal, where it is reachable only inside "
                  "its stack.")
@@ -151,7 +151,7 @@ def test_on_a_terminal_the_closed_ports_are_printed_before_the_prompt(cli, monke
     assert INTERNAL_NOTE in capsys.readouterr().err  # the sentence came before the question
 
 
-# -- WP-261g: the flag's new name, and a domain with no SSO in front ------------------------------
+# -- the flag's new name, and a domain with no SSO in front ------------------------------
 
 DOMAIN_NOTE = "Anyone on the internet who opens Seerr before you finish its setup becomes its admin. Finish setup right after install."
 LAN_NOTE = "Seerr: the first visitor to open it on your network sets it up and becomes its admin, so set it up right after the install."

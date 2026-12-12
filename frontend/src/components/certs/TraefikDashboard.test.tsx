@@ -1,4 +1,4 @@
-/* WP-337(d): the opt-in Traefik dashboard needs a domain, saves its switch, and says what it exposes. */
+/* the opt-in Traefik dashboard needs a domain, saves its switch, and says what it exposes. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'

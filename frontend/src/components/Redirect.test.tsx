@@ -1,4 +1,4 @@
-/* WP-337(d): a renamed route keeps its query string and hash, so a bookmarked filter still lands on the view. */
+/* a renamed route keeps its query string and hash, so a bookmarked filter still lands on the view. */
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { expect, test } from 'vitest'

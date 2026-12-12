@@ -1,4 +1,4 @@
-"""WP-215e: ``/api/stalwart/upgrade``: the preflight, the typed phrases, the re-auth and the queued job."""
+"""``/api/stalwart/upgrade``: the preflight, the typed phrases, the re-auth and the queued job."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def test_the_preflight_shows_every_refusal_with_its_fix_and_the_phrases(api):
     assert r.status_code == 200
     body = r.json()
     assert body["ok"] is False and body["refusals"] == [REFUSED.__dict__]
-    assert "data_dir" not in body and "/srv/config" not in r.text  # N9: no host path
+    assert "data_dir" not in body and "/srv/config" not in r.text  # no host path
     assert body["phrase"] == su.PHRASE and body["rollback_phrase"] == su.ROLLBACK_PHRASE and body["last"] is None
 
 
@@ -157,7 +157,7 @@ def test_the_routes_are_marked_sensitive(api):
     assert upgrade_job.LOCKS == ("app:stalwart", "network")
 
 
-# ---- WP-348b: the Exchange routes ---------------------------------------------------------------
+# ---- the Exchange routes ---------------------------------------------------------------
 
 
 def test_the_exchange_routes_need_a_login(api):

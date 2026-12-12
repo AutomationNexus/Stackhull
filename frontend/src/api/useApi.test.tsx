@@ -1,4 +1,4 @@
-/* WP-328 (audit UI-8/UI-9): the data layer's promises. Stale data survives a failed reload, a path change
+/* the data layer's promises. Stale data survives a failed reload, a path change
    drops it, a superseded request is aborted (and its late answer ignored), identical in-flight GETs share
    one `fetch`, and the opt-in focus refresh is debounced. Every stub answer is local; nothing is stored. */
 import { act, render, renderHook, waitFor } from '@testing-library/react'
@@ -33,7 +33,7 @@ async function flush() {
   })
 }
 
-// WP-333 (N4): `refreshing` needs an answer on screen; `fetching` is any request in flight, so the retry of a
+// `refreshing` needs an answer on screen; `fetching` is any request in flight, so the retry of a
 // failed first load (no data yet) is visible to its caller.
 test('fetching covers the retry after a failed first load, where refreshing stays false', async () => {
   const retry = deferred()

@@ -1,4 +1,4 @@
-"""WP-12: the re-auth window for sensitive actions."""
+"""The re-auth window for sensitive actions."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def test_password_change_revokes_the_other_logins(api):
     assert Browser(api).login(PASSWORD).status_code == 401
 
 
-def test_the_vpn_verify_job_needs_a_recent_reauth_from_a_panel_session(api, monkeypatch):  # WP-166
+def test_the_vpn_verify_job_needs_a_recent_reauth_from_a_panel_session(api, monkeypatch):
     clock = freeze(monkeypatch)
     b = Browser(api)
     b.login()

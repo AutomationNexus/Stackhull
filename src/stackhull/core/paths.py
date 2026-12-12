@@ -1,4 +1,4 @@
-"""State directory resolution and the root-owned state tree (ARCH section 3, S2)."""
+"""State directory resolution and the root-owned state tree."""
 
 from __future__ import annotations
 
@@ -10,12 +10,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 
+from stackhull.core import naming
+
 log = logging.getLogger(__name__)
 
-ENV_VAR = "CS_STATE_DIR"
-DEFAULT_CS_TOML = Path("/etc/stackhull/cs.toml")
+ENV_VAR = naming.env("STATE_DIR")
+NEXT_ENV_VAR = "HULL_STATE_DIR"  # read before ENV_VAR, so a unit can set the name later releases read
+ENV_VARS = (NEXT_ENV_VAR, ENV_VAR)
+DEFAULT_CONFIG = Path("/etc/stackhull") / naming.CONFIG_FILE
 DEFAULT_STATE_DIR = Path("/var/lib/stackhull")
 _SUBDIRS = ("secrets", "docker-config", "stacks", "jobs", "locks", "packs")
+_WARNED: set[tuple[str | None, str | None]] = set()  # each differing pair is logged once per process
 
 
 def _absolute(value: object, source: str) -> Path:
@@ -25,21 +30,27 @@ def _absolute(value: object, source: str) -> Path:
 
 
 def state_dir(
-    env: Mapping[str, str] | None = None, cs_toml: Path = DEFAULT_CS_TOML
+    env: Mapping[str, str] | None = None, config_path: Path = DEFAULT_CONFIG
 ) -> Path:
-    """Resolve the state dir: ``CS_STATE_DIR``, then ``cs.toml``, then the default.
+    """Resolve the state dir: ``HULL_STATE_DIR``, ``CS_STATE_DIR``, then ``cs.toml``, then the default.
 
-    Nothing is created here; a relative path is an error, never a guess.
+    Nothing is created here; a relative path is an error, never a guess. When both variables are set and differ,
+    the first wins and one warning names both.
     """
     env = os.environ if env is None else env
-    if env.get(ENV_VAR):
-        return _absolute(env[ENV_VAR], ENV_VAR)
+    both = (env.get(NEXT_ENV_VAR), env.get(ENV_VAR))
+    if all(both) and both[0] != both[1] and both not in _WARNED:
+        _WARNED.add(both)
+        log.warning("%s=%s and %s=%s differ; %s is used", NEXT_ENV_VAR, both[0], ENV_VAR, both[1], NEXT_ENV_VAR)
+    for name in ENV_VARS:
+        if env.get(name):
+            return _absolute(env[name], name)
     try:
-        data = tomllib.loads(Path(cs_toml).read_text(encoding="utf-8"))
+        data = tomllib.loads(Path(config_path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         data = {}
     if "state_dir" in data:
-        return _absolute(data["state_dir"], str(cs_toml))
+        return _absolute(data["state_dir"], str(config_path))
     return DEFAULT_STATE_DIR
 
 
@@ -52,7 +63,7 @@ class StatePaths:
     @property
     def db(self) -> Path:
         """The SQLite database file."""
-        return self.root / "cs.db"
+        return self.root / naming.DB_FILE
 
     @property
     def secrets(self) -> Path:

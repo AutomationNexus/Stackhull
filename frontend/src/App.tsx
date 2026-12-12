@@ -12,7 +12,7 @@ import { useRouteTitle } from './lib/routeTitle'
 import { Login } from './pages/Login'
 import { NotFound } from './pages/NotFound'
 
-// Every routed page except Login is its own chunk (WP-334), fetched when its route is first visited. Login stays
+// Every routed page except Login is its own chunk, fetched when its route is first visited. Login stays
 // in the entry chunk: it is where an anonymous visitor lands, so it needs no extra round trip for code.
 const Dashboard = lazyPage(() => import('./pages/Dashboard'), 'Dashboard')
 const Attention = lazyPage(() => import('./pages/Attention'), 'Attention')
@@ -45,7 +45,7 @@ const Logs = lazyPage(() => import('./pages/Logs'), 'Logs')
 const Store = lazyPage(() => import('./pages/store/Store'), 'Store')
 const CustomAppForm = lazyPage(() => import('./pages/store/CustomAppForm'), 'CustomAppForm')
 
-// Dev-only style guide (WP-51a): Vite drops this branch and its chunk from the production build.
+// Dev-only style guide: Vite drops this branch and its chunk from the production build.
 const StyleGuide = import.meta.env.DEV ? lazy(() => import('./dev/StyleGuide')) : () => null
 
 function RequireAuth() {
@@ -106,7 +106,7 @@ export function App() {
           <Route path="logs" element={<Logs />} />
           <Route path="apps" element={<InstalledApps />} />
           <Route path="apps/:id" element={<AppDetail />} />
-          {/* Renames (WP-331): old addresses redirect, keeping query string and hash, inside auth. */}
+          {/* Renames: old addresses redirect, keeping query string and hash, inside auth. */}
           <Route path="system/connections" element={<Redirect to="/links" />} />
           <Route path="system/migration" element={<Redirect to="/system/v1-import" />} />
           <Route path="activity" element={<Redirect to="/audit" />} />

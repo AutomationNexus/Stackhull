@@ -1,4 +1,4 @@
-"""Step 0, preconditions (MIGRATION section 5): confirmation, disk, write probes, backup, snapshot.
+"""Step 0, preconditions: confirmation, disk, write probes, backup, snapshot.
 
 ``confirm`` is the one function part d's API route and CLI verb both call before submitting the
 job. The step itself then checks space, runs the write probes the dry-run could only infer, takes
@@ -52,12 +52,12 @@ def confirm(
     with ``--confirm``) is exactly ``PHRASE``; ``--yes`` never counts; the report is younger than
     an hour and has no blockers.
 
-    ``unfinished`` is the report id of a ``running``/``stopped`` run (WP-117). The age limit is for
+    ``unfinished`` is the report id of a ``running``/``stopped`` run. The age limit is for
     starting a run: a resume uses that run's own report whatever its age, because the host has already
     moved on from what any dry-run could re-check, and the steps redo their own checks. Another report
     is refused until the run is resumed or rolled back.
 
-    ``used`` is the report id of every earlier run (``ledger.used_report_ids``, WP-123): a report
+    ``used`` is the report id of every earlier run (``ledger.used_report_ids``): a report
     starts one run only, so after a rollback (or an applied or finalized run) the same report is
     refused with ``report_used`` and the operator runs the dry-run again. A resume is not affected.
     """
@@ -103,7 +103,7 @@ def _candidate(env: Env) -> Any:
 
 
 def real_probes(env: Env) -> dict[str, tuple[bool, str]]:
-    """Run WP-07's chown probe, the real hardlink test and WP-06's bridge-to-host probe."""
+    """Run the chown probe, the real hardlink test and the bridge-to-host probe."""
     ctx = CheckContext(_candidate(env), env.rt.docker, env.rt.paths, env.rt.bootstrap.port, env.rt.host)
     out = {}
     for name, fn in (("root_squash", check_root_squash), ("hardlink", check_hardlink),
@@ -154,7 +154,7 @@ def backup_target(rt: Any) -> Path:
 
 
 def disk_check(env: Env) -> list[tuple[Path, int]]:
-    """Measure the whole run in full (MIGRATION section 5 step 0) and refuse it with the numbers if it does not fit.
+    """Measure the whole run in full and refuse it with the numbers if it does not fit.
 
     The check covers the snapshot, both pinned backups and their headroom, as the dry-run reported
     them. The older rolled-back snapshots it returns count as free; ``do`` removes them only once the
@@ -186,7 +186,7 @@ def do(env: Env) -> None:
     The root-mount check runs first, on every attempt (a resumed run re-runs a failed step 0 whole).
     """
     led, say, sm = env.ledger, env.ctx.log, env.seams
-    mount_policy.require_roots_unchanged(env)  # WP-169: before anything is measured, probed or written
+    mount_policy.require_roots_unchanged(env)  # before anything is measured, probed or written
     found = disk_check(env)
     probes = (sm.probes or real_probes)(env)
     led.note("probes", {k: v[1] for k, v in sorted(probes.items())})
@@ -194,7 +194,7 @@ def do(env: Env) -> None:
     if bad:
         say(f"write probes failed: {', '.join(bad)}")
         raise StepError(f"probe_{bad[0]}")
-    if found:  # older rolled-back runs' snapshots: superseded by this run's own (WP-129)
+    if found:  # older rolled-back runs' snapshots: superseded by this run's own
         led.note("pruned", [{"run": p.parent.name, "bytes": n} for p, n in found])
         prune(found, say)
     led.note("backup_set", (sm.backup or backup_pinned)(env))

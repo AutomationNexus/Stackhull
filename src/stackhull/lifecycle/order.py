@@ -1,4 +1,4 @@
-"""Install, start and stop ordering and removal blockers (ARCH section 8)."""
+"""Install, start and stop ordering and removal blockers."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def _reaches(needs: dict[str, set[str]], start: str, goal: str) -> bool:
 
 
 def cascade_order(registry: Registry, ids: Iterable[str], warn: Callable[[str], None] = log.warning) -> list[str]:
-    """``ids`` providers-first over ``requires``, ``mounts_from`` and ``consumes`` edges; ties by id (WP-90).
+    """``ids`` providers-first over ``requires``, ``mounts_from`` and ``consumes`` edges; ties by id.
 
     ``requires``, ``mounts_from`` and a ``need: required`` consume always hold. An optional consume that would
     close a cycle is dropped, as in ``start_order`` (qbittorrent's optional webhook-sink use of crossseed must

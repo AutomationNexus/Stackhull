@@ -1,9 +1,9 @@
-"""Step 1, freeze v1 (MIGRATION section 5): stop and disable the v1 update timer and dashboard unit.
+"""Step 1, freeze v1: stop and disable the v1 update timer and dashboard unit.
 
 Nothing is uninstalled. The unit names come from the stored plan (``units``, ``dashboard``). The
 prior state of each frozen unit is written to the ledger (fact ``frozen``) before it is touched, so
 the undo restores exactly what was enabled or running. First, each v1 container of the plan gets a health
-baseline (fact ``v1_baseline``, ``migrate.v1_health``; WP-134), kept as it is by a resumed run. An update ``.service`` is only stopped, never
+baseline (fact ``v1_baseline``, ``migrate.v1_health``), kept as it is by a resumed run. An update ``.service`` is only stopped, never
 enabled or started again: it is a oneshot that would run an update.
 """
 
@@ -34,7 +34,7 @@ def targets(plan: dict[str, Any]) -> list[dict[str, Any]]:
 def do(env: Env) -> None:
     """Stop and disable each v1 unit that is up; any systemctl failure fails the step (its undo restores)."""
     sd, led = env.systemd, env.ledger
-    v1_health.record(env)  # before anything stops: the rollback's health baseline (WP-134)
+    v1_health.record(env)  # before anything stops: the rollback's health baseline
     frozen = list(led.data["facts"].get("frozen", []))
     plan = targets(env.plan)
     for u in plan:  # record the intent before acting, so an interrupted run can still undo

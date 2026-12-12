@@ -1,4 +1,4 @@
-"""A minimal Uptime Kuma 2.x socket (Engine.IO v4 long polling) for ``links/kuma.py`` and its hooks (WP-261i).
+"""A minimal Uptime Kuma 2.x socket (Engine.IO v4 long polling) for ``links/kuma.py`` and its hooks.
 
 The server side of the protocol the real client speaks, from the pinned tag's ``server/server.js``: the open packet,
 the Socket.IO CONNECT, one POST per event with an acknowledgement id, and the answer in the session's next GET. It

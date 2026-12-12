@@ -1,4 +1,4 @@
-"""The v1 reader (WP-16): discovery, state parsing, units, dashboard, layout, acme."""
+"""The v1 reader: discovery, state parsing, units, dashboard, layout, acme."""
 
 from __future__ import annotations
 
@@ -240,7 +240,7 @@ def test_install_layout_kinds(tmp_path, base, cfg, kind):
 
 @pytest.mark.skipif(os.name != "posix", reason="symlinks need privileges on Windows")
 def test_install_layout_venv_python_symlinked_to_base_interpreter(tmp_path):
-    # pipx's bin/python links to the system interpreter; resolving it lost the venv (M2 gate dry-run)
+    # pipx's bin/python links to the system interpreter; resolving it lost the venv (seen in a real-host dry run)
     fx = build_v1(tmp_path, containers=False)
     v = _venv(tmp_path, "pipx/venvs/cognitivesystems")
     base = tmp_path / "usr" / "bin" / "python3.13"
@@ -298,7 +298,7 @@ def test_install_layout_falls_back_to_path_lookup(tmp_path):
 
 
 def test_units_listing_finds_a_disabled_timer_through_its_unit_file(tmp_path):
-    """WP-130: host B's disabled, unreferenced timer and its static service are not loaded units."""
+    """Host B's disabled, unreferenced timer and its static service are not loaded units."""
     fx = build_v1(tmp_path, containers=False)
     fx.outputs["systemctl list-units --all --plain --no-legend cognitivesystems*"] = (
         0, "cognitivesystems.service loaded active running x\n",

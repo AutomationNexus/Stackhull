@@ -1,6 +1,6 @@
 import { ADMIN_USER, adminPassword, confirmReauth, expect, openApp, reauthIfAsked, test } from './fixtures'
 
-const vmMode = !!process.env.CS_E2E_BASE_URL // WP-38: the VM's re-auth window is the default 300 s, so no dialog is due
+const vmMode = !!process.env.CS_E2E_BASE_URL // the VM's re-auth window is the default 300 s, so no dialog is due
 
 test.use({ storageState: { cookies: [], origins: [] } }) // this spec signs in itself
 

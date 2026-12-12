@@ -1,4 +1,4 @@
-"""WP-353 (ADR-099): migration 2160 adds ``deployment_files``, forward-only and with no backfill."""
+"""Migration 2160 adds ``deployment_files``, forward-only and with no backfill."""
 
 from __future__ import annotations
 

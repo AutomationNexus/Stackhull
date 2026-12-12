@@ -34,7 +34,7 @@ export function ExternalRoutes() {
   return (
     <div className="stack nu-page">
       <PageHeader title="External routes"
-        summary="Serve a host under your domain from a backend that is not a Stackhull app. A route without the Stackhull login is open to the internet."
+        summary="Serve a host under your domain from a backend that is not a StackHull app. A route without the StackHull login is open to the internet."
         actions={editing === null && <Button variant="primary" onClick={() => setEditing('new')}>Add route</Button>} />
       {(list.error ?? error) && <p role="alert">{list.error ?? error}</p>}
       <Panel title="Routes" loading={!list.data && !list.error}>
@@ -54,7 +54,7 @@ export function ExternalRoutes() {
                     </td>
                     <td>{r.backend_url}</td>
                     <td>{r.backend_url.startsWith('https://') ? (r.tls_verify ? 'yes' : 'no') : 'n/a'}</td>
-                    <td>{r.auth === 'sso' ? <Badge tone="ok" dot>SSO</Badge> : <Badge tone="warn" dot>no Stackhull login</Badge>}</td>
+                    <td>{r.auth === 'sso' ? <Badge tone="ok" dot>SSO</Badge> : <Badge tone="warn" dot>no StackHull login</Badge>}</td>
                     <td>
                       <input type="checkbox" aria-label={`Enabled ${r.host}`} checked={r.enabled} onChange={() => void toggle(r)} />
                     </td>
@@ -132,12 +132,12 @@ function RouteForm({ route, onSaved, onCancel }: { route: Route | null; onSaved:
       <label className="field">
         Login
         <select value={auth} onChange={(e) => setAuth(e.target.value as Auth)}>
-          <option value="sso">SSO (Stackhull login)</option>
+          <option value="sso">SSO (StackHull login)</option>
           <option value="none">None (open to the internet)</option>
         </select>
       </label>
       {bad('auth')}
-      {auth === 'none' && <p className="muted" role="note">A route without the Stackhull login needs you to confirm your password.</p>}
+      {auth === 'none' && <p className="muted" role="note">A route without the StackHull login needs you to confirm your password.</p>}
       <div className="save-bar">
         {error && <p role="alert">{error}</p>}
         <Button onClick={onCancel}>Cancel</Button>

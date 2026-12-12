@@ -1,1 +1,1 @@
-"""API routers, one module per ARCH section 21 group."""
+"""API routers, one module per group."""

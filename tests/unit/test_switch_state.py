@@ -1,4 +1,4 @@
-"""WP-218: the ``switches`` table (migration 2040), its row lifecycle, aliases and the startup sweep (D28)."""
+"""The ``switches`` table (migration 2040), its row lifecycle, aliases and the startup sweep."""
 
 from __future__ import annotations
 

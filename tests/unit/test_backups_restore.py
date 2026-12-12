@@ -1,4 +1,4 @@
-"""WP-23 part b1: app restore (hostile archives, rollback, stop/start, carry-over) and the prune fix."""
+"""App restore (hostile archives, rollback, stop/start, carry-over) and the prune fix."""
 
 from __future__ import annotations
 
@@ -582,7 +582,7 @@ def test_apply_checks_only_the_index_and_the_job_verifies_the_archive(world, cal
     seen = []
     monkeypatch.setattr(world.rt.runner, "submit", lambda kind, p, **kw: seen.append(kw) or 7)
     assert restore.restore_app(world.rt, d.name, "alpha") == 7
-    assert seen[0]["app_id"] == "alpha"  # WP-205 R4: the job names its app, so app listeners see it
+    assert seen[0]["app_id"] == "alpha"  # the job names its app, so app listeners see it
 
 
 def test_the_link_sync_covers_both_directions_and_never_fails_the_restore(world, monkeypatch):  # noqa: F811
@@ -608,7 +608,7 @@ def test_a_not_installed_app_only_gets_its_config_dir_back(world, calls):  # noq
     assert calls == []  # no stop, start, gate, hooks or link sync
 
 
-# -- encrypted sets (part c) ------------------------------------------------------------------
+# -- encrypted sets (restore) ------------------------------------------------------------------
 
 
 def test_an_encrypted_app_set_restores_with_the_live_key(world, calls):  # noqa: F811
@@ -633,7 +633,7 @@ def test_an_encrypted_app_set_without_its_key_is_refused_before_any_job(world, c
     assert calls == [] and (live(world) / "config.txt").read_text(encoding="utf-8") == "alpha config\n"
 
 
-# -- a recovery key from the panel (WP-34f0) ---------------------------------------------------
+# -- a recovery key from the panel ---------------------------------------------------
 
 from _api_helpers import Api  # noqa: E402
 from test_backups import KEY  # noqa: E402
@@ -665,7 +665,7 @@ def run_queued(rt, job_id):
 def test_preview_and_apply_take_a_recovery_key_and_never_install_it(enc):
     c, rec = enc.api.client(), keys.recovery_text(KEY)
     r = c.post(enc.url + "preview", json={"app": "alpha", "recovery_key": rec})
-    # WP-54a: the live key is another one, so the preview flags it (the set's own key is what was used)
+    # the live key is another one, so the preview flags it (the set's own key is what was used)
     assert r.status_code == 200 and r.json()["sha256_ok"]
     assert [w for w in r.json()["warnings"] if "different backup key" not in w] == []
     (live(enc) / "config.txt").write_text("changed\n", encoding="utf-8")
@@ -698,7 +698,7 @@ def test_a_restore_job_without_its_in_memory_key_fails_as_encrypted(enc):
     assert (live(enc) / "config.txt").read_text(encoding="utf-8") == "alpha config\n"
 
 
-def test_a_running_pending_joiner_is_refused_before_the_stop(world, calls, monkeypatch):  # noqa: F811  REV-614 #4
+def test_a_running_pending_joiner_is_refused_before_the_stop(world, calls, monkeypatch):  # noqa: F811
     d = make_set(world)
     monkeypatch.setattr(redeploy, "pending_join", lambda rt, a: a == "alpha")
     rec = refused(world, calls, d)

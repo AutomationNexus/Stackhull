@@ -1,4 +1,4 @@
-"""WP-192: every ``verify_credentials`` hook against an in-process fake of its app.
+"""Every ``verify_credentials`` hook against an in-process fake of its app.
 
 Each app is checked four ways: the stored value logs in (accepted), it is refused (rejected), the app is
 unreachable (unknown) and the app's own login is off or not clear (unknown). An accepted/rejected verdict sets
@@ -160,9 +160,9 @@ def adguard(method, path, headers, body, s):
 
 
 def paperless(method, path, headers, body, s):
-    if headers.get("Host") != "localhost:8000":  # Django ALLOWED_HOSTS (WP-281)
+    if headers.get("Host") != "localhost:8000":  # Django ALLOWED_HOSTS
         return 400, [], b""
-    if path == "/api/":  # the real app redirects to its schema view whatever the auth (WP-282)
+    if path == "/api/":  # the real app redirects to its schema view whatever the auth
         return 302, [("Location", "/api/schema/view/")], b""
     if path == "/api/profile/":
         if s.mode == "off":
@@ -421,7 +421,7 @@ def _adopted(monkeypatch):
                         lambda db, app_id: SimpleNamespace(image_refs={"main": {"adopted": True}}))  # fmt: skip
 
 
-# app -> how its admin gets another name than Stackhull's ``admin`` (a v1 install keeps its own)
+# app -> how its admin gets another name than StackHull's ``admin`` (a v1 install keeps its own)
 OTHER_ADMIN = {
     "adguard": lambda e, mp: _adguard_files(e.dir, e.s, users=("v1-owner",)),
     "stalwart": lambda e, mp: _stalwart_files(e.dir, e.s, user="v1-owner"),

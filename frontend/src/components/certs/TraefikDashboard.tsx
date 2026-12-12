@@ -6,7 +6,7 @@ import { useApi } from '../../api/useApi'
 type Edge = Schemas['EdgeSettingsResponse']
 
 /**
- * Settings → Domain & certs: the opt-in Traefik dashboard (WP-261h, SECURITY S14). Off by default; it works only
+ * Settings → Domain & certs: the opt-in Traefik dashboard. Off by default; it works only
  * with a domain, on `traefik.<domain>` behind the panel sign-in. A change re-renders the edge and restarts Traefik.
  */
 export function TraefikDashboard() {

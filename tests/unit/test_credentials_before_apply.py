@@ -1,4 +1,4 @@
-"""WP-132: ``--current`` records v1's qBittorrent WebUI credentials before the first apply.
+"""``--current`` records v1's qBittorrent WebUI credentials before the first apply.
 
 No migration run exists yet; the newest stored dry-run report's plan lists qbittorrent. The value is checked offline
 against v1's ``qBittorrent.conf`` and stored without a rotation; step 3 then keeps it and step 5's login works.
@@ -114,7 +114,7 @@ def test_reset_still_needs_the_app_installed(early):
 
 
 def test_a_secret_with_no_offline_check_stays_refused(early):
-    """Every other secret of a planned app reaches ``_verify_current`` unchecked, so it waits for a run (WP-115)."""
+    """Every other secret of a planned app reaches ``_verify_current`` unchecked, so it waits for a run."""
     r = put(early, "some-key-value", name="api_key", app="sonarr")
     assert (r.status_code, r.json()["code"]) == (409, "conflict")
     assert not early.secrets.exists("sonarr.api_key")
@@ -126,7 +126,7 @@ def test_an_installed_app_keeps_todays_path(early, monkeypatch, tmp_path):
 
     monkeypatch.setattr(credentials, "config_dir", lambda *a, **k: str(tmp_path / "missing"))
     r = put(early, RIGHT)
-    assert r.status_code == 422 and "not readable" in r.text  # its Stackhull config, not v1's
+    assert r.status_code == 422 and "not readable" in r.text  # its StackHull config, not v1's
 
 
 # --------------------------------------------------------------------------- the username rule

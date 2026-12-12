@@ -1,4 +1,4 @@
-"""The switch preview (WP-220b, D28-D31): what a switch does, shown before the confirm, and the hash bound to it.
+"""The switch preview: what a switch does, shown before the confirm, and the hash bound to it.
 
 Read-only: nothing here writes, queues a job or reads a file's contents (a recipe line is only checked for
 presence). ``build`` answers ``GET /api/apps/{to}/switch/preview`` and is computed again by the job's phase 0;
@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from stackhull.apps import switch as groups
+from stackhull.core import naming
 from stackhull.lifecycle import alloc, records, status, switch_names, switch_paths, switch_state
 from stackhull.lifecycle.health import PROJECT_LABEL
 from stackhull.lifecycle.switch import DEFAULT_KEEP_DAYS, _roots
@@ -27,7 +28,7 @@ from stackhull.render.traefik import app_hosts
 
 ROLLBACK_NOTE = (
     "A rollback restores {from_app} exactly as it was parked. Anything created on {to_app} after the switch is "
-    "lost: it stays only in {to_app}'s parked config and snapshot until that is finalized (D30)."
+    "lost: it stays only in {to_app}'s parked config and snapshot until that is finalized."
 )
 
 
@@ -69,7 +70,7 @@ def _files(rt: Any, from_id: str, to_id: str, recipe: Any, warnings: list[str]) 
     _, dst_root = _roots(rt, from_id, to_id)
     out = []
     for f in recipe.files:
-        p = switch_paths.resolve(rt, from_id, f.src).path  # where from's containers read it (WP-230)
+        p = switch_paths.resolve(rt, from_id, f.src).path  # where from's containers read it
         present = not p.is_symlink() and (p.is_dir() if f.kind == "dir" else p.is_file())
         out.append({"src": f.src, "dst": f.dst, "kind": f.kind, "required": f.required, "present": present})
         if f.required and not present:
@@ -81,7 +82,7 @@ def _files(rt: Any, from_id: str, to_id: str, recipe: Any, warnings: list[str]) 
 
 def _to_binds(rt: Any, to_m: Any, warnings: list[str]) -> list[Any]:
     rec = records.get_app(rt.db, to_m.id)  # an earlier, removed install keeps its options and exposure
-    # WP-323a: ``_install_one`` clears the grandfather flag on a first install, so a not-installed target keeps
+    # ``_install_one`` clears the grandfather flag on a first install, so a not-installed target keeps
     # nothing; only an installed row's flag (a preserved earlier install) shows its legacy ports here
     try:
         return alloc.desired_binds(to_m, rec.options if rec else {}, alloc.exposure_of(rt, to_m), rt.settings,
@@ -103,7 +104,7 @@ def _ports(rt: Any, from_id: str, to_m: Any, binds: list[Any], warnings: list[st
 
 
 def _forwards(rt: Any, from_id: str, to_m: Any, binds: list[Any]) -> dict[str, list[dict[str, Any]]]:
-    """``to``'s forwards (each starts unverified, D28) and ``from``'s that nothing needs any more."""
+    """``to``'s forwards (each starts unverified) and ``from``'s that nothing needs any more."""
     from stackhull.net import forward  # forward imports the lifecycle modules
 
     old = {(t.port, t.proto): forward.state(rt, t)[0] for t in forward.targets(rt) if t.app == from_id}
@@ -134,7 +135,7 @@ def _names(rt: Any, m: Any, exposure: str | None) -> list[str]:
 
 
 def _dns(rt: Any, from_m: Any, to_m: Any, group: str) -> dict[str, Any]:
-    """Names that move, appear or go; the group name follows the member and ``from``'s own name stays (D31)."""
+    """Names that move, appear or go; the group name follows the member and ``from``'s own name stays."""
     from stackhull.lifecycle.edge import app_fqdn
 
     rec = records.get_app(rt.db, from_m.id)
@@ -171,7 +172,7 @@ def _relinks(rt: Any, from_id: str, to_m: Any) -> list[dict[str, Any]]:
 
 
 def _warnings(rt: Any, from_id: str, group: str, warnings: list[str]) -> None:
-    found = rt.docker.list_containers({PROJECT_LABEL: f"cs-{from_id}"})
+    found = rt.docker.list_containers({PROJECT_LABEL: naming.project(from_id)})
     if not any(c.state == "running" for c in found):
         warnings.append(f"{from_id} is not running: the switch skips the stop and carries its config as it is")
     elif bad := sorted(c.name for c in found if "unhealthy" in (c.status or "")):

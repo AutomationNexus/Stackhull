@@ -1,4 +1,4 @@
-"""WP-35a helpers: a custom definition, and a stored row for it (what part a2's API will write)."""
+"""Helpers: a custom definition, and a stored row for it (what the custom-app API writes)."""
 
 from __future__ import annotations
 

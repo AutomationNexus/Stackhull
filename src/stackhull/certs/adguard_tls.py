@@ -1,14 +1,14 @@
-"""Doctor check ``apps.adguard_tls``: what AdGuard's DoT/DoQ hook did last (WP-170, ADR-081).
+"""Doctor check ``apps.adguard_tls``: what AdGuard's DoT/DoQ hook did last.
 
 Notes
 -----
 The adguard ``configure`` and ``on_cert_renew`` hooks set DoT/DoQ through AdGuard's own API and never fail the
 job; each run that did something logs one ``hook.adguard.tls`` row. This check reads the newest one, read-only: a
-failure or a TLS setup Stackhull left alone (``foreign``) warns, a certificate without the nested
-``*.<server_name>`` warns (a client's first label is its ClientID, WP-357), and a working setup is reported with
+failure or a TLS setup StackHull left alone (``foreign``) warns, a certificate without the nested
+``*.<server_name>`` warns (a client's first label is its ClientID), and a working setup is reported with
 the reminder that empty allowed clients leave 853 open to anyone. Once
 adguard is off ``domain`` exposure or out of ``certs.consumers`` the check is silent, unless the newest row is a
-failed release (Stackhull could not switch its own TLS setup off).
+failed release (StackHull could not switch its own TLS setup off).
 
 ``apps.adguard_doh`` is the reporting half of the same hook: ``configure`` logs ``hook.adguard.doh`` with
 ``insecure_enabled`` and whether a live ``/dns-query`` query answered. The check reads the newest row and warns
@@ -49,8 +49,8 @@ def check_adguard_tls(ctx: CheckContext) -> CheckResult | None:
         return None  # no longer a consumer on domain: an old row says nothing about today (only a failed release does)
     if d.get("ok") is False:
         if d.get("foreign"):
-            return CheckResult(CHECK, "warn", f"adguard: {d.get('error') or 'TLS is set up outside Stackhull'}",
-                               "to use the Stackhull certificate for DoT/DoQ, turn encryption off in AdGuard and redeploy it",
+            return CheckResult(CHECK, "warn", f"adguard: {d.get('error') or 'TLS is set up outside StackHull'}",
+                               "to use the StackHull certificate for DoT/DoQ, turn encryption off in AdGuard and redeploy it",
                                d)  # fmt: skip
         return CheckResult(CHECK, "warn", f"adguard could not set DoT/DoQ: {d.get('error') or 'unknown error'}",
                            "check that adguard is a certificate consumer and its admin password is current, then "

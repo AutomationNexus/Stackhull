@@ -1,4 +1,4 @@
-"""WP-3: the adopt plan, the dry-run default and the typed-phrase gates."""
+"""The adopt plan, the dry-run default and the typed-phrase gates."""
 
 from __future__ import annotations
 

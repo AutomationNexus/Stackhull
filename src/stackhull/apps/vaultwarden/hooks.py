@@ -1,4 +1,4 @@
-"""Vaultwarden hooks: only the stored admin token's check against the running app (WP-192)."""
+"""Vaultwarden hooks: only the stored admin token's check against the running app."""
 
 from __future__ import annotations
 

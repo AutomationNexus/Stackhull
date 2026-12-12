@@ -1,6 +1,6 @@
 """An in-process Jellyfin for the contract tests: the first-run wizard, the login, the API keys and the libraries.
 
-Modelled on Jellyfin 12.4 and the WP-269 smoke against the pinned image (WP-269 proves it):
+Modelled on Jellyfin 12.4 and a smoke run against the pinned image:
 
 * Two processes: before ``ready`` the setup one answers ``/System/Info/Public`` with a camelCase body
   (``startupWizardCompleted``) and everything else a 503 loading page; the main app turns the body PascalCase

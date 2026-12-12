@@ -1,4 +1,4 @@
-/* WP-337(d): storage checks: every row says its id, status and message; the hardlink badge is OK only when both
+/* storage checks: every row says its id, status and message; the hardlink badge is OK only when both
    hardlink checks pass, and a caller's remedy wording replaces the API's hint. */
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'

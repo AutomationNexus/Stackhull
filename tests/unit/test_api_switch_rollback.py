@@ -1,4 +1,4 @@
-"""WP-221: ``POST /api/switches/{id}/rollback`` and ``/finalize``: re-auth, the typed phrase, the states, the job."""
+"""``POST /api/switches/{id}/rollback`` and ``/finalize``: re-auth, the typed phrase, the states, the job."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-34a2: the checklist routes (ticks are activity rows, reset by a reinstall)."""
+"""The checklist routes (ticks are activity rows, reset by a reinstall)."""
 
 from __future__ import annotations
 

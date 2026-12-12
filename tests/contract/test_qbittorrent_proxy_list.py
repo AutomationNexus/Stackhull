@@ -1,4 +1,4 @@
-"""WP-298: qBittorrent ``configure`` keeps Traefik's subnets in its reverse-proxy list (operator entries stay)."""
+"""qBittorrent ``configure`` keeps Traefik's subnets in its reverse-proxy list (operator entries stay)."""
 
 from __future__ import annotations
 

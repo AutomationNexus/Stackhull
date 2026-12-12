@@ -1,4 +1,4 @@
-"""The checks behind ``cs selftest`` (ARCH section 20; WP-39 part b).
+"""The checks behind ``cs selftest``.
 
 Run by a freshly built venv before the swap and by ``install.sh`` on a re-run: every module
 imports, every bundled manifest loads, the migrations apply to a copy of ``cs.db`` and the
@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import stackhull
+from stackhull.core import naming
 from stackhull.core.db import Database
 from stackhull.core.paths import StatePaths
 from stackhull.core.runtime import load_bootstrap_config
@@ -56,7 +57,7 @@ def _database(db_copy: Path | None, state_dir: Path | None) -> str:
         if copy is None:
             if not source.is_file():
                 return "skipped, no database yet"
-            copy = Path(tmp) / "cs.db"
+            copy = Path(tmp) / naming.DB_FILE
             copy_db(source, copy)
         db = Database(copy)
         try:

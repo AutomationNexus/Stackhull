@@ -1,4 +1,4 @@
-"""WP-36 part c: the exec WebSocket, its limits and its audit rows (acceptance c 4)."""
+"""The exec WebSocket, its limits and its audit rows."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_a_handshake_from_another_origin_or_without_a_login_is_refused(sh):
 @pytest.mark.parametrize("origin", ["null", "https://127.0.0.1:8800", "http://127.0.0.1:8801",
                                     "http://127.0.0.1:8800.example.com", "http://localhost:8800"])  # fmt: skip
 def test_only_the_panel_s_own_origin_may_open_a_shell(sh, origin):
-    """WP-103 item 8: a sandboxed frame, another scheme, port or host is refused before the accept."""
+    """A sandboxed frame, another scheme, port or host is refused before the accept."""
     assert refused(sh, headers={"origin": origin}) == 1008
     assert not sh.mgr.live()
 

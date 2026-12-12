@@ -1,4 +1,4 @@
-"""WP-55c: ``cs notify`` channels and events through the local API (ADR-068 rules 2, 4 and 5; S1)."""
+"""``cs notify`` channels and events through the local API."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from stackhull.cli import commands
 from stackhull.notify.channels import KINDS
 
 BASE = "/api/notifications"
-TOPIC = "wp55c-topic-value-1"
-TOKEN = "wp55c-token-value-2"
-ARG_VALUE = "wp55c-argument-value-3"
+TOPIC = "notify-topic-1"
+TOKEN = "notify-token-2"
+ARG_VALUE = "notify-argument-3"
 
 
 def channel(cid="ch", kind="ntfy", config=None, events=("app.update_failed",), enabled=True, last=None):

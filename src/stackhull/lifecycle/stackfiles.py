@@ -1,4 +1,4 @@
-"""Per-file digests of a deployment's stack (ADR-099): recorded at deploy completion, reported, never fixed."""
+"""Per-file digests of a deployment's stack: recorded at deploy completion, reported, never fixed."""
 
 from __future__ import annotations
 

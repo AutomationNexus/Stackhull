@@ -1,10 +1,10 @@
-"""v1's cert output dir: saved at step 0, written back at the end of a rollback (WP-183, RISKS R71).
+"""v1's cert output dir: saved at step 0, written back at the end of a rollback.
 
 v1's cert dumper (a third-party ``:latest`` image, ``traefik_cert_dumper``) dumps every certificate in v1's ACME
 store into its output dir (the host bind on ``/output``). v1's cert consumers (Plex, Stalwart, ...) mount that dir.
 A rollback recreates the dumper, and its first dump decides which leaf each domain gets. When the store holds an
 expired and a current leaf for one domain, either can come out: on host B run 11 the dumper wrote the expired one,
-and Plex served it after the rollback. Stackhull never writes the ACME store.
+and Plex served it after the rollback. StackHull never writes the ACME store.
 
 Step 0 (``capture``) copies each output dir into ``<run>/v1/cert_output/<nn>/``. A dir that is a symlink is
 resolved once and its target is copied (the manifest keeps both); a target that cannot be resolved or is not a
@@ -28,7 +28,7 @@ At the end of a rollback (``restore``), and only for a dir whose dumper this run
   the restored files.
 
 Holding the dumper back until after the restore would not help: it dumps on every start. Names, paths and counts
-only in the ledger and the log (S1); never file bytes.
+only in the ledger and the log; never file bytes.
 """
 
 from __future__ import annotations
@@ -308,7 +308,7 @@ def capture(snap_root: Path, inspects: dict[str, dict[str, Any]], log: Callable[
 
 
 def load(snap_root: Path) -> dict[str, Any] | None:
-    """Return the snapshot's cert output manifest, or ``None`` when it has none (a snapshot from before WP-183)."""
+    """Return the snapshot's cert output manifest, or ``None`` when it has none (an older snapshot)."""
     try:
         doc = json.loads((Path(snap_root) / MANIFEST).read_text("utf-8"))
     except (OSError, ValueError):
@@ -430,7 +430,7 @@ def _set_attrs(p: Path, e: dict[str, Any], counts: dict[str, int]) -> None:
     if not link and stat.S_IMODE(os.lstat(p).st_mode) != e["mode"]:
         try:
             os.chmod(p, e["mode"])
-        except PermissionError:  # a setuid/setgid bit under RestrictSUIDSGID=yes (WP-113): the rwx bits only
+        except PermissionError:  # a setuid/setgid bit under RestrictSUIDSGID=yes: the rwx bits only
             os.chmod(p, low_mode(e["mode"]))
         counts["attrs"] += 1
     if os.lstat(p).st_mtime_ns != e["mtime_ns"] and (not link or os.utime in os.supports_follow_symlinks):

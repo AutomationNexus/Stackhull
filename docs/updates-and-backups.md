@@ -4,7 +4,7 @@
 
 ### How a new version is found
 
-Every 6 hours (`updates.schedule`), Stackhull asks each app's registry for the digest of the
+Every 6 hours (`updates.schedule`), StackHull asks each app's registry for the digest of the
 image tag it runs and compares it with the deployed digest. Registry logins come from Settings,
 Registries; registries are contacted over HTTPS only (a registry on loopback may use plain HTTP).
 `cs update --check` runs the check now.
@@ -18,7 +18,7 @@ cs update <app> --dry-run  # what an update would change
 ### When updates are applied
 
 - Each app has an **auto-update toggle** (app detail, Updates). It is **off by default for every
-  app**: Stackhull finds and lists updates ("update available") but applies none until you apply it by hand or
+  app**: StackHull finds and lists updates ("update available") but applies none until you apply it by hand or
   turn the toggle on for that app. With it on, patch and minor releases apply on the schedule and a major
   never does. The upgrade to v1.2.0 switched the toggle off once for every app already installed; a toggle
   you turn on afterwards stays on.
@@ -29,7 +29,7 @@ cs update <app> --dry-run  # what an update would change
 
   | Profile | What it does |
   |---|---|
-  | **Pinned** | Stay on the current image. Stackhull stops checking the app and drops its stored offers; unpin and check again to resume. |
+  | **Pinned** | Stay on the current image. StackHull stops checking the app and drops its stored offers; unpin and check again to resume. |
   | **Notify** | Never applied automatically; an available update is announced (panel, digest, notifications). |
   | **Safe auto** | Patch and minor updates at or below the tested ceiling apply on the schedule, inside the window. Majors and untested releases still ask first. Only this profile turns the schedule on. |
   | **Manual** | Never applied automatically and never announced; the Updates page still lists what it finds. |
@@ -46,11 +46,11 @@ cs update <app> --dry-run  # what an update would change
 - Once a week, a digest notification reports how many updates are available and how many are safe to
   apply; the Attention inbox shows the same split whenever an offer is waiting.
 - The built-in helper images (Traefik, lego, the probes, gluetun) are never updated by the updater.
-  They are pinned and follow the Stackhull release.
+  They are pinned and follow the StackHull release.
 
 ### Version offers
 
-Catalog apps pin an exact version. Besides the digest check, Stackhull lists the registry's tags and
+Catalog apps pin an exact version. Besides the digest check, StackHull lists the registry's tags and
 offers a newer release in the app's series (`cs updates ls` shows each container's running version, the
 offer and why it is blocked).
 
@@ -75,7 +75,7 @@ offer and why it is blocked).
   with when they were read and why the newer read failed,
   pre-releases and drafts are left out, and the text is always shown as plain
   text, never HTML. An app with no source shows only its configured link, if it has one.
-- **Tested ceiling:** every catalog app records the newest version line Stackhull has tested
+- **Tested ceiling:** every catalog app records the newest version line StackHull has tested
   (`update.ceiling` in its `app.yml`). A newer release is still listed, as "not yet validated", but is never applied
   automatically. The tiers:
 
@@ -89,12 +89,12 @@ offer and why it is blocked).
   `--allow-untested` is independent of `--allow-major` (a major above the ceiling needs both) and is not accepted
   for `--all`. The panel asks for your password again for it, like a major. A host already running above a ceiling
   is untouched and never downgraded. `cs doctor` reports `updates.ceiling`: ok with a note for each untested offer,
-  `warn` once one has waited over 60 days. Update Stackhull first: a newer release may already validate it.
-- **Blocks:** a release the app's definition blocks is never offered, and Stackhull never goes to a lower version.
+  `warn` once one has waited over 60 days. Update StackHull first: a newer release may already validate it.
+- **Blocks:** a release the app's definition blocks is never offered, and StackHull never goes to a lower version.
 - **Skip:** `cs updates skip <app> <tag>` stops offering that version.
 - **Hold:** `cs updates hold <app> <tag>` stops the schedule from applying it; only a manual apply takes it.
   `cs updates unhold <app>` clears the hold.
-- **Floating tags** (`latest` and similar): a new digest on such a tag may be a new major, so Stackhull first tries to
+- **Floating tags** (`latest` and similar): a new digest on such a tag may be a new major, so StackHull first tries to
   identify the release the digest is. An identified release follows the rules above. A tag it cannot identify
   is **manual only**: the schedule never applies it, and a manual apply moves it onto the pin's track without
   passing a block. Because the running version is unknown, that move may be older than what runs now: it needs
@@ -304,7 +304,7 @@ What it does, in order:
 2. **Networks, then the edge.** It stores and creates the stack networks, then redeploys Traefik so every stack network
    is routable before any app leaves the shared one.
 3. **`cs-observe`.** If the 1.6.1 `cs-observe` is still the IPv4-only network, its members are stopped, the network is
-   recreated from its stored row (the one network Stackhull ever recreates) and the members come back up. If the removal or
+   recreated from its stored row (the one network StackHull ever recreates) and the members come back up. If the removal or
    the create fails, the old network is kept or restored and the members are put back on it; no app moves.
 4. **App by app.** Each app's rendered stack is snapshotted, redeployed onto its stack network, health-gated and
    recorded `segmented`. An app that is stopped is created on its stack network now and starts there later. Stalwart's

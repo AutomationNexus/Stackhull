@@ -1,4 +1,4 @@
-"""How healthy a v1 container was before the migration (WP-134).
+"""How healthy a v1 container was before the migration.
 
 A v1 app can crash-loop or be unhealthy in v1 itself. Step 1 records a baseline for every v1 container of the
 plan (ledger fact ``v1_baseline``: state, health and restart count, names and counts only), and step 5 adds the

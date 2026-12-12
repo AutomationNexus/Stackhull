@@ -1,4 +1,4 @@
-"""Reads and writes of the ``apps``, ``deployments`` and ``deployment_files`` tables (ARCH section 4)."""
+"""Reads and writes of the ``apps``, ``deployments`` and ``deployment_files`` tables."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ class AppRecord:
     exposure: str
     auth_mode: str
     auto_update: bool
-    # WP-323a: an internal app that keeps the host ports it published before ports followed the exposure (D49, D52)
+    # an internal app that keeps the host ports it published before ports followed the exposure
     publish_legacy: bool = False
     # Phase 4: pinned, notify, safe or manual; ``None`` derives safe/notify from ``auto_update``.
     update_profile: str | None = None
@@ -66,7 +66,7 @@ def replace_deployment_files(db: Database, deployment_id: int, files: Sequence[F
 
 
 def deployment_files(db: Database, deployment_id: int) -> list[FileRecord] | None:
-    """Return the deployment's baseline; ``None`` when none was recorded (a deployment from before ADR-099)."""
+    """Return the deployment's baseline; ``None`` when none was recorded (an older deployment)."""
     rows = db.connection().execute(
         "SELECT path, sha256, size, mode FROM deployment_files WHERE deployment_id = ? ORDER BY path",
         (deployment_id,),
@@ -137,7 +137,7 @@ def set_update_profile(db: Database, app_id: str, profile: str) -> None:
 
 
 def set_publish_legacy(db: Database, app_id: str, value: bool) -> None:
-    """Write ``apps.publish_legacy``: the grandfather flag of an internal app's host ports (WP-323a, D49).
+    """Write ``apps.publish_legacy``: the grandfather flag of an internal app's host ports.
 
     A first install clears it before it allocates; ``app.close_ports`` clears it and redeploys; a move clears it,
     so publishing follows the new exposure.
@@ -153,7 +153,7 @@ _WANTS_RUNNING = ("SELECT id FROM apps WHERE installed = 1 AND desired_state = '
 
 
 def set_desired_state(db: Database, app_id: str, value: str) -> None:
-    """Write ``apps.desired_state``: the operator's startup intent (ADR-072), never a panel field.
+    """Write ``apps.desired_state``: the operator's startup intent, never a panel field.
 
     Written *before* the attempt it describes, so a crash mid-start or mid-stop still leaves the
     intent the operator asked for: ``running`` lets the reconcile retry, ``stopped`` means no path
@@ -170,7 +170,7 @@ def running_apps(db: Database) -> list[str]:
     """Sorted ids of the installed apps whose recorded intent is exactly ``running``.
 
     Fail-closed: a missing column (a database that predates migration ``0670``) or any damaged
-    value yields no app at all, so it can never cause an autonomous start (R60).
+    value yields no app at all, so it can never cause an autonomous start.
     """
     try:
         rows = db.connection().execute(_WANTS_RUNNING).fetchall()
@@ -217,7 +217,7 @@ def mark_installed(db: Database, app_id: str, manifest_version: int) -> None:
 def mark_removed(db: Database, app_id: str) -> None:
     """Clear ``installed``; the active deployment becomes ``superseded``. The row is kept.
 
-    The config-root mount choice (ADR-084) dies with the install: a later reinstall must opt in again.
+    The config-root mount choice dies with the install: a later reinstall must opt in again.
     """
     with db.transaction() as conn:
         _set_installed(conn, app_id, 0, None)
@@ -296,11 +296,11 @@ def active_deployment(db: Database, app_id: str) -> DeploymentRecord | None:
 
 
 def app_config_dirs(db: Database, registry: Registry) -> list[str]:
-    """Config dir names of installed apps whose main container runs as ``puid:pgid`` (WP-07's provider).
+    """Config dir names of installed apps whose main container runs as ``puid:pgid`` (the ownership provider).
 
     The main container decides, as it does for the dir's owner at deploy (``redeploy``): a root app with a
-    ``uid`` sidecar (trawl, WP-99) writes its config as root, so it is not walked; nor is a main container
-    with an explicit ``owner`` (Stalwart generation 1, WP-278: ``ownership.media_owned``). Part b binds the
+    ``uid`` sidecar (trawl) writes its config as root, so it is not walked; nor is a main container
+    with an explicit ``owner`` (Stalwart generation 1: ``ownership.media_owned``). A wrapper binds the
     arguments and passes the result to ``set_app_dirs_provider``.
     """
     from stackhull.apps.generations import installed_manifest  # generations imports records
@@ -308,14 +308,14 @@ def app_config_dirs(db: Database, registry: Registry) -> list[str]:
     dirs = []
     for app_id in installed_apps(db):
         try:
-            m = installed_manifest(db, registry, app_id)  # the recorded generation's main container (D32)
+            m = installed_manifest(db, registry, app_id)  # the recorded generation's main container
         except ValueError:  # an installed row for a manifest this build no longer ships
             continue
-        if media_owned(m):  # the deploy owner rule (WP-278): an explicit owner is never walked
+        if media_owned(m):  # the deploy owner rule: an explicit owner is never walked
             dirs.append(m.name)
     return sorted(dirs)
 
 
 def register_providers(db: Database, registry: Registry) -> None:
-    """Bind ``app_config_dirs`` to WP-07's ownership provider (WP-09's ``open_runtime`` calls it)."""
+    """Bind ``app_config_dirs`` to the ownership provider (``open_runtime`` calls it)."""
     set_app_dirs_provider(lambda: app_config_dirs(db, registry))

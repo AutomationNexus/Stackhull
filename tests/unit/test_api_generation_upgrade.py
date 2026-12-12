@@ -1,4 +1,4 @@
-"""WP-233b: ``/api/apps/{app}/generation-upgrade``: the cheap state, the preflight and the three sensitive POSTs."""
+"""``/api/apps/{app}/generation-upgrade``: the cheap state, the preflight and the three sensitive POSTs."""
 
 from __future__ import annotations
 

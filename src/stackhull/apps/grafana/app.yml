@@ -15,7 +15,7 @@ containers:
       notes:
         repo: grafana/grafana
     runs_as: uid
-    # ADR-093: on the private cs-observe network
+    # on the private cs-observe network
     link_networks: [observe]
     web_port: 3000
     env:

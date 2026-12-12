@@ -96,7 +96,7 @@ def verify_password(stored: str, password: str) -> bool:
             return False
 
 
-# Derived-secret hashes for apps that want a hash in their environment (WP-29).
+# Derived-secret hashes for apps that want a hash in their environment.
 _DERIVED_ARGON2 = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 
 
@@ -277,7 +277,7 @@ class SessionStore:
             conn.execute("DELETE FROM sessions")
 
 
-# --- TOTP second factor (WP-53a, ADR-066) ------------------------------------------------
+# --- TOTP second factor ------------------------------------------------
 #
 # The secret itself never reaches this module's callers except through the secret store
 # (``auth.totp_secret`` for the live one, ``auth.totp_pending`` for an enrolment in progress).
@@ -371,7 +371,7 @@ def use_recovery_code(db: Database, code: str) -> bool:
 
     Only unused rows are checked, so a second use fails. The cost is up to ten argon2id
     verifications, which is why the route sits behind a live challenge or a session plus the
-    login limiter (ADR-066).
+    login limiter.
     """
     wanted = normalise_recovery_code(code)
     if len(wanted) != _RECOVERY_LEN:
@@ -447,7 +447,7 @@ def fail_challenge(db: Database, raw: str) -> int | None:
     return int(row["attempts"]) if row else 0
 
 
-# --- setup token (S7) --------------------------------------------------------------------
+# --- setup token --------------------------------------------------------------------
 
 
 def issue_setup_token(db: Database) -> str:
@@ -486,7 +486,7 @@ def reset_admin(db: Database) -> None:
     """Delete the admin, every session, every token and the second factor (the recovery path).
 
     The ``auth.totp_secret`` file is left behind on purpose: nothing reads it while ``admin_totp``
-    is gone, and the next enrolment overwrites it (ADR-066).
+    is gone, and the next enrolment overwrites it.
     """
     with db.transaction() as conn:
         for table in ("admin", "sessions", "setup_tokens", "admin_totp", "admin_recovery_codes",
@@ -494,7 +494,7 @@ def reset_admin(db: Database) -> None:
             conn.execute(f"DELETE FROM {table}")  # nosec B608 - fixed names
 
 
-# --- login rate limit (S8) ---------------------------------------------------------------
+# --- login rate limit ---------------------------------------------------------------
 
 WINDOW, FIRST_LOCK, MAX_LOCK = 900.0, 60.0, 3600.0
 PER_IP, GLOBAL = 5, 20

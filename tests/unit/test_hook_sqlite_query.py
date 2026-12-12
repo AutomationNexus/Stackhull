@@ -1,4 +1,4 @@
-"""WP-28b: ``ctx.files.sqlite_query`` against a live WAL database, and ``write(..., executable=True)``."""
+"""``ctx.files.sqlite_query`` against a live WAL database, and ``write(..., executable=True)``."""
 
 from __future__ import annotations
 

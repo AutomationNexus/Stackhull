@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * The storage checks (WP-58a): each one a StatusDot beside its id, status word and message, with its
+ * The storage checks: each one a StatusDot beside its id, status word and message, with its
  * remedy; then the hardlink badge (ok only when both hardlink checks pass). The wizard's Storage step
  * places this too, with its own remedy wording.
  */

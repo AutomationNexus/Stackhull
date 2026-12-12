@@ -282,8 +282,8 @@ def test_a_webhook_sink_uses_only_the_tokens_the_script_receives():
 
 
 def test_provides_one_provider_per_capability():
-    # the ADR-093 reach check judges a provide's container networks; two provides of one capability would make
-    # that ambiguous (WP-267 review)
+    # the reach check judges a provide's container networks; two provides of one capability would make
+    # that ambiguous
     p = {"capability": "metrics", "port": 9090, "path": "/metrics"}
     bad(make(provides=[p, p]), "provides: duplicate capability")
 
@@ -412,8 +412,14 @@ def test_load_manifest_reads_file(tmp_path):
         load_manifest(tmp_path / "missing.yml")
 
 
-def test_secret_rotatable_defaults_true():
+def test_secret_rotatable_defaults_unset_and_preseed_still_rotates():
+    # tri-state, so an explicit ``true`` can be told from the default; a preseed secret still rotates.
+    from stackhull.lifecycle import rotate
+
     s = [{"name": "k", "kind": "password", "harvest": "preseed"}]
+    spec = ok(make(secrets=s)).secrets[0]
+    assert spec.rotatable is None and rotate.rotatable(spec) is True
+    s[0]["rotatable"] = True
     assert ok(make(secrets=s)).secrets[0].rotatable is True
     s[0]["rotatable"] = False
     assert ok(make(secrets=s)).secrets[0].rotatable is False
@@ -421,7 +427,7 @@ def test_secret_rotatable_defaults_true():
     bad(make(secrets=s), "rotatable")
 
 
-# -- raw TCP routes: a client-facing route outside the Stackhull sign-in (edge.raw_tcp)
+# -- raw TCP routes: a client-facing route outside the StackHull sign-in (edge.raw_tcp)
 
 
 def raw(route=None, **over):

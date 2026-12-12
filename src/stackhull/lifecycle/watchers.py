@@ -1,8 +1,8 @@
-"""Apps that keep an index of the other installed apps: re-run their ``configure`` hook (WP-272).
+"""Apps that keep an index of the other installed apps: re-run their ``configure`` hook.
 
 Homepage's tiles are one per installed app, so its ``configure`` hook must run again when the set changes, not
 only when Homepage itself is deployed. A hook receives no other app's lifecycle event (it has no database), so
-this is core code like the managed ntfy channel (WP-260a): for every installed app whose manifest sets
+this is core code like the managed ntfy channel: for every installed app whose manifest sets
 ``watches_apps`` (a registry allowlist), ``configure`` is run after anything that changes what the tiles show: an
 install, a removal, a switch or its rollback, a route-takeover undo, an exposure move and a domain change. It never
 fails the calling job. A watcher reads the installed set through ``ctx.installed`` and writes its own files;

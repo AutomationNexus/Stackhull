@@ -1,4 +1,4 @@
-"""A fake ``/proc`` reader for the host stats tests (WP-36); it never touches the real host."""
+"""A fake ``/proc`` reader for the host stats tests; it never touches the real host."""
 
 from __future__ import annotations
 

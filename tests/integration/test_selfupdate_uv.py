@@ -19,6 +19,8 @@ pytestmark = [
     pytest.mark.skipif(not shutil.which("uv"), reason="uv is not on PATH (install.sh puts it in /opt/stackhull/bin)"),
 ]
 TS = "20261023T100000Z"
+BOTH = "cs = stackhull.cli:main\nstackhull = stackhull.cli:main"
+LONG_ONLY = "stackhull = stackhull.cli:main"
 
 
 def make_wheel(dest: Path, name: str, version: str, files: dict[str, str], entry: str | None = None) -> Path:
@@ -37,25 +39,25 @@ def make_wheel(dest: Path, name: str, version: str, files: dict[str, str], entry
 
 @pytest.fixture
 def world(tmp_path):
-    """An install root with venv-1.0.0 and bin/uv, a find-links directory and a 1.1.0 package whose lock pins ``csdep``."""
+    """An install root with venv-1.0.0 and bin/uv, a find-links directory and a 1.1.0 package whose lock pins ``hulldep``."""
     opt, links = tmp_path / "opt", tmp_path / "wheels"
     (opt / "bin").mkdir(parents=True)
     links.mkdir()
     os.symlink(shutil.which("uv"), opt / "bin" / "uv")
     subprocess.run([sys.executable, "-m", "venv", str(opt / "venv-1.0.0")], check=True)
     os.symlink("venv-1.0.0", opt / "current")
-    dep = make_wheel(links, "csdep", "1.0.0", {"csdep/__init__.py": "VALUE = 7\n"})
+    dep = make_wheel(links, "hulldep", "1.0.0", {"hulldep/__init__.py": "VALUE = 7\n"})
     digest = hashlib.sha256(dep.read_bytes()).hexdigest()
 
-    def package(lock_hash: str | None = digest) -> Path:
-        pin = "csdep==1.0.0" + (f" \\\n    --hash=sha256:{lock_hash}" if lock_hash else "") + "\n"
+    def package(lock_hash: str | None = digest, entry: str = BOTH) -> Path:
+        pin = "hulldep==1.0.0" + (f" \\\n    --hash=sha256:{lock_hash}" if lock_hash else "") + "\n"
         return make_wheel(tmp_path, "stackhull", "1.1.0", {
             "stackhull/__init__.py": "__version__ = '1.1.0'\n",
             "stackhull/updates/__init__.py": "",
             "stackhull/updates/install_argv.py": Path(su.__file__).with_name("install_argv.py").read_text(encoding="utf-8"),
             "stackhull/updates/requirements.lock": "# test lock\n" + pin,
             "stackhull/cli.py": "def main():\n    print('selftest ok')\n    return 0\n",
-        }, entry="cs = stackhull.cli:main")  # fmt: skip
+        }, entry=entry)  # fmt: skip
 
     return opt, links, package
 
@@ -71,8 +73,8 @@ def test_a_real_build_installs_the_hashed_dependency_and_runs_the_new_selftest(w
     opt = build(world, state_dir, world[2]())
     new = opt / "venv-1.1.0"
     assert not (opt / "venv-1.1.0.tmp").exists()
-    assert subprocess.run([new / "bin" / "python", "-c", "import csdep; print(csdep.VALUE)"], capture_output=True, text=True, check=True).stdout == "7\n"
-    assert str(opt / "venv-1.1.0.tmp") not in (new / "bin" / "cs").read_text(encoding="utf-8").splitlines()[0]
+    assert subprocess.run([new / "bin" / "python", "-c", "import hulldep; print(hulldep.VALUE)"], capture_output=True, text=True, check=True).stdout == "7\n"
+    assert str(opt / "venv-1.1.0.tmp") not in (new / "bin" / "stackhull").read_text(encoding="utf-8").splitlines()[0]
     assert os.readlink(opt / "current") == "venv-1.0.0"  # building never swaps
 
 
@@ -92,7 +94,7 @@ def test_a_lock_without_a_hash_never_reaches_uv(world, state_dir):
 def test_uv_itself_also_refuses_an_unhashed_requirement_under_require_hashes(world, tmp_path):
     opt, links, _ = world
     req = tmp_path / "req.txt"
-    req.write_text("csdep==1.0.0\n")
+    req.write_text("hulldep==1.0.0\n")
     py = str(opt / "venv-1.0.0" / "bin" / "python")
     done = subprocess.run([str(opt / "bin" / "uv"), "--no-config", "pip", "install", "--python", py, "--require-hashes",
                            "--no-deps", "--offline", "--find-links", str(links), "-r", str(req)],
@@ -117,4 +119,19 @@ def test_the_real_uv_installs_the_package_only_by_its_published_sha256(world, st
         su.build_venv(plan, opt, state_dir, python=py, hashes=lambda version: ["0" * 64])
     assert sorted(p.name for p in opt.glob("venv-*")) == ["venv-1.0.0"]
     su.build_venv(plan, opt, state_dir, python=py, hashes=lambda version: [hashlib.sha256(wheel.read_bytes()).hexdigest()])
-    assert (opt / "venv-1.1.0" / "bin" / "cs").is_file() and os.readlink(opt / "current") == "venv-1.0.0"
+    assert (opt / "venv-1.1.0" / "bin" / "stackhull").is_file() and os.readlink(opt / "current") == "venv-1.0.0"
+
+
+def test_a_wheel_without_the_short_command_updates_an_install_that_has_both(world, state_dir):
+    opt, _, package = world
+    for name in ("cs", "stackhull"):  # the running release ships both commands
+        script = opt / "venv-1.0.0" / "bin" / name
+        script.write_text("#!/bin/sh\necho old\n")
+        script.chmod(0o755)
+    build(world, state_dir, package(entry=LONG_ONLY))  # the selftest starts the new venv's bin/stackhull
+    new = opt / "venv-1.1.0"
+    assert (new / "bin" / "stackhull").is_file() and not (new / "bin" / "cs").exists()
+    su._swap(opt, "venv-1.1.0")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}  # run the installed package, not the source tree
+    done = subprocess.run([str(opt / "current" / "bin" / "stackhull")], capture_output=True, text=True, check=True, env=env)
+    assert done.stdout == "selftest ok\n"

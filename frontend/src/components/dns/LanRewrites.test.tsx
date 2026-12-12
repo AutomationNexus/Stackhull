@@ -1,4 +1,4 @@
-/* WP-337(d): the LAN rewrites switch saves and reloads; an unloaded switch cannot be flipped. */
+/* the LAN rewrites switch saves and reloads; an unloaded switch cannot be flipped. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { res, sent, stubFetch } from '../../test/helpers'

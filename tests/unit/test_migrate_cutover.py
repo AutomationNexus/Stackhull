@@ -1,4 +1,4 @@
-"""WP-40 part b: the per-app cutover (step 5) against the fake daemon."""
+"""The per-app cutover (step 5) against the fake daemon."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_happy_path_cuts_over_and_configures(life, tmp_path, monkeypatch):
     real_locked = x.ctx.locked
     monkeypatch.setattr(x.ctx, "locked", lambda *names: (scopes.append(tuple(names)), real_locked(*names))[1])
     cutover.cutover(x.env, x.app)
-    assert ("app:alpha",) in scopes  # the bring-up is serialized with alpha's own jobs (WP-321 B3)
+    assert ("app:alpha",) in scopes  # the bring-up is serialized with alpha's own jobs
     assert x.led.data["apps"]["alpha"]["state"] == "configured"
     assert [c.method for c in v1_calls(x.docker)] == ["v1_stop", "v1_remove"]
     assert "Alpha" not in x.docker.containers
@@ -44,7 +44,7 @@ def test_happy_path_cuts_over_and_configures(life, tmp_path, monkeypatch):
 
 
 def test_the_cutover_records_the_active_baseline(life, tmp_path, monkeypatch):
-    """WP-353: configure() harvests after its hook, so the baseline is what the cutover left on disk."""
+    """configure() harvests after its hook, so the baseline is what the cutover left on disk."""
     x = w(life, tmp_path, monkeypatch, hooks=True)
     cutover.cutover(x.env, x.app)
     dep = records.active_deployment(x.rt.db, "alpha")
@@ -264,7 +264,7 @@ def test_step_undo_restores_an_interrupted_app(life, tmp_path, monkeypatch):
     assert x.led.data["apps"]["alpha"]["error"] == "interrupted"
 
 
-# WP-114: a v1 sidecar keeps its v1 image at cutover (an upgrade could migrate its data past the rollback)
+# a v1 sidecar keeps its v1 image at cutover (an upgrade could migrate its data past the rollback)
 def _mf(**sides):
     from types import SimpleNamespace as N
 
@@ -323,7 +323,7 @@ def test_sidecar_digest_mismatch_restores_v1(life, tmp_path, monkeypatch):
     assert x.docker.containers["AlphaSide"].status == "running"
 
 
-# WP-116: v1's repository (when it is not the manifest's) and, opted in, v1's user stay until the first update
+# v1's repository (when it is not the manifest's) and, opted in, v1's user stay until the first update
 def test_pins_keep_v1s_repository_for_main_and_a_sidecar_when_it_differs():
     d = "sha256:" + "7f" * 32
     app = {"image": f"ghcr.io/jorenn92/maintainerr@{d}", "sidecars": [_side("AlphaSide", f"example.org/old/side@{d}")]}

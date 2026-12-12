@@ -1,4 +1,4 @@
-"""``settings`` routes: one GET and PUT per group, plus the storage routes (ARCH section 21).
+"""``settings`` routes: one GET and PUT per group, plus the storage routes.
 
 No ``from __future__ import annotations`` here: the per-group routes are built in a loop and
 FastAPI must see their model classes as real annotations, not strings.
@@ -38,7 +38,7 @@ STORAGE_CHECKS = (
 )  # fmt: skip
 _chown: Chown | None = None  # tests inject one; the daemon runs as root and uses os.chown
 NETWORK_FIXED = ("name", "v4_subnet", "v6_mode", "v6_subnet")  # fixed once the network exists
-OWN_ROUTES = {  # fields with their own sensitive route (WP-34f0): the generic PUT can't change them
+OWN_ROUTES = {  # fields with their own sensitive route: the generic PUT can't change them
     "backups": ("encrypt", "Change it with the encryption switch; it needs re-auth."),
     "registries": ("entries", "Use Settings → Registries; it keeps the password and the Docker login in step."),
 }
@@ -73,20 +73,20 @@ def _network_may_exist(rt: Any) -> bool:
 
 
 def _auth_sensitive(patch: dict[str, Any], current: Any) -> bool:
-    """Say whether the patch needs a re-auth: the shell turning on (S9) or a session-policy change (S8, AUD-1)."""
+    """Say whether the patch needs a re-auth: the shell turning on or a session-policy change."""
     if patch.get("shell_enabled") and not current.shell_enabled:
         return True
     return any(k in patch and patch[k] != getattr(current, k) for k in AUTH_CAPS)
 
 
 def _domain_choice_changes(patch: dict[str, Any], now: dict[str, Any]) -> bool:
-    """Say whether an ``edge`` patch changes the domain or reopens a skipped domain step (WP-214)."""
+    """Say whether an ``edge`` patch changes the domain or reopens a skipped domain step."""
     return ("domain" in patch and patch["domain"] != now["domain"]) or (
         "domain_skipped" in patch and not patch["domain_skipped"] and bool(now["domain_skipped"]))
 
 
 def _self_update_sensitive(patch: dict[str, Any], now: dict[str, Any]) -> bool:
-    """Say whether an ``updates`` patch needs a re-auth (WP-234): auto self-update turning on, or a new window.
+    """Say whether an ``updates`` patch needs a re-auth: auto self-update turning on, or a new window.
 
     Turning the automatic self-update off never needs one. The window decides when it may install.
     """
@@ -136,9 +136,9 @@ def _response_model(name: str, model: type[BaseModel], *, put: bool = False) -> 
 
 
 def _media_apply(rt: Any, old: Any) -> dict[str, list[str]]:
-    """Create the folders of new categories/libraries, queue the torrent-client sync; never delete (ADR-035).
+    """Create the folders of new categories/libraries, queue the torrent-client sync; never delete.
 
-    The work is ``lifecycle.media_needs.apply_change`` (an install of an app that needs a category shares it, WP-264);
+    The work is ``lifecycle.media_needs.apply_change`` (an install of an app that needs a category shares it);
     this module's ``create_layout`` and ``_chown`` are passed in, so a test can still replace them here.
     """
     try:
@@ -177,11 +177,11 @@ def _routes(group: str) -> None:
         if group == "auth" and _auth_sensitive(patch, current):
             require_recent_reauth(request)
         if group == "dns" and any(v != now[k] for k, v in patch.items()):
-            require_recent_reauth(request)  # WP-205 S1: every dns change can write or delete public records
+            require_recent_reauth(request)  # every dns change can write or delete public records
         if group == "edge" and _domain_choice_changes(patch, now) and domain_step_ever_done(rt.db, current):
-            require_recent_reauth(request)  # WP-205 S1: the domain names the zone; WP-214: not in the first-run wizard
+            require_recent_reauth(request)  # the domain names the zone; not in the first-run wizard
         if group == "updates" and _self_update_sensitive(patch, now):
-            require_recent_reauth(request)  # WP-234: the manager installs its own code, like the manual POST
+            require_recent_reauth(request)  # the manager installs its own code, like the manual POST
         locked = set(read_only_fields(rt, group))
         blocked = sorted(k for k, v in patch.items() if k in locked and v != now[k])
         if blocked:

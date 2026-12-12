@@ -1,6 +1,6 @@
-/* "Install stack" (WP-255): what starts ticked, what is locked, the desk servers as one radio set, and the three
-   answers to Confirm (202 starts, 409 follows, 422 says why). WP-262 adds where each app will live, "Needs a domain"
-   and the no-login warning; WP-261c the warning per LAN risk and the `acknowledge` the install sends after it. */
+/* "Install stack": what starts ticked, what is locked, the desk servers as one radio set, and the three
+   answers to Confirm (202 starts, 409 follows, 422 says why). It also covers where each app will live, "Needs a domain"
+   and the no-login warning; the warning per LAN risk and the `acknowledge` the install sends after it. */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -151,7 +151,7 @@ test('a failed request shows a generic message, and Cancel closes without anothe
   expect(f.mock.calls).toHaveLength(requests)
 })
 
-// -- WP-262: installing with no domain -----------------------------------------------------------------------
+// -- installing with no domain -----------------------------------------------------------------------
 
 const MAIL = stack('mail', 'Mail', 4, [
   needsDomain('stalwart', { name: 'Stalwart', core: true }),
@@ -225,11 +225,11 @@ test('a member that installs as a LAN port with no login carries the warning, an
   expect(heimdall).toHaveAccessibleDescription(`LAN ${riskText('Heimdall').no_login}`)
   expect(heimdall).toBeChecked()
   await userEvent.click(confirm(1))
-  // WP-261c: Heimdall stays pre-ticked, its warning is on screen, and the install carries the acknowledgement
+  // Heimdall stays pre-ticked, its warning is on screen, and the install carries the acknowledgement
   expect(JSON.parse(sent(f, 'POST /api/stacks/manage/install')?.body as string)).toEqual({ apps: ['heimdall'], acknowledge: ['heimdall'] })
 })
 
-// -- WP-261i: where the app's login leaves it -------------------------------------------------------------------
+// -- where the app's login leaves it -------------------------------------------------------------------
 
 test('a row says an app keeps its own login, or that it is securing first', () => {
   show(stack('manage', 'Management', 9, [
@@ -239,13 +239,13 @@ test('a row says an app keeps its own login, or that it is securing first', () =
     member('grafana', { name: 'Grafana', own_login: true, install_auth_mode: 'sso' }),
   ]))
   expect(screen.getByText('Securing… then switches to its own login')).toBeInTheDocument()
-  expect(screen.getByText('Uses its own login (Stackhull creates the admin)')).toBeInTheDocument()
+  expect(screen.getByText('Uses its own login (StackHull creates the admin)')).toBeInTheDocument()
   expect(screen.getByText('Uses its own login')).toBeInTheDocument()
-  expect(screen.getAllByText('Behind Stackhull sign-in')).toHaveLength(1)
-  expect(screen.getByRole('checkbox', { name: 'Radarr' })).toHaveAccessibleDescription('Domain Uses its own login (Stackhull creates the admin)')
+  expect(screen.getAllByText('Behind StackHull sign-in')).toHaveLength(1)
+  expect(screen.getByRole('checkbox', { name: 'Radarr' })).toHaveAccessibleDescription('Domain Uses its own login (StackHull creates the admin)')
 })
 
-// -- WP-261c: the acknowledgement follows the warning -----------------------------------------------------------
+// -- the acknowledgement follows the warning -----------------------------------------------------------
 
 const RISKY = stack('manage', 'Management', 9, [
   openOnLan('heimdall', { name: 'Heimdall', core: true }),
@@ -354,7 +354,7 @@ test('a 422 that names the apps shows the refusal as it is', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Stalwart needs a domain: set one in Settings → Domain first')
 })
 
-// -- WP-261g: a domain with no sign-in in front of the app is a risk too -------------------------------------------
+// -- a domain with no sign-in in front of the app is a risk too -------------------------------------------
 
 const OPEN_DOMAIN = stack('media', 'Media', 2, [
   member('plex', { name: 'Plex', core: true }),
@@ -388,7 +388,7 @@ test('the plan without the domain-risk app sends no acknowledge', async () => {
   expect(JSON.parse(sent(f, 'POST /api/stacks/media/install')?.body as string)).toEqual({ apps: ['plex'] })
 })
 
-test('a member with a manifest install note shows it in its row, and one without shows none (WP-271)', () => {
+test('a member with a manifest install note shows it in its row, and one without shows none', () => {
   show(stack('files', 'Files', 3, [
     member('immich', { name: 'Immich', install_note: 'Immich needs about 2 GB of RAM.' }),
     member('sftpgo', { name: 'Sftpgo' }),
@@ -399,8 +399,8 @@ test('a member with a manifest install note shows it in its row, and one without
   expect(within(without).queryByRole('note')).toBeNull()
 })
 
-/* WP-2: the dialog asks the install preview what the batch would clash over and names each clash with its app. */
-test('a clash on a member is named with its app and what the install will do (WP-2)', async () => {
+/* the dialog asks the install preview what the batch would clash over and names each clash with its app. */
+test('a clash on a member is named with its app and what the install will do', async () => {
   stubFetch({
     'POST /api/stacks/manage/install/preview': res({ stack: 'manage', members: [
       { app: 'homarr', port_conflicts: [
@@ -417,7 +417,7 @@ test('a clash on a member is named with its app and what the install will do (WP
   expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ports' })).toBeInTheDocument()
 })
 
-test('a preview that cannot be read shows no ports section, and the install still works (WP-2)', async () => {
+test('a preview that cannot be read shows no ports section, and the install still works', async () => {
   const f = stubFetch({ 'POST /api/stacks/manage/install': res({ job_id: 9 }, 202) })
   show()
   await waitFor(() => expect(screen.queryByRole('list', { name: 'Port clashes' })).toBeNull())

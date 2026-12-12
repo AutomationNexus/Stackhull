@@ -1,4 +1,4 @@
-/* The parked-app banner and the alias list of a switch group (WP-225). A banner stands for one switch row that
+/* The parked-app banner and the alias list of a switch group. A banner stands for one switch row that
    still needs the operator: parked (rollback or finalize), interrupted (rollback) or rolled back (finalize).
    Past the rollback window the banner is a warning and both actions stay. Rollback and finalize both need a
    recent re-auth; the dialog is the client's. The queued job is handed to the caller, which follows it. */
@@ -89,7 +89,7 @@ export function SwitchBanner({ sw, link = false, onJob }: {
   )
 }
 
-/** The group's stable name and each alias it kept (D31), each with an inline confirm and a re-authed Remove. */
+/** The group's stable name and each alias it kept, each with an inline confirm and a re-authed Remove. */
 export function SwitchAliases({ group, onChanged }: { group: Group; onChanged: () => void }) {
   const [message, setMessage] = useState<string | null>(null)
   const [asking, setAsking] = useState<string | null>(null)

@@ -1,6 +1,6 @@
-"""``system/self-update`` routes (ARCH section 20; WP-39 part b; WP-234, D34).
+"""``system/self-update`` routes.
 
-WP-234 adds what the update card needs: the exact target and its bump, the automatic update's state, the
+It also serves what the update card needs: the exact target and its bump, the automatic update's state, the
 release notes (a preview read out of the target's wheel on a check, and "what's new" after an update, shown
 once), and the manual rollback of the last update. The repository is private, so no notes URL is offered.
 """
@@ -108,7 +108,7 @@ class RollbackOut(BaseModel):
     refused_reason: str | None
     changed_since: ChangedSince | None
     warning: str | None
-    segment_revert: bool = False  # the stack networks are reverted before the swap (WP-292)
+    segment_revert: bool = False  # the stack networks are reverted before the swap
 
 
 class AutoUpdateOut(BaseModel):
@@ -239,7 +239,7 @@ def self_update_status(rt: Runtime, refresh: bool = False, preview: bool = False
 
 
 @router.post("/system/self-update", response_model=SelfUpdateAccepted, status_code=202,
-             dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True})  # AUD-7
+             dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True})
 def self_update(body: SelfUpdateBody, request: Request, response: Response, rt: Runtime) -> dict[str, Any]:
     """Queue the self-update job; ``wheel`` and ``find_links`` are refused from a cookie session."""
     if (body.wheel or body.find_links) and getattr(request.state, "principal", None) != "operator":

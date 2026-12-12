@@ -1,13 +1,13 @@
-"""An inline crash-restart watch for apps that have ``auto`` links (WP-346, audit LIM-1).
+"""An inline crash-restart watch for apps that have ``auto`` links.
 
-Docker's restart policy brings a crashed or OOM-killed container back without any Stackhull job, so nothing re-checks
+Docker's restart policy brings a crashed or OOM-killed container back without any StackHull job, so nothing re-checks
 its links until the nightly ``links.sync``. This check runs on the scheduler thread (no job row while nothing
 crashed), inspects each watched app's main container once, and queues one app-scoped ``links.sync`` when
 ``RestartCount`` grew on the same container, once the app is running and healthy. ``links.restart_watch`` is a
 schedule name (the activity action is ``links.restart_recheck``), not a job kind.
 
 The baseline is process memory only: the first sight of an app seeds it (a daemon restart never triggers a sync
-storm), a different container ``Id`` (a recreate, which is a Stackhull deploy and resets ``RestartCount``) or a lower
+storm), a different container ``Id`` (a recreate, which is a StackHull deploy and resets ``RestartCount``) or a lower
 count re-seeds it. A candidate that cannot trigger yet (not running or healthy, a job of the app in flight, the
 last trigger under ``GAP_S`` ago) keeps the old baseline so a later tick retries: a crash loop yields at most one
 sync per ``GAP_S``, and only once the app is up.
@@ -63,7 +63,7 @@ def _read(rt: Any, app_id: str) -> dict[str, Any] | None:
 
 
 def reseed(rt: Any, app_id: str) -> None:
-    """Take the app's container as the baseline now (a restart Stackhull made itself is never a crash restart)."""
+    """Take the app's container as the baseline now (a restart StackHull made itself is never a crash restart)."""
     try:
         got = _read(rt, app_id)
     except Exception:  # the listener that calls this never fails

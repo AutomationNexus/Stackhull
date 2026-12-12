@@ -1,4 +1,4 @@
-"""WP-72: an operator redeploy or start brings back a declared container that was removed."""
+"""An operator redeploy or start brings back a declared container that was removed."""
 
 from __future__ import annotations
 
@@ -113,7 +113,7 @@ def test_redeploy_of_a_stopped_app_with_a_removed_container_stays_a_no_op(rt):
     assert ctx.lines[-1] == "no changes"
     assert compose(rt) == []
     assert status(rt) is None
-    assert not records.wants_running(rt.db, "web")  # the operator's stop is kept (ADR-072)
+    assert not records.wants_running(rt.db, "web")  # the operator's stop is kept
 
 
 # -- start
@@ -148,7 +148,7 @@ def test_the_fake_compose_start_fails_like_compose_for_a_service_with_no_contain
     assert 'service "web" has no container to start' in "\n".join(res.output_tail)
 
 
-# -- R59: the mount gate precedes the compose call on both new paths
+# -- the mount gate precedes the compose call on both new paths
 
 
 def test_a_redeploy_that_would_recreate_refuses_on_an_absent_mount(box, monkeypatch):

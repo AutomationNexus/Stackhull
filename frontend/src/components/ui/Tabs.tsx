@@ -1,4 +1,4 @@
-// Tabs (WP-51b): role=tablist with manual activation. Arrows move focus (wrapping), Home/End jump,
+// Tabs: role=tablist with manual activation. Arrows move focus (wrapping), Home/End jump,
 // Enter or Space selects. The selected tab is the only one in the Tab order.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 

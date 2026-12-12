@@ -1,4 +1,4 @@
-"""WP-221: ``app.switch.finalize``, ``purge_retained``, the ``switch.expiry`` sweep and the doctor checks."""
+"""``app.switch.finalize``, ``purge_retained``, the ``switch.expiry`` sweep and the doctor checks."""
 # ruff: noqa: F811  (the test_switch_job fixtures are imported, then requested by name)
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def test_finalize_deletes_only_the_retained_dir_and_keeps_aliases(parked):
     assert not rt.secrets.exists("olddesk.admin_password")
     r = row(rt)
     assert r.state == "finalized" and r.report["finalized"]["secrets_retired"] == ["olddesk.admin_password"]
-    assert [a.host_label for a in switch_state.aliases(rt.db, "remote-desktop")] == ["olddesk"]  # D31
+    assert [a.host_label for a in switch_state.aliases(rt.db, "remote-desktop")] == ["olddesk"]
     assert "synthetic-value" not in rec.log
     assert installed(rt, "newdesk") and switch._running(rt, "newdesk")
 
@@ -180,7 +180,7 @@ def test_an_interrupted_row_from_the_sweep_fails_with_roll_back(env):
     rt = env.rt
     assert switch_checks.check_interrupted(ctx(rt)).status == "ok"
     sid = switch_state.create(rt.db, group="remote-desktop", from_app="olddesk", to_app="newdesk", job_id=None)
-    switch_state.sweep_interrupted(rt)  # WP-218: a dead job's switch
+    switch_state.sweep_interrupted(rt)  # a dead job's switch
     res = switch_checks.check_interrupted(ctx(rt))
     assert res.status == "fail" and "roll back" in res.hint
     assert res.data["switches"][0] == {"id": sid, "from_app": "olddesk", "to_app": "newdesk", "phase": "preflight",

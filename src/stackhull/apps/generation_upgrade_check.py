@@ -1,8 +1,8 @@
-"""Doctor check ``apps.generation_upgrade``: generation upgrades on offer and the finalize nag (WP-232, WP-233e).
+"""Doctor check ``apps.generation_upgrade``: generation upgrades on offer and the finalize nag.
 
 Notes
 -----
-D32 amended 2026-11-22: a fresh install takes the newest generation of every app; a host that already runs an older
+Since 2026-11-22 a fresh install takes the newest generation of every app; a host that already runs an older
 generation stays on it, fully supported, and is never moved automatically. The upgrade is one-way and manual, offered
 per app. A supported state is not a problem, so an offer is ``ok`` (the doctor has only ok/warn/fail) with the notice
 in the summary, never a warning. The offer comes from the framework (``provider_for``): an app with an older generation

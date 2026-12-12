@@ -1,10 +1,10 @@
-"""``cs custom``: the custom-app editor over ``/api/custom-apps`` (WP-55b, ADR-068).
+"""``cs custom``: the custom-app editor over ``/api/custom-apps``.
 
 ``list``, ``show`` and ``preview`` read; ``add``, ``edit`` and ``rm`` write. A definition file is YAML or JSON in
 the API body's schema, checked locally first so a bad field is a usage error. Every guardrail a write triggers
-needs its own ``--acknowledge <id>`` (or its id typed on a terminal); ``--yes`` is not one (S12, rule 3).
+needs its own ``--acknowledge <id>`` (or its id typed on a terminal); ``--yes`` is not one.
 Secret env values are write-only: the stored definition comes back without them, and the ``edit`` diff is built
-from previews that render a secret as its ``${CS_SECRET__X}`` name, so no path here can obtain one (S1).
+from previews that render a secret as its ``${CS_SECRET__X}`` name, so no path here can obtain one.
 """
 
 from __future__ import annotations

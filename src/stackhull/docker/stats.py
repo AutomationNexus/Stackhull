@@ -1,4 +1,4 @@
-"""The lazy container stats sampler (WP-36 part a).
+"""The lazy container stats sampler.
 
 It samples only while somebody polled in the last ``IDLE`` seconds: every ``INTERVAL`` seconds it
 takes one one-shot stats document per running managed container (at most ``WORKERS`` at once) and

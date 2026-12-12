@@ -1,4 +1,4 @@
-"""WP-115 Scope 7: ``run_pass`` chowns each per-app root itself, never ``data_root`` or a symlink (D19, S11)."""
+"""``run_pass`` chowns each per-app root itself, never ``data_root`` or a symlink."""
 
 from __future__ import annotations
 

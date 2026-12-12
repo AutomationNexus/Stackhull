@@ -1,4 +1,4 @@
-"""The records Stackhull wants in the zone (ADR-085): computed from facts, never written here."""
+"""The records StackHull wants in the zone: computed from facts, never written here."""
 
 from __future__ import annotations
 
@@ -21,15 +21,15 @@ from stackhull.render.traefik import app_hosts
 
 from stackhull.links.mail_policy import mail_host
 
-MAIL_ALIASES = mail.MAIL_ALIASES  # the one list: WP-200 makes these CNAMEs to ``mail``
+MAIL_ALIASES = mail.MAIL_ALIASES  # the one list: these are CNAMEs to ``mail``
 
 
 @dataclass
 class DesiredSet:
     """``unknown_a``: names whose A is unknown (none created, a live one kept); ``v6_only``: A proven absent.
 
-    ``keep_sources``: source prefixes whose live Stackhull records stay exactly as they are (no create, no delete),
-    such as ``mail:dkim:`` while the DKIM read is unknown (WP-200).
+    ``keep_sources``: source prefixes whose live StackHull records stay exactly as they are (no create, no delete),
+    such as ``mail:dkim:`` while the DKIM read is unknown.
     """
 
     records: list[Record] = field(default_factory=list)
@@ -44,17 +44,17 @@ def _in_zone(name: str, zone: str) -> bool:
 
 
 def _names(rt: Any, zone: str, notes: list[str]) -> list[tuple[str, str, str]]:
-    """Return ``(name, source, kind)`` for every A/AAAA name Stackhull wants; kind is http | mail | wildcard."""
+    """Return ``(name, source, kind)`` for every A/AAAA name StackHull wants; kind is http | mail | wildcard."""
     from stackhull.lifecycle.edge import TRAEFIK, app_fqdn  # edge imports install, which imports forward
 
     out = [(f"{rt.settings.edge.panel_host}.{zone}", "panel", "http")]
-    if getattr(rt.settings.edge, "traefik_dashboard", False):  # WP-261h: its own name (no wildcard by default)
+    if getattr(rt.settings.edge, "traefik_dashboard", False):  # its own name (no wildcard by default)
         out.append((f"{TRAEFIK_DASHBOARD_HOST}.{zone}", "dashboard", "http"))
-    client_host: str | None = None  # adguard's host: DoT/DoQ clients connect as <clientid>.<host> (WP-357)
+    client_host: str | None = None  # adguard's host: DoT/DoQ clients connect as <clientid>.<host>
     for app_id in app_records.installed_apps(rt.db):
         rec = app_records.get_app(rt.db, app_id)
         # A shared-VPN member keeps its name: cs-vpn-gluetun carries its alias on the edge network, so
-        # Traefik still serves it on the host's addresses (WP-213). Only its own port forwards are moot.
+        # Traefik still serves it on the host's addresses. Only its own port forwards are moot.
         if rec is None or rec.exposure == "internal" or app_id == TRAEFIK:
             continue
         try:
@@ -64,7 +64,7 @@ def _names(rt: Any, zone: str, notes: list[str]) -> list[tuple[str, str, str]]:
         host = app_fqdn(rt, m)
         if not host:
             continue
-        if app_id == "adguard" and rec.exposure == "domain":  # matches the cert's nested-SAN gate (WP-357)
+        if app_id == "adguard" and rec.exposure == "domain":  # matches the cert's nested-SAN gate
             client_host = host
         base = host.split(".", 1)[1]
         for label in app_hosts(m):
@@ -85,7 +85,7 @@ def _names(rt: Any, zone: str, notes: list[str]) -> list[tuple[str, str, str]]:
             out.append((f"{r.host}.{zone}", f"route:{r.host}", "http"))
     if any(t.app == "adguard" and t.probe == "tls" for t in forward.targets(rt)):
         out.append((f"*.{zone}", "wildcard", "wildcard"))
-        # WP-357: DoT/DoQ clients connect as <clientid>.<adguard host>; the nested wildcard shares the
+        # DoT/DoQ clients connect as <clientid>.<adguard host>; the nested wildcard shares the
         # flat record's proof, and the flat record stays (an existing client name keeps resolving).
         if client_host and _in_zone(client_host, zone) and client_host.count(".") == zone.count(".") + 1:
             out.append((f"*.{client_host}", "wildcard", "wildcard"))
@@ -151,10 +151,10 @@ def desired_records(rt: Any, facts: F.Facts, dkim: mail.DkimRead | None = None,
                     dnssec: str | None = None) -> DesiredSet:  # fmt: skip
     """Compute the full desired record set (nothing is written, no call is made).
 
-    With Stalwart installed the mail set is added (WP-200); ``dkim`` is the result of ``mail.read_dkim``,
+    With Stalwart installed the mail set is added; ``dkim`` is the result of ``mail.read_dkim``,
     and ``None`` (not read) counts as unknown: the DKIM records are then kept as they are. The apex CAA set
-    and the SMTP TLSA pins follow (WP-201); ``dnssec`` is the zone's DNSSEC status as read this pass, and
-    ``None`` (not read) counts as unknown: the Stackhull TLSA records are then kept as they are.
+    and the SMTP TLSA pins follow; ``dnssec`` is the zone's DNSSEC status as read this pass, and
+    ``None`` (not read) counts as unknown: the StackHull TLSA records are then kept as they are.
     """
     zone = fqdn(rt.settings.edge.domain or "")
     res = DesiredSet()
@@ -192,9 +192,9 @@ def desired_records(rt: Any, facts: F.Facts, dkim: mail.DkimRead | None = None,
 
 
 def _add_extras(rt: Any, zone: str, res: DesiredSet, manual: list[Record], dnssec: str | None) -> None:
-    """Add the CAA set (a manual CAA at the apex wins over all of it) and the TLSA pins (WP-201).
+    """Add the CAA set (a manual CAA at the apex wins over all of it) and the TLSA pins.
 
-    The Stackhull TLSA pins are kept exactly as they are live (``keep_sources`` ``tlsa:``) while the DNSSEC status is
+    The StackHull TLSA pins are kept exactly as they are live (``keep_sources`` ``tlsa:``) while the DNSSEC status is
     unknown, while ``mail.<zone>`` has no address this run, or while the served key is not readable: a failed
     read never deletes a pin that a DANE sender may rely on.
     """
@@ -263,7 +263,7 @@ def collect(
 def read_dkim(rt: Any, *, fresh: bool = True, max_age_s: float = 0) -> mail.DkimRead | None:
     """Read Stalwart's DKIM keys when it is installed (the one app call of a survey), else ``None``.
 
-    ``fresh=False`` (a preview) reuses a refusal the last reconcile stored, younger than ``max_age_s`` (WP-203).
+    ``fresh=False`` (a preview) reuses a refusal the last reconcile stored, younger than ``max_age_s``.
     """
     if rt.db is None or not _stalwart(rt):
         return None

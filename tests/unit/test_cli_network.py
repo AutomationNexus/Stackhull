@@ -1,4 +1,4 @@
-"""WP-18b: the ``cs network`` verbs (through the local API, scripted transport)."""
+"""The ``cs network`` verbs (through the local API, scripted transport)."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def test_set_ip_needs_an_address_option(cli, capsys):
     assert run_with(cli, Fake({("GET", OPTIONS): [jdoc({})]}), "network", "set-ip", "web") == 2
 
 
-# ---- timed grants (WP-297)
+# ---- timed grants
 
 GRANT = {"id": 3, "tool": "firefox", "app": "plex", "network": "cs-media",
          "expires_at": "2026-12-01T13:00:00Z", "seconds_left": 3600,

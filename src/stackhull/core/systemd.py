@@ -1,4 +1,4 @@
-"""The one wrapper for ``systemctl`` and ``systemd-run`` (ARCH section 2; WP-39, reused by WP-40).
+"""The one wrapper for ``systemctl`` and ``systemd-run``.
 
 Every call is an argv list (no shell) to an absolute binary with a fixed environment. Tests
 replace the ``run`` callable with a recorder, so nothing here ever needs a real systemd.
@@ -75,6 +75,21 @@ class Systemd:
     def is_active(self, unit: str) -> bool:
         """Return True when ``systemctl is-active --quiet <unit>`` exits 0 (never raises on a stopped unit)."""
         return self._ctl("is-active", "--quiet", _name(unit), check=False).returncode == 0
+
+    def show(self, unit: str, *props: str) -> dict[str, str]:
+        """Return ``systemctl show <unit> -p ...`` as a dict; a property printed on several lines is joined by newlines.
+
+        This reads what systemd has loaded (the unit file with its drop-ins), not the files on disk.
+        """
+        if not props or not all(re.fullmatch(r"[A-Za-z]+", p) for p in props):
+            raise ValueError("show needs plain property names")
+        done = self._ctl("show", _name(unit), *(a for p in props for a in ("-p", p)))
+        out: dict[str, str] = {}
+        for line in (done.stdout or "").splitlines():
+            key, sep, value = line.partition("=")
+            if sep:
+                out[key] = f"{out[key]}\n{value}" if key in out else value
+        return out
 
     def list_units(self, prefix: str) -> list[str]:
         """Service unit names starting with ``prefix`` (``list-unit-files``; empty on failure)."""

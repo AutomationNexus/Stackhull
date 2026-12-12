@@ -1,4 +1,4 @@
-"""Harvest helpers for the pilot hooks (LINKS section 3): secrets, qBittorrent hashes, config files.
+"""Harvest helpers for the pilot hooks: secrets, qBittorrent hashes, config files.
 
 Notes
 -----
@@ -37,8 +37,8 @@ def ensure_secret(ctx: Any, name: str, *, kind: str, existing: str | None = None
     if existing:
         ctx.secrets.put(name, existing)  # read from the app: its live value
         return existing
-    value = generated_value(kind, 18)  # 24 URL-safe characters (32 hex for an api_key), as before WP-274
-    ctx.secrets.put(name, value, generated=True)  # unknown until a hook applies it (WP-190)
+    value = generated_value(kind, 18)  # 24 URL-safe characters (32 hex for an api_key)
+    ctx.secrets.put(name, value, generated=True)  # unknown until a hook applies it
     return value
 
 
@@ -62,7 +62,7 @@ def _tautulli_parts(stored: str) -> tuple[str, str, bytes] | None:
 
 
 def tautulli_verify(password: str, stored: str) -> bool:
-    """Return whether ``stored`` is ``password``'s hash by Tautulli's own rule (WP-261f).
+    """Return whether ``stored`` is ``password``'s hash by Tautulli's own rule.
 
     Tautulli's ``lib/hashing_passwords.py`` feeds PBKDF2 the base64 *text* of the salt (``salt.encode()``), it never
     decodes it.
@@ -75,9 +75,9 @@ def tautulli_verify(password: str, stored: str) -> bool:
 
 
 def tautulli_verify_legacy(password: str, stored: str) -> bool:
-    """Return whether ``stored`` is the hash Stackhull wrote before WP-261f, which Tautulli itself never accepted.
+    """Return whether ``stored`` is the hash StackHull wrote earlier, which Tautulli itself never accepted.
 
-    That form used the *decoded* salt bytes, so ``check_hash`` failed for the credential Stackhull showed the operator.
+    That form used the *decoded* salt bytes, so ``check_hash`` failed for the credential StackHull showed the operator.
     """
     got = _tautulli_parts(stored)
     if got is None:
@@ -94,7 +94,7 @@ def tautulli_pbkdf2(password: str, salt: bytes | None = None) -> str:
     """Return Tautulli's ``PBKDF2$sha256$600000$<salt_b64>$<key_b64>``, hashed the way its ``check_hash`` checks it.
 
     ``salt`` is raw bytes (16 random ones by default); the PBKDF2 input is its base64 text, as in Tautulli's
-    ``make_hash`` (WP-261f; verified against v2.19.1 in a real container).
+    ``make_hash`` (verified against v2.19.1 in a real container).
     """
     text = base64.b64encode(salt or _secrets.token_bytes(16)).decode()
     key = hashlib.pbkdf2_hmac("sha256", password.encode(), text.encode(), 600_000, 24)

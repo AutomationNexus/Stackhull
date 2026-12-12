@@ -1,4 +1,4 @@
-"""WP-335: ``lifecycle.network_map.build`` — the configured picture, its helpers, its redaction and its cost."""
+"""``lifecycle.network_map.build`` — the configured picture, its helpers, its redaction and its cost."""
 
 from __future__ import annotations
 

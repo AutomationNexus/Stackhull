@@ -1,4 +1,4 @@
-"""``/api/system/forwards``: the ports that need a router forward, and the hand-tick (WP-172, ADR-082)."""
+"""``/api/system/forwards``: the ports that need a router forward, and the hand-tick."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ Runtime = Annotated[Any, Depends(get_runtime)]
 
 
 class CellOut(BaseModel):
-    """One cell of a forward's matrix (family x vantage, WP-211); ids and codes only, never an address."""
+    """One cell of a forward's matrix (family x vantage); ids and codes only, never an address."""
 
     cell: Literal["v4_tunnel", "v6_tunnel", "v4_hairpin", "v6_hairpin"]
     family: Literal["v4", "v6"]

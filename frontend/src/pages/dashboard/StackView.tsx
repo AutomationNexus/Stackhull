@@ -1,4 +1,4 @@
-/* The dashboard's "By stack" view (WP-255): one compact row per stack that has an installed app, with its title,
+/* The dashboard's "By stack" view: one compact row per stack that has an installed app, with its title,
    a dot per installed member (the state word in the dot's name) and the roll-up line; the title links to the
    Installed page, where the stack's apps are managed. It reads `/api/stacks` only while this view is chosen. */
 import { Link } from 'react-router'

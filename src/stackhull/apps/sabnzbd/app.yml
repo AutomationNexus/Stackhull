@@ -21,8 +21,8 @@ containers:
     mounts:
       - { kind: config, subpath: config, target: /config }
       - { kind: data, target: /homeserver/data }
-# WP-267: a metrics exporter beside SABnzbd, on the CS network (reaches sabnzbd:8080) and on cs-observe (Prometheus
-# reaches it). No web route, no host port (ADR-093 amendment)
+# a metrics exporter beside SABnzbd, on the CS network (reaches sabnzbd:8080) and on cs-observe (Prometheus
+# reaches it). No web route, no host port
 sidecars:
   exporter:
     image: ghcr.io/onedr0p/exportarr
@@ -37,18 +37,18 @@ sidecars:
     runs_as: uid
     command: [sabnzbd]
     link_networks: [observe]
-    # WP-273a (audit L3): verified read-only in the WSL smoke: it starts and serves as 911:911 (exportarr's
+    # verified read-only in a smoke test: it starts and serves as 911:911 (exportarr's
     # /metrics call needs a live app; it answers the same without read_only)
     read_only: true
-    # WP-275 (D47): metrics only; a dead exporter never fails the app, its update or its other links
+    # metrics only; a dead exporter never fails the app, its update or its other links
     essential: false
     env:
       URL: "http://sabnzbd:8080"
       PORT: "9707"
-# NO vpn capability (WP-265): SABnzbd listens on 8080 and so does qBittorrent, and on the shared VPN both would sit behind
+# NO vpn capability: SABnzbd listens on 8080 and so does qBittorrent, and on the shared VPN both would sit behind
 # one gluetun and clash on that port. Usenet is a TLS account with a provider, not a swarm, so it needs no tunnel
 exposure: { default: domain, allowed: [internal, lan, domain] }
-# its own login by default (WP-261i): the hook seeds the admin account in sabnzbd.ini before the first start. The login is
+# its own login by default: the hook seeds the admin account in sabnzbd.ini before the first start. The login is
 # required from a local address too (the smoke: local_ranges does not skip it), so Traefik's address gets no pass.
 # /api stays reachable for the arrs and the mobile apps: it is guarded by the API key
 auth: { default: app, allowed: [app, sso+bypass], bypass_paths: [/api] }
@@ -58,7 +58,7 @@ login_check: { path: /, expect: ["3xx"], location: /login/ }
 # the version call needs no API key; anything else under /api does
 health: { http: { container: main, port: 8080, path: "/api?mode=version&output=json", expect: [200] }, timeout: 120 }
 provides:
-  # NO path (WP-265): SABnzbd takes its key as the ``apikey`` query parameter, never as a header, and the link test only
+  # NO path: SABnzbd takes its key as the ``apikey`` query parameter, never as a header, and the link test only
   # sends a GET with the key header when the entry has a path. Each arr proves the connection with its own download-client test
   - { capability: usenet-client, port: 8080 }
   - { capability: metrics, container: exporter, port: 9707, path: /metrics, scrape_interval: 60 }

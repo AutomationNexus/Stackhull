@@ -1,4 +1,4 @@
-"""WP-23 part a2: backup sets, preflights, retention, reindex, the schedule and the job."""
+"""Backup sets, preflights, retention, reindex, the schedule and the job."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def world(cli, tmp_path, monkeypatch):
     monkeypatch.setattr(type(rt), "settings", property(lambda self: settings))
     w = World(rt, tmp_path, settings)
     w.conf("paths", config_root=str(w.cfg), data_root=str(w.data), backup_target=str(w.target))
-    # WP-54a flipped the default to on (ADR-067); these cases are about the plain path, and the
+    # The default is now on; these cases are about the plain path, and the
     # encrypted ones set the flag themselves.
     w.conf("backups", encrypt=False)
     for app, name in (("alpha", "Alpha"), ("beta", "Beta")):
@@ -574,7 +574,7 @@ def test_a_failing_sink_does_not_break_the_job_and_still_marks_it(world, monkeyp
 
 @pytest.mark.parametrize(("refused", "partial"), [("app.db", True), ("logs/app.log", False)])
 def test_a_database_refused_even_on_the_stop_path_makes_the_set_partial(world, events, monkeypatch, refused, partial):
-    """WP-106 N-2: a database left out of the archive is a run error; a refused log file is not."""
+    """A database left out of the archive is a run error; a refused log file is not."""
     real = archive.archive_dir
 
     def refusing(*a, **k):
@@ -953,7 +953,7 @@ def test_list_reindexes_and_has_exactly_the_cli_fields(world):
     assert set(rows[0]) == {"id", "status", "apps", "path", "size", "started_at", "finished_at", "pinned",
                             "retention_class", "encrypted", "key_id"}  # fmt: skip
     assert (rows[0]["apps"], rows[0]["finished_at"]) == (None, None)
-    assert (rows[0]["encrypted"], rows[0]["key_id"]) == (False, None)  # WP-54a: a bare set reads as plain
+    assert (rows[0]["encrypted"], rows[0]["key_id"]) == (False, None)  # a bare set reads as plain
     assert rows[1]["apps"] == ["alpha"] and ISO.match(rows[1]["finished_at"])
     assert rows[1]["pinned"] is False
 
@@ -1002,7 +1002,7 @@ def test_the_scheduler_actor_is_recorded(world):
     assert rec.actor == "scheduler" and "scheduler" in activity_text(world.rt)
 
 
-# -- S1 ---------------------------------------------------------------------------------------
+# -- secrets ---------------------------------------------------------------------------------------
 
 
 SENTINEL = "S3NTINEL-backup-secret-7f3a9c"

@@ -1,4 +1,4 @@
-"""WP-312: one redacting logging setup, journald priorities, and the rate-limited per-request warnings."""
+"""One redacting logging setup, journald priorities, and the rate-limited per-request warnings."""
 
 from __future__ import annotations
 
@@ -302,7 +302,7 @@ def test_warn_limited_names_the_caller(caplog):
     assert caplog.records[0].filename == "test_logsetup.py"
 
 
-# -- WP-319b: DEBUG never logs WebSocket frames; journald only when fd 2 is the journal ----------------------
+# -- DEBUG never logs WebSocket frames; journald only when fd 2 is the journal ----------------------
 
 
 def test_debug_level_keeps_websocket_frame_loggers_at_info(monkeypatch):

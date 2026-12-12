@@ -1,4 +1,4 @@
-"""SABnzbd's two folders in the data tree: ``<data_root>/usenet/complete`` and ``<data_root>/usenet/incomplete`` (WP-265).
+"""SABnzbd's two folders in the data tree: ``<data_root>/usenet/complete`` and ``<data_root>/usenet/incomplete``.
 
 Notes
 -----

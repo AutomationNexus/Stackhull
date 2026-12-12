@@ -33,10 +33,10 @@ login_check: { path: /api/accounts/profile, expect: [401] }
 health: { http: { container: main, port: 8080, path: /alive, expect: [200] } }
 secrets:
   - { name: admin_token, kind: password, harvest: preseed, rotatable: true }
-  # Vaultwarden's own `hash --preset owasp` parameters (m=19456, t=2, p=1), made in process (ADR-009)
+  # Vaultwarden's own `hash --preset owasp` parameters (m=19456, t=2, p=1), made in process
   - { name: admin_token_hash, kind: derived, from: admin_token, algo: argon2id, env: ADMIN_TOKEN }
 checklist:
-  # WP-261f: SIGNUPS_ALLOWED is "false" above, so /#/signup refuses a new address until the admin page has invited it
+  # SIGNUPS_ALLOWED is "false" above, so /#/signup refuses a new address until the admin page has invited it
   - id: first-user
     title: >-
       Vaultwarden: make your first account. Signups are off, so open /admin, enter the admin token under Credentials,
@@ -48,5 +48,5 @@ checklist:
 snapshot: { sqlite: [data/db.sqlite3] }
 auto_update: { default: true }
 v1: { container_names: [Vaultwarden] }
-# on the shared VPN qbittorrent keeps 8080 (ADR-077)
+# on the shared VPN qbittorrent keeps 8080
 vpn_shared: { ports: { 8080: 8090 }, env: { ROCKET_PORT: "8090" } }

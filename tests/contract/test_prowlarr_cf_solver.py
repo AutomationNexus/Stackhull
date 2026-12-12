@@ -1,4 +1,4 @@
-"""WP-28a: prowlarr <- flaresolverr / byparr (the ``FlareSolverr (CS)`` indexer proxy tagged ``cs-cf``)."""
+"""Prowlarr <- flaresolverr / byparr (the ``FlareSolverr (CS)`` indexer proxy tagged ``cs-cf``)."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def test_switching_solvers_leaves_exactly_one_proxy_on_the_new_host(pilot):
 def test_an_existing_managed_proxy_is_updated_in_place_when_the_host_differs(pilot):
     env = pilot("prowlarr", "flaresolverr")
     run(env)
-    only_proxy(env)["fields"][0]["value"] = "http://byparr:8191/"  # edited outside Stackhull
+    only_proxy(env)["fields"][0]["value"] = "http://byparr:8191/"  # edited outside StackHull
     first_id = next(iter(env.prowlarr.proxy.items))
     assert run(env).writes_total == 1
     assert list(env.prowlarr.proxy.items) == [first_id] and host(only_proxy(env)) == "http://flaresolverr:8191/"
@@ -135,7 +135,7 @@ def test_jackett_links_the_real_providers(pilot):
     assert json.loads(path.read_text(encoding="utf-8"))["FlareSolverrUrl"] == "http://flaresolverr:8191/"
 
 
-# --- WP-140: every proxy write waits for Prowlarr's own test; the takeover covers every v1 solver proxy -------------
+# --- every proxy write waits for Prowlarr's own test; the takeover covers every v1 solver proxy -------------
 
 
 def failing(n, why="Failed to test proxy"):
@@ -220,7 +220,7 @@ def test_without_takeover_a_second_solver_proxy_is_never_touched(pilot):
 
 
 def test_the_proxy_follows_the_provider_after_flaresolverr_is_parked(pilot):
-    """WP-224: the switch's remove step unlinks flaresolverr; the relink for byparr leaves one proxy on byparr."""
+    """The switch's remove step unlinks flaresolverr; the relink for byparr leaves one proxy on byparr."""
     env = pilot("prowlarr", "flaresolverr", "byparr")
     run(env)
     assert host(only_proxy(env)) == "http://flaresolverr:8191/"

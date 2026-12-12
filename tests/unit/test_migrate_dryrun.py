@@ -1,4 +1,4 @@
-"""The dry-run report and plan (WP-16 part a2): sections, blockers, plan hash, read-only."""
+"""The dry-run report and plan: sections, blockers, plan hash, read-only."""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ def test_plan_hash_is_stable_and_ignores_volatile_fields(tmp_path):
 
 def test_manifest_missing_is_a_blocker_per_unmapped_app(tmp_path):
     fx = build_v1(tmp_path)
-    add_app(fx, "Autobrr")  # a recognised app; its manifest is taken out of the registry (all v1 names are mapped by WP-28c)
+    add_app(fx, "Autobrr")  # a recognised app; its manifest is taken out of the registry (all v1 names are mapped)
     rep = run_dry_run(fx.state_path, ReadOnlyDocker(fx.docker), fx.env, registry_without("autobrr"),
                       state_dir=tmp_path / "mgr" / "state", probes=Probes(statvfs=None))  # fmt: skip
     missing = {b["message"] for b in rep.blockers if b["code"] == "manifest_missing"}
@@ -175,7 +175,7 @@ def test_trusted_proxy_cidr_mismatch_blocks(tmp_path):
 
 
 def test_trusted_cidrs_as_v1_profile_comma_string(tmp_path):
-    # v1's homeserver profile ships trusted_proxy_cidrs as one comma string (M2 gate dry-run)
+    # v1's homeserver profile ships trusted_proxy_cidrs as one comma string (seen on a real host)
     fx = build_v1(tmp_path)
     net = fx.state["site"]["network"]
     net["trusted_proxy_cidrs"] = ", ".join(net["trusted_proxy_cidrs"])
@@ -308,7 +308,7 @@ def test_removals_section_lists_orphans_and_left_behind(tmp_path):
     assert s9.data["orphan_config_dirs"] == ["Orphaned"]
     assert s9.data["left_behind"] == [str(scratch)]
     assert (fx.config_root / "Orphaned").is_dir()
-    # WP-63: the v1 transcode scratch path is reported, never moved or copied into the new tree
+    # the v1 transcode scratch path is reported, never moved or copied into the new tree
     assert (scratch / "session.ts").read_bytes() == b"v1 scratch"
     assert not [p for p in (tmp_path / "mgr").rglob("*") if p.name == "transcode"]
 
@@ -327,7 +327,7 @@ def test_render_text_blockers_first_and_reminders(tmp_path):
     assert text.index("Blockers (") < text.index("1. Host & preconditions")
     assert text.index("10. Downtime and order") < text.index("Reminders")
     assert "stored: false" in text and "set up the manager first" in text
-    assert "crossseed split" not in text  # WP-28c made section 7 whole: nothing is deferred to WP-28 any more
+    assert "crossseed split" not in text  # section 7 is whole: nothing is deferred any more
     assert text.count("operator") == 0 and "snapshot or full backup" in text
 
 
@@ -451,7 +451,7 @@ def test_path_continuity_blocks_when_a_manifest_lacks_the_mount(tmp_path, monkey
 
 
 def test_path_continuity_counts_a_mounts_from_target(tmp_path):
-    """WP-110: crossseed's torrentDir sits on qbittorrent's BT_backup, which the pack mounts via mounts_from."""
+    """Crossseed's torrentDir sits on qbittorrent's BT_backup, which the pack mounts via mounts_from."""
     fx = build_v1(tmp_path)
     c = fx.config_root
     (c / "CrossSeed").mkdir()
@@ -492,7 +492,7 @@ def test_edge_pairing_changed_host_and_each_unmappable_form(tmp_path):
 
 def test_certs_are_listed_and_expiry_within_14_days_warns(tmp_path):
     fx = build_v1(tmp_path)
-    # WP-189: a resolver step 4 can carry; without one the section warns that the certificate cannot renew
+    # a resolver step 4 can carry; without one the section warns that the certificate cannot renew
     fx.docker.containers["Traefik"].inspect_extra["Args"] = [
         "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web", "--certificatesresolvers.le.acme.email=ops@example.com"]
     s5 = section(go(fx, tmp_path), 5)
@@ -506,7 +506,7 @@ def test_certs_are_listed_and_expiry_within_14_days_warns(tmp_path):
 
 
 def test_the_acme_settings_follow_the_managers_current_settings_and_a_failure_only_warns(tmp_path, monkeypatch):
-    """WP-189 review: plan against the manager's certs settings; a failure to read v1's ACME never aborts s5."""
+    """Plan against the manager's certs settings; a failure to read v1's ACME never aborts s5."""
     from stackhull.core.settings import CertsSettings
     from stackhull.migrate import cert_settings
 
@@ -547,7 +547,7 @@ def _cert_warnings(tmp_path, *resolvers):
 
 
 def test_a_stale_duplicate_shadowed_by_a_valid_cert_does_not_warn(tmp_path):
-    """WP-142: resolver 0 holds an expired copy, resolver 1 the live one."""
+    """Resolver 0 holds an expired copy, resolver 1 the live one."""
     s5, warns = _cert_warnings(tmp_path, [(["example.com"], -30)], [(["example.com"], 90)])
     assert warns == [] and len(s5.data["certs"]) == 2
     assert any("a stale duplicate" in x for x in s5.lines)
@@ -579,7 +579,7 @@ def test_secrets_section_reports_key_status_never_values(tmp_path):
 
 
 def test_files_are_found_below_the_top_dir_as_v1_mounts_them(tmp_path):
-    # v1 binds <config_root>/<App>/config to /config (M2 gate); the keys were all "unreadable"
+    # v1 binds <config_root>/<App>/config to /config; the keys were all "unreadable"
     fx = build_v1(tmp_path, extras=True)
     c = fx.config_root
     (c / "Radarr" / "config").mkdir()
@@ -604,7 +604,7 @@ def test_qbit_candidates_are_checked_offline(tmp_path):
     assert s6.data["qbittorrent"]["result"] == "no_match"
     warn = next(w for w in s6.warnings if "no qbittorrent credential candidate matches" in w)
     assert "before the apply, record it with `cs credentials set qbittorrent webui_password --current`" in warn
-    assert "if the apply stops at step 5 on the 401, record it then and resume" in warn  # WP-132
+    assert "if the apply stops at step 5 on the 401, record it then and resume" in warn
     assert "step 3" not in warn
 
 
@@ -660,7 +660,7 @@ def test_app_api_is_read_with_get_and_headers_only(tmp_path):
 
 
 def test_v1_routes_to_apps_v2_keeps_internal_get_an_info_line(tmp_path):
-    """WP-117: step 6 does not probe these, so the operator learns it before the apply."""
+    """Step 6 does not probe these, so the operator learns it before the apply."""
     fx = build_v1(tmp_path)
     r = "traefik.http.routers."
     add_app(fx, "CrossSeed", labels={r + "c.rule": "Host(`crossseed.example.com`)"})
@@ -674,7 +674,7 @@ def test_v1_routes_to_apps_v2_keeps_internal_get_an_info_line(tmp_path):
 
 
 def test_a_router_to_an_internal_only_app_is_listed_as_unmappable(tmp_path):
-    """WP-117: crossseed and flaresolverr cannot keep a hostname; plex (lan default, domain allowed) can."""
+    """Crossseed and flaresolverr cannot keep a hostname; plex (lan default, domain allowed) can."""
     fx = build_v1(tmp_path)
     r = "traefik.http.routers."
     add_app(fx, "CrossSeed", labels={r + "c.rule": "Host(`crossseed.example.com`)"})
@@ -689,7 +689,7 @@ def test_a_router_to_an_internal_only_app_is_listed_as_unmappable(tmp_path):
 
 
 def test_prowlarrs_v1_flaresolverr_proxy_is_listed_as_a_takeover(tmp_path):
-    """WP-139: the dry-run lists the proxy step 8's cf-solver link renames, and the counts include it."""
+    """The dry-run lists the proxy step 8's cf-solver link renames, and the counts include it."""
     fx = build_v1(tmp_path, extras=True)
     add_app(fx, "FlareSolverr")
     db = sqlite3.connect(str(fx.config_root / "Prowlarr" / "prowlarr.db"))
@@ -704,6 +704,6 @@ def test_prowlarrs_v1_flaresolverr_proxy_is_listed_as_a_takeover(tmp_path):
     by = {x["name"]: x for x in rep.plan.links if x["app"] == "prowlarr" and x["kind"] == "indexer_proxies"}
     assert (by["FlareSolverr"]["class"], by["FlareSolverr"]["rename"]) == ("takeover", "FlareSolverr (CS)")
     assert by["Socks"]["class"] == "untouched"
-    assert (by["FS slow"]["class"], by["FS slow"]["rename"]) == ("takeover", None)  # WP-140: retargeted, name kept
+    assert (by["FS slow"]["class"], by["FS slow"]["rename"]) == ("takeover", None)  # retargeted, name kept
     n = sum(x["class"] == "takeover" for x in rep.plan.links)
     assert f"takeover: {n} link(s)" in section(rep, 7).lines

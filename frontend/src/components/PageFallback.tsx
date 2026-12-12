@@ -1,4 +1,4 @@
-/* What a routed page shows while its chunk loads (WP-334): the skeleton bars of a loading panel, with a
+/* What a routed page shows while its chunk loads: the skeleton bars of a loading panel, with a
    visually hidden status for assistive tech. The status sits outside the busy region so it is announced. Used
    below the shell (the nav and topbar stay up) and for the setup wizard, which has no shell. */
 import { Skeleton } from './ui/Skeleton'

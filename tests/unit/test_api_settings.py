@@ -1,4 +1,4 @@
-"""WP-11 part b: the ``settings`` routes and the storage routes."""
+"""The ``settings`` routes and the storage routes."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_invalid_values_are_422_without_echoing_the_input(api):
 
 
 def test_the_traefik_dashboard_is_refused_without_a_domain(api):
-    """WP-261h: the setting needs a domain; it is a 422 that names the field, and nothing is stored."""
+    """The setting needs a domain; it is a 422 that names the field, and nothing is stored."""
     api.rt.store.update("edge", {"domain": None, "domain_skipped": True}, actor="operator")
     c = api.client()
     r = c.put("/api/settings/edge", json={"traefik_dashboard": True})
@@ -213,7 +213,7 @@ def test_storage_layout_queues_a_job_that_logs_the_report(api, monkeypatch):
     lines, _ = api.rt.runner.read_log(2)
     text = "\n".join(lines)
     assert "created /data/media" in text and "/data/torrents" in text
-    assert "set mode 0775 (was 0755): /data/cross-seeds" in text  # WP-167
+    assert "set mode 0775 (was 0755): /data/cross-seeds" in text
     assert "1 created, 1 existing, 1 mode fixed, 1 mismatched" in text
 
 
@@ -300,7 +300,7 @@ def test_a_consumers_change_queues_the_membership_redeploys(api, monkeypatch):
 
 def test_encrypt_and_registry_entries_have_their_own_routes(api):
     c = api.client()
-    # WP-54a: encrypt now defaults on, and the generic PUT only refuses a *change*; pin it off so both
+    # encrypt now defaults on, and the generic PUT only refuses a *change*; pin it off so both
     # sides of that check are exercised as this test intends.
     api.rt.store.update("backups", {"encrypt": False}, actor="operator")
     body = c.get("/api/settings").json()

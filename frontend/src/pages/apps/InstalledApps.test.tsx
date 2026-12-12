@@ -48,7 +48,7 @@ test('an empty host points at the store', async () => {
 })
 
 test('the Apps nav link is current on the list and on an app detail route, Dashboard is not', () => {
-  stubFetch({}) // the sidebar reads the shell's attention answer (WP-333), which `renderAt` provides
+  stubFetch({}) // the sidebar reads the shell's attention answer, which `renderAt` provides
   const at = (p: string) => renderAt(<Sidebar rail={false} onToggleRail={() => {}} />, p)
   const first = at('/apps/plex')
   expect(screen.getByRole('link', { name: 'Installed' })).toHaveAttribute('aria-current', 'page')
@@ -69,7 +69,7 @@ test('a pending update that only a manual apply takes reads manual only', async 
   expect(screen.getAllByText('manual only')).toHaveLength(1)
 })
 
-// WP-324 (test 6): grandfathered host ports are a text badge with an accessible name that names the app; the badge is
+// Grandfathered host ports are a text badge with an accessible name that names the app; the badge is
 // never the only carrier (the row's detail link stays), and an app without them has no badge.
 test('an app with grandfathered host ports shows a text badge with its accessible name', async () => {
   stubFetch({ 'GET /api/apps?installed=true': res({ apps: [

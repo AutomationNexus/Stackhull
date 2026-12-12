@@ -1,4 +1,4 @@
-"""Link routes (ARCH section 21): list, mode, test, sync, take over, provider choice.
+"""Link routes: list, mode, test, sync, take over, provider choice.
 
 The reconciler (``links.reconcile``) decides everything; these routes only validate the path,
 map its ``LinkError`` to the one error shape and queue the job.
@@ -23,7 +23,7 @@ _CODES = {"not_found": ErrorCode.NOT_FOUND, "conflict": ErrorCode.CONFLICT}
 
 
 class ManagedRefOut(BaseModel):
-    """An entry Stackhull created in the consumer; mode ``off`` deletes exactly these."""
+    """An entry StackHull created in the consumer; mode ``off`` deletes exactly these."""
 
     kind: str
     id: str

@@ -1,4 +1,4 @@
-"""The link capability vocabulary (LINKS section 1)."""
+"""The link capability vocabulary."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ class ProvidesEntry:
     port: int | None
     path: str | None
     auth: ProvideAuth | None
-    container: str | None = None  # the sidecar that serves it (WP-267), ``None``: main
+    container: str | None = None  # the sidecar that serves it, ``None``: main
     scrape_interval: int | None = None  # seconds; a metrics provide's own interval
     webhook: object | None = None  # a webhook-sink provide's payload spec (``ProvideWebhook``)
 
@@ -68,7 +68,7 @@ class ProviderInfo:
 
 
 def parse_provides(manifest: AppManifest) -> tuple[ProvidesEntry, ...]:
-    """Resolve both spellings (LINKS section 1): bare means web port, no path, ``X-Api-Key``."""
+    """Resolve both spellings: bare means web port, no path, ``X-Api-Key``."""
     from stackhull.apps.manifest import ProvideAuth
 
     default = ProvideAuth(header="X-Api-Key", secret="api_key")

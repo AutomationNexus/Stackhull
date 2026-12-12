@@ -1,4 +1,4 @@
-"""WP-323a (D49, D52): ``app.close_ports`` is the one place a grandfathered internal app's host ports are closed.
+"""``app.close_ports`` is the one place a grandfathered internal app's host ports are closed.
 
 The job clears ``publish_legacy``, redeploys and checks; a redeploy or a check that fails puts the flag and the
 ports back. A move to ``lan`` or ``domain`` clears the flag as well (the ports follow the exposure from then on).
@@ -268,7 +268,7 @@ def test_a_missing_state_dir_still_lists_nothing(shell, tmp_path, monkeypatch, c
 
 
 def test_a_database_from_before_the_flag_lists_nothing(shell, tmp_path, monkeypatch, capsys):
-    """N2: a pre-2140 database has no column to read; that is still a read, so it is not an error."""
+    """A pre-2140 database has no column to read; that is still a read, so it is not an error."""
     old = tmp_path / "old-state"
     old.mkdir()
     conn = sqlite3.connect(old / "cs.db")
@@ -283,7 +283,7 @@ def test_a_database_from_before_the_flag_lists_nothing(shell, tmp_path, monkeypa
 
 
 def test_a_database_it_cannot_read_is_not_an_all_clear(shell, tmp_path, monkeypatch, capsys):
-    """N2: only "read it, none found" is an all-clear; a database it could not read says so and exits non-zero."""
+    """Only "read it, none found" is an all-clear; a database it could not read says so and exits non-zero."""
     broken = tmp_path / "broken-state"
     broken.mkdir()
     (broken / "cs.db").write_bytes(b"this is not a SQLite database")

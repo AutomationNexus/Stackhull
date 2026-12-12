@@ -150,8 +150,8 @@ def test_adopt_v1_shaped_network():
     ("v6", "mode"),
     [
         ("fd12:3456:789a::/80", "ula"),
-        ("fd10:11:12::/80", "ula"),  # WP-68: a v1 network renumbered to a ULA before migration
-        ("fc00:1::/80", "routed"),  # fc00::/8 is not RFC 4193 locally assigned: not ula (WP-68)
+        ("fd10:11:12::/80", "ula"),  # a v1 network renumbered to a ULA before migration
+        ("fc00:1::/80", "routed"),  # fc00::/8 is not RFC 4193 locally assigned: not ula
         ("2001:db8:30::/80", "nat66"),
         ("3fff:0:0:1::/64", "routed"),
     ],
@@ -164,7 +164,7 @@ def test_adopt_infers_mode(v6, mode):
 
 @pytest.mark.parametrize("v6", ["fd10:11:12::/80", "fd12:3456:789a::/48", "fc00:1::/80"])
 def test_adoption_and_ula_validation_share_one_root(v6):
-    """WP-68: adoption reports ``ula`` exactly where ``validate_v6_subnet('ula', ...)`` accepts the prefix."""
+    """Adoption reports ``ula`` exactly where ``validate_v6_subnet('ula', ...)`` accepts the prefix."""
     fake = FakeDocker()
     fake.add_network("n", subnets=[V4, v6], enable_ipv6=True)
     adopted = adopt_network("n", fake).v6_mode == "ula"

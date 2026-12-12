@@ -1,4 +1,4 @@
-"""WP-115 Scope 6: Stalwart's numbered-array keys (``key.0000``) and its v1 certificate default."""
+"""Stalwart's numbered-array keys (``key.0000``) and its v1 certificate default."""
 
 from __future__ import annotations
 

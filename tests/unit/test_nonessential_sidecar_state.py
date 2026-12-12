@@ -1,4 +1,4 @@
-"""WP-275 (D47): a down ``essential: false`` sidecar never reads as its app down, outside the health gate too."""
+"""A down ``essential: false`` sidecar never reads as its app down, outside the health gate too."""
 
 from __future__ import annotations
 

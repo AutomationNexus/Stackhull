@@ -1,4 +1,4 @@
-"""WP-291: the net.segment migration job (fake docker, fake health): gated, resumable, per-app rollback."""
+"""The net.segment migration job (fake docker, fake health): gated, resumable, per-app rollback."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class Ctx(StubCtx):
 
 
 def run_job(ctx, params=None):
-    """Run ``segment._job`` the way ``JobRunner`` does: it registers no locks and takes its own (WP-321c)."""
+    """Run ``segment._job`` the way ``JobRunner`` does: it registers no locks and takes its own."""
     params = {} if params is None else params
     segment._job(ctx, params)
 
@@ -86,7 +86,7 @@ def install(rt, *ids):
         records.upsert_app(rt.db, app_id, options={}, exposure="internal", auth_mode="none")
         records.mark_installed(rt.db, app_id, 1)
         records.set_desired_state(rt.db, app_id, "running")
-        with hold(rt, f"app:{app_id}"):  # what the job that installs holds (WP-321)
+        with hold(rt, f"app:{app_id}"):  # what the job that installs holds
             redeploy_app(StubCtx(rt), app_id)
 
 
@@ -160,7 +160,7 @@ def test_a_failing_health_gate_rolls_that_app_back_and_leaves_the_phase_partial(
     assert status(srt, "radarr") == "rolled_back" and status(srt, "sonarr") == "segmented"
     assert status(srt, "plex") == "segmented"
     assert nets(srt, "radarr") == {CORE}  # put back from its snapshot, still on core
-    assert nets(srt, "sonarr") == {"cs-arr", CORE}  # S1: a partial run keeps the temporary core bridge
+    assert nets(srt, "sonarr") == {"cs-arr", CORE}  # a partial run keeps the temporary core bridge
     assert srt.docker.inspect_container("cs-radarr")["State"]["Running"] is True
     assert stack_net.phase(srt.db) == "partial"
     rows = activity.list_recent(srt.db, action=segment.PARTIAL_ACTION)
@@ -169,7 +169,7 @@ def test_a_failing_health_gate_rolls_that_app_back_and_leaves_the_phase_partial(
 
 
 def test_a_stopped_observe_member_is_force_recreated_onto_the_new_network(life, tmp_path, monkeypatch, bad):
-    """S2: a stopped member's create must replace the container that still references the rebuilt network."""
+    """A stopped member's create must replace the container that still references the rebuilt network."""
     rt = build(life, tmp_path, monkeypatch, only=("loki",))
     install(rt, "loki")
     records.set_desired_state(rt.db, "loki", "stopped")
@@ -180,7 +180,7 @@ def test_a_stopped_observe_member_is_force_recreated_onto_the_new_network(life, 
 
 
 def test_a_segmented_observe_member_is_moved_again_when_force_recreating(life, tmp_path, monkeypatch, bad):
-    """S2: a retry after a crash can find a member recorded ``segmented`` but still on the old network."""
+    """A retry after a crash can find a member recorded ``segmented`` but still on the old network."""
     rt = build(life, tmp_path, monkeypatch, only=("loki",))
     install(rt, "loki")
     stack_net.set_app_state(rt.db, "loki", "observe", "cs-observe", "segmented", attempt=True)
@@ -307,13 +307,13 @@ def test_stopped_apps_are_recorded_segmented_without_a_redeploy(life, tmp_path, 
     records.set_desired_state(rt.db, "plex", "stopped")
     run_job(Ctx(rt), {})
     assert status(rt, "plex") == "segmented" and nets(rt, "sonarr") == {"cs-arr"}
-    assert nets(rt, "plex") == {"cs-media"}  # S3: created on its stack net now, not left on core for its next start
+    assert nets(rt, "plex") == {"cs-media"}  # created on its stack net now, not left on core for its next start
     assert [c for c in rt.docker.calls if c.method == "compose_create" and c.args["project"] == "cs-plex"]
     assert stack_net.phase(rt.db) == "done"
 
 
 def test_a_host_whose_only_app_is_the_builtin_edge_reaches_done(life, tmp_path, monkeypatch, bad):
-    """S5: nothing to move is ``done``; it must not sit ``partial`` and warn forever."""
+    """Nothing to move is ``done``; it must not sit ``partial`` and warn forever."""
     rt = build(life, tmp_path, monkeypatch, only=("traefik",))
     install(rt, "traefik")
     run_job(Ctx(rt), {})
@@ -400,7 +400,7 @@ def test_the_schedule_retries_pending_running_and_partial_but_not_done(runner_rt
 
 
 def test_the_schedule_waits_for_a_self_update_in_progress_to_become_terminal(runner_rt, monkeypatch):
-    """B2: the first boot after an update refuses while the plan is not terminal; the next tick retries it."""
+    """The first boot after an update refuses while the plan is not terminal; the next tick retries it."""
     monkeypatch.setattr(segment.selfupdate, "in_progress", lambda paths: True)
     segment.retry_tick(runner_rt)
     assert runner_rt.submitted == []
@@ -563,7 +563,7 @@ def test_stalwart_declares_the_proxy_roundtrip_check_in_its_manifest():
 
 
 def test_probe_once_never_runs_the_manifest_extra_check(life, tmp_path, monkeypatch, bad):
-    """B1: the shared gate (install/update/restart/notify/links) must never run ``health.extra``; only run_extra does."""
+    """The shared gate (install/update/restart/notify/links) must never run ``health.extra``; only run_extra does."""
     rt = build(life, tmp_path, monkeypatch, only=("demo",), extra=True, docker_probe=True)
     install(rt, "demo")
     rt.docker.set_health("cs-demo", "healthy")
@@ -580,7 +580,7 @@ def test_probe_once_never_runs_the_manifest_extra_check(life, tmp_path, monkeypa
 
 
 def test_the_extra_check_runs_after_the_configure_hook_during_the_move(life, tmp_path, monkeypatch, bad):
-    """B1: Stalwart's proxy.trusted-networks is written by configure; the round trip is only valid after it."""
+    """Stalwart's proxy.trusted-networks is written by configure; the round trip is only valid after it."""
     rt = build(life, tmp_path, monkeypatch, only=("demo",), extra=True)
     install(rt, "demo")
     events: list[str] = []
@@ -601,7 +601,7 @@ def test_the_extra_check_runs_after_the_configure_hook_during_the_move(life, tmp
 
 
 def test_a_stopped_app_is_created_before_its_row_says_segmented(life, tmp_path, monkeypatch, bad):
-    """S3: ``start_app`` only runs ``compose start``, so the create must land on the stack net before the row flips."""
+    """``start_app`` only runs ``compose start``, so the create must land on the stack net before the row flips."""
     rt = build(life, tmp_path, monkeypatch, only=("plex",))
     install(rt, "plex")
     records.set_desired_state(rt.db, "plex", "stopped")
@@ -624,7 +624,7 @@ def test_a_stopped_app_is_created_before_its_row_says_segmented(life, tmp_path, 
 
 
 def test_a_failure_after_the_redeploy_returns_restores_rows_and_the_deployment(srt, monkeypatch):
-    """S6: the redeploy succeeded and activated a new deployment; the later step's failure undoes both."""
+    """The redeploy succeeded and activated a new deployment; the later step's failure undoes both."""
     before = records.active_deployment(srt.db, "sonarr").id
 
     def boom(rt, m):
@@ -638,7 +638,7 @@ def test_a_failure_after_the_redeploy_returns_restores_rows_and_the_deployment(s
 
 
 def test_the_shared_tunnel_is_rendered_with_a_moved_members_stack_net(srt, monkeypatch):
-    """S7: a VPN member's reach after the move comes from the tunnel's re-render over its stack net."""
+    """A VPN member's reach after the move comes from the tunnel's re-render over its stack net."""
     calls = []
 
     def reconcile(ctx, app_id, **kw):
@@ -653,7 +653,7 @@ def test_the_shared_tunnel_is_rendered_with_a_moved_members_stack_net(srt, monke
 
 
 def test_a_vpn_member_unhealthy_after_the_tunnel_render_makes_it_partial(srt, monkeypatch):
-    """S9: a post-tunnel gate failure is not ``done``, even though the app's own move was fine."""
+    """A post-tunnel gate failure is not ``done``, even though the app's own move was fine."""
     monkeypatch.setattr(redeploy, "health_gate", lambda *a, **kw: None)
     monkeypatch.setattr(shared_vpn, "reconcile", lambda *a, **kw: None)
     monkeypatch.setattr(shared_vpn, "deployed", lambda rt: ["radarr"])
@@ -803,7 +803,7 @@ def core_target_runtime(life, tmp_path, monkeypatch, apps):
 
 
 def test_drop_core_keeps_a_compose_declared_core_join(life, tmp_path, monkeypatch):
-    """WP-295: a container that joins core for an ``extra_hosts`` target on core keeps it; only a bridge is dropped."""
+    """A container that joins core for an ``extra_hosts`` target on core keeps it; only a bridge is dropped."""
     rt = core_target_runtime(life, tmp_path, monkeypatch, [
         ("traefik", "builtin", 80, ""),
         ("web", "media", 8080, "    extra_hosts: [{ name: edge, target: traefik }]\n"),
@@ -822,7 +822,7 @@ def test_drop_core_keeps_a_compose_declared_core_join(life, tmp_path, monkeypatc
     assert nets(rt, "plain") == {"cs-media"}  # a genuine temporary bridge is still dropped
 
 
-# -- WP-306: the core bridge is live only; the stack file always describes the final layout ------------------------
+# -- the core bridge is live only; the stack file always describes the final layout ------------------------
 
 
 def compose_nets(rt, app_id):
@@ -873,7 +873,7 @@ def test_during_the_move_the_bridge_is_live_and_the_file_never_names_core(srt, m
     assert seen["pending"] is None  # the move's deployment already is the plain render
     for app_id in ("sonarr", "radarr", "plex"):
         (call,) = core_connects(srt, f"cs-{app_id}")
-        assert call["gw_priority"] == stack_net.JOIN_GW_PRIORITY  # core never takes the default route (WP-303)
+        assert call["gw_priority"] == stack_net.JOIN_GW_PRIORITY  # core never takes the default route
         assert call["aliases"] == [app_id]  # the aliases it has on its home stack net
     assert not core_connects(srt, "cs-loki")
 
@@ -939,7 +939,7 @@ def test_a_core_bridge_failure_rolls_the_move_back(srt, monkeypatch, how):
 
 
 def test_an_operator_declared_core_join_stays_in_the_file_and_live_after_the_finish(life, tmp_path, monkeypatch, bad):
-    """WP-295: an ``extra_hosts`` target on core is a compose join, so the bridge skips it and the finish keeps it."""
+    """An ``extra_hosts`` target on core is a compose join, so the bridge skips it and the finish keeps it."""
     rt = core_target_runtime(life, tmp_path, monkeypatch, [
         ("traefik", "builtin", 80, ""),
         ("web", "media", 8080, "    extra_hosts: [{ name: edge, target: traefik }]\n"),
@@ -965,7 +965,7 @@ def test_a_stopped_app_gets_the_live_bridge_on_its_created_container(life, tmp_p
     records.set_desired_state(rt.db, "plex", "stopped")
     rt.docker.containers["cs-plex"].status = "exited"  # what ``cs stop`` leaves: a created, not running, container
     start_migration(rt)
-    with hold(rt, "network", "app:plex"):  # the segment job holds both around a move (WP-321)
+    with hold(rt, "network", "app:plex"):  # the segment job holds both around a move
         assert segment._move(Ctx(rt), "plex") == segment.STOPPED
     c = rt.docker.inspect_container("cs-plex")
     assert c["State"]["Running"] is False and nets(rt, "plex") == {"cs-media", CORE}
@@ -974,7 +974,7 @@ def test_a_stopped_app_gets_the_live_bridge_on_its_created_container(life, tmp_p
     assert not names_core(rt, "plex")
 
 
-# -- WP-308: the bridge survives a recreate, a resume and comes before the health gate ----------------------------
+# -- the bridge survives a recreate, a resume and comes before the health gate ----------------------------
 
 
 def recreate(rt, app_id):
@@ -984,7 +984,7 @@ def recreate(rt, app_id):
 
 
 def drop_bridge(rt, app_id):
-    """What a cancel between the up and the bridge, or a plain recreate outside Stackhull, leaves: the app off core."""
+    """What a cancel between the up and the bridge, or a plain recreate outside StackHull, leaves: the app off core."""
     rt.docker.network_disconnect(CORE, f"cs-{app_id}", force=True)
     assert CORE not in nets(rt, app_id)
 
@@ -1206,7 +1206,7 @@ def test_a_failed_row_whose_app_is_still_on_core_is_left_alone(srt):
 
 
 def test_an_edge_reconcile_follows_the_observe_recreate(srt, monkeypatch):
-    """WP-326a staleness check: the ping source list names the observe subnets, so a recreate queues ``edge.reconcile``."""
+    """Staleness check: the ping source list names the observe subnets, so a recreate queues ``edge.reconcile``."""
     sent = []
     monkeypatch.setattr(segment.edge, "trigger_reconcile", sent.append)
     segment._job(Ctx(srt), {})

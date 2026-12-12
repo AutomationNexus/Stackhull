@@ -1,4 +1,4 @@
-// Meter (WP-51b): a labelled role="meter" bar; the figure itself belongs beside it as text (StatTile).
+// Meter: a labelled role="meter" bar; the figure itself belongs beside it as text (StatTile).
 export function Meter({ value, min = 0, max = 100, label, tone, text }: {
   value: number
   min?: number

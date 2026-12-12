@@ -1,5 +1,5 @@
-/* Scheduled tasks (WP-56): what runs on its own, when, and next. Read-only by design — run-now stays
-   an API and CLI action (WP-46), so this table has no button that acts. */
+/* Scheduled tasks: what runs on its own, when, and next. Read-only by design — run-now stays
+   an API and CLI action, so this table has no button that acts. */
 import type { Schemas } from '../../api/client'
 import { Panel } from '../../components/ui/Panel'
 import { Table, type Column } from '../../components/ui/Table'

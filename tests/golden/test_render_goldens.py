@@ -76,8 +76,8 @@ def render_case(case: str) -> dict[str, bytes]:
 def test_golden(case):
     actual = render_case(case)
     expected_dir = HERE / "expected" / case
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         shutil.rmtree(expected_dir, ignore_errors=True)
         for rel, data in actual.items():
             target = expected_dir / rel

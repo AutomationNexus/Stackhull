@@ -1,4 +1,4 @@
-"""Update routes (ARCH section 21): the digest-check rows, check now and the auto-update policy.
+"""Update routes: the digest-check rows, check now and the auto-update policy.
 
 The routes read ``updates`` rows and queue jobs (check, apply, rollback); the jobs do the work.
 """
@@ -28,13 +28,13 @@ router = APIRouter(prefix="/api")  # the full path lives on the router; see app.
 Runtime = Annotated[Any, Depends(get_runtime)]
 
 
-REFUSALS = {  # the ``error_class`` of an apply refusal (WP-208) -> the sentence the operator reads
+REFUSALS = {  # the ``error_class`` of an apply refusal -> the sentence the operator reads
     "downgrade_refused": "That version is older than the one running, so nothing was changed.",
     "blocked": "This update would reach a version the catalog blocks, so nothing was changed. "
-               "Update Stackhull; a release that handles this raises the tested version.",
+               "Update StackHull; a release that handles this raises the tested version.",
     "major_requires_allow": "This is a major update: read the release notes and confirm it to apply it.",
     "unidentified": "The new image matches no known release, so nothing was changed.",
-    "untested_requires_allow": "This version is newer than Stackhull has tested: confirm it to apply it anyway.",
+    "untested_requires_allow": "This version is newer than StackHull has tested: confirm it to apply it anyway.",
     "unverified_version": "The running version could not be identified, so this may be older than what runs now: "
                           "confirm it to apply it.",
 }
@@ -85,9 +85,9 @@ class UpdateOut(BaseModel):
     tags_error: str | None  # rate_limited, truncated, series_mismatch, unidentified or a registry error class
     notice: UpdateNotice | None = None
     release_notes_url: str | None = None  # the manifest's link template filled for the offer; never fetched
-    notes_source: str | None = None  # the GitHub repository the app's own notes are read from (WP-250)
+    notes_source: str | None = None  # the GitHub repository the app's own notes are read from
     risk: Risk | None = None  # the manifest's warning for this move (breaking or migration); shown red
-    ceiling: str | None = None  # the newest line Stackhull has tested (WP-349); None: no ceiling applies
+    ceiling: str | None = None  # the newest line StackHull has tested; None: no ceiling applies
     ceiling_exempt: str | None = None  # why no ceiling applies to this container (rolling browsers, helper images)
     untested_tag: str | None = None  # a newer release above the ceiling: offered, never applied automatically
     untested_version: str | None = None
@@ -115,7 +115,7 @@ class ApplyBody(BaseModel):
     all: bool = False
     safe: bool = False  # with all: the safe version offers only (patch/minor/track at or below the ceiling)
     allow_major: bool = False  # a manual update may include a major or an unverified move (the UI confirms first)
-    allow_untested: bool = False  # a manual update may include a release above the tested ceiling (WP-349)
+    allow_untested: bool = False  # a manual update may include a release above the tested ceiling
 
 
 class TagBody(BaseModel):
@@ -134,7 +134,7 @@ class TagOut(BaseModel):
 
 
 class GatedOffer(BaseModel):
-    """A version offer an "update all" left alone (WP-214): apply it by hand (major, unverified: allow_major)."""
+    """A version offer an "update all" left alone: apply it by hand (major, unverified: allow_major)."""
 
     app: str
     container: str
@@ -204,7 +204,7 @@ class PolicyOut(BaseModel):
 
 
 def _notice(rt: Any, row: Any) -> dict[str, Any] | None:
-    """Return this container's latest refusal or scheduled skip while it still applies (N8).
+    """Return this container's latest refusal or scheduled skip while it still applies.
 
     A row without a container is app-wide. An applied update ends the search. The note is stale, so ignored,
     when the recorded tag is no longer the current offer, or a held note's tag is no longer held.
@@ -249,7 +249,7 @@ def release_notes_url(rt: Any, row: Any) -> str | None:
 
 
 def notes_source(rt: Any, row: Any) -> str | None:
-    """Return the GitHub repository the app's own notes are read from (WP-250), or ``None``.
+    """Return the GitHub repository the app's own notes are read from, or ``None``.
 
     The panel shows the notes disclosure only where this is set, so an app with no source never offers a
     button that can only answer "no source".
@@ -272,7 +272,7 @@ def is_sidecar(rt: Any, row: Any) -> bool:
 
 
 def ceiling_fields(rt: Any, row: Any) -> dict[str, Any]:
-    """Return the tested-ceiling fields of one row (WP-349).
+    """Return the tested-ceiling fields of one row.
 
     The ceiling is read from the manifest each time, so raising it takes effect at once: a stored untested tag the
     ceiling now covers is hidden (all four columns), and ``above_ceiling`` is about the running release.
@@ -321,7 +321,7 @@ class AppNote(BaseModel):
 
 
 class AppNotesOut(BaseModel):
-    """The app's own release notes for one container's offered move (WP-250)."""
+    """The app's own release notes for one container's offered move."""
 
     state: Literal["ready", "none", "unavailable", "no_offer"]
     reason: str | None = None
@@ -331,7 +331,7 @@ class AppNotesOut(BaseModel):
     notes: list[AppNote] = []
     risk: Risk | None = None
     read_at: str | None = None  # when the notes shown were read from GitHub (UTC)
-    stale: str | None = None  # why a newer read failed while these older notes are shown (WP-252)
+    stale: str | None = None  # why a newer read failed while these older notes are shown
 
 
 @router.get("/updates/{app}/notes", response_model=AppNotesOut)
@@ -351,7 +351,7 @@ def notes_for(rt: Runtime, app: str, container: str = "main", refresh: bool = Fa
         spec = manifest_for(rt, app).all_containers[container].update
     except (KeyError, AttributeError):
         raise ApiError(ErrorCode.NOT_FOUND, f"unknown container {container}") from None
-    except ValueError:  # the generation this host runs does not load: no source can be named (WP-251)
+    except ValueError:  # the generation this host runs does not load: no source can be named
         return {"state": "none", "reason": "this app's definition could not be read"}
     if spec is None or spec.notes is None:
         return {"state": "none", "reason": "this app's definition names no release-notes source"}
@@ -480,12 +480,12 @@ def apply_now(body: ApplyBody, response: Response, rt: Runtime, request: Request
 
     409 ``migration_running`` while a migration runs. Until it is finalized or rolled back an update needs
     recent re-auth and the answer carries a warning: a rollback returns the app to its v1 digest. ``allow_major``
-    needs a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling, WP-349).
+    needs a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling).
     """
     if ledger.is_running(rt.paths.root):
         raise ApiError(ErrorCode.MIGRATION_RUNNING, "a migration is running; try again when it has finished")
     held = ledger.is_unfinalized(rt.paths.root)
-    if held or body.allow_major or body.allow_untested:  # WP-205 S6: a major or an unverified move is a confirmed, re-authed choice
+    if held or body.allow_major or body.allow_untested:  # a major or an unverified move is a confirmed, re-authed choice
         require_recent_reauth(request)
     if (body.app is None) == (not body.all):
         raise ApiError(ErrorCode.VALIDATION_ERROR, "send exactly one of app or all")
@@ -552,7 +552,7 @@ def _set_for_offer(rt: Any, app_id: str, tag: str, action: str) -> None:
 _SENSITIVE: dict[str, Any] = {"dependencies": [Depends(require_recent_reauth)], "openapi_extra": {"x-sensitive": True}}
 
 
-@router.post("/updates/{app_id}/skip", response_model=TagOut, **_SENSITIVE)  # WP-205 S6
+@router.post("/updates/{app_id}/skip", response_model=TagOut, **_SENSITIVE)
 def skip_version(app_id: str, body: TagBody, rt: Runtime) -> dict[str, Any]:
     """Skip the offered version: it is no longer offered until a newer one appears (409 if it is not offered)."""
     _set_for_offer(rt, app_id, body.tag, "skip")

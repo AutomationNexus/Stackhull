@@ -1,4 +1,4 @@
-"""WP-40 part c: step 8, link takeover (a fake arr client, a fake reconcile; synthetic entries only)."""
+"""Step 8, link takeover (a fake arr client, a fake reconcile; synthetic entries only)."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def test_the_entries_are_saved_before_any_write_and_hold_only_the_matching_ones(
     assert [e["name"] for e in saved["downloadclient"]] == ["qbit"] and [e["name"] for e in saved["notification"]] == ["Rarrnomore hook"]
     if os.name == "posix":
         assert (x.saved / "sonarr.json").stat().st_mode & 0o777 == 0o600 and x.saved.stat().st_mode & 0o777 == 0o700
-    assert SECRET not in json.dumps(x.led.data) and not any(SECRET in line for line in x.ctx.lines)  # S1
+    assert SECRET not in json.dumps(x.led.data) and not any(SECRET in line for line in x.ctx.lines)
 
 
 def test_rarrnomore_is_deleted_and_the_takeover_runs(x):
@@ -146,7 +146,7 @@ def crossseed(x, tmp_path, text):
 
 def test_crossseed_config_must_carry_the_managed_block_after_the_sync(x, tmp_path, monkeypatch):
     path = crossseed(x, tmp_path, "module.exports = {};")
-    x.led.set_app("crossseed", "configured")  # cut over: the check applies (WP-133)
+    x.led.set_app("crossseed", "configured")  # cut over: the check applies
     monkeypatch.setattr(s8, "run_phase", lambda *a, **kw: SimpleNamespace(ok=True))  # configure "ok", file not split
     with pytest.raises(StepError) as ei:
         s8.do(x.env)
@@ -163,7 +163,7 @@ def test_a_crossseed_left_in_v1_keeps_its_unsplit_config_js_and_step_8_succeeds(
         x.led.set_app("crossseed", state)
     calls = []
     monkeypatch.setattr(s8, "run_phase", lambda *a, **kw: calls.append(a) or SimpleNamespace(ok=False))
-    s8.do(x.env)  # was StepError("crossseed_split") on the host-A gate VM, 2026-11-09
+    s8.do(x.env)  # was StepError("crossseed_split") on a real host
     assert calls == [] and path.read_bytes() == V1_JS and x.led.data["facts"]["links"]["synced"] == 1
     assert s8._crossseed_migrated(x.env) is False
 
@@ -198,7 +198,7 @@ def archive(x, data=V1_JS, key="/config", mode=0o644):
 def test_undo_restores_config_js_in_place_and_keeps_its_inode(x, tmp_path, monkeypatch):
     path = crossseed(x, tmp_path, "")
     path.write_bytes(V1_JS)
-    x.led.set_app("crossseed", "configured")  # cut over: only then does the undo restore it (WP-141)
+    x.led.set_app("crossseed", "configured")  # cut over: only then does the undo restore it
     monkeypatch.setattr(s8, "run_phase", lambda *a, **kw: SimpleNamespace(ok=True))  # the re-split, file left as is
     s8._snapshot(x.env)  # no archive and the live file is v1's own: it is the saved copy
     inode = path.stat().st_ino
@@ -221,7 +221,7 @@ def test_the_snapshot_is_v1s_file_from_step_0_even_when_step_5_already_split_it(
 
 @pytest.mark.parametrize("state", ["skipped", None, "configured"])
 def test_the_undo_restores_config_js_only_for_a_crossseed_step_5_cut_over(x, tmp_path, monkeypatch, state):
-    """WP-141: a crossseed left in v1 keeps its own file, even one the operator edited after step 0."""
+    """A crossseed left in v1 keeps its own file, even one the operator edited after step 0."""
     path = crossseed(x, tmp_path, "")
     path.write_bytes(V1_JS)
     archive(x)
@@ -335,10 +335,10 @@ def test_the_client_authenticates_with_the_api_key_and_remembers_it_for_scrubbin
     assert seen["mode"] == "reconcile" and seen["armed"] == s8.ARR_TIMEOUT
 
 
-def test_a_deferred_link_is_logged_and_noted_never_a_failure(x):  # WP-116: its consumer runs a v1-line image
+def test_a_deferred_link_is_logged_and_noted_never_a_failure(x):  # its consumer runs a v1-line image
     x.results.append(SimpleNamespace(status="deferred", consumer="maintainerr", provider="plex", capability="media_server"))
     s8.do(x.env)
-    assert "links: maintainerr <- plex (media_server) deferred until its upgrade (MIGRATION section 9)" in x.ctx.lines
+    assert "links: maintainerr <- plex (media_server) deferred until its upgrade" in x.ctx.lines
     assert x.led.data["facts"]["links"]["deferred"] == 1
 
 
@@ -371,7 +371,7 @@ def test_a_failed_resplit_in_the_undo_goes_to_the_checklist(x, tmp_path, monkeyp
     assert any("could not be split again" in i for i in x.led.data["checklist"])
 
 
-# --- WP-137: config.js ends 911:911 (or its recorded owner) with v1's mode after a rollback -------------------------
+# --- config.js ends 911:911 (or its recorded owner) with v1's mode after a rollback -------------------------
 
 
 class Owners:
@@ -402,7 +402,7 @@ class Owners:
 
 
 def test_a_rollback_gives_config_js_back_911_911_and_v1s_mode_not_the_managed_secret_owner(x, tmp_path, monkeypatch):
-    """The host B run 5 sequence (gate check 82): before WP-137 the file ended ``0:911`` 0640 with v1's bytes."""
+    """The host B run 5 sequence (gate check 82): before the fix the file ended ``0:911`` 0640 with v1's bytes."""
     own = Owners(monkeypatch)
     path = crossseed(x, tmp_path, "")
     path.write_bytes(V1_JS)
@@ -414,7 +414,7 @@ def test_a_rollback_gives_config_js_back_911_911_and_v1s_mode_not_the_managed_se
     own.of[path.stat().st_ino] = (911, 911)
     own.cs_write(path, SPLIT_JS)  # step 5's configure splits v1's file: a new 0:911 0640 inode
     x.led.set_app("crossseed", "configured")
-    # 7b skips it: ownership.managed_secret (WP-74), so nothing lists 0:911
+    # 7b skips it: ownership.managed_secret, so nothing lists 0:911
     s8._snapshot(x.env)
     own.cs_write(path, SPLIT_JS.replace("[]", '["x"]'))  # step 8's link edits rewrite it the same way
     monkeypatch.setattr(s8, "run_phase", lambda *a, **kw: own.cs_write(path, SPLIT_JS) or SimpleNamespace(ok=True))
@@ -423,21 +423,21 @@ def test_a_rollback_gives_config_js_back_911_911_and_v1s_mode_not_the_managed_se
     monkeypatch.setattr(cutover, "restore", lambda env, app, tgts: seen.append(own.owner(path)) or True)
     monkeypatch.setattr(rollback, "_forget", lambda rt, aid: None)
     monkeypatch.setattr(x.ctx, "locked", lambda *names: contextlib.nullcontext(), raising=False)
-    rollback._undo(x.env, "s8")  # last step first: step 8's undo restores, then splits again (crossseed still Stackhull's)
+    rollback._undo(x.env, "s8")  # last step first: step 8's undo restores, then splits again (crossseed still StackHull's)
     assert own.owner(path) == (0, 911)
     rollback._undo(x.env, "s5")
     assert path.read_bytes() == V1_JS and seen == [(911, 911)]  # before v1's crossseed starts
     assert own.owner(path) in ((911, 911), (listed["uid"], listed["gid"]))  # what gate check 82 accepts
-    assert own.owner(path) == (911, 911)  # MIGRATION section 6: the D19 chown stays
+    assert own.owner(path) == (911, 911)  # the chown stays
     if os.name == "posix":
-        assert path.stat().st_mode & 0o7777 == 0o644  # v1's mode from step 0's archive, not Stackhull's 0640
+        assert path.stat().st_mode & 0o7777 == 0o644  # v1's mode from step 0's archive, not StackHull's 0640
 
 
 def test_restore_fixes_a_managed_secret_inode_that_already_holds_v1s_bytes(x, tmp_path, monkeypatch):
     own = Owners(monkeypatch)
     path = crossseed(x, tmp_path, "")
     archive(x, mode=0o600)
-    own.cs_write(path, V1_JS.decode())  # an older rollback wrote v1's bytes into Stackhull's 0:911 0640 inode
+    own.cs_write(path, V1_JS.decode())  # an older rollback wrote v1's bytes into StackHull's 0:911 0640 inode
     assert s8.restore_config_js(x.env) is True and own.owner(path) == (911, 911) and path.read_bytes() == V1_JS
     if os.name == "posix":
         assert path.stat().st_mode & 0o7777 == 0o600
@@ -471,7 +471,7 @@ def test_restore_never_writes_through_a_symlinked_config_js(x, tmp_path, monkeyp
     assert any("could not restore v1's config.js" in i for i in x.led.data["checklist"])
 
 
-# --- WP-139: Prowlarr's v1 FlareSolverr indexer proxy and the cs-cf tag ----------------------------------------
+# --- Prowlarr's v1 FlareSolverr indexer proxy and the cs-cf tag ----------------------------------------
 
 V1_PROXY = {"id": 2, "name": "FlareSolverr", "implementation": "FlareSolverr", "tags": [],
             "fields": [{"name": "host", "value": "http://flaresolverr:8191/"}, {"name": "requestTimeout", "value": 60}]}  # fmt: skip
@@ -567,7 +567,7 @@ def test_a_snapshot_without_tags_deletes_no_tag(px):
     assert not any(m == "DELETE" and "/tag/" in p for m, p, _ in px.arr.writes)
 
 
-# --- WP-140: every v1 solver proxy is saved and restored, the second one included -----------------------------------
+# --- every v1 solver proxy is saved and restored, the second one included -----------------------------------
 
 V1_PROXY_B = {"id": 4, "name": "FS slow", "implementation": "FlareSolverr", "tags": [1],
               "fields": [{"name": "host", "value": "http://flaresolverr:8191"}, {"name": "requestTimeout", "value": 120}]}  # fmt: skip

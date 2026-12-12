@@ -1,4 +1,4 @@
-"""The forward check's last rung (WP-211): a read-only local config check when no live sender exists.
+"""The forward check's last rung: a read-only local config check when no live sender exists.
 
 A live arrival needs a sender outside the host (the VPN tunnel) or a hairpin (the upstream NAT for IPv4, the
 IPv6 gateway). When neither can run, the honest floor is to check the two local halves of a working forward:

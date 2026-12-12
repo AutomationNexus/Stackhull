@@ -1,4 +1,4 @@
-"""WP-169: step 0 refuses when a v1 root is no longer on the mount the dry-run saw.
+"""Step 0 refuses when a v1 root is no longer on the mount the dry-run saw.
 
 The prod shape: ``data_root`` is a subdirectory of an NFS export the operator did not confirm in the
 ``--mounts`` answers (the legacy path). The dry-run records each root's covering mount (point, type,
@@ -409,7 +409,7 @@ def test_a_resume_rechecks_and_passes_once_the_export_is_back(rt, fx, report, ra
     passed(rt, fx, report, ran)  # the same report resumes the stopped run
 
 
-# ------------------------------------------------------------------ REV-169 round 2
+# ------------------------------------------------------------------ follow-ups
 
 
 def test_the_dry_run_skips_a_root_the_report_redaction_would_mask(fx, tmp_path):

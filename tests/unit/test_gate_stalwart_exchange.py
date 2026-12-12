@@ -1,4 +1,4 @@
-"""WP-348c: the Exchange probe tool (``tests/gate/stalwart_exchange.py``) and the ``stalwart_g1.py exchange`` OP, offline.
+"""The Exchange probe tool (``tests/gate/stalwart_exchange.py``) and the ``stalwart_g1.py exchange`` OP, offline.
 
 The tool is imported by path. Local ``http.server`` instances stand in for the gate's endpoints; ``_connect`` (the one
 seam) is patched to route a (scheme, host) pair to them, so the production guards (https-only credentials) stay live.
@@ -655,7 +655,7 @@ def test_eas_foldersync_request_shape_and_answer(versions, want, serve, route, p
     post = s.seen[-1]
     assert post["method"] == "POST" and post["body"] == SE.wbxml_foldersync("0")
     assert post["path"].startswith("/Microsoft-Server-ActiveSync?Cmd=FolderSync&User=user&DeviceId=")
-    assert "&DeviceType=CSGate" in post["path"] and post["headers"]["MS-ASProtocolVersion"] == want
+    assert "&DeviceType=HullGate" in post["path"] and post["headers"]["MS-ASProtocolVersion"] == want
     assert post["headers"]["Content-Type"] == "application/vnd.ms-sync.wbxml"
 
 

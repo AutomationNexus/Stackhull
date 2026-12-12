@@ -1,4 +1,4 @@
-"""WP-285: the stack-network ledger (migration 2110), its allocation and view."""
+"""The stack-network ledger (migration 2110), its allocation and view."""
 
 from __future__ import annotations
 

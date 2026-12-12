@@ -1,4 +1,4 @@
-"""WP-36 part c: closing a shell socket ends the exec's process (needs a real Linux Docker daemon).
+"""Closing a shell socket ends the exec's process (needs a real Linux Docker daemon).
 
 Run: ``CS_TEST_DOCKER=1 PYTHONPATH=./src python -m pytest tests/integration/test_shell_exit.py -q --no-cov``
 The test pulls its own image if it is missing and removes its container afterwards.

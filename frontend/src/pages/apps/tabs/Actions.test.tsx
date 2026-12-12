@@ -187,7 +187,7 @@ test('without an offer the tab says so; a blocked-only state names the reason', 
   unmount()
   stubFetch({ 'GET /api/updates': res([row({ available_digest: null, available_tag: null, blocked_reason: 'needs a reviewed migration' })]) })
   render(<Actions app={app} busy={false} onJob={vi.fn()} />)
-  expect(await screen.findByText('A newer version exists but is blocked: needs a reviewed migration Update Stackhull; a release that handles this raises the tested version.')).toBeInTheDocument()
+  expect(await screen.findByText('A newer version exists but is blocked: needs a reviewed migration Update StackHull; a release that handles this raises the tested version.')).toBeInTheDocument()
   expect(screen.queryByText('No update is available.')).toBeNull()
 })
 
@@ -202,7 +202,7 @@ test('an offer shows the version move, the block, and a release-notes link that 
     blocked_reason: 'on the block list', release_notes_url: 'https://example.com/releases/tag/4.0.2' })]) })
   render(<Actions app={app} busy={false} onJob={vi.fn()} />)
   expect(await screen.findByText(/4\.0\.1 → 4\.0\.2/)).toBeInTheDocument()
-  expect(await screen.findByText('Blocked: on the block list Update Stackhull; a release that handles this raises the tested version.')).toBeInTheDocument()
+  expect(await screen.findByText('Blocked: on the block list Update StackHull; a release that handles this raises the tested version.')).toBeInTheDocument()
   const link = screen.getByRole('link', { name: 'Release notes' })
   expect(link).toHaveAttribute('href', 'https://example.com/releases/tag/4.0.2')
   expect(link).toHaveAttribute('target', '_blank')
@@ -227,7 +227,7 @@ test('the major dialog carries the release-notes link', async () => {
   expect(within(dialog).getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', 'https://example.com/r/5.0.0')
 })
 
-// WP-349: the untested tier. An app whose only offer is untested labels Update "Update (not validated)" and
+// the untested tier. An app whose only offer is untested labels Update "Update (not validated)" and
 // confirms before sending allow_untested; a validated offer still applies as today.
 const untested = (over = {}) => row({
   available_digest: null, available_tag: null, available_version: null, bump: null, current_tag: '4.0.1',
@@ -242,7 +242,7 @@ test('an untested-only offer labels Update (not validated) and confirms with all
   expect(button).toBeEnabled()
   await userEvent.click(button)
   const dialog = await screen.findByRole('dialog', { name: 'Confirm not yet validated update' })
-  expect(dialog).toHaveTextContent('This version is newer than Stackhull has tested')
+  expect(dialog).toHaveTextContent('This version is newer than StackHull has tested')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   expect(sent(f, 'POST /api/updates/apply')).toBeUndefined()
   await userEvent.click(screen.getByRole('button', { name: 'Update (not validated)' }))

@@ -1,7 +1,7 @@
-/* Topbar (WP-52): breadcrumb and page title from the route, the live jobs indicator, the recent-events
+/* Topbar: breadcrumb and page title from the route, the live jobs indicator, the recent-events
    popover, the user menu (name + log out) and the theme switch. It reads existing endpoints only —
    `GET /api/system/info` (polled by `useSystemInfo`) and the newest five `GET /api/activity` rows, which
-   is this product's event feed (there is no `/api/events` route; see the WP-52 Handback). */
+   is this product's event feed (there is no `/api/events` route). */
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { api, type Schemas } from '../../api/client'
@@ -34,7 +34,7 @@ export function Topbar({ username, onLogout, theme, onOpenPalette }: {
   const interrupted = data?.jobs_interrupted ?? 0
   const crumbs = crumbsFor(loc.pathname)
 
-  // The popover fetches when it opens (WP-52), so a closed shell makes no event request at all.
+  // The popover fetches when it opens, so a closed shell makes no event request at all.
   useEffect(() => {
     if (!open) return
     let live = true

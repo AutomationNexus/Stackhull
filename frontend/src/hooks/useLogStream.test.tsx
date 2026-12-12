@@ -191,7 +191,7 @@ test('a new attempt opens a new connection to the same URL and starts the lines 
   expect(state!.lines.map((l) => l.text)).toEqual(['a', 'b']) // the replay, once
 })
 
-// WP-340b: the daemon journal's frames carry a timestamp and a journald priority.
+// the daemon journal's frames carry a timestamp and a journald priority.
 test('a frame with ts and priority yields an entry carrying both; one without yields undefined for both', () => {
   const frames = stubFrames()
   let state: LogStream | null = null

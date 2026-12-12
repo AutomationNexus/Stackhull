@@ -1,4 +1,4 @@
-/* Recent activity (WP-56): the last ten rows of `/api/activity` and a way to the full, filterable page.
+/* Recent activity: the last ten rows of `/api/activity` and a way to the full, filterable page.
    The same UTC stamp the Activity page prints, so the dashboard and the page never disagree. */
 import { Link } from 'react-router'
 import type { Schemas } from '../../api/client'

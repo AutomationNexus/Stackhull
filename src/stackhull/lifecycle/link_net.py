@@ -1,10 +1,10 @@
-"""The link networks as they were judged: ``cs-<name>`` read-only helpers (ADR-093, WP-261d; created by WP-287's owner).
+"""The link networks as they were judged: ``cs-<name>`` read-only helpers.
 
-``apps/linknet`` says who is on which network. Since D50 the networks themselves are created by
+``apps/linknet`` says who is on which network. Now the networks themselves are created by
 ``lifecycle/stack_net`` (``ensure_app`` / ``ensure_all``; a stack network is never dropped with an app), so this
 module keeps only the pieces the doctor and the preflight read (``problems``, ``attached_unexpected``, ``users``,
 ``drift``, ``vanished``, ``awaits_redeploy``), the legacy subnet pick and the ``network`` lock. None of them
-changes anything (WP-290 rewrites the doctor side).
+changes anything.
 
 A legacy link network is a plain bridge: not internal, no IPv6, no static addresses. Its subnet is picked clear of
 the host and of every Docker network when it is created, and is neither stored nor compared afterwards.
@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from stackhull.apps import linknet
-from stackhull.core import locks
+from stackhull.core import locks, naming
 from stackhull.lifecycle.health import container_name
 from stackhull.net import ipam
 
@@ -26,12 +26,12 @@ LOCK = "network"
 LOCK_TIMEOUT_S = 120.0
 # the two ``problems`` items an app's redeploy fixes when an update gave it link networks (``awaits_redeploy``)
 _MISSING = re.compile(r"^\S+ is missing \(cs redeploy \S+\)$")
-_NOT_ON_LINK = re.compile(r"^\S+ is not on (?!the Stackhull network )\S+ \(cs redeploy \S+\)$")
+_NOT_ON_LINK = re.compile(r"^\S+ is not on (?!the Stack[Hh]ull network )\S+ \(cs redeploy \S+\)$")
 _held = locks.held  # a seam for the tests
 
 
 class LinkNetworkConflict(RuntimeError):
-    """A network with a link network's name exists and is not one Stackhull made for it."""
+    """A network with a link network's name exists and is not one StackHull made for it."""
 
 
 def _conflict(name: str) -> LinkNetworkConflict:
@@ -43,7 +43,7 @@ def _network_lock(rt: Any, *, create: bool = True) -> Iterator[None]:
     """Hold the ``network`` lock: a job that holds it already keeps it; one that holds none takes it.
 
     A caller that holds other locks but not ``network`` cannot take it out of canonical order (``core/locks``) and
-    never goes on as if it were serialized (WP-321): with ``create=True`` it gets ``LockOrderError`` naming what it
+    never goes on as if it were serialized: with ``create=True`` it gets ``LockOrderError`` naming what it
     holds. ``create=False`` (``stack_net.ensure_app``, which accepts the network another job made first) allows an
     app-only scope and acquires nothing.
     """
@@ -61,7 +61,7 @@ def _network_lock(rt: Any, *, create: bool = True) -> Iterator[None]:
 
 
 def _pick_subnet(rt: Any, name: str = "observe") -> str:
-    """Return a free IPv4 /24 for a new link network (``ipam.allocate``: it reads every stored subnet, WP-320)."""
+    """Return a free IPv4 /24 for a new link network (``ipam.allocate``: it reads every stored subnet)."""
     v4 = ipam.allocate(rt, "link", name).v4
     assert v4 is not None  # noqa: S101 - allocate always picks a v4 for a link
     return str(v4)
@@ -102,7 +102,7 @@ def users(rt: Any, n: str, net: dict[str, Any] | None, *, name_prefix: str = lin
     names: set[str] = set()
     for mid in _member_ids(rt, n):
         names.add(container_name(mid, "main"))
-        names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": f"cs-{mid}"}, all=True)}
+        names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": naming.project(mid)}, all=True)}
     for c in sorted(names - found):
         info = rt.docker.inspect_container(c) or {}
         if name in (((info.get("NetworkSettings") or {}).get("Networks")) or {}):
@@ -120,7 +120,7 @@ def vanished(text: str, m: Any, *, name_prefix: str = linknet.PREFIX) -> bool:
 
 
 def link_keys(m: Any, n: str | None = None) -> list[str]:
-    """Return the container keys of ``m`` on a link network (``n``, else any), main first: a sidecar's too (WP-267)."""
+    """Return the container keys of ``m`` on a link network (``n``, else any), main first: a sidecar's too."""
     return [k for k, c in m.all_containers.items() if (n in c.link_networks if n else c.link_networks)]
 
 
@@ -128,8 +128,8 @@ def problems(rt: Any, m: Any, exposure: str, *, name_prefix: str = linknet.PREFI
     """Return what is wrong with installed app ``m``'s link networks and its containers' attachments (read-only).
 
     A missing or unmanaged network; a container that runs but is not on a network it declares (main, and an
-    allowlisted sidecar: WP-267); a sidecar on a link network that is off the Stackhull network; and the isolation
-    drift: a main the render keeps off the Stackhull network (``on_default_network: false``, exposure ``internal``)
+    allowlisted sidecar); a sidecar on a link network that is off the StackHull network; and the isolation
+    drift: a main the render keeps off the StackHull network (``on_default_network: false``, exposure ``internal``)
     that is attached to it. A container that does not exist (yet) is judged on its networks only.
     """
     out: list[str] = []
@@ -145,7 +145,7 @@ def problems(rt: Any, m: Any, exposure: str, *, name_prefix: str = linknet.PREFI
             out.append(f"a network named {name} exists and is not managed; remove or rename it")
     from stackhull.lifecycle import stack_net  # stack_net imports this module
 
-    cs_net = stack_net.home(rt.db, m, rt.settings.network.name)  # WP-289: the app's own home net (core while legacy)
+    cs_net = stack_net.home(rt.db, m, rt.settings.network.name)  # the app's own home net (core while legacy)
     for key in dict.fromkeys(["main", *link_keys(m)]):
         who = container_name(m.id, key)
         info = rt.docker.inspect_container(who)
@@ -159,19 +159,19 @@ def problems(rt: Any, m: Any, exposure: str, *, name_prefix: str = linknet.PREFI
                 out.append(f"{who} is not on {name} (cs redeploy {m.id})")
         if not linknet.on_cs(m, key, exposure) and cs_net in nets:
             only = ", ".join(linknet.docker_name(n, name_prefix) for n in own)
-            out.append(f"{who} is on the Stackhull network {cs_net} but must be on {only} only "
+            out.append(f"{who} is on the StackHull network {cs_net} but must be on {only} only "
                        f"(isolation drift; cs redeploy {m.id})")  # fmt: skip
         elif key != "main" and own and cs_net not in nets:
-            out.append(f"{who} is not on the Stackhull network {cs_net}, so it cannot reach {m.id} (cs redeploy {m.id})")
+            out.append(f"{who} is not on the StackHull network {cs_net}, so it cannot reach {m.id} (cs redeploy {m.id})")
     return out
 
 
 def awaits_redeploy(why: str) -> bool:
-    """Say whether a :func:`problems` item is one an older render leaves behind until the app's redeploy (D49).
+    """Say whether a :func:`problems` item is one an older render leaves behind until the app's redeploy.
 
     Only a link network that is missing and a container that is not on its link network: what an app deployed
-    before a Stackhull update gave it ``link_networks`` looks like. A same-name unmanaged network, a sidecar off the Stackhull
-    network and the isolation drift (a container on the Stackhull network it must be off, ADR-093) are never that.
+    before a StackHull update gave it ``link_networks`` looks like. A same-name unmanaged network, a sidecar off the StackHull
+    network and the isolation drift (a container on the StackHull network it must be off) are never that.
     """
     if "isolation drift" in why:
         return False

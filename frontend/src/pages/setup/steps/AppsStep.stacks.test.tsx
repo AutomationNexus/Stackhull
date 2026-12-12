@@ -1,6 +1,6 @@
-/* The wizard's Apps step by stack (WP-255): legends, the core apps ticked on the first visit, the desk radios.
-   WP-262: with no domain, the apps that need one are disabled with the reason and a way to the Domain step, each row
-   says where it will live, and a LAN port with no login carries a warning. WP-261c: every LAN risk is a warning
+/* The wizard's Apps step by stack: legends, the core apps ticked on the first visit, the desk radios.
+   with no domain, the apps that need one are disabled with the reason and a way to the Domain step, each row
+   says where it will live, and a LAN port with no login carries a warning. Every LAN risk is a warning
    line, and Continue keeps the ticked warned apps as `acknowledge` for the install. */
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -85,7 +85,7 @@ test('when /api/stacks fails the legend is the group id and nothing is ticked', 
   expect(screen.getAllByRole('checkbox').filter((c) => (c as HTMLInputElement).checked)).toHaveLength(0)
 })
 
-// -- WP-262: "No domain for now" -----------------------------------------------------------------------------
+// -- "No domain for now" -----------------------------------------------------------------------------
 
 const lacking = (id: string, group: string) => ({ ...app(id, group), install_exposure: null, needs_domain: true })
 const onLan = (id: string, group: string) => ({ ...app(id, group), install_exposure: 'lan', needs_domain: false })
@@ -199,7 +199,7 @@ test('when /api/stacks fails an app the list says needs a domain is still disabl
   expect(goToStep).toHaveBeenCalledWith('domain-certs')
 })
 
-// -- WP-261c: the acknowledgement the install sends ----------------------------------------------------------
+// -- the acknowledgement the install sends ----------------------------------------------------------
 
 test('Continue keeps the ticked apps whose warning is on screen as acknowledge, and the install sends them', async () => {
   serveNoDomain()
@@ -251,7 +251,7 @@ test('a pick of an app that needs a domain is never acknowledged', async () => {
   expect(p.shared.acknowledge).toEqual([])
 })
 
-// -- WP-261g: a domain with no sign-in in front of the app is a risk too -------------------------------------------
+// -- a domain with no sign-in in front of the app is a risk too -------------------------------------------
 
 test('a first-visitor app on a domain shows the domain sentence as a stack member and as a plain app, and is acknowledged', async () => {
   const wizarr = { ...app('wizarr', 'extras'), install_exposure: 'domain', needs_domain: false, lan_risks: ['first_visitor_admin'],

@@ -1,4 +1,4 @@
-"""WP-325a: the manifest fields behind the container hardening defaults and ``service_healthy`` ordering."""
+"""The manifest fields behind the container hardening defaults and ``service_healthy`` ordering."""
 
 from __future__ import annotations
 

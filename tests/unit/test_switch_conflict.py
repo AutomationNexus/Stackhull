@@ -1,4 +1,4 @@
-"""WP-217: the exclusive switch group refuses a second member in all four places (D27)."""
+"""The exclusive switch group refuses a second member in all four places."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def put(rt, *ids):
 
 
 def park(rt, app_id):
-    """One parked switch row (WP-218's table)."""
+    """One parked switch row (the switch table)."""
     sid = switch_state.create(rt.db, group="remote-desktop", from_app=app_id, to_app="deskb")
     switch_state.set_state(rt.db, sid, "parked")
 

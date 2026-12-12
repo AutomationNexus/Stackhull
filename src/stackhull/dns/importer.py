@@ -1,8 +1,8 @@
-"""Zone import / adoption (WP-199, ADR-085): read the live zone, propose adopts and manual rows, write nothing.
+"""Zone import / adoption: read the live zone, propose adopts and manual rows, write nothing.
 
 ``import_zone`` makes Cloudflare GETs only and works in ``off`` mode: it is the step before switching DNS on.
 An exact foreign copy of a desired record is queued as a pending ``adopt`` (approval re-tags it, no content
-changes). A foreign record at a name Stackhull does not want becomes a manual-row *suggestion*, stored in ``dns_state``
+changes). A foreign record at a name StackHull does not want becomes a manual-row *suggestion*, stored in ``dns_state``
 (``import_suggestions``) until accepted. An accepted suggestion only creates the manual row: the next reconcile
 then plans an ``adopt`` for the matching foreign record, which still goes through review. Nothing is logged
 beyond counts.
@@ -136,7 +136,7 @@ def import_zone(rt: Any, *, client: CloudflareClient | None = None, fetch: Calla
                 prober: Any = None) -> ImportResult:  # fmt: skip
     """Read the zone (GETs only), queue exact-match adopts and store manual-row suggestions.
 
-    Raises ``reconcile.DnsUnavailable`` while DNS is off (WP-214: no Cloudflare call), without a domain, a
+    Raises ``reconcile.DnsUnavailable`` while DNS is off (no Cloudflare call), without a domain, a
     token or the zone, or while a run holds the lock.
     """
     if not R._LOCK.acquire(timeout=R.LOCK_WAIT_S):

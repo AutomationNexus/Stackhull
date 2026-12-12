@@ -1,4 +1,4 @@
-"""WP-39a: the hash-pinned dependency lock covers every runtime dependency."""
+"""The hash-pinned dependency lock covers every runtime dependency."""
 
 from __future__ import annotations
 

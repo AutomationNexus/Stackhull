@@ -1,4 +1,4 @@
-/* What a stack's checklist ticks first, with and without a domain (WP-262). */
+/* What a stack's checklist ticks first, with and without a domain. */
 import { expect, test } from 'vitest'
 import { desk, member, needsDomain, openOnLan, stack } from '../test/stacks'
 import { corePicks, needDomain } from './stackPicks'

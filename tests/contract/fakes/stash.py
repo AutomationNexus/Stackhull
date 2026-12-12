@@ -1,8 +1,8 @@
 """An in-process Stash for the contract tests: ``POST /graphql`` with ``systemStatus`` and ``setup``.
 
 Modelled on Stash v0.31.1's GraphQL schema (``systemStatus.status`` is SETUP until ``setup`` runs, which then writes
-``config.yml``; v0.32.0 adds ``initialUsername`` / ``initialPassword`` to the input, WP-261f); NOT captured from the
-pinned image (WP-38 proves it). ``setups`` holds every setup input received.
+``config.yml``; v0.32.0 adds ``initialUsername`` / ``initialPassword`` to the input); NOT captured from the
+pinned image. ``setups`` holds every setup input received.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class FakeStash:
             self.cfg_file.parent.mkdir(parents=True, exist_ok=True)
             cfg = {"host": "0.0.0.0", "port": 9999, "stashes": inp["stashes"]}
             if inp.get("initialUsername") and inp.get("initialPassword"):  # Manager.Setup: SetString + SetPassword
-                cfg.update(username=inp["initialUsername"], password=self.OWN_HASH)  # its own bcrypt, not Stackhull's
+                cfg.update(username=inp["initialUsername"], password=self.OWN_HASH)  # its own bcrypt, not StackHull's
             self.cfg_file.write_text(yaml.safe_dump(cfg), encoding="utf-8")
             return self._r(200, {"data": {"setup": True}})
         return self._r(400, {})

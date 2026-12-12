@@ -1,4 +1,4 @@
-"""The ``storage.layout`` job: create the shared data tree (ARCH section 9)."""
+"""The ``storage.layout`` job: create the shared data tree."""
 
 from __future__ import annotations
 

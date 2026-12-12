@@ -4,7 +4,7 @@ positional arguments:
   {run,list,encryption,recovery-key,restore,verify,export}
     run                 run a backup now
     list                the backup sets
-    encryption          show or switch the at-rest encryption of new sets (SECURITY S17)
+    encryption          show or switch the at-rest encryption of new sets (docs/updates-and-backups.md)
     recovery-key        print the backup recovery key again
     restore             restore one app's config, or the manager, from a set
     verify              restore drill: read every archive of a set back and check it

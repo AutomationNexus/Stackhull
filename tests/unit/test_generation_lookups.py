@@ -1,4 +1,4 @@
-"""WP-215d review: callers that read an INSTALLED app's manifest follow its recorded generation (D32).
+"""Callers that read an INSTALLED app's manifest follow its recorded generation.
 
 A host on Stalwart generation 1 must not be judged by the generation-0 manifest: its owner list, its update
 blocks and its update source come from ``app.g1.yml``.

@@ -1,4 +1,4 @@
-"""WP-136: a rollback puts v1 Plex's ``customCertificate*`` prefs back as step 0 archived them.
+"""A rollback puts v1 Plex's ``customCertificate*`` prefs back as step 0 archived them.
 
 Synthetic names and values only (example.com); the passphrases are fake.
 """

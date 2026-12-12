@@ -47,7 +47,7 @@ def config_dirs(rt, cfg):
 def patch_config_dir(monkeypatch, cfg):
     """Hooks see the real ``ctx.paths.config_dir``: ``<cfg>/<Name>[/<subpath>]``, the first config mount's source.
 
-    A path given to ``ctx.files``/``wait_for_config`` is relative to that mount's target (WP-38b item 4); a fake
+    A path given to ``ctx.files``/``wait_for_config`` is relative to that mount's target; a fake
     that ignored the subpath let seerr, stash and tautulli pass with paths that do not exist on a real host.
     """
     monkeypatch.setattr(hookctx, "render_config_dir", lambda m, root, opts: real_config_dir(m, str(cfg), opts))
@@ -63,7 +63,7 @@ def pilot(state_dir, tmp_path, monkeypatch):
         cfg = tmp_path / "cfg"
         patch_config_dir(monkeypatch, cfg)
         dir_of = config_dirs(rt, cfg)
-        if "crossseed" in apps or "sabnzbd" in apps:  # a real data root: cross-seeds/ (WP-118), the host path of usenet/ (WP-265)
+        if "crossseed" in apps or "sabnzbd" in apps:  # a real data root: cross-seeds/, the host path of usenet/
             (tmp_path / "data" / "cross-seeds").mkdir(parents=True, exist_ok=True)
             paths = rt.settings.paths.model_copy(update={"data_root": str(tmp_path / "data")})
             rt.settings = rt.settings.model_copy(update={"paths": paths})

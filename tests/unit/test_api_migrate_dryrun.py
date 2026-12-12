@@ -1,4 +1,4 @@
-"""WP-16 part b2: the ``/api/migrate`` routes and the ``migrate.dryrun`` job."""
+"""The ``/api/migrate`` routes and the ``migrate.dryrun`` job."""
 
 from __future__ import annotations
 

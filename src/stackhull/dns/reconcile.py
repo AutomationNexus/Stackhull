@@ -1,4 +1,4 @@
-"""The DNS reconcile (ADR-085, D24): plan, guard, back up, apply what is safe, queue the rest for review.
+"""The DNS reconcile: plan, guard, back up, apply what is safe, queue the rest for review.
 
 ``run`` makes no Cloudflare call in ``off`` mode, without ``edge.domain`` or without the token. The token is read
 from the secret store inside ``run``/``apply_pending`` only and never leaves the client. Logs, activity and
@@ -27,6 +27,7 @@ from stackhull.dns import facts as F
 from stackhull.dns import guard, lan, mail, store
 from stackhull.dns.cloudflare import TOKEN_SECRET, CloudflareClient, CloudflareError, LiveRecord
 from stackhull.dns.model import Record, comment_for, fqdn, normalize_content
+from stackhull.core import naming
 from stackhull.dns.plan import (AUTO, DKIM_GONE, DKIM_PREFIX, REVIEW, Plan, PlanItem, build_plan, mask,
                                       record_dict, restamp_drift)  # fmt: skip
 
@@ -41,7 +42,7 @@ RECONCILED, PENDING_APPLIED = "dns.reconciled", "dns.pending_applied"
 _PLAN_FALLBACK_ACTIONS = (PENDING_APPLIED, "dns.restored")  # an apply or restore has no plan of its own
 ZONE_ID, ZONE_KEY, LAST_PLAN, LAST_RUN = "zone_id", "zone_key", "last_plan", "last_run"
 ZONE_NAME, PREVIOUS_ZONE = "zone_name", "previous_zone"  # the cached zone's name; the zone left by a domain change
-HEALTH, HOST_V6 = "health", "host_v6"  # WP-203: what the doctor reads (counts and masked labels; the v6 apart)
+HEALTH, HOST_V6 = "health", "host_v6"  # what the doctor reads (counts and masked labels; the v6 apart)
 REJECTED, REJECTED_KEEP = "rejected", 200  # plan item ids the operator rejected; the id encodes the content
 LOCK_WAIT_S = 30  # an approval waits this long for a running reconcile, then reports busy
 _LOCK = threading.Lock()  # one run (or one approval) at a time: two never interleave their writes
@@ -63,7 +64,7 @@ class RunResult:
     backup_id: int | None = None
     counts: dict[str, Any] = field(default_factory=dict)
     plan: Plan | None = None
-    survey: Survey | None = None  # the zone run's survey, for the LAN rewrites (WP-202)
+    survey: Survey | None = None  # the zone run's survey, for the LAN rewrites
     lan: Any = None  # the ``lan.LanResult`` of the run's LAN step
     rows: list[dict[str, str]] = field(default_factory=list)  # a queue apply: per item, its outcome and why
 
@@ -108,7 +109,7 @@ def _zone_key(zone: str) -> str:
 def _open(rt: Any, client: CloudflareClient | None) -> tuple[str, CloudflareClient]:
     """Return ``(zone, client)`` or raise ``_Skip`` (off, no domain, no token): before any call.
 
-    ``off`` makes no Cloudflare call at all (WP-214).
+    ``off`` makes no Cloudflare call at all.
     """
     if rt.settings.dns.mode == "off":
         raise _Skip("dns is off")
@@ -183,7 +184,7 @@ def _list(rt: Any, client: CloudflareClient, zone: str) -> tuple[str, list[LiveR
 def _dnssec(rt: Any, client: CloudflareClient, zid: str) -> str:
     """Read the zone's DNSSEC status and store it in ``dns_state`` (``dnssec``); a failed read is ``unknown``.
 
-    ``unknown`` never activates TLSA and never deletes a Stackhull TLSA (WP-201): the pins stay as they are.
+    ``unknown`` never activates TLSA and never deletes a StackHull TLSA: the pins stay as they are.
     """
     try:
         status = X.dnssec_known(client.dnssec_status(zid))
@@ -222,7 +223,7 @@ def _relist_pins(rt: Any, client: CloudflareClient, zone: str, zid: str) -> None
 
 
 def _tlsa_delete_refusal(rt: Any, rec: Record, *, all_pins: bool = False) -> str | None:
-    """Why an approved TLSA delete must not run (WP-201), else ``None``.
+    """Why an approved TLSA delete must not run, else ``None``.
 
     Refused while the DNSSEC status is unknown, and for a pin of the served or the next key: a sender that
     validates DANE would refuse mail without it. A failed lookup refuses too (fail closed): an unreadable
@@ -230,7 +231,7 @@ def _tlsa_delete_refusal(rt: Any, rec: Record, *, all_pins: bool = False) -> str
     does not exist (no version yet, no next key) protects nothing.
 
     Once TLSA is off (``settings.dns.tlsa`` false or DNSSEC known and not ``active``) an explicit approval
-    that deletes every Stackhull pin at the name together (``all_pins``) is honoured (WP-203): with no pin left, a
+    that deletes every StackHull pin at the name together (``all_pins``) is honoured: with no pin left, a
     DANE sender falls back to plain STARTTLS, while a lone old pin left behind would make it refuse mail.
     """
     from stackhull.certs import tlsa_keys
@@ -281,7 +282,7 @@ def _survey(rt: Any, client: CloudflareClient, zone: str, fetch: Callable[[str],
 
 
 def _health(rt: Any, s: Survey, failed: dict[str, int], forbidden: int) -> dict[str, Any]:
-    """Return what the doctor reads of this run (WP-203): counts and masked labels, never an address.
+    """Return what the doctor reads of this run: counts and masked labels, never an address.
 
     ``unreachable``: a name with no AAAA this run and no proven A (neither family). ``held``: auto items a
     rail moved to review (stale facts, family wipe, the write cap), by type; the mode's own hold is not drift.
@@ -312,7 +313,7 @@ def survey(rt: Any, *, client: CloudflareClient | None = None, fetch: Callable[[
     A triggered-style run: it never counts toward the A-false streak.
     """
     try:
-        zone, client = _open(rt, client)  # WP-214: off makes no Cloudflare call, not even a read
+        zone, client = _open(rt, client)  # off makes no Cloudflare call, not even a read
         return _survey(rt, client, zone, fetch, prober, False, fresh=False)
     except _Skip as skip:
         raise DnsUnavailable(skip.reason) from None
@@ -447,7 +448,7 @@ def _write(client: CloudflareClient, zid: str, action: str, rec: Record, live_id
     elif action == "adopt" and restamp:
         if (why := restamp_drift(rec, live)) is not None or live is None:
             raise WriteRefused(why or "the live record is unknown")
-        ours = replace(live.record, owner="cs", source=rec.source, proxied=None)
+        ours = replace(live.record, owner=naming.DNS_OWNER, source=rec.source, proxied=None)
         client.set_comment(zid, str(live_id), comment_for(ours))
     elif action in ("update", "adopt"):  # adopt: the owner comment and the desired content
         client.update(zid, str(live_id), rec, proxied=None if live is None else live.record.proxied)
@@ -461,11 +462,11 @@ def run(
     rt: Any, *, client: CloudflareClient | None = None, prober: Any = None, fetch: Callable[[str], str] | None = None,
     count: bool = True, actor: str = "system", log_line: Callable[[str], None] = log.info,
 ) -> RunResult:
-    """Reconcile the zone once, then AdGuard's LAN rewrites (WP-202).
+    """Reconcile the zone once, then AdGuard's LAN rewrites.
 
     ``count=False`` (a triggered run) never counts toward the A-false streak. The LAN step runs after the zone
     part in its own guard: it never fails the run. Without a survey (skipped, failed) it only does the
-    switch-off clean-up, so in ``off`` mode it removes Stackhull's rewrites without a Cloudflare call.
+    switch-off clean-up, so in ``off`` mode it removes StackHull's rewrites without a Cloudflare call.
     """
     with _LOCK:
         res = _run_zone(rt, client, prober, fetch, count, actor, log_line)
@@ -604,7 +605,7 @@ def _apply_locked(rt: Any, wanted: set[str], client: Any, actor: str, log_line: 
     gone = {str(p.live_id) for p in chosen if p.action == "delete"}
     pin_ids = {lv.id for lv in live if lv.record.type == "TLSA" and lv.record.owner != "foreign"
                and lv.record.name == X.tlsa_name(zone)}  # fmt: skip
-    all_pins = bool(pin_ids) and pin_ids <= gone  # the approval removes every Stackhull pin at once (WP-203)
+    all_pins = bool(pin_ids) and pin_ids <= gone  # the approval removes every StackHull pin at once
     ready: list[tuple[store.Pending, Record, bool]] = []  # the row, its record, whether it is a re-stamp
     for p in chosen:
         if p.action not in store.PENDING_ACTIONS:  # a legacy row (``update_foreign``) no handler writes any more
@@ -629,7 +630,7 @@ def _apply_locked(rt: Any, wanted: set[str], client: Any, actor: str, log_line: 
             log_line(f"dns restamp: {p.action} {rec.type} at {mask(rec.name, zone)} {why}")
             row(p, "skipped", why)
             continue
-        if p.action == "delete" and rec.source.startswith(DKIM_PREFIX):  # WP-200: never by an approval
+        if p.action == "delete" and rec.source.startswith(DKIM_PREFIX):  # never by an approval
             res.skipped += 1
             log_line(f"dns apply: delete {rec.type} at {mask(rec.name, zone)} refused: "
                      + DKIM_GONE.format(mask(rec.name, zone)))  # fmt: skip
@@ -695,7 +696,7 @@ class DnsReconcileError(RuntimeError):
 
 
 def _job(ctx: JobContext, params: dict[str, Any]) -> None:
-    try:  # WP-214: a failed MTA-STS redeploy is retried by a later run (bounded); never fails the reconcile
+    try:  # a failed MTA-STS redeploy is retried by a later run (bounded); never fails the reconcile
         sts_retry(ctx.runtime, log_line=ctx.log)
     except Exception:
         log.debug("dns mta-sts retry skipped", exc_info=True)
@@ -753,7 +754,7 @@ def _after(rt: Any) -> Callable[[JobEvent], None]:
     return listener
 
 
-RESTORE_KIND = "backup.restore"  # re-runs the configure hook of an app that was running (WP-205 R4)
+RESTORE_KIND = "backup.restore"  # re-runs the configure hook of an app that was running
 STALWART_CONFIGURES = ("app.install", "app.redeploy", RESTORE_KIND)  # the jobs that run Stalwart's configure hook
 
 
@@ -787,7 +788,7 @@ def _settle_sts(rt: Any, job_id: int, status: str) -> None:
     """After a Stalwart job: clear the tracked MTA-STS redeploy once the setting is served, else mark it failed.
 
     Any Stalwart configure that serves the setting (a redeploy by hand too) clears it; only the tracked job's
-    end without it marks it ``failed`` for a later ``dns.reconcile`` to retry (WP-214).
+    end without it marks it ``failed`` for a later ``dns.reconcile`` to retry.
     """
     track = mail.sts_retry(rt)
     if track is None:
@@ -807,7 +808,7 @@ def _age_s(at: Any) -> float:
 
 
 def sts_retry(rt: Any, *, log_line: Callable[[str], None] | None = None) -> str | None:
-    """Retry a failed MTA-STS redeploy (WP-214); return what was done (``retried``, ``gave_up``) or ``None``.
+    """Retry a failed MTA-STS redeploy; return what was done (``retried``, ``gave_up``) or ``None``.
 
     A tracked redeploy that ended without serving the setting is queued again by a DNS run at least
     ``STS_RETRY_GAP_S`` after it ended, at most ``mail.STS_RETRY_MAX`` times; then DNS gives up (doctor
@@ -845,7 +846,7 @@ def sts_retry(rt: Any, *, log_line: Callable[[str], None] | None = None) -> str 
         if not store.get_state(rt.db, STS_REQUEUE):
             return None  # Stalwart went away meanwhile: nothing was queued, nothing to follow up
         # a Stalwart job is pending: the follow-up after it redeploys (STS_REQUEUE); the attempt still counts, so
-        # the follow-up's redeploy is this retry and STS_RETRY_MAX stays strict (WP-214 review S3)
+        # the follow-up's redeploy is this retry and STS_RETRY_MAX stays strict
         mail.set_sts_retry(rt, {**track, "want": want, "attempt": attempt + 1, "job": None, "state": "running",
                                 "at": now_iso()})  # fmt: skip
     activity.record(rt.db, actor="system", action="dns.mta_sts_retry", target=mail.APP,
@@ -863,11 +864,11 @@ def _stalwart_installed(rt: Any) -> bool:
 
 
 def _reconfigure_stalwart(rt: Any, *, attempt: int | None = 0) -> bool:
-    """``mta_sts_mode`` changed: queue Stalwart's redeploy, whose configure hook writes the policy (WP-203).
+    """``mta_sts_mode`` changed: queue Stalwart's redeploy, whose configure hook writes the policy.
 
     The DNS run that follows the redeploy (a trigger) publishes the new ``_mta-sts`` id; until then every run
     keeps the id of the policy Stalwart still serves (``mail.served_mode``). The queued job is tracked for the
-    bounded retry (WP-214): ``attempt`` 0 is an operator change, ``None`` keeps the tracked count (a follow-up).
+    bounded retry: ``attempt`` 0 is an operator change, ``None`` keeps the tracked count (a follow-up).
     Return whether a job was queued.
     """
     if not _stalwart_installed(rt):
@@ -886,7 +887,7 @@ def _reconfigure_stalwart(rt: Any, *, attempt: int | None = 0) -> bool:
 
 
 def _sts_due(rt: Any, changed: list[str]) -> bool:
-    """Say whether a ``dns`` change needs Stalwart's configure: the policy mode, or DNS turned on (WP-205).
+    """Say whether a ``dns`` change needs Stalwart's configure: the policy mode, or DNS turned on.
 
     Stalwart's configure writes the MTA-STS policy only while ``dns.mode`` is not ``off``; turning it on
     redeploys Stalwart when the mode it serves is not the setting (never recorded: it was off since install).
@@ -901,8 +902,8 @@ def _sts_due(rt: Any, changed: list[str]) -> bool:
 def _on_settings(rt: Any) -> Callable[[str, list[str], str], None]:
     """Return the settings listener: switching the LAN rewrites off (or DNS ``off``) submits one clean-up run.
 
-    The run removes Stackhull's rewrites and scoped rules from AdGuard (WP-202, WP-229); in ``off`` mode it makes no Cloudflare call.
-    An ``mta_sts_mode`` change queues Stalwart's redeploy (WP-203).
+    The run removes StackHull's rewrites and scoped rules from AdGuard; in ``off`` mode it makes no Cloudflare call.
+    An ``mta_sts_mode`` change queues Stalwart's redeploy.
     """
 
     def listener(group: str, changed: list[str], actor: str) -> None:
@@ -928,15 +929,15 @@ def _on_settings(rt: Any) -> Callable[[str, list[str], str], None]:
 def start_triggers(rt: Any) -> None:
     """Startup hook: reconcile after an install, remove, redeploy, edge apply, forward check or cert issue.
 
-    An adguard install or redeploy is one of them, so its LAN rewrites follow (WP-202); a DNS settings change
+    An adguard install or redeploy is one of them, so its LAN rewrites follow; a DNS settings change
     that switches the LAN rewrites off submits the clean-up run.
     """
     rt.runner.add_listener(_after(rt))
     if (add := getattr(getattr(rt, "store", None), "add_listener", None)) is not None:
         add(_on_settings(rt))
-    try:  # an install from before WP-203 has no served mode: its last configure wrote the current setting,
-        # unless DNS is off: then configure leaves the policy alone and nothing is served by Stackhull (WP-205)
-        # (WP-214 R4b) only when never recorded: a value a stopped restore cleared stays cleared
+    try:  # an install from an older version has no served mode: its last configure wrote the current setting,
+        # unless DNS is off: then configure leaves the policy alone and nothing is served by StackHull
+        # only when never recorded: a value a stopped restore cleared stays cleared
         if rt.settings.dns.mode != "off" and not mail.served_recorded(rt) and _stalwart_installed(rt):
             mail.mark_served(rt, rt.settings.dns.mta_sts_mode)
     except Exception:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relabel a wheel for the WP-41 self-update checks: ``<V>`` becomes ``<V>+<label>``.
+"""Relabel a wheel for the self-update checks: ``<V>`` becomes ``<V>+<label>``.
 
     relabel_wheel.py <wheel> <label> <outdir>
 

@@ -68,7 +68,7 @@ export function RestoreDialog({ set, onClose, onStarted }: {
       {preview && (
         <section aria-label="Restore preview">
           <p>{`Archive ${preview.archive}: checksum ${preview.sha256_ok ? 'ok' : 'FAILED'}, ${preview.size} bytes, ${preview.free} bytes free.`}</p>
-          {/* The set's own flag and key id (ADR-067); a differing live key is the API's warning below. */}
+          {/* The set's own flag and key id; a differing live key is the API's warning below. */}
           <p>{preview.encrypted
             ? `Encrypted with backup key ${preview.key_id ?? 'unknown'}.`
             : 'Stored unencrypted; no recovery key is needed.'}</p>

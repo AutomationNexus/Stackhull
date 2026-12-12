@@ -1,4 +1,4 @@
-"""Operator-defined apps (WP-35, D6): the restricted definition, its conversion and its rows.
+"""Operator-defined apps: the restricted definition, its conversion and its rows.
 
 A definition is a manifest subset (one ``main`` container, no hooks, links or sidecars). ``to_manifest`` turns it
 into an ``AppManifest`` of group ``custom``, so render, install, update and remove need no special path. Secret
@@ -47,9 +47,9 @@ from stackhull.apps.registry import RegistryError
 log = logging.getLogger(__name__)
 _LOCK = threading.Lock()
 PREFIX = "custom-"
-MAX_SLUG = 25  # custom-<slug> is an app id: at most 32 characters (ARCH section 6)
+MAX_SLUG = 25  # custom-<slug> is an app id: at most 32 characters
 _SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-_BAD_SECRET = ("'", "\n", "\r", "\0")  # ADR-008: the .env writer cannot carry them
+_BAD_SECRET = ("'", "\n", "\r", "\0")  # the .env writer cannot carry them
 
 
 class _M(BaseModel):
@@ -157,7 +157,7 @@ class CustomAppDefinition(_M):
     @classmethod
     def _exposure(cls, v: str, info: ValidationInfo) -> str:
         if info.data.get("network_mode") and v != "internal":
-            raise ValueError("host networking cannot be exposed through Stackhull: use internal")
+            raise ValueError("host networking cannot be exposed through StackHull: use internal")
         if v == "domain" and not info.data.get("web_port"):
             raise ValueError("domain needs a web port")
         return v
@@ -175,7 +175,7 @@ class CustomAppDefinition(_M):
         if bool(info.data.get("own_login")) != (v is not None):
             raise ValueError("required with 'This app has its own login', and only then")
         if v is not None and v.host is not None:
-            raise ValueError("a custom app cannot set the login check's Host header")  # WP-281: bundled apps only
+            raise ValueError("a custom app cannot set the login check's Host header")  # bundled apps only
         return v
 
     @field_validator("health_path")
@@ -219,7 +219,7 @@ def definition_hash(d: CustomAppDefinition) -> str:
 
 
 def _auth_default(auth: str) -> str:
-    """Return the auth default; a custom app has no ``bypass_paths``, so ``sso+bypass`` is plain ``sso`` (WP-244)."""
+    """Return the auth default; a custom app has no ``bypass_paths``, so ``sso+bypass`` is plain ``sso``."""
     return "sso" if auth == "sso+bypass" else auth
 
 
@@ -230,12 +230,12 @@ VPN_NET_ADMIN = "It adds NET_ADMIN, so it could rewrite the VPN namespace's rout
 VPN_NET_RAW = "It adds NET_RAW, so it could send raw packets around the VPN's firewall"
 VPN_SYS_ADMIN = "It adds SYS_ADMIN, so it could leave or reconfigure the VPN namespace"
 VPN_DNS = "It needs port 53, which gluetun's DNS holds"
-# a capability that lets an app in gluetun's namespace get around the kill switch (ADR-077), in refusal order
+# a capability that lets an app in gluetun's namespace get around the kill switch, in refusal order
 _VPN_CAPS = (("ALL", VPN_CAP_ALL), ("NET_ADMIN", VPN_NET_ADMIN), ("NET_RAW", VPN_NET_RAW), ("SYS_ADMIN", VPN_SYS_ADMIN))
 
 
 def vpn_unsupported(d: CustomAppDefinition) -> str | None:
-    """Return why a custom app cannot run behind a VPN, or ``None`` when it can (ADR-077).
+    """Return why a custom app cannot run behind a VPN, or ``None`` when it can.
 
     The definition has no ``sysctls`` field: host networking, privileged mode, a capability that could get
     around the tunnel's firewall (ALL, NET_ADMIN, NET_RAW, SYS_ADMIN) and port 53 are the cases.

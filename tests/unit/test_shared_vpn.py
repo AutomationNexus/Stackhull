@@ -1,4 +1,4 @@
-"""WP-76a: one shared VPN that apps join and leave (ADR-074): validation, render, membership, cascade, API."""
+"""One shared VPN that apps join and leave: validation, render, membership, cascade, API."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def manifest(app_id):
 # --- vpn.py: the group rules ---------------------------------------------------------------
 
 
-def test_an_enabled_group_is_shared_and_the_tunnel_has_no_mode():  # D22
+def test_an_enabled_group_is_shared_and_the_tunnel_has_no_mode():
     assert "mode" not in vpn.VpnOptions.model_fields
     assert vpn.is_shared(SHARED) and vpn.is_shared({"enabled": True}) and vpn.is_shared(WG)
     assert not vpn.is_shared({"mode": "shared"}) and not vpn.is_shared({"enabled": False})
@@ -53,7 +53,7 @@ def test_a_shared_member_skips_the_tunnel_checks_but_keeps_the_namespace_rules()
     m = manifest("qbittorrent")
     assert vpn.problems(m, SHARED, False) == []  # no provider, no key: the tunnel has them
     assert vpn.problems(m, SHARED, True)[0][0] == "vpn"  # still no extra networks
-    assert vpn.problems(m, WG, False) == []  # an old own group is coerced (D22): its settings are inert
+    assert vpn.problems(m, WG, False) == []  # an old own group is coerced: its settings are inert
 
 
 def test_the_shared_group_refuses_per_app_keys_and_checks_the_tunnel():
@@ -65,7 +65,7 @@ def test_the_shared_group_refuses_per_app_keys_and_checks_the_tunnel():
     v6 = {"provider": "custom", "type": "wireguard", "endpoint_ip": "2001:db8::1", "endpoint_port": 51820,
           "server_public_key": "A" * 43 + "=", "wireguard_addresses": ["10.64.0.2/32"]}  # fmt: skip
     assert ("vpn.wireguard_addresses", "an IPv6 endpoint needs an IPv6 tunnel address") in vpn.shared_problems(
-        v6, KEY.__contains__)  # ADR-075 holds for the shared tunnel too
+        v6, KEY.__contains__)  # the rule holds for the shared tunnel too
 
 
 def test_a_port_clash_names_both_apps():
@@ -87,7 +87,7 @@ def test_a_shared_member_golden_joins_the_shared_gluetun_and_keeps_nothing_of_it
     assert app["network_mode"] == f"container:{vpn.SHARED_CONTAINER}"
     assert not {"ports", "networks", "extra_hosts"} & set(app)
     assert app["depends_on"] == {"qbittorrent-exporter": {"condition": "service_started"}}
-    # WP-267: the exporter is the one part that stays outside the namespace, on the Stackhull and observe networks
+    # the exporter is the one part that stays outside the namespace, on the StackHull and observe networks
     assert set(svcs["qbittorrent-exporter"]["networks"]) == {"stackhull", "cs-observe"}
 
 
@@ -118,7 +118,7 @@ def test_the_three_member_tunnel_golden_carries_the_union():
     assert g["environment"]["FIREWALL_OUTBOUND_SUBNETS"].count("192.168.1.0/24") == 1  # deduplicated
     assert "10.10.0.0/24" in g["environment"]["FIREWALL_OUTBOUND_SUBNETS"]
     published = {(p["target"], p["protocol"]) for p in g["ports"]}
-    assert not {(42069, "tcp"), (42069, "udp")} & published  # a p2p port is never published (WP-323b)
+    assert not {(42069, "tcp"), (42069, "udp")} & published  # a p2p port is never published
     assert result.env_vars == {"CS_SECRET__VPN_WIREGUARD_PRIVATE_KEY": "vpn.wireguard_private_key"}
     assert render_shared_vpn(TUNNEL, members[::-1], Settings.model_validate(SETTINGS), KEY).compose_yaml \
         == result.compose_yaml  # member order never changes the render
@@ -206,7 +206,7 @@ def test_the_tunnel_is_never_recreated_without_its_lock(srt, monkeypatch):
     assert not (srt.paths.stacks / "vpn").exists()
 
 
-def test_a_join_stops_main_then_the_apps_old_own_gluetun_and_keeps_it(srt):  # D22, REV-614 #3
+def test_a_join_stops_main_then_the_apps_old_own_gluetun_and_keeps_it(srt):
     member(srt, "a")
     old_id = "ab" * 32  # Docker records container:<64-hex id> for a compose service: network
     srt.docker.add_container("cs-a-gluetun", project="cs-a", service="a-gluetun",
@@ -250,7 +250,7 @@ def test_the_cascade_restarts_and_gates_every_running_member_and_reports_all_fai
     monkeypatch.setattr(shared_vpn, "health_gate", lambda ctx, m, **kw: seen.append(("gate", m.id)))
     with pytest.raises(LifecycleError, match="a: cs-a did not restart"):
         shared_vpn.cascade(StubCtx(srt), shared_vpn.Change("x", ["a", "b", "c"], []))
-    assert seen == [("restart", "a"), ("restart", "b"), ("gate", "b")]  # c stays stopped (ADR-072)
+    assert seen == [("restart", "a"), ("restart", "b"), ("gate", "b")]  # c stays stopped
 
 
 def test_lock_names_cover_the_tunnel_and_every_other_member(srt):
@@ -298,7 +298,7 @@ def test_a_member_probes_through_the_shared_gluetun(srt):
     member(srt, "a")
     shared_vpn._record(srt, ["a"])  # the last cs-vpn render carried it
     assert health.gluetun_of(srt, "a") == vpn.SHARED_CONTAINER
-    assert health.gluetun_of(srt, "c") == vpn.SHARED_CONTAINER  # the only tunnel there is (D22)
+    assert health.gluetun_of(srt, "c") == vpn.SHARED_CONTAINER  # the only tunnel there is
     net = srt.settings.network.name
     srt.docker.add_container(vpn.SHARED_CONTAINER, project="cs-vpn", service=vpn.SHARED_SERVICE, networks=[net])
     info = {"HostConfig": {"NetworkMode": f"container:{vpn.SHARED_CONTAINER}"}, "NetworkSettings": {"Networks": {}}}
@@ -374,7 +374,7 @@ def test_redeploy_the_shared_tunnel_is_a_job(vapi):
     assert r.status_code == 202 and r.headers["Location"] == f"/api/jobs/{r.json()['job_id']}"
 
 
-def test_a_static_address_on_a_shared_member_is_a_422_at_save(vapi):  # M4
+def test_a_static_address_on_a_shared_member_is_a_422_at_save(vapi):
     from _panel_helpers import install
 
     c = vapi.client()
@@ -385,10 +385,10 @@ def test_a_static_address_on_a_shared_member_is_a_422_at_save(vapi):  # M4
     assert "network" not in records.get_app(vapi.rt.db, "vpn2").options  # nothing stored
 
 
-# --- the review fixes of PR #491 ------------------------------------------------------------------
+# --- the review fixes of the first review ------------------------------------------------------------------
 
 
-def test_a_tunnel_that_turns_unhealthy_fails_the_join_and_is_put_back(srt):  # H1
+def test_a_tunnel_that_turns_unhealthy_fails_the_join_and_is_put_back(srt):
     ctx = StubCtx(srt)
     member(srt, "a")
     shared_vpn.reconcile(ctx, "a")
@@ -401,7 +401,7 @@ def test_a_tunnel_that_turns_unhealthy_fails_the_join_and_is_put_back(srt):  # H
     assert shared_vpn.deployed(srt) == ["a"]
 
 
-def test_a_tunnel_that_never_becomes_healthy_times_out_and_the_join_is_rolled_back(srt, monkeypatch):  # H1
+def test_a_tunnel_that_never_becomes_healthy_times_out_and_the_join_is_rolled_back(srt, monkeypatch):
     ticks = iter(range(0, 100_000, 100))
     monkeypatch.setattr(shared_vpn, "_clock", lambda: next(ticks), raising=False)
     monkeypatch.setattr(shared_vpn, "_sleep", lambda s: None, raising=False)
@@ -411,10 +411,10 @@ def test_a_tunnel_that_never_becomes_healthy_times_out_and_the_join_is_rolled_ba
     with pytest.raises(HealthGateFailed, match="starting"):
         shared_vpn.reconcile(StubCtx(srt), "a")
     assert shared_vpn.deployed(srt) == [] and not (srt.paths.stacks / "vpn").exists()
-    assert srt.docker.inspect_container("cs-a-gluetun")["State"]["Running"]  # back up: the join failed (REV-614)
+    assert srt.docker.inspect_container("cs-a-gluetun")["State"]["Running"]  # back up: the join failed
 
 
-def test_a_member_that_turned_its_vpn_off_stays_on_the_tunnel_until_its_own_job(srt):  # M1
+def test_a_member_that_turned_its_vpn_off_stays_on_the_tunnel_until_its_own_job(srt):
     ctx = StubCtx(srt)
     for a in ("a", "b"):
         member(srt, a)
@@ -431,7 +431,7 @@ def test_a_member_that_turned_its_vpn_off_stays_on_the_tunnel_until_its_own_job(
     assert not health.on_shared(srt, "a")
 
 
-def test_the_cascade_skips_a_held_member_and_the_rollback_gates_the_mounts(srt, monkeypatch):  # M2, N1
+def test_the_cascade_skips_a_held_member_and_the_rollback_gates_the_mounts(srt, monkeypatch):
     for a in ("a", "b"):
         member(srt, a)
     seen, ctx = [], StubCtx(srt)
@@ -444,7 +444,7 @@ def test_the_cascade_skips_a_held_member_and_the_rollback_gates_the_mounts(srt, 
     monkeypatch.setattr(shared_vpn, "require_app_mounts", mounts, raising=False)
     monkeypatch.setattr(shared_vpn, "restart_onto_namespace", lambda c, a: seen.append(("restart", a)))
     monkeypatch.setattr(shared_vpn, "health_gate", lambda c, m, **kw: seen.append(("gate", m.id)))
-    shared_vpn.cascade(ctx, shared_vpn.Change("x", ["a", "b"], []))  # a hold is not a job failure (N1)
+    shared_vpn.cascade(ctx, shared_vpn.Change("x", ["a", "b"], []))  # a hold is not a job failure
     assert seen == [("mounts", "a"), ("mounts", "b"), ("restart", "b"), ("gate", "b")]
     assert any("a: skipped, held" in line for line in ctx.lines)
     seen.clear()
@@ -454,7 +454,7 @@ def test_the_cascade_skips_a_held_member_and_the_rollback_gates_the_mounts(srt, 
     assert seen == [("mounts", "a"), ("mounts", "b"), ("restart", "b")]
 
 
-def test_a_mount_check_error_is_collected_and_the_cascade_goes_on(srt, monkeypatch):  # R1
+def test_a_mount_check_error_is_collected_and_the_cascade_goes_on(srt, monkeypatch):
     for a in ("a", "b"):
         member(srt, a)
     seen = []
@@ -471,7 +471,7 @@ def test_a_mount_check_error_is_collected_and_the_cascade_goes_on(srt, monkeypat
     assert seen == [("restart", "b"), ("gate", "b")]
 
 
-def test_a_rolled_back_join_starts_the_old_own_gluetun_it_stopped_again(srt):  # M3, D22, REV-614 #3
+def test_a_rolled_back_join_starts_the_old_own_gluetun_it_stopped_again(srt):
     member(srt, "a")
     srt.docker.add_container("cs-a-gluetun", project="cs-a", service="a-gluetun", labels=MANAGED)
     srt.docker.fail_next("compose_up", srt.docker._result(False, ["synthetic failure"], None))
@@ -482,7 +482,7 @@ def test_a_rolled_back_join_starts_the_old_own_gluetun_it_stopped_again(srt):  #
     assert srt.docker.inspect_container("cs-a-gluetun")["State"]["Running"]
 
 
-def test_setting_a_members_edge_takes_the_tunnel_locks(srt):  # L3
+def test_setting_a_members_edge_takes_the_tunnel_locks(srt):
     for a in ("a", "b"):
         member(srt, a)
         shared_vpn.reconcile(StubCtx(srt), a)
@@ -490,7 +490,7 @@ def test_setting_a_members_edge_takes_the_tunnel_locks(srt):  # L3
     assert "app:vpn" not in edge._set_locks({"app": "c"}, srt)
 
 
-def test_a_member_render_sees_the_static_addresses(srt, monkeypatch):  # L5
+def test_a_member_render_sees_the_static_addresses(srt, monkeypatch):
     member(srt, "a")
     srt.db.connection().execute(
         "INSERT INTO addresses(app_id, container, network, family, address, created_at)"
@@ -500,7 +500,7 @@ def test_a_member_render_sees_the_static_addresses(srt, monkeypatch):  # L5
     assert shared_vpn._member(srt, "a").app_addresses == {"b": AppAddress("172.30.0.9")}
 
 
-def test_a_rollback_writes_the_stack_files_through_the_0600_atomic_write(srt, monkeypatch):  # L8
+def test_a_rollback_writes_the_stack_files_through_the_0600_atomic_write(srt, monkeypatch):
     ctx = StubCtx(srt)
     member(srt, "a")
     shared_vpn.reconcile(ctx, "a")
@@ -513,13 +513,13 @@ def test_a_rollback_writes_the_stack_files_through_the_0600_atomic_write(srt, mo
     assert sorted(seen) == sorted((Path(n).name, 0o640 if n.startswith("files/") else 0o600)
                                   for n, d in snap.items() if d is not None)  # fmt: skip
     assert (stack / "compose.yml").read_bytes() == snap["compose.yml"]
-    # S2: the filter is part of the snapshot, so the restored tunnel never runs one computed for the failed plan
+    # the filter is part of the snapshot, so the restored tunnel never runs one computed for the failed plan
     assert snap["files/post-rules.txt"] and (stack / "files" / "post-rules.txt").read_bytes() == snap["files/post-rules.txt"]
-    if os.name == "posix":  # N1: files/ is left as _write_files leaves it, so gluetun can read the filter again
+    if os.name == "posix":  # files/ is left as _write_files leaves it, so gluetun can read the filter again
         assert (stack / "files").stat().st_mode & 0o777 == 0o750
 
 
-def test_a_rollback_removes_a_port_filter_the_failed_attempt_added(srt):  # WP-294 S2
+def test_a_rollback_removes_a_port_filter_the_failed_attempt_added(srt):
     ctx = StubCtx(srt)
     stack = srt.paths.stacks / "vpn"
     (stack / "files").mkdir(parents=True)
@@ -529,14 +529,14 @@ def test_a_rollback_removes_a_port_filter_the_failed_attempt_added(srt):  # WP-2
     assert not (stack / "files" / "post-rules.txt").exists() and (stack / "compose.yml").is_file()
 
 
-def test_the_duplicate_key_warning_compares_against_the_shared_key(srt):  # L9
+def test_the_duplicate_key_warning_compares_against_the_shared_key(srt):
     srt.secrets.set("a.vpn_wireguard_private_key", "synthetic-wg-key", kind="password", owner_app="a")
     assert options._duplicate_key_apps(srt, "a") == ["the shared VPN"]
     srt.secrets.set("b.vpn_wireguard_private_key", "another-synthetic-key", kind="password", owner_app="b")
     assert options._duplicate_key_apps(srt, "b") == []
 
 
-# --- the second review pass of PR #491 ------------------------------------------------------------
+# --- the second review pass of the first review ------------------------------------------------------------
 
 
 def errors(r):
@@ -547,7 +547,7 @@ def errors(r):
 ADDRESS = ("vpn.mode", "a shared-VPN member has no address of its own; clear network.static_v4/static_v6")
 
 
-def test_a_network_save_on_a_shared_member_reports_only_the_address_problem(vapi):  # M4 remainder
+def test_a_network_save_on_a_shared_member_reports_only_the_address_problem(vapi):
     from _panel_helpers import install
 
     c = vapi.client()
@@ -583,7 +583,7 @@ def test_an_update_refuses_a_pending_shared_vpn_change(srt):  # L4a
     assert shared_vpn.member_pending(srt, "c") is False  # not on the shared VPN at all
 
 
-def test_a_rollback_after_a_failed_pull_restarts_no_member(srt):  # N2
+def test_a_rollback_after_a_failed_pull_restarts_no_member(srt):
     ctx = StubCtx(srt)
     member(srt, "a")
     shared_vpn.reconcile(ctx, "a")
@@ -599,7 +599,7 @@ def test_a_rollback_after_a_failed_pull_restarts_no_member(srt):  # N2
     assert shared_vpn.deployed(srt) == ["a"]
 
 
-def test_a_rollback_waits_for_the_restored_tunnel_before_restarting_members(srt, monkeypatch):  # N2
+def test_a_rollback_waits_for_the_restored_tunnel_before_restarting_members(srt, monkeypatch):
     ctx = StubCtx(srt)
     member(srt, "a")
     shared_vpn.reconcile(ctx, "a")
@@ -620,11 +620,11 @@ def test_a_rollback_waits_for_the_restored_tunnel_before_restarting_members(srt,
     assert any("is not healthy" in line for line in ctx.lines)
 
 
-def test_only_the_recorded_member_list_puts_an_app_on_the_shared_gluetun(srt):  # N3
+def test_only_the_recorded_member_list_puts_an_app_on_the_shared_gluetun(srt):
     ctx = StubCtx(srt)
     member(srt, "a")
     assert not health.on_shared(srt, "a") and health.pending_join(srt, "a")  # stored, not applied yet
-    assert health.gluetun_of(srt, "a") == vpn.SHARED_CONTAINER  # the namespace it is to join (WP-158)
+    assert health.gluetun_of(srt, "a") == vpn.SHARED_CONTAINER  # the namespace it is to join
     shared_vpn.reconcile(ctx, "a")
     assert health.on_shared(srt, "a") and not health.pending_join(srt, "a")
     member(srt, "b")
@@ -634,7 +634,7 @@ def test_only_the_recorded_member_list_puts_an_app_on_the_shared_gluetun(srt):  
     assert not health.on_shared(srt, "b") and health.pending_join(srt, "b")  # a rolled-back joiner too
 
 
-# --- WP-81: Docker pins container:cs-vpn-gluetun by id; a joiner's main publishes its own ports ---------------
+# --- Docker pins container:cs-vpn-gluetun by id; a joiner's main publishes its own ports ---------------
 
 
 def on_tunnel(rt, app_id, status="running"):
@@ -740,7 +740,7 @@ def test_fix_namespace_recreates_a_shared_member_on_a_dead_namespace(srt):
     assert any("replaced gluetun; recreating it" in line for line in ctx.lines)
 
 
-def test_doctor_flags_an_exited_member_stranded_on_a_replaced_tunnel_and_says_redeploy(srt):  # WP-82 C
+def test_doctor_flags_an_exited_member_stranded_on_a_replaced_tunnel_and_says_redeploy(srt):
     ctx = SimpleNamespace(db=srt.db, docker=srt.docker)
     member(srt, "a")
     shared_vpn.reconcile(StubCtx(srt), "a")
@@ -789,11 +789,11 @@ def test_vpn_redeploy_heals_stuck_members_and_skips_stopped_and_held_ones(srt, m
     monkeypatch.setattr(shared_vpn, "restart_onto_namespace", lambda c, a: seen.append(("recreate", a)))
     monkeypatch.setattr(shared_vpn, "health_gate", lambda c, m, **kw: seen.append(("gate", m.id)))
     shared_vpn._redeploy_job(ctx, {})
-    assert seen == [("recreate", "a"), ("gate", "a")]  # c stays stopped (ADR-072), b is held (R59)
+    assert seen == [("recreate", "a"), ("gate", "a")]  # c stays stopped, b is held
     assert any("still on a replaced cs-vpn-gluetun: a, b, c" in line for line in ctx.lines)
 
 
-# --- WP-101: a rolled-back reconcile keeps the stored settings pending ------------------------------------
+# --- a rolled-back reconcile keeps the stored settings pending ------------------------------------
 
 
 def changed_settings(rt):
@@ -854,7 +854,7 @@ def test_a_member_job_that_rolls_back_a_recreated_tunnel_puts_the_pending_flag_b
 
 
 def test_a_shared_tunnel_credential_or_endpoint_change_needs_a_recent_reauth(vapi, monkeypatch):
-    """AUD-2 on ``PUT /api/vpn``: a kept key must not follow a new endpoint without the password."""
+    """On ``PUT /api/vpn``: a kept key must not follow a new endpoint without the password."""
     from _auth_helpers import PASSWORD, Browser, freeze, setup_admin
 
     assert vapi.client().put("/api/vpn", json={**TUNNEL, "wireguard_private_key": "synthetic-wg-key"}).status_code == 200
@@ -884,7 +884,7 @@ def test_the_endpoint_comparison_normalises_and_ignores_set_flags():
     assert not vpn.needs_reauth(stored, {"enabled": True, "mode": "shared"}) and not vpn.needs_reauth(stored, None)
 
 
-# --- WP-150: cs-vpn joins a member's internal sidecar network (ADR-079) ---------------------------------------
+# --- cs-vpn joins a member's internal sidecar network ---------------------------------------
 
 
 def test_the_sidecar_network_is_created_before_cs_vpn_joins_it_and_dropped_on_remove():
@@ -917,7 +917,7 @@ def test_the_sidecar_network_is_created_before_cs_vpn_joins_it_and_dropped_on_re
     shared_vpn.drop_sidecar_network(ctx, "qbittorrent")  # nothing to do, nothing asked of Docker
 
 
-# --- WP-180: the vpn.pending doctor check, the rollback's log line and a stored IPv6-only tunnel ----------------
+# --- the vpn.pending doctor check, the rollback's log line and a stored IPv6-only tunnel ----------------
 
 
 def pending_check(rt):
@@ -989,7 +989,7 @@ def test_a_stored_ipv6_only_tunnel_is_reported_not_crashed_on(srt):
     member(srt, "a")
     shared_vpn.reconcile(StubCtx(srt), "a")
     before = (srt.paths.stacks / "vpn" / "compose.yml").read_bytes()
-    row = records.get_app(srt.db, vpn.SHARED_ID).options  # a pre-WP-180 save: stored, never validated again
+    row = records.get_app(srt.db, vpn.SHARED_ID).options  # an older save: stored, never validated again
     group = {**row["vpn"], "wireguard_addresses": ["2001:db8:64::2/128"]}
     records.upsert_app(srt.db, vpn.SHARED_ID, options={**row, "vpn": group, "dirty": True}, exposure="internal",
                        auth_mode="none")  # fmt: skip
@@ -1040,7 +1040,7 @@ def test_the_real_tunnel_render_has_the_pids_limit(srt):
 
 
 def test_a_new_broad_lan_subnet_on_the_tunnel_needs_acknowledgement(vapi):
-    """WP-345a: ``PUT /api/vpn`` refuses a newly added broad lan_subnets entry until it is acknowledged."""
+    """``PUT /api/vpn`` refuses a newly added broad lan_subnets entry until it is acknowledged."""
     c = vapi.client()
     body = {**TUNNEL, "wireguard_private_key": "synthetic-wg-key", "lan_subnets": ["172.30.0.0/16"]}
     r = c.put("/api/vpn", json=body)

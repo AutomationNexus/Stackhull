@@ -1,4 +1,4 @@
-/* The shell's system figures (WP-52): ONE 10 s `GET /api/system/info` poll for the whole app (WP-328),
+/* The shell's system figures: ONE 10 s `GET /api/system/info` poll for the whole app,
    paused while the tab is hidden, one request in flight at a time, cleaned up on unmount, and a failure
    kept as state instead of thrown — the shell renders without it. The poll only runs while the session
    is authenticated, so `/login` and `/setup` send no request. `SystemInfoProvider` owns it; `useSystemInfo`

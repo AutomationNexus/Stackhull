@@ -1,4 +1,4 @@
-"""WP-18b: the ``/api/network`` routes, the ``network`` options group and its validator."""
+"""The ``/api/network`` routes, the ``network`` options group and its validator."""
 
 from __future__ import annotations
 
@@ -70,8 +70,8 @@ def stored(api):
 
 def tables(api):
     conn = api.rt.db.connection()
-    # the daemon start queues one of cert.safety_net/mounts.reconcile (WP-22, WP-67) and the login policy sweep at
-    # every start (WP-261i): none is under test here
+    # the daemon start queues one of cert.safety_net/mounts.reconcile and the login policy sweep at
+    # every start: none is under test here
     where = " WHERE kind NOT IN ('cert.safety_net','mounts.reconcile','auth.login_policy')"
     return [[dict(r) for r in conn.execute(f"SELECT * FROM {t}{where if t == 'jobs' else ''} ORDER BY 1,2,3")]  # noqa: S608
             for t in ("ports", "addresses", "apps", "jobs")]  # fmt: skip
@@ -277,7 +277,7 @@ def activity_rows(api):
 
 
 def test_the_daemon_start_backfills_installed_apps_once(api, monkeypatch):
-    monkeypatch.setattr("stackhull.lifecycle.segment._submit", lambda rt, source: None)  # not the migration (WP-291)
+    monkeypatch.setattr("stackhull.lifecycle.segment._submit", lambda rt, source: None)  # not the migration
     installed_with_container(api)
     with TestClient(create_app(api.rt), base_url="http://127.0.0.1:8800") as client:
         assert client.get("/api/health").status_code == 200

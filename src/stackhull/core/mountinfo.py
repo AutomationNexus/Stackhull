@@ -1,7 +1,7 @@
-"""The one bounded mount-table reader, the mount declaration and the mount observation (WP-64).
+"""The one bounded mount-table reader, the mount declaration and the mount observation.
 
 Every "what filesystem is this path on" question resolves through this module: the parser, the
-longest path-boundary match, the :class:`MountRequirement` declaration (ADR-071) and the explicit
+longest path-boundary match, the :class:`MountRequirement` declaration and the explicit
 four-state :class:`MountObservation`. Callers keep their own filesystem-type policy (which types
 count as "remote"), so moving them onto the shared parser never changes their answer.
 
@@ -267,16 +267,16 @@ class MountIdentity(_Declaration):
 
 
 class MountRequirement(_Declaration):
-    """What a declared path needs from the mount table (ADR-071).
+    """What a declared path needs from the mount table.
 
-    ``managed`` (the default) is a path Stackhull creates and owns: it carries no identity,
+    ``managed`` (the default) is a path StackHull creates and owns: it carries no identity,
     so a legacy declaration without a policy keeps today's behaviour. ``required_external`` must be
     present and identity-matching; ``optional_external`` may be absent and an identity is optional.
     """
 
     policy: MountPolicy = "managed"
     identity: MountIdentity | None = None
-    sentinel: str | None = None  # ADR-073: a relative directory that must exist inside the mount
+    sentinel: str | None = None  # a relative directory that must exist inside the mount
 
     @field_validator("sentinel")
     @classmethod
@@ -387,7 +387,7 @@ def observe(path: str, requirement: MountRequirement, table: MountTable, *,
 
 
 def sentinel_present(root: str, sentinel: str) -> bool:
-    """Return whether ``sentinel`` is a directory strictly inside ``root`` once symlinks resolve (ADR-073).
+    """Return whether ``sentinel`` is a directory strictly inside ``root`` once symlinks resolve.
 
     Only asked after the table shows the identity-matched mount, so the stat lands on the mounted
     filesystem. A symlink that leaves the root, or any error, reads as missing: fail closed.
@@ -404,7 +404,7 @@ APP_KEY = re.compile(r"^app:([a-z][a-z0-9]*(?:-[a-z0-9]+)*):([a-z][a-z0-9]*):(/[
 
 
 def app_mount_key(app_id: str, container: str, target: str) -> str:
-    """Return the ``paths.mounts`` key that declares one app bind (ADR-073 iii): ``app:<id>:<key>:<target>``."""
+    """Return the ``paths.mounts`` key that declares one app bind: ``app:<id>:<key>:<target>``."""
     return f"app:{app_id}:{container}:{target}"
 
 

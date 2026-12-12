@@ -1,4 +1,4 @@
-"""WP-320: one IPAM allocator over every stored subnet and Docker (audit NET-5, NET-10)."""
+"""One IPAM allocator over every stored subnet and Docker."""
 
 from __future__ import annotations
 

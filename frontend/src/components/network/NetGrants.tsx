@@ -35,7 +35,7 @@ function Left({ expiresAt }: { expiresAt: string }) {
 }
 
 /**
- * Temporary access (WP-297): a timed grant lets an installed tool reach every app on one stack network for 1m..24h.
+ * Temporary access: a timed grant lets an installed tool reach every app on one stack network for 1m..24h.
  * The list shows each grant with its countdown and a Revoke; the form takes an installed tool, an app and a duration.
  * The server checks every guard, so a refusal arrives as its own message; here only an empty form is blocked.
  */

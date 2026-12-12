@@ -1,4 +1,4 @@
-"""WP-32: the ``gpu`` option renders devices/group_add (dri) or a device reservation (nvidia)."""
+"""The ``gpu`` option renders devices/group_add (dri) or a device reservation (nvidia)."""
 
 from __future__ import annotations
 
@@ -49,8 +49,8 @@ def test_gpu_golden(case):
     app_id, mode, gids = CASES[case]
     actual = render(app_id, mode, gids).compose_yaml
     target = GOLDEN / case / "compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         target.parent.mkdir(exist_ok=True)
         target.write_bytes(actual)
         return
@@ -118,5 +118,5 @@ def test_an_unknown_gpu_value_is_rejected(bad):
 
 
 def test_a_stored_dri_value_renders_after_the_option_guard_lifted():
-    """The WP-34a1 follow-up: a stored value no longer breaks the app's next redeploy."""
+    """A stored value no longer breaks the app's next redeploy."""
     assert main_service(render("stash", "dri", (44,)))["devices"] == ["/dev/dri:/dev/dri"]

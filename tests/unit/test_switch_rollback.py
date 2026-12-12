@@ -1,4 +1,4 @@
-"""WP-221: ``app.switch.rollback`` (D30): exact undo, refusals, a fault at every step, the alias (D31)."""
+"""``app.switch.rollback``: exact undo, refusals, a fault at every step, the alias."""
 # ruff: noqa: F811  (the test_switch_job fixtures are imported, then requested by name)
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def test_rollback_restores_from_exactly_and_parks_to(parked):
 
 
 def test_rollback_refreshes_the_watchers_tiles_after_the_apps_swap_back(parked, monkeypatch):
-    """WP-272 M3: the rollback re-installs ``from`` and parks ``to``: Homepage's tiles follow, once, after the locks."""
+    """The rollback re-installs ``from`` and parks ``to``: Homepage's tiles follow, once, after the locks."""
     from stackhull.lifecycle import watchers
 
     seen = []
@@ -83,7 +83,7 @@ def test_an_alias_an_earlier_switch_kept_survives_a_later_rollback(parked):
     assert back(parked, sid).status == "succeeded"
     assert switch_state.get(rt.db, sid).report["aliases_dropped"] == ["olddesk"]
     assert [(a.host_label, a.switch_id) for a in switch_state.aliases(rt.db, "remote-desktop")] == [
-        ("olddesk-earlier", old)]  # D31: the operator removes it
+        ("olddesk-earlier", old)]  # the operator removes it
 
 
 def test_rollback_queues_dns_and_the_forward_check(parked, monkeypatch):
@@ -247,7 +247,7 @@ def test_the_pin_note_reports_a_moved_bundled_tag(parked):
     assert notes and "0.0.0-old" in notes[0]
 
 
-# -- the alias on the real bundled betterdesk -> cortendesk pair (D31) --------------------------------------
+# -- the alias on the real bundled betterdesk -> cortendesk pair --------------------------------------
 
 
 @pytest.fixture

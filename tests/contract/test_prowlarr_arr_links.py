@@ -1,4 +1,4 @@
-"""WP-27a: prowlarr <- radarr and whisparr (the ``Radarr (CS)`` and ``Whisparr (CS)`` applications)."""
+"""Prowlarr <- radarr and whisparr (the ``Radarr (CS)`` and ``Whisparr (CS)`` applications)."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def test_unlink_removes_only_the_managed_application(pilot):
     assert list(env.prowlarr.items) == [mine]
 
 
-# -- WP-264: prowlarr <- lidarr (the ``Lidarr (CS)`` application; ``arr:music``) -------------------
+# -- prowlarr <- lidarr (the ``Lidarr (CS)`` application; ``arr:music``) -------------------
 
 
 def test_lidarr_gets_its_own_managed_application_and_a_second_sync_writes_nothing(pilot):

@@ -1,4 +1,4 @@
-"""WP-220b: the switch preview and confirm routes, the ``switches`` rows and the switch groups' aliases."""
+"""The switch preview and confirm routes, the ``switches`` rows and the switch groups' aliases."""
 
 from __future__ import annotations
 

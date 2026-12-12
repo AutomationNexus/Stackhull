@@ -1,4 +1,4 @@
-/* WP-337(d): the setup checklist: nothing until both reads answer, then only the items still owed, and the
+/* the setup checklist: nothing until both reads answer, then only the items still owed, and the
    recovery-key card only when there is a live key to save. */
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

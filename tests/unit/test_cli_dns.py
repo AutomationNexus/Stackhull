@@ -1,4 +1,4 @@
-"""WP-199: ``cs dns`` through the local API (a scripted transport stands in for the daemon)."""
+"""``cs dns`` through the local API (a scripted transport stands in for the daemon)."""
 
 from __future__ import annotations
 
@@ -143,7 +143,7 @@ def test_verify_exits_zero_only_when_the_token_and_zone_are_both_good(cli, capsy
 
 
 def test_dns_off_names_the_switch_to_review(cli, capsys):
-    """WP-214: while off, verify / plan --fresh / import print the API's hint and fail."""
+    """While off, verify / plan --fresh / import print the API's hint and fail."""
     off = {"code": "dns_off", "message": "DNS management is off: switch it to review first (Settings → DNS), "
            "then try again", "detail": None}  # fmt: skip
     fake = Fake({("GET", f"{P}/token/verify"): [jdoc(off, 409)], ("GET", f"{P}/plan?fresh=true"): [jdoc(off, 409)],
@@ -210,9 +210,9 @@ SETTINGS = {"dns": {"values": {"mode": "review"}}, "edge": {"values": {"domain":
 KEY = "0123456789abcdef"  # a plan item key: what a re-stamp approval sends, never the queue id
 FORMER_ROW = {"id": 8, "action": "adopt", "item": KEY, "live": {"id": "f1", "comment": "managed by Formerapp [panel]"},
               "record": REC, "created_at": "2026-11-20T00:00:00Z",
-              "reason": "carries a previous owner's note (Formerapp): a foreign A blocks a Stackhull A at cs.<zone>"}
+              "reason": "carries a previous owner's note (Formerapp): a foreign A blocks a StackHull A at cs.<zone>"}
 PLAIN_ROW = {**FORMER_ROW, "id": 9, "item": "fedcba9876543210",
-             "reason": "a foreign A blocks a Stackhull A at cs.<zone>: adopt it"}
+             "reason": "a foreign A blocks a StackHull A at cs.<zone>: adopt it"}
 RESTAMP_RUN = {**RUN, "rows": [{"item": KEY, "status": "applied", "reason": ""}]}
 
 

@@ -1,4 +1,4 @@
-"""WP-250: an app's own release notes, read from its GitHub releases on request and shown in the panel."""
+"""An app's own release notes, read from its GitHub releases on request and shown in the panel."""
 
 from __future__ import annotations
 

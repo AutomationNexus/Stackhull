@@ -1,4 +1,4 @@
-"""WP-196: migration 1960, the DNS store helpers and the ``dns`` settings group."""
+"""Migration 1960, the DNS store helpers and the ``dns`` settings group."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ _RAW = (
 
 
 def test_unique_index_refuses_a_null_value_duplicate_the_check_missed(db):
-    # WP-205 R7: the index, not only _clash, holds when two writers race past the check
+    # the index, not only _clash, holds when two writers race past the check
     conn = db.connection()
     conn.execute(_RAW, ("a", "::1"))
     with pytest.raises(sqlite3.IntegrityError):
@@ -159,7 +159,7 @@ def test_dns_settings_persist_through_the_store(db):
     assert ss.get("dns").mode == "review"
 
 
-# -- WP-199 carry-over: structured SRV / CAA ------------------------------------------------------------------
+# -- structured SRV / CAA ------------------------------------------------------------------
 
 
 def test_srv_rows_are_validated_and_normalized(db):

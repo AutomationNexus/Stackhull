@@ -1,4 +1,4 @@
-/* The store's stack features (WP-255): panels titled and ordered by /api/stacks, the stack filter, Install stack,
+/* The store's stack features: panels titled and ordered by /api/stacks, the stack filter, Install stack,
    the ?stack= param and the plan banner. The card, filter and switch-group behaviour stays in Store.test.tsx. */
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

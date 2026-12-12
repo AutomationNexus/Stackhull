@@ -1,4 +1,4 @@
-"""Real-Docker network tests for the per-stack segmentation (WP-296): every fact the 2026-12-01 experiments
+"""Real-Docker network tests for the per-stack segmentation: every fact the 2026-12-01 experiments
 established on WSL Ubuntu, asserted against a live daemon.
 
 Skipped unless ``DOCKER_REAL=1`` and the local default daemon answers (see :mod:`realdocker._guard`); CI has no
@@ -6,7 +6,7 @@ daemon, so the normal gate collects and skips these. Run them serially on Linux 
 
     DOCKER_REAL=1 PYTHONPATH=./src python -m pytest tests/realdocker -q --no-cov -p no:cacheprovider
 
-Every object is ``csrd-``-prefixed (and labelled) on the 10.220.0.0/16 / fd00:220::/48 pool and removed by the
+Every object is ``hullrd-``-prefixed (and labelled) on the 10.220.0.0/16 / fd00:220::/48 pool and removed by the
 ``lab`` fixture; the session preflight refuses to start while anything is left over and asserts nothing is left at
 the end. No production network, container or volume is ever touched.
 
@@ -31,12 +31,12 @@ from realdocker.lab import gluetun, input_rules, member, put_control, rerun_post
 pytestmark = pytest.mark.realdocker
 
 
-_LOCK_PATHS = StatePaths(Path(tempfile.gettempdir()) / "csrd-locks")
+_LOCK_PATHS = StatePaths(Path(tempfile.gettempdir()) / "hullrd-locks")
 
 
 @contextmanager
 def _app_scope(rt, app_id):
-    """Hold what the production path holds around a live join (``_alloc_lock``): ``network``, then the app (WP-321)."""
+    """Hold what the production path holds around a live join (``_alloc_lock``): ``network``, then the app."""
     from stackhull.core import locks
 
     with locks.acquire("network", f"app:{app_id}", timeout=10, owner="realdocker", paths=rt.paths):
@@ -69,17 +69,17 @@ def _default_gw(lab: Lab, ctr: str, family: int) -> str:
 
 def test_isolation_v4_v6(lab):
     """Two stack networks: a peer answers on its own net, and is unreachable across (v4 and v6)."""
-    a, b = lab.net("csrd-arr"), lab.net("csrd-dl")
-    host = lab.run("csrd-a-host", [(a, ["host-a"])], serve=(8080,))
-    peer = lab.run("csrd-a-peer", [(a, ["peer-a"])], serve=(8081,))
-    far = lab.run("csrd-b-host", [(b, ["host-b"])], serve=(8080,))
-    lab.run("csrd-b-peer", [(b, ["peer-b"])])
+    a, b = lab.net("hullrd-arr"), lab.net("hullrd-dl")
+    host = lab.run("hullrd-a-host", [(a, ["host-a"])], serve=(8080,))
+    peer = lab.run("hullrd-a-peer", [(a, ["peer-a"])], serve=(8081,))
+    far = lab.run("hullrd-b-host", [(b, ["host-b"])], serve=(8080,))
+    lab.run("hullrd-b-peer", [(b, ["peer-b"])])
     far4, far6 = v4(far.ip4(b), 8080), v6(far.ip6(b), 8080)
-    control = lab.check("csrd-b-peer", [far4, far6])  # positive control: far's listener is up on its own net
-    assert _open(control[far4], "csrd-b-host 8080") and _open(control[far6], "csrd-b-host 8080"), control
-    got = lab.check("csrd-a-host", [v4(peer.ip4(a), 8081), v6(peer.ip6(a), 8081), far4, far6])
-    assert _open(got[v4(peer.ip4(a), 8081)], "csrd-a-peer")
-    assert _open(got[v6(peer.ip6(a), 8081)], "csrd-a-peer")
+    control = lab.check("hullrd-b-peer", [far4, far6])  # positive control: far's listener is up on its own net
+    assert _open(control[far4], "hullrd-b-host 8080") and _open(control[far6], "hullrd-b-host 8080"), control
+    got = lab.check("hullrd-a-host", [v4(peer.ip4(a), 8081), v6(peer.ip6(a), 8081), far4, far6])
+    assert _open(got[v4(peer.ip4(a), 8081)], "hullrd-a-peer")
+    assert _open(got[v6(peer.ip6(a), 8081)], "hullrd-a-peer")
     assert _unreachable(got[far4]), got[far4]
     assert _unreachable(got[far6]), got[far6]
     assert set(host.inspect()["NetworkSettings"]["Networks"]) == {a.name}  # only ever on its own net
@@ -91,9 +91,9 @@ def test_isolation_v4_v6(lab):
 def _app_stack(lab: Lab, home: Net) -> dict:
     return {
         "services": {"app": {
-            "image": lab.images["probe"], "container_name": "csrd-app", "hostname": "csrd-app",
-            "cap_add": ["NET_ADMIN"], "volumes": [f"{lab.tmp / 'probe.py'}:/csrd/probe.py:ro"],
-            "command": ["python", "/csrd/probe.py", "serve", "8080"],
+            "image": lab.images["probe"], "container_name": "hullrd-app", "hostname": "hullrd-app",
+            "cap_add": ["NET_ADMIN"], "volumes": [f"{lab.tmp / 'probe.py'}:/hullrd/probe.py:ro"],
+            "command": ["python", "/hullrd/probe.py", "serve", "8080"],
             "networks": {home.name: {}}}},
         "networks": {home.name: {"external": True, "name": home.name}},
     }
@@ -104,7 +104,7 @@ def _reapply_over_real_docker(monkeypatch, home: Net, others: list[Net], desired
     the real daemon.
 
     Only reapply's ledger and link lookups are stubbed (the stored stack rows, the app's home net, the providers'
-    nets in ``desired``, the timed grants (none), the record and the ``cs-<id>`` container name -> ``csrd-app``); the
+    nets in ``desired``, the timed grants (none), the record and the ``cs-<id>`` container name -> ``hullrd-app``); the
     inspect / connect / disconnect decisions and the alias reapply chooses (``m.id`` for ``main``) run unchanged
     through the real ``docker.controller.Docker``.
     """
@@ -112,10 +112,10 @@ def _reapply_over_real_docker(monkeypatch, home: Net, others: list[Net], desired
     from stackhull.docker.controller import Docker
     from stackhull.lifecycle import net_grants, records, stack_net
 
-    monkeypatch.setattr(stack_net, "container_name", lambda app_id, key: "csrd-app")
+    monkeypatch.setattr(stack_net, "container_name", lambda app_id, key: "hullrd-app")
     monkeypatch.setattr(stack_net, "rows", lambda conn: [{"network": n.name} for n in (home, *others)])
     monkeypatch.setattr(stack_net, "_home", lambda rt, m: home.name)
-    monkeypatch.setattr(stack_net, "_core", lambda rt: "csrd-core-absent")
+    monkeypatch.setattr(stack_net, "_core", lambda rt: "hullrd-core-absent")
     monkeypatch.setattr(stack_net, "_desired", lambda rt, m: set(desired))
     monkeypatch.setattr(stacknet, "stack_of", lambda m: "lab")
     monkeypatch.setattr(records, "get_app", lambda db, app_id: None)
@@ -130,28 +130,28 @@ def _reapply_over_real_docker(monkeypatch, home: Net, others: list[Net], desired
 
 def test_join_lost_on_recreate_and_reapplied(lab, monkeypatch):
     """A live join made by the production ``stack_net.reapply`` survives a plain restart, is lost on a Compose
-    recreate, and reapply puts it back with the same alias (the WP-287 contract); it leaves again on unlink.
+    recreate, and reapply puts it back with the same alias (the contract); it leaves again on unlink.
 
     The default route is asserted separately (``test_live_join_keeps_the_home_default_route``).
     """
     from stackhull.lifecycle import stack_net
 
-    home, dl = lab.net("csrd-zzz"), lab.net("csrd-aaa")
+    home, dl = lab.net("hullrd-zzz"), lab.net("hullrd-aaa")
     desired = {dl.name}
     rt, m = _reapply_over_real_docker(monkeypatch, home, [dl], desired)
     doc = _app_stack(lab, home)
-    lab.compose("csrd-app-stack", doc, "up", "-d")
-    lab.wait_running("csrd-app")
-    lab.run("csrd-peer", [(dl, ["peer"])], serve=(7000,))
-    app = Ctr("csrd-app")
-    assert "error" in lab.resolve("csrd-peer", "app")  # not joined yet: the peer's net does not know it
+    lab.compose("hullrd-app-stack", doc, "up", "-d")
+    lab.wait_running("hullrd-app")
+    lab.run("hullrd-peer", [(dl, ["peer"])], serve=(7000,))
+    app = Ctr("hullrd-app")
+    assert "error" in lab.resolve("hullrd-peer", "app")  # not joined yet: the peer's net does not know it
 
     with _app_scope(rt, m.id):
         assert stack_net.reapply(rt, m) == [dl.name]
     ep = app.endpoint(dl)
     assert ep and "app" in ep["Aliases"], ep
-    assert lab.resolve("csrd-peer", "app")["v4"] == [ep["IPAddress"]]
-    assert _open(lab.check("csrd-peer", [v4(ep["IPAddress"], 8080)])[v4(ep["IPAddress"], 8080)], "csrd-app 8080")
+    assert lab.resolve("hullrd-peer", "app")["v4"] == [ep["IPAddress"]]
+    assert _open(lab.check("hullrd-peer", [v4(ep["IPAddress"], 8080)])[v4(ep["IPAddress"], 8080)], "hullrd-app 8080")
     with _app_scope(rt, m.id):
         assert stack_net.reapply(rt, m) == []  # idempotent: already joined
 
@@ -159,14 +159,14 @@ def test_join_lost_on_recreate_and_reapplied(lab, monkeypatch):
     assert (after := app.endpoint(dl)) and "app" in after["Aliases"]
     assert after["IPAddress"] == ep["IPAddress"]
 
-    lab.compose("csrd-app-stack", doc, "up", "-d", "--force-recreate")  # a recreate drops it
-    lab.wait_running("csrd-app")
-    assert app.endpoint(dl) is None and "error" in lab.resolve("csrd-peer", "app")
+    lab.compose("hullrd-app-stack", doc, "up", "-d", "--force-recreate")  # a recreate drops it
+    lab.wait_running("hullrd-app")
+    assert app.endpoint(dl) is None and "error" in lab.resolve("hullrd-peer", "app")
 
     with _app_scope(rt, m.id):
         assert stack_net.reapply(rt, m) == [dl.name]  # the reapply after an up puts it back
     assert (back := app.endpoint(dl)) and "app" in back["Aliases"], back
-    assert lab.resolve("csrd-peer", "app")["v4"] == [back["IPAddress"]]
+    assert lab.resolve("hullrd-peer", "app")["v4"] == [back["IPAddress"]]
 
     desired.clear()  # unlink: reapply leaves the provider's net again, the home net stays
     with _app_scope(rt, m.id):
@@ -176,19 +176,19 @@ def test_join_lost_on_recreate_and_reapplied(lab, monkeypatch):
 
 def test_live_join_keeps_the_home_default_route(lab, monkeypatch):
     """After the production reapply joins a provider net, the app's default route (v4 and v6) stays on its home
-    net (WP-303: the live join passes ``gw_priority: -1``, so a joined net whose name sorts first does not win).
-    Measured on Docker 29.1.3: without the priority it does (``csrd-aaa`` < ``csrd-zzz``, as ``cs-arr`` <
+    net (the live join passes ``gw_priority: -1``, so a joined net whose name sorts first does not win).
+    Measured on Docker 29.1.3: without the priority it does (``hullrd-aaa`` < ``hullrd-zzz``, as ``cs-arr`` <
     ``cs-media`` in production).
     """
     from stackhull.lifecycle import stack_net
 
     def routes() -> tuple[str, str]:
-        return _default_gw(lab, "csrd-app", 4), _default_gw(lab, "csrd-app", 6)
+        return _default_gw(lab, "hullrd-app", 4), _default_gw(lab, "hullrd-app", 6)
 
-    home, dl = lab.net("csrd-zzz"), lab.net("csrd-aaa")
+    home, dl = lab.net("hullrd-zzz"), lab.net("hullrd-aaa")
     rt, m = _reapply_over_real_docker(monkeypatch, home, [dl], {dl.name})
-    lab.compose("csrd-app-stack", _app_stack(lab, home), "up", "-d")
-    lab.wait_running("csrd-app")
+    lab.compose("hullrd-app-stack", _app_stack(lab, home), "up", "-d")
+    lab.wait_running("hullrd-app")
     assert routes() == (home.gw4, home.gw6)  # before the join the default route is the home net
     with _app_scope(rt, m.id):
         assert stack_net.reapply(rt, m) == [dl.name]
@@ -199,11 +199,11 @@ def test_live_join_keeps_the_home_default_route(lab, monkeypatch):
 def test_default_route_follows_name_and_gw_priority(lab):
     """Without gw_priority the default gateway follows the alphabetically first network name; gw_priority on
     another network wins instead (v4 and v6 together)."""
-    zzz, aaa = lab.net("csrd-zzz"), lab.net("csrd-aaa")
-    plain = lab.run("csrd-r1", [(zzz, ["r1"]), (aaa, ["r1"])])
+    zzz, aaa = lab.net("hullrd-zzz"), lab.net("hullrd-aaa")
+    plain = lab.run("hullrd-r1", [(zzz, ["r1"]), (aaa, ["r1"])])
     assert _default_gw(lab, plain.name, 4) == aaa.gw4
     assert _default_gw(lab, plain.name, 6) == aaa.gw6
-    pinned = lab.run("csrd-r2", [(zzz, ["r2"]), (aaa, ["r2"])], gw={zzz.name: 100})
+    pinned = lab.run("hullrd-r2", [(zzz, ["r2"]), (aaa, ["r2"])], gw={zzz.name: 100})
     assert _default_gw(lab, pinned.name, 4) == zzz.gw4
     assert _default_gw(lab, pinned.name, 6) == zzz.gw6
 
@@ -211,55 +211,55 @@ def test_default_route_follows_name_and_gw_priority(lab):
 def test_dns_alias_per_caller_net(lab):
     """A container with the same alias on two networks resolves to the address of the caller's shared net only;
     a caller on neither net gets no answer."""
-    p, q, other = lab.net("csrd-p"), lab.net("csrd-q"), lab.net("csrd-other")
-    svc = lab.run("csrd-svc", [(p, ["svc"]), (q, ["svc"])], serve=(8080,))
-    lab.run("csrd-cp", [(p, ["cp"])])
-    lab.run("csrd-cq", [(q, ["cq"])])
-    lab.run("csrd-co", [(other, ["co"])])
-    assert lab.resolve("csrd-cp", "svc")["v4"] == [svc.ip4(p)]
-    assert lab.resolve("csrd-cq", "svc")["v4"] == [svc.ip4(q)]
-    assert "error" in lab.resolve("csrd-co", "svc")
+    p, q, other = lab.net("hullrd-p"), lab.net("hullrd-q"), lab.net("hullrd-other")
+    svc = lab.run("hullrd-svc", [(p, ["svc"]), (q, ["svc"])], serve=(8080,))
+    lab.run("hullrd-cp", [(p, ["cp"])])
+    lab.run("hullrd-cq", [(q, ["cq"])])
+    lab.run("hullrd-co", [(other, ["co"])])
+    assert lab.resolve("hullrd-cp", "svc")["v4"] == [svc.ip4(p)]
+    assert lab.resolve("hullrd-cq", "svc")["v4"] == [svc.ip4(q)]
+    assert "error" in lab.resolve("hullrd-co", "svc")
 
 
 def test_edge_reach_all_nets(lab):
     """The edge joins every stack network: it answers from each one (the Traefik contract)."""
-    arr, dl = lab.net("csrd-arr"), lab.net("csrd-dl")
-    edge = lab.run("csrd-edge", [(n, [f"edge-{n.name}"]) for n in (arr, dl)], serve=(80,))
-    on_arr = lab.run("csrd-on-arr", [(arr, ["on-arr"])])
-    on_dl = lab.run("csrd-on-dl", [(dl, ["on-dl"])])
+    arr, dl = lab.net("hullrd-arr"), lab.net("hullrd-dl")
+    edge = lab.run("hullrd-edge", [(n, [f"edge-{n.name}"]) for n in (arr, dl)], serve=(80,))
+    on_arr = lab.run("hullrd-on-arr", [(arr, ["on-arr"])])
+    on_dl = lab.run("hullrd-on-dl", [(dl, ["on-dl"])])
     for caller, net in ((on_arr.name, arr), (on_dl.name, dl)):
         got = lab.check(caller, [v4(edge.ip4(net), 80), v6(edge.ip6(net), 80)])
-        assert _open(got[v4(edge.ip4(net), 80)], "csrd-edge 80")
-        assert _open(got[v6(edge.ip6(net), 80)], "csrd-edge 80")
+        assert _open(got[v4(edge.ip4(net), 80)], "hullrd-edge 80")
+        assert _open(got[v6(edge.ip6(net), 80)], "hullrd-edge 80")
 
 
 def test_firefox_to_vaultwarden_refused(lab):
     """Cross-stack direct reach is refused; reach is by domain, i.e. through the edge (the documented design)."""
-    remote, security = lab.net("csrd-remote"), lab.net("csrd-security")
-    lab.run("csrd-firefox", [(remote, ["firefox"])], serve=(3000,))
-    vw = lab.run("csrd-vaultwarden", [(security, ["vaultwarden"])], serve=(8080,))
-    lab.run("csrd-edge", [(remote, ["edge"]), (security, ["edge"])],
-            cmd=["proxy", "1800", "csrd-vaultwarden", "8080"])
+    remote, security = lab.net("hullrd-remote"), lab.net("hullrd-security")
+    lab.run("hullrd-firefox", [(remote, ["firefox"])], serve=(3000,))
+    vw = lab.run("hullrd-vaultwarden", [(security, ["vaultwarden"])], serve=(8080,))
+    lab.run("hullrd-edge", [(remote, ["edge"]), (security, ["edge"])],
+            cmd=["proxy", "1800", "hullrd-vaultwarden", "8080"])
     vw4, vw6 = v4(vw.ip4(security), 8080), v6(vw.ip6(security), 8080)
-    control = lab.check("csrd-edge", [vw4, vw6])  # positive control: vaultwarden answers on its own net
-    assert _open(control[vw4], "csrd-vaultwarden 8080") and _open(control[vw6], "csrd-vaultwarden 8080"), control
-    direct = lab.check("csrd-firefox", [vw4, vw6])
+    control = lab.check("hullrd-edge", [vw4, vw6])  # positive control: vaultwarden answers on its own net
+    assert _open(control[vw4], "hullrd-vaultwarden 8080") and _open(control[vw6], "hullrd-vaultwarden 8080"), control
+    direct = lab.check("hullrd-firefox", [vw4, vw6])
     assert _unreachable(direct[vw4]), direct[vw4]
     assert _unreachable(direct[vw6]), direct[vw6]
-    edge = Ctr("csrd-edge")
-    via = lab.check("csrd-firefox", [v4(edge.ip4(remote), 1800)])
-    assert _open(via[v4(edge.ip4(remote), 1800)], "csrd-vaultwarden 8080")
+    edge = Ctr("hullrd-edge")
+    via = lab.check("hullrd-firefox", [v4(edge.ip4(remote), 1800)])
+    assert _open(via[v4(edge.ip4(remote), 1800)], "hullrd-vaultwarden 8080")
 
 
-# ---- the gluetun port filter (WP-294) ---------------------------------------------------------------------------
+# ---- the gluetun port filter ---------------------------------------------------------------------------
 
-MEMBER = "csrd-qb"
+MEMBER = "hullrd-qb"
 ARR_PORT, DL_PORT, STRAY = 8080, 8081, 9998  # arr's member port, dl's member port, a port no net may reach
 
 
 def _assert_chainless(gluetun_name: str, family: str, subnets: list[str], label: str) -> None:
     """Every rule for our subnets is a plain ACCEPT or DROP in INPUT, each net's ACCEPT ABOVE its own DROP, and
-    INPUT jumps to no custom chain at all (no ``CS_IN``, no RETURN verdict; WP-294 B1)."""
+    INPUT jumps to no custom chain at all (no ``CS_IN``, no RETURN verdict)."""
     cmd = "iptables" if family == "v4" else "ip6tables"
     whole = docker("exec", gluetun_name, cmd, "-S").stdout  # every chain: the -N lines live here, not in -S INPUT
     custom = {ln.split()[1] for ln in whole.splitlines() if ln.startswith("-N ")}
@@ -290,7 +290,7 @@ def _vpn_env(lab: Lab, core_only: tuple[int, ...] = ()) -> dict:
     """
     from stackhull.render import port_filter as pf
 
-    core, arr, dl = lab.net("csrd-core"), lab.net("csrd-arr"), lab.net("csrd-dl")
+    core, arr, dl = lab.net("hullrd-core"), lab.net("hullrd-arr"), lab.net("hullrd-dl")
     subnets = {n.name: (n.v4, n.v6) for n in (core, arr, dl)}
     members = [((arr.name,), {ARR_PORT}), ((dl.name,), {DL_PORT})] + ([((), set(core_only))] if core_only else [])
     wanted = pf.compute(members, subnets, core.name)
@@ -300,15 +300,15 @@ def _vpn_env(lab: Lab, core_only: tuple[int, ...] = ()) -> dict:
     assert {ARR_PORT, DL_PORT, *core_only, pf.CONTROL_PORT} == by[core.name].ports  # core: every member port + API
     assert "CS port filter" in text and " -j RETURN" not in text and "-N " not in text
     assert "ip6tables" not in pf.render(pf.without_v6(wanted))  # an IPv4-only tunnel: no v6 lines
-    g = gluetun(lab, "csrd-gluetun", [core, arr, dl], text)
+    g = gluetun(lab, "hullrd-gluetun", [core, arr, dl], text)
     wait_filter(g.name, text)
     # one member process serves both stacks' ports and a stray one: the filter is per port, not per container
     member(lab, MEMBER, g.name, (ARR_PORT, DL_PORT, STRAY, *core_only))
-    onarr = lab.run("csrd-onarr", [(arr, ["onarr"])], cmd=["serve", "7000"])
-    ondl = lab.run("csrd-ondl", [(dl, ["ondl"])])
-    oncore = lab.run("csrd-oncore", [(core, ["oncore"])])
-    outsider_net = lab.net("csrd-outsider")
-    outsider = lab.run("csrd-outsider", [(outsider_net, ["outsider"])])
+    onarr = lab.run("hullrd-onarr", [(arr, ["onarr"])], cmd=["serve", "7000"])
+    ondl = lab.run("hullrd-ondl", [(dl, ["ondl"])])
+    oncore = lab.run("hullrd-oncore", [(core, ["oncore"])])
+    outsider_net = lab.net("hullrd-outsider")
+    outsider = lab.run("hullrd-outsider", [(outsider_net, ["outsider"])])
     return {"core": core, "arr": arr, "dl": dl, "gluetun": g, "rules": text, "wanted": wanted,
             "core_only": core_only, "onarr": onarr, "ondl": ondl, "oncore": oncore, "outsider": outsider}
 
@@ -337,7 +337,7 @@ def _matrix(lab: Lab, env: dict) -> None:
                 assert _dropped(got[t]), f"{caller} -> {t} (v{fam}) was not dropped: {got[t]}"
     # the member's own replies still leave the namespace (the conntrack guard is why)
     out = lab.check(MEMBER, [v4(env["onarr"].ip4(env["arr"]), 7000)])
-    assert _open(out[v4(env["onarr"].ip4(env["arr"]), 7000)], "csrd-onarr 7000")
+    assert _open(out[v4(env["onarr"].ip4(env["arr"]), 7000)], "hullrd-onarr 7000")
     # a net the tunnel does not join cannot reach it at all (positive control: onarr reached the same port above)
     far = lab.check(env["outsider"].name, [v4(g.ip4(env["arr"]), ARR_PORT)])
     assert _unreachable(far[v4(g.ip4(env["arr"]), ARR_PORT)])
@@ -396,7 +396,7 @@ def _reconnect(lab: Lab, env: dict) -> None:
 
 
 def test_gluetun_filter_survives_reconnects_and_a_restart(vpn_lab, lab):
-    """WP-294 review S1 addendum: gluetun runs the file once per process start -- not on a reconnect. After
+    """Gluetun runs the file once per process start -- not on a reconnect. After
     each of two control-API reconnects and after a plain ``docker restart`` the same verdicts hold (cold v6
     included) and the rules are the same chainless ACCEPT-above-DROP pairs."""
     env = vpn_lab
@@ -422,7 +422,7 @@ def test_live_rules_reads_the_real_listing(lab):
     INPUT`` of a filtered gluetun: per joined subnet a DROP and exactly the rendered ports.
 
     Real iptables prints the DROP's state match as ``--ctstate INVALID,NEW`` (kernel bit order), not the rendered
-    ``NEW,INVALID`` (WP-302: the parser compares the state set, so either order reads back). A setup failure is a
+    ``NEW,INVALID`` (the parser compares the state set, so either order reads back). A setup failure is a
     ``pytest.fail``, never this test's assertion.
     """
     from stackhull.render import port_filter as pf
@@ -442,12 +442,12 @@ def test_live_rules_reads_the_real_listing(lab):
 
 def test_core_with_more_ports_than_one_multiport_rule(lab):
     """Core carries more distinct member ports than one ``-m multiport`` rule takes (15): the renderer splits them
-    (``pf.MULTIPORT_MAX``, WP-302), gluetun runs every line, and every port is reachable from core (v4 and v6)
+    (``pf.MULTIPORT_MAX``), gluetun runs every line, and every port is reachable from core (v4 and v6)
     while the per-net matrix still holds."""
     from stackhull.render import port_filter as pf
 
     if not hasattr(pf, "MULTIPORT_MAX"):
-        pytest.skip("needs WP-302 (port_filter.MULTIPORT_MAX): one multiport rule takes at most 15 ports")
+        pytest.skip("needs port_filter.MULTIPORT_MAX: one multiport rule takes at most 15 ports")
     core_only = tuple(range(9100, 9100 + max(16, pf.MULTIPORT_MAX + 1)))
     env = _vpn_env(lab, core_only)
     g = env["gluetun"]

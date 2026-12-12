@@ -1,4 +1,4 @@
-"""The root-only local token that lets the CLI call the API (ARCH section 13)."""
+"""The root-only local token that lets the CLI call the API."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Request id middleware (WP-338): a daemon-made id on every request's log lines and response."""
+"""Request id middleware: a daemon-made id on every request's log lines and response."""
 
 from __future__ import annotations
 

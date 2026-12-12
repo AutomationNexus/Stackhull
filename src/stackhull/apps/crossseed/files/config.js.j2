@@ -1,7 +1,7 @@
 // Managed by Stackhull: edit `user`; the `cs` block is rewritten on link sync.
 {{ user | default("const user = {};") }}
-const cs = { /* BEGIN CS MANAGED */{{ managed | default("") }}/* END CS MANAGED */ };
-module.exports = { ...user, ...cs,
-  torznab: [...(user.torznab ?? []), ...cs.torznab],
-  sonarr: [...(user.sonarr ?? []), ...cs.sonarr],
-  radarr: [...(user.radarr ?? []), ...cs.radarr] };
+const {{ tag }} = { /* BEGIN {{ tag|upper }} MANAGED */{{ managed | default("") }}/* END {{ tag|upper }} MANAGED */ };
+module.exports = { ...user, ...{{ tag }},
+  torznab: [...(user.torznab ?? []), ...{{ tag }}.torznab],
+  sonarr: [...(user.sonarr ?? []), ...{{ tag }}.sonarr],
+  radarr: [...(user.radarr ?? []), ...{{ tag }}.radarr] };

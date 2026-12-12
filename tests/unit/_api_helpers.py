@@ -1,4 +1,4 @@
-"""Builders for the WP-11 API tests: an app over a real runtime and a client per listener."""
+"""Builders for the API tests: an app over a real runtime and a client per listener."""
 
 from __future__ import annotations
 

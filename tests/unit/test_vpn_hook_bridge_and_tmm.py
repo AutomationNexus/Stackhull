@@ -1,4 +1,4 @@
-"""WP-38c: the M4 gate run-3 fixes (VPN-aware hook bridge, qBittorrent TMM, live registry settings)."""
+"""VPN-aware hook bridge, qBittorrent TMM and live registry settings."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _rt(daemon):
     return SimpleNamespace(docker=daemon, settings=SimpleNamespace(network=SimpleNamespace(name="cs")))
 
 
-def test_a_vpn_routed_app_resolves_to_the_shared_gluetun():  # D22: the only gluetun
+def test_a_vpn_routed_app_resolves_to_the_shared_gluetun():  # the only gluetun
     d = FakeDocker()
     d.add_network("cs", subnets=["172.20.0.0/24"])
     d.add_container("cs-prowlarr", project="cs-prowlarr", service="main", labels={MANAGED_LABEL: "true"},

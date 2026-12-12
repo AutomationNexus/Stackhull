@@ -6,7 +6,7 @@ The first test points gluetun at an RFC 5737 endpoint that never connects: the p
 the bridge, and no DNS query may leave. The second runs a throwaway WireGuard server on the test
 bridge (alpine with ``wireguard-tools``, so it needs the registry and an apk mirror): with the tunnel
 up, bridge aliases and external names resolve; with the server's ``wg0`` down, external names fail
-and the alias still resolves (ADR-046). Keys are generated for the run; no address is printed.
+and the alias still resolves. Keys are generated for the run; no address is printed.
 """
 
 import base64

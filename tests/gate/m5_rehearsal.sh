@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-41 M5 gate, run as root, one --phase at a time:
+# M5 gate, run as root, one --phase at a time:
 #   clean-vm   host A, a clean VM: bootstrap, re-run, self-update, forced-failure rollback, uninstall (16 checks)
 #   isolation  host B, the VM clone: the human's attestations plus the egress probes (9 checks)
 #   baseline   host B: the pre-bootstrap v1 inventory, app state and edge, recorded (checks 26-28)
@@ -165,7 +165,7 @@ for c in checks:
         print("INFO warn %s" % c["id"])
 if sys.argv[1:] == ["probe"]:  # V2: both IPv6 probes reach the internet, in the first family the mode implies
     # The product's verdict is the contract (net/probe_v6.py classify, migrate s11 verify): `ok` is v6 first, or v4
-    # first under v6_mode ula (D20 addendum, WP-68); v4 first under nat66/routed is `warn`, which V2 fails.
+    # first under v6_mode ula; v4 first under nat66/routed is `warn`, which V2 fails.
     by = {c["id"]: c for c in checks}
     for i in ("ipv6.probe.musl", "ipv6.probe.glibc"):
         c = by.get(i) or {}
@@ -213,8 +213,8 @@ PYEOF
 # stdin: `docker inspect` of the v1 containers (inv, state, ids, probes), or argv: two .states files (cmp).
 # inv: `C name image imageid cfg` with cfg = sha256/12 of Config, HostConfig and Mounts (env values only hashed).
 # state: `S name status health restartcount startedat`, the volatile part, kept out of the inventory.
-# ids: `P name puid pgid` (no leading slash; `-` when unset), the only env values printed (WP-131).
-# probes: the dirs check 82 writes in: /config unless it is a read-only bind, then the first other rw bind (WP-131).
+# ids: `P name puid pgid` (no leading slash; `-` when unset), the only env values printed.
+# probes: the dirs check 82 writes in: /config unless it is a read-only bind, then the first other rw bind.
 # cmp: `BAD name ...` when a container's StartedAt moved while its RestartCount did not (a start the restart policy
 # did not make), `WARN name ...` for any other run-state change (a restart loop, a health flip).
 read -r -d '' INV_PY <<'PYEOF' || true
@@ -265,9 +265,9 @@ for c in json.load(sys.stdin):
 PYEOF
 
 # argv: the run's ownership-paths.jsonl.gz (s07a CHANGE_LIST: one `{"root", "path", "uid", "gid"}` per chowned
-# entry, path "." for the root itself, uid/gid its owner before the chown), the D19 owner uid:gid, the apply's changed
+# entry, path "." for the root itself, uid/gid its owner before the chown), the owner uid:gid, the apply's changed
 # count (MIG_PY owned). Check 82 after a rollback: each listed path that still exists is owned uid:gid or by its
-# recorded previous owner, as a v1 entrypoint re-chowns its own config dir on restart (MIGRATION section 6, WP-131).
+# recorded previous owner, as a v1 entrypoint re-chowns its own config dir on restart.
 # Prints `BAD` lines and one `INFO` counts line; never a path.
 read -r -d '' RBOWN_PY <<'PYEOF' || true
 import collections
@@ -364,7 +364,7 @@ except Exception:
 print(json.dumps(v, sort_keys=True))
 PYEOF
 
-# argv: config.toml. Prints a sha256/16 of the keys Stalwart's configure manages (WP-138): the certificate table, the
+# argv: config.toml. Prints a sha256/16 of the keys Stalwart's configure manages: the certificate table, the
 # fallback admin, use-x-forwarded and the three PROXY listeners' trusted-networks. Never a value (the admin secret).
 read -r -d '' MAILCFG_PY <<'PYEOF' || true
 import hashlib
@@ -434,12 +434,12 @@ if mode == "check":
     bad = []
     if r.get("blockers"):
         bad.append("%d blockers (%s)" % (len(r["blockers"]), ",".join(sorted({b["code"] for b in r["blockers"]}))))
-    # a leftover (v1 Redis, Traefik_cert_dumper) is a documented removal (MIGRATION section 1, section 3 item 9,
-    # section 5 step 10): it must be listed in the plan's removals like an out-of-set container, not mapped
+    # a leftover (v1 Redis, Traefik_cert_dumper) is a documented removal:
+    # it must be listed in the plan's removals like an out-of-set container, not mapped
     gone = {c.get("container") for c in (plan.get("removals") or {}).get("containers") or []}
     lost = [c["container"] for c in rows if c.get("kind") in ("out_of_set", "leftover") and c["container"] not in gone]
-    # a v1 sidecar (BetterDesk_server, Paperless_gotenberg) is stopped, removed and restored with its app (MIGRATION
-    # section 5 step 3, ARCH section 6): it is mapped when the plan lists it under that app's sidecars
+    # a v1 sidecar (BetterDesk_server, Paperless_gotenberg) is stopped, removed and restored with its app:
+    # it is mapped when the plan lists it under that app's sidecars
     other = [c["container"] for c in rows if c.get("kind") not in ("app", "out_of_set", "leftover")
              and not (c.get("kind") == "sidecar" and c["container"] in sides.get(c.get("app_id"), ()))]
     if lost or other or not rows:
@@ -447,7 +447,7 @@ if mode == "check":
     res = [p["result"] for _, p in paths]
     if res.count("fail"):
         bad.append("%d section 3 paths fail" % res.count("fail"))
-    # MIGRATION section 3 item 4: rendered must cover v1; an addition passes only when it is one of the derived
+    # rendered must cover v1; an addition passes only when it is one of the derived
     # trusted_proxy_cidrs (the adopted bridge subnets), the same networks v1's Traefik already trusts
     st = (secs.get(4) or {}).get("stalwart_trusted_networks")
     derived = ((secs.get(4) or {}).get("network") or {}).get("derived_trusted_proxy_cidrs") or []
@@ -618,7 +618,7 @@ elif mode == "kept":
 PYEOF
 
 # stdin: `cs links list --json` (a bare list) or `cs links sync --json`. argv: list | sync.
-# Prints `BAD` lines, an `INFO` count line, and for sync `WRITES <n>`. The LINKS section 8 manual steps may be `checklist`.
+# Prints `BAD` lines, an `INFO` count line, and for sync `WRITES <n>`. The manual steps may be `checklist`.
 read -r -d '' LNK_PY <<'PYEOF' || true
 import json
 import sys
@@ -632,7 +632,7 @@ for r in rows:
     if st in ("error", "conflict", "exists-unmanaged"):
         print("BAD link %s is %s" % (name, st))
     elif st == "checklist" and r.get("error") in SEC8:
-        print("INFO link %s is a LINKS section 8 manual step (%s)" % (name, r.get("error")))
+        print("INFO link %s is a manual step (%s)" % (name, r.get("error")))
     elif st == "pending" and str(r.get("error") or "").startswith("deferred:"):
         # links/reconcile.py: a v1 deferral (the consumer's first update) or the shared-VPN join deferral (a redeploy)
         if str(r.get("error") or "").startswith("deferred: the consumer has not joined the shared VPN yet"):
@@ -677,8 +677,8 @@ if any("rarrnomore" in n.lower() for _, _, n in new):
 PYEOF
 
 # argv: app ids. Run with the cs venv python (as the M4 gate's REG_PY): the bundled manifests, never a per-app list.
-# `RUNAS <id>`: main does not run as 911 during the rehearsal, either `runs_as: image` (ADR-052) or `v1.cutover.runs_as:
-# v1` (WP-116: v1's own user while on the v1 digest, which V24 requires). `SSO <id> <host>...`: auth default has sso (D12).
+# `RUNAS <id>`: main does not run as 911 during the rehearsal, either `runs_as: image` or `v1.cutover.runs_as:
+# v1` (v1's own user while on the v1 digest, which V24 requires). `SSO <id> <host>...`: auth default has sso.
 read -r -d '' MANI_PY <<'PYEOF' || true
 import sys
 
@@ -698,8 +698,8 @@ for a in sys.argv[1:]:
         print("SSO", a, m.http_host or a, *extra)
 PYEOF
 
-# argv: state dir, pgid. Walks the state dir like `state.perms` (S2) with the M4 gate's copy of the rule table; the
-# default rule (0700 dirs, 0600 files, root) also covers migration/<ts>/ (S17). Prints `BAD` lines and `CHECKED <n>`.
+# argv: state dir, pgid. Walks the state dir like `state.perms` with the M4 gate's copy of the rule table; the
+# default rule (0700 dirs, 0600 files, root) also covers migration/<ts>/. Prints `BAD` lines and `CHECKED <n>`.
 read -r -d '' PERMS_PY <<'PYEOF' || true
 import os
 import re
@@ -949,7 +949,7 @@ phase_clean_vm() {
             [ "$(sha256sum "${i%%:*}" 2>/dev/null | cut -d' ' -f1)" = "${i##*:}" ] || why="${why}$(basename -- "${i%%:*}") does not match SHA256SUMS; "
         done
     fi
-    exists_any "$OPT" "$ETC" "$STATE" "$UNIT_FILE" "$CS" && why="${why}this is not a clean VM (a Stackhull path exists); "
+    exists_any "$OPT" "$ETC" "$STATE" "$UNIT_FILE" "$CS" && why="${why}this is not a clean VM (a StackHull path exists); "
     command -v docker >/dev/null 2>&1 || why="${why}docker is missing; "
     if [ -n "$why" ]; then
         bad clean-vm.prerequisites "$why" || true
@@ -992,7 +992,7 @@ phase_clean_vm() {
     verdict cv.install "$why"
     tok_header || true
 
-    # 4 cv.token_not_stored (SECURITY S7)
+    # 4 cv.token_not_stored
     why=""
     tokf="$TMP/setup.tok"
     if [ "${#tok}" -ge 16 ]; then
@@ -1023,14 +1023,14 @@ phase_clean_vm() {
     [ "$(stat -c %a "$STATE" 2>/dev/null)" = 700 ] || why="the state dir is not 0700; "
     n="$(find "$STATE" -perm /077 -print 2>/dev/null | wc -l)"
     [ "$n" = 0 ] || why="${why}${n} paths are group/other accessible under the state dir; "
-    # S20: the config dir holds no secret (core/unit.py writes it 0755/0644), so only writability and ownership matter.
+    # the config dir holds no secret (core/unit.py writes it 0755/0644), so only writability and ownership matter.
     n="$(find "$ETC" -perm /022 -print 2>/dev/null | wc -l)"
     [ "$n" = 0 ] || why="${why}${n} paths are group/other writable under the config dir; "
     n="$(find "$ETC" ! -user root -print 2>/dev/null | wc -l)"
     [ "$n" = 0 ] || why="${why}${n} paths are not root-owned under the config dir; "
     grep -Eq '^\[dev\]|fixture_apps_dir' "$ETC/cs.toml" 2>/dev/null && why="${why}cs.toml has a [dev] table or fixture_apps_dir; "
     [ "$(cur_venv)" = "venv-${V}" ] || why="${why}current is $(cur_venv), want venv-${V}; "
-    [ "$(readlink "$CS" 2>/dev/null)" = "$OPT/current/bin/cs" ] || why="${why}${CS} does not link to the current venv; "
+    [ "$(readlink "$CS" 2>/dev/null)" = "$OPT/current/bin/stackhull" ] || why="${why}${CS} does not link to the current venv; "
     verdict cv.layout "$why"
 
     # 7 cv.doctor
@@ -1243,9 +1243,9 @@ phase_isolation() {
     verdict iso.snapshot "$([ "$ANS" = y ] || echo "not attested")"
 }
 
-# --- snapshots of host B's v1 state (WP-41b) ---------------------------------------------------------------
+# --- snapshots of host B's v1 state ---------------------------------------------------------------
 # Files in the work dir (0600), written as <prefix>.<name> with prefix base (baseline), boot (check 32) or dry
-# (checks 36 and later). WP-41c's apply.v1_stable, rb.* and V6 re-run snap_inv/snap_apps/snap_edge with a new prefix
+# (checks 36 and later). The apply.v1_stable, rb.* and V6 re-run snap_inv/snap_apps/snap_edge with a new prefix
 # and compare against base.*:
 #   <p>.inventory      text, one record per line: `C name image imageid cfg` (v1 containers; cfg = sha256/12 of the
 #                      container's Config, HostConfig and Mounts, never printed in clear), `V`
@@ -1258,9 +1258,9 @@ phase_isolation() {
 #   <p>.ids            `P name puid pgid` per v1 container (INV_PY ids); check 82 holds a restored v1 to base.ids
 #   <p>.torrents.tsv   hash, save_path, content_path, progress, state (qbit WebUI API); compare with TORRCMP_PY
 #   <p>.arr-names.tsv  app, kind, name for the *arr notification, downloadclient, indexer (and prowlarr applications,
-#                      indexerProxy: a cf-solver takeover rename that is not undone fails rb.links_restored, WP-139)
+#                      indexerProxy: a cf-solver takeover rename that is not undone fails rb.links_restored)
 #   <p>.hashes         `plex_sha256`, `crossseed_sha256`, `stalwart_trusted_networks` (the value, JSON),
-#                      `mailcfg_sha256` (Stalwart's configure-managed keys, hashed; rb.certs_served, WP-138)
+#                      `mailcfg_sha256` (Stalwart's configure-managed keys, hashed; rb.certs_served)
 #   <p>.edge           `E host serial class redirect-host|-` per v1 router host, `K app port serial|none` per cert consumer port
 # Single files: base.dashboard (state.env V1_DASH, V1_IPV6), dry.report.json (the dry-run report), dry.paths.tsv
 # (container, path, present|missing|unknown), dry.summary.txt (check 39), timings.tsv (label, seconds), state.env
@@ -1341,7 +1341,7 @@ qb_login() { # leaves QB_BASE and the cookie jar; 1 no qbit, 2 no credentials in
     QB_BASE="http://${ip}:8080"
     printf '%s' "$CS_GATE_QBIT_USER" >"$TMP/qb.user"
     printf '%s' "$CS_GATE_QBIT_PASSWORD" >"$TMP/qb.pw"
-    # WP-186: right after a (re)start v1 CrossSeed floods the WebUI past its connection limit for ~2 min, so a
+    # right after a (re)start v1 CrossSeed floods the WebUI past its connection limit for ~2 min, so a
     # timeout/5xx is retried until CS_GATE_QBIT_SETTLE (default 240 s); a real refusal ("Fails.", 403 ban) is not
     end=$(( $(date +%s) + ${CS_GATE_QBIT_SETTLE:-240} ))
     while :; do
@@ -1447,7 +1447,7 @@ snap_edge() { # <prefix>: the router hosts' serial and status class, then the co
         printf 'E %s %s %s %s\n' "$h" "${sn:-none}" "${c%??}xx" "${loc:--}" >>"$p"
         [ -n "$sn" ] || SNAP_WHY="${SNAP_WHY}no handshake for a router host; "
     done
-    # WP-215f: every Stalwart value read here is v1's own config.toml (a v1 product file, not a CS generation) or a
+    # every Stalwart value read here is v1's own config.toml (a v1 product file, not a CS generation) or a
     # TLS serial on 465/993, which both CS generations serve; the CS generation is recorded for the evidence only
     info "cs stalwart generation: $(cs_stalwart_gen)" >&2
     # the cert consumer ports (certs.verify_ports of plex and stalwart), on the container address: V14 holds a
@@ -1510,7 +1510,7 @@ phase_bootstrap() {
     [ -n "$V" ] && [ -f "$WHEEL" ] || why="${why}--wheel must be a stackhull-<V>-py3-none-any.whl file; "
     [ -n "$V" ] && [ "$(sha256sum "$WHEEL" 2>/dev/null | cut -d' ' -f1)" = "$(want_sha "$WHEEL")" ] || why="${why}the wheel does not match SHA256SUMS; "
     case "$P" in '' | *[!0-9]*) why="${why}--port <free port> is required; " ;; *) [ -z "$(ss -Hltn "sport = :${P}")" ] || why="${why}port ${P} is in use; " ;; esac
-    exists_any "$OPT" "$ETC" "$STATE" "$UNIT_FILE" "$CS" && why="${why}a Stackhull path exists already; "
+    exists_any "$OPT" "$ETC" "$STATE" "$UNIT_FILE" "$CS" && why="${why}a StackHull path exists already; "
     if [ -n "$why" ]; then
         bad boot.prerequisites "$why" || true
         return
@@ -1643,7 +1643,7 @@ phase_dryrun() {
     ok dry.summary
 }
 
-# --- WP-41c shared: the migrated-state readers and the V1-V24 battery --------------------------------------
+# --- shared: the migrated-state readers and the V1-V24 battery --------------------------------------
 # The battery is written once. `battery <phase>` takes the snapshots, then runs every item as `<phase>.V<n>`;
 # `vone <check> <name>` runs one item for the checks that name a subset (fin.*, pr.*, rb.*). An item leaves its
 # reason in W (empty passes) and reads the snapshots named by SP. It never prints a secret.
@@ -1759,7 +1759,7 @@ app_states() { # <app id>: `status/health` of each of its containers, space sepa
     docker ps -a -q --filter "label=io.stackhull.app=$1" | xargs -r docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' | tr '\n' ' '
 }
 apps_settle() { # <max s>: wait while an app's container is still running/starting, then let V1 judge (run-5 gate timing,
-    # WP-138: a healthcheck interval longer than the time since boot). Any other bad state returns at once, so V1 fails
+    # a healthcheck interval longer than the time since boot). Any other bad state returns at once, so V1 fails
     # it with no wait; past <max> V1 judges what is there.
     local t0="$SECONDS" id x busy
     while :; do
@@ -1840,14 +1840,14 @@ v2_sources() { # the resolved bind-mount sources of the cs app containers (main 
         while IFS= read -r s; do [ -z "$s" ] || readlink -f -- "$s" 2>/dev/null || printf '%s\n' "$s"; done | LC_ALL=C sort -u
 }
 own_scope() { # <root> <sources file>: the paths of the root V7 holds to 911: the root itself when a bind source holds
-    # it, else each bind source inside it, without one below another (D19 chowns the trees the v2 apps mount, WP-131)
+    # it, else each bind source inside it, without one below another (the apply chowns the trees the v2 apps mount)
     awk -v r="${1%/}" '{ s = $0; sub(/\/$/, "", s) } s == r || index(r "/", s "/") == 1 { print r; next } index(s, r "/") == 1 { print s }' "$2" |
         LC_ALL=C sort -u | awk '{ for (i = 1; i <= n; i++) if (index($0, k[i] "/") == 1) next; k[++n] = $0; print }'
 }
 v_ownership() { # V7: only the paths at or below a v2 container's bind source (own_scope): an intermediate dir between
-    # config_root and a mounted dir, or a v1-only file beside it, keeps its v1 owner by design (MIGRATION section 5
-    # step 7, WP-131). data_root's top dir keeps the operator's owner (s07a operator_tops, WP-115); an app whose main
-    # does not run as 911 (MANI_PY RUNAS: ADR-052 image default, WP-116 v1 cutover user) is not held to 911 in its root
+    # config_root and a mounted dir, or a v1-only file beside it, keeps its v1 owner by design.
+    # data_root's top dir keeps the operator's owner (s07a operator_tops); an app whose main
+    # does not run as 911 (MANI_PY RUNAS: the image default, v1 cutover user) is not held to 911 in its root
     local l root top r n depth sec
     [ -s "$TMP/roots.tsv" ] || W="the report lists no ownership roots; "
     manifest_facts || W="${W}the cs venv cannot read the manifests' runs_as; "
@@ -1861,7 +1861,7 @@ v_ownership() { # V7: only the paths at or below a v2 container's bind source (o
         while IFS= read -r r; do
             depth=0
             [ "$l" != data ] || [ "$r" != "$top" ] || depth=1
-            # a CS-managed secret file (WP-74: hookctx Files.render secret=True, e.g. CrossSeed's config.js) is
+            # a CS-managed secret file (hookctx Files.render secret=True, e.g. CrossSeed's config.js) is
             # root:<pgid> 0640 by design, so it is reported, not counted; root:root files and every dir still count
             sec=(-type f -user 0 -group "$OWN" -perm 0640)
             n="$(find "$r" -mindepth "$depth" "${sec[@]}" 2>/dev/null | head -n 1000 | wc -l)"
@@ -1887,7 +1887,7 @@ v_static_ips() { # V9
     info "pinned addresses checked: $(wc -l <"$TMP/ips.tsv")"
 }
 v_ports() { # V10: a migrated host also listens on v1's bridge gateway on the panel port (WP-122, MIGRATION section 5
-    # step 2 and section 6), so a new listener on :$PORT, any address, is expected (WP-131). PFILT empty (rb.ports)
+    # step 2 and section 6), so a new listener on :$PORT, any address, is expected. PFILT empty (rb.ports)
     # compares both sides as they are: after a rollback only loopback is left, which INV_SKIP drops already
     local now=''
     [ -z "$PFILT" ] || now=":${PORT}\$"
@@ -1899,7 +1899,7 @@ v_qbit_torrents() { W="${SA_WHY}$(app_diff torrents base "$SP")"; } # V11
 v_plex_identity() { W="$(app_diff hash:plex_sha256 base "$SP")"; } # V12
 v_stalwart_trusted() { W="$(app_diff hash:stalwart base "$SP")"; } # V13
 v_certs_served() { # V14: the router hosts serve the baseline serials (the imported leaf is v1's cert). A cert consumer
-    # port (K) of a migrated host serves the edge's imported leaf (D5, s6 restarts the consumers onto it), the edge serial
+    # port (K) of a migrated host serves the edge's imported leaf (s6 restarts the consumers onto it), the edge serial
     # of its own host or the one serial every router host serves; a restored v1 (rb) serves its baseline serials again.
     W="${SE_WHY}$(edge_diff '$1 == "E" {print $1, $2, $3}' "$SP")"
     if [ "$SP" = rb ]; then W="${W}$(edge_diff '$1 == "K" {print $1, $2, $3, $4}' "$SP")"; return; fi
@@ -1930,7 +1930,7 @@ for r in json.load(sys.stdin):
     if [ -z "$prev" ]; then state_put CERT_VERS "$(tr '\n' ',' <<<"$vers")"; elif [ "$prev" != "$(tr '\n' ',' <<<"$vers")" ]; then W="${W}a certificate version changed since the first battery; "; fi
 }
 v_edge_routes() { # V16: the baseline classes, except that a migrated app whose manifest auth default has sso answers
-    # with a 3xx to the panel host (D12 forwardAuth, ADR-020). A restored v1 (rb) answers as at the baseline.
+    # with a 3xx to the panel host (forwardAuth). A restored v1 (rb) answers as at the baseline.
     local out panel
     if [ "$SP" = rb ]; then
         W="${SE_WHY}$(edge_diff '$1 == "E" {print $2, $4}' "$SP")"
@@ -2028,12 +2028,12 @@ print("\n".join(sorted(p["Name"] for p in json.load(sys.stdin))))' >"$TMP/projec
             [ -z "$want" ] || [ "${svc:-$id}" != "$id" ] || [ "${img##*@}" = "${want##*@}" ] || W="${W}${id}: the digest differs from the replaced v1 container; "
             # information only: a sidecar on another image than its v1 container may change data the v1 rollback reads
             [ "${svc:-$id}" = "$id" ] || awk -F'\t' -v a="$id" -v d="${img##*@}" '$1 == a {n++} $1 == a && index($3, "@" d) {f = 1} END {exit !(f || !n)}' "$TMP/sideimages.tsv" 2>/dev/null \
-                || info "WARN ${svc}: runs an image no v1 sidecar of ${id} ran (the manifest image, WP-40)"
+                || info "WARN ${svc}: runs an image no v1 sidecar of ${id} ran (the manifest image)"
         done
     done <"$TMP/images.tsv"
 }
 
-# --- phases of WP-41c: checks 40-123 --------------------------------------------------------------------------
+# --- phases: checks 40-123 --------------------------------------------------------------------------
 # The only commands here that change v1 are the documented `cs migrate --apply / --rollback / --finalize`
 # (RISKS R14); the probes of check 82 write and remove one file each. Output shows names and counts only.
 
@@ -2127,7 +2127,7 @@ print(" ".join(a["id"] for a in json.load(sys.stdin)["apps"] if a["id"] in ids a
     PFILT='' vone rb.ports ports # 75: v1 holds 8800 again
     vone rb.qbit_torrents qbit_torrents # 76
     vone rb.plex_identity plex_identity # 77
-    # 78: plus v1 Stalwart's cert, fallback-admin and PROXY keys back to the baseline (rollback restores them, WP-138)
+    # 78: plus v1 Stalwart's cert, fallback-admin and PROXY keys back to the baseline (rollback restores them)
     v_certs_served
     verdict rb.certs_served "${W}$(app_diff hash:mailcfg base rb)"
     vone rb.edge_routes edge_routes # 79
@@ -2142,7 +2142,7 @@ print(" ".join(a["id"] for a in json.load(sys.stdin)["apps"] if a["id"] in ids a
     [ "$(mig runid)" = "$id0" ] && [ "$(mig state)" = rolled_back ] || why="${why}a new run started; "
     verdict rb.apply_needs_fresh_report "$why"
 
-    # 82 rb.v1_works_on_911: v1 reads and writes over the files D19 chowned (MIGRATION section 6)
+    # 82 rb.v1_works_on_911: v1 reads and writes over the files the apply chowned
     rb_v1_works
     verdict rb.v1_works_on_911 "${RBW}${SA_WHY}"
 }
@@ -2169,7 +2169,7 @@ rb_v1_works() { # check 82 into RBW: the ownership list, then per restored v1 co
     rb_owned "$STATE/migration/$(mig runid)/ownership-paths.jsonl.gz"
     while IFS=$'\t' read -r c l; do
         [ -n "$l" ] || continue
-        # /config and the first other rw bind; a read-only bind (CrossSeed's /torrents) is skipped (WP-131)
+        # /config and the first other rw bind; a read-only bind (CrossSeed's /torrents) is skipped
         while IFS= read -r d; do
             [ -n "$d" ] && docker exec "$c" test -d "$d" </dev/null >/dev/null 2>&1 || continue
             docker exec "$c" sh -c 'f="$1/.m5-probe.$$"; echo ok >"$f" && [ "$(cat "$f")" = ok ] && rm -f "$f"' sh "$d" </dev/null >/dev/null 2>&1 \
@@ -2291,7 +2291,7 @@ phase_evidence() {
     interlock evidence;
     local ev="$TMP/evidence.md" p f counts loaded hits why=""
     {
-        printf '# WP-41 M5 gate evidence\n\nMasked: public IPs, the domain and the host names are replaced.\n\n## Timings (seconds)\n\n'
+        printf '# M5 gate evidence\n\nMasked: public IPs, the domain and the host names are replaced.\n\n## Timings (seconds)\n\n'
         sed 's/^/    /' "$WORK/timings.tsv" 2>/dev/null || echo "    (none)"
         printf '\n## Check 39: dry-run summary\n\n'
         sed 's/^/    /' "$WORK/dry.summary.txt" 2>/dev/null || echo "    (missing)"

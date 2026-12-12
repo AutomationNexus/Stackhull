@@ -1,4 +1,4 @@
-"""WP-36 part e: image cleanup keep set, candidates, and apply (with the Docker fake)."""
+"""Image cleanup keep set, candidates, and apply (with the Docker fake)."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def test_active_and_previous_deployment_digests_are_kept_an_older_one_is_a_candi
     out = cleanup.preview(rt)
     assert [c["digest"] for c in out["candidates"]] == [dg("1")]
     assert out["candidates"][0] == {"repo": REPO_A, "tag": "", "digest": dg("1"), "size": 100,
-                                    "reason": "old image of a Stackhull repository"}  # fmt: skip
+                                    "reason": "old image of a StackHull repository"}  # fmt: skip
     assert {k["app"]: k["digests"] for k in out["kept_rollback"]} == {"a": [dg("2"), dg("3")], "b": [dg("9")]}
     assert out["expires_in"] == 600
 
@@ -83,7 +83,7 @@ def test_helper_pins_and_images_of_stopped_containers_are_kept(world):
 
 def test_every_ref_protected_image_refs_returns_is_kept_even_without_a_deployment_row(world, monkeypatch):
     rt, d, ids = world
-    put(d, "ledger", REPO_B, dg("6"), id_="id-6")  # in no deployment row (the WP-40 migration ledger)
+    put(d, "ledger", REPO_B, dg("6"), id_="id-6")  # in no deployment row (the migration ledger)
     assert dg("6") in cands(rt)
     monkeypatch.setattr(cleanup, "protected_image_refs", lambda r: {f"{REPO_B}@{dg('6')}"})
     assert dg("6") not in cands(rt)

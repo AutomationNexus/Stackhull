@@ -1,4 +1,4 @@
-"""WP-29a/30c: the wg-easy, portainer, vaultwarden and sftpgo rows of ``SECRET_MAP`` follow v1's ``svc_password`` order (MIGRATION section 5)."""
+"""The wg-easy, portainer, vaultwarden and sftpgo rows of ``SECRET_MAP`` follow v1's ``svc_password`` order."""
 
 from __future__ import annotations
 

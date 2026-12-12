@@ -11,7 +11,7 @@ const CHOICES: { value: UpdateChoice; title: string; description: string }[] = [
   {
     value: 'safe',
     title: 'Safe auto (recommended, default)',
-    description: 'Patch and minor updates at or below the version Stackhull has tested apply automatically in the update window. Majors and untested releases ask first.',
+    description: 'Patch and minor updates at or below the version StackHull has tested apply automatically in the update window. Majors and untested releases ask first.',
   },
   { value: 'notify', title: 'Notify me', description: 'Nothing is applied automatically; you are told when an update is available.' },
   { value: 'manual', title: 'Manual', description: 'Updates are only applied when you ask; nothing is announced.' },

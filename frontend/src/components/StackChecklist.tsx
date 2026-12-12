@@ -1,14 +1,14 @@
-/* The checklist of one stack's apps (WP-255), shared by the install dialog and the setup wizard: one checkbox per
+/* The checklist of one stack's apps, shared by the install dialog and the setup wizard: one checkbox per
    member that is not installed, the installed ones listed and locked, and the members of an exclusive switch group
    as a radio set with a "None" choice. It holds no state: `value` is the ticked ids and `onChange` returns the new
    ones.
-   WP-262: each row says where the app will live (Domain / LAN / Internal), an app that needs a domain the host has
-   not got is disabled with that reason and a link to set one. WP-261c: a LAN port that puts something at risk (no
+   each row says where the app will live (Domain / LAN / Internal), an app that needs a domain the host has
+   not got is disabled with that reason and a link to set one. A LAN port that puts something at risk (no
    login behind it, a first visitor who becomes the administrator, no https) carries one warning line per risk, in
-   the server's words; WP-261g: so does an app on a domain with no Stackhull sign-in in front of it (the first
+   the server's words; so does an app on a domain with no StackHull sign-in in front of it (the first
    visitor becomes its admin: finish setup right after install). The install sends `acknowledge` for the ticked apps
-   that show one. WP-261i: the row also says where the app's login leaves it ("Uses its own login (Stackhull creates the
-   admin)", "Behind Stackhull sign-in", or the transitional "Securing… then switches to its own login"). The label stays the
+   that show one. The row also says where the app's login leaves it ("Uses its own login (StackHull creates the
+   admin)", "Behind StackHull sign-in", or the transitional "Securing… then switches to its own login"). The label stays the
    app's name alone; the extras are described to the input by `aria-describedby`. */
 import { useId, type ReactNode } from 'react'
 import type { Schemas } from '../api/client'
@@ -23,7 +23,7 @@ const warnId = (uid: string, m: Member, code: string) => `${uid}-${m.id}-warn-${
 const loginId = (uid: string, m: Member) => `${uid}-${m.id}-login`
 const noteId = (uid: string, m: Member) => `${uid}-${m.id}-note`
 
-/** WP-261i: where the app's login leaves it, for a row that can still be installed. */
+/** where the app's login leaves it, for a row that can still be installed. */
 const login = (m: Member) => (m.needs_domain ? '' : loginNote({
   own_login: m.own_login,
   mode: m.install_auth_mode,

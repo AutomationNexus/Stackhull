@@ -1,4 +1,4 @@
-"""Log and text redaction (S1): registered values, URL userinfo, credentials."""
+"""Log and text redaction: registered values, URL userinfo, credentials."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ _KEYVAL = re.compile(
 )
 
 # gluetun's settings summary (a tree printed at start) shows credential previews such as ``Private key: ab...c=``.
-# Even truncated, key material stays out of job logs (WP-154). The server public key, endpoint and addresses are
+# Even truncated, key material stays out of job logs. The server public key, endpoint and addresses are
 # not secret and are kept: they are what an operator needs to debug a failed tunnel.
 _SUMMARY = re.compile(
     r"^(?P<lead>[\s|│├└─`+-]*)"  # the tree's indent and branch glyphs, nothing else

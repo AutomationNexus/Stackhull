@@ -1,7 +1,7 @@
-"""WP-321c: net.segment takes its locks inside the job and verifies them against the installed set it then reads.
+"""Net.segment takes its locks inside the job and verifies them against the installed set it then reads.
 
 The race: ``JobRunner`` resolved the lock list, waited for ``network``, and an install that held ``network`` finished
-meanwhile; the job then migrated an app (or redeployed Traefik) whose ``app:`` lock it did not hold, and WP-321's
+meanwhile; the job then migrated an app (or redeployed Traefik) whose ``app:`` lock it did not hold, and the
 ``locks.require`` raised ``LockNotHeld``. ``RaceCtx`` plays that install: it lands an app just before the job's next
 lock acquisition, which is where the wait happens.
 """

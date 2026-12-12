@@ -1,4 +1,4 @@
-"""AdGuard automatic DoT/DoQ on a fresh install (WP-173, ADR-082 g and h).
+"""AdGuard automatic DoT/DoQ on a fresh install.
 
 Notes
 -----
@@ -13,7 +13,7 @@ options, AdGuard's ``hook.adguard.tls`` row and its stored ``AdGuardHome.yaml``)
 3. adguard is added to ``certs.consumers`` (``swap.validate_consumers`` and ``swap.queue_membership``, the same
    steps as the settings route), which redeploys it with the certificate mounted;
 4. AdGuard's own ``valid_pair`` is awaited: the newest ``hook.adguard.tls`` row must be ok, enabled and cover
-   ``*.<adguard host>`` (the nested client wildcard, WP-357; the hook only logs such a row when AdGuard
+   ``*.<adguard host>`` (the nested client wildcard; the hook only logs such a row when AdGuard
    reported ``valid_pair``);
 5. once ``dns.allowed_clients`` in the stored ``AdGuardHome.yaml`` holds at least one ClientID (read-only, counted,
    never logged; an IP or CIDR entry is no ClientID), 853/tcp and 853/udp are bound through ``options.validate``
@@ -72,7 +72,7 @@ CONF_MAX = 4 * 1024 * 1024  # a larger AdGuardHome.yaml is not read
 TRIGGERS = ("app.install", "app.redeploy", "cert.issue")
 CHALLENGE = "dns01_cloudflare"
 STALE_S = 3600  # the doctor warns once a waiting step is older than this
-REQUEUE_MAX = 3  # attach redeploys Stackhull re-queues when the consumer step stalls
+REQUEUE_MAX = 3  # attach redeploys StackHull re-queues when the consumer step stalls
 
 
 # -- state ----------------------------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ def _audit(rt: Any, action: str, detail: dict[str, Any]) -> None:
 
 
 def _tls_ready(rt: Any, since: int) -> bool:
-    """AdGuard reported ``valid_pair`` on Stackhull's files with ``*.<adguard host>`` covered (the newest row)."""
+    """AdGuard reported ``valid_pair`` on StackHull's files with ``*.<adguard host>`` covered (the newest row)."""
     row = rt.db.connection().execute(
         "SELECT detail_json FROM activity WHERE action = ? AND target = ? AND id > ? ORDER BY id DESC LIMIT 1",
         (TLS_ROW, APP, since)).fetchone()  # fmt: skip
@@ -141,7 +141,7 @@ def _is_clientid(entry: Any) -> bool:
 def _allowed_entries(rt: Any, rec: Any = None) -> list[Any] | None:
     """Read ``dns.allowed_clients`` of the stored ``AdGuardHome.yaml``; None when unreadable.
 
-    Read-only (ADR-082 h): the entries are counted by the caller and never returned to a logger or a stored row.
+    Read-only by design: the entries are counted by the caller and never returned to a logger or a stored row.
     """
     rec = rec or records.get_app(rt.db, APP)
     try:
@@ -174,7 +174,7 @@ def allowlist(rt: Any, rec: Any = None) -> tuple[int, int] | None:
 def allowed_clientids(rt: Any, rec: Any = None) -> int | None:
     """Count the ClientIDs in ``dns.allowed_clients`` of the stored ``AdGuardHome.yaml``; None when unreadable.
 
-    Read-only and only a count (ADR-082 h): no entry is returned, logged or stored.
+    Read-only and only a count: no entry is returned, logged or stored.
     """
     got = allowlist(rt, rec)
     return None if got is None else got[0]
@@ -244,7 +244,7 @@ def reconcile(rt: Any, log_line: Callable[[str], None] = log.info) -> str:
     if BOUND in done:
         if not _bound_853(rec) and UNBOUND not in done and STOPPED not in done:
             _audit(rt, UNBOUND, {"ports": [f"{PORT}/{p}" for p in PROTOS]})  # the operator's choice: recorded, kept
-            log_line("adguard: 853 was unbound after Stackhull bound it; Stackhull leaves it so")
+            log_line("adguard: 853 was unbound after StackHull bound it; StackHull leaves it so")
         return "done"
     if STOPPED in done:
         return "stopped"
@@ -258,7 +258,7 @@ def reconcile(rt: Any, log_line: Callable[[str], None] = log.info) -> str:
 
     def stop(reason: str) -> str:
         _audit(rt, STOPPED, {"reason": reason})
-        log_line(f"adguard: automatic DoT/DoQ stopped ({reason}); Stackhull leaves it to the operator")
+        log_line(f"adguard: automatic DoT/DoQ stopped ({reason}); StackHull leaves it to the operator")
         return "stopped"
 
     if not s.certs.wildcard:
@@ -371,9 +371,9 @@ def _redeploy(rt: Any, rec: Any, detail: dict[str, Any], restore: dict[str, Any]
 
 NOTES = {
     "http01": ("ok", "adguard: automatic DoT/DoQ waits for the dns01_cloudflare challenge (ClientIDs need the "
-                     "wildcard certificate); Stackhull never changes the challenge",
-               "switch the certificate challenge to DNS-01 (Cloudflare) to let Stackhull set up DoT/DoQ"),
-    "no_clients": ("ok", "adguard: DoT/DoQ are ready; Stackhull binds 853 once AdGuard's allowed clients hold a ClientID",
+                     "wildcard certificate); StackHull never changes the challenge",
+               "switch the certificate challenge to DNS-01 (Cloudflare) to let StackHull set up DoT/DoQ"),
+    "no_clients": ("ok", "adguard: DoT/DoQ are ready; StackHull binds 853 once AdGuard's allowed clients hold a ClientID",
                    "add your devices' ClientIDs and your LAN subnet(s) to AdGuard's allowed clients (Settings, DNS settings)"),
     "allowlist": ("warn", "adguard: its allowed clients hold ClientIDs but no LAN subnet, so AdGuard runs as an "
                            "allowlist and refuses your other LAN clients",
@@ -390,7 +390,7 @@ NOTES = {
     "bound_networks_only": ("warn", "adguard: 853 is bound for DoT/DoQ but AdGuard's allowed clients hold no ClientID, "
                                     "only network entries, so only those networks can use it",
                             "add a ClientID to AdGuard's allowed clients, or unbind 853 in adguard's network options"),  # fmt: skip
-    "tls_pending": ("warn", "adguard: DoT/DoQ has waited over an hour for AdGuard to accept Stackhull's wildcard certificate",
+    "tls_pending": ("warn", "adguard: DoT/DoQ has waited over an hour for AdGuard to accept StackHull's wildcard certificate",
                     "check adguard's last redeploy job and its encryption settings"),
     "issuing": ("warn", "adguard: DoT/DoQ has waited over an hour for the wildcard certificate",
                 "check the certificate status and the DNS-01 (Cloudflare) setup"),
@@ -508,7 +508,7 @@ def _needed(rt: Any) -> bool:
 
 
 def _submit_if_needed(rt: Any) -> int | None:
-    """Submit the job unless it is provably a no-op (WP-313): no job on a host without a fresh adguard install. A failing check submits."""
+    """Submit the job unless it is provably a no-op: no job on a host without a fresh adguard install. A failing check submits."""
     try:
         if not _needed(rt):
             return None

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WP-44 parity report and the helper modes of ``v1_inventory.sh``.
+"""Parity report and the helper modes of ``v1_inventory.sh``.
 
 Run with ``python -I``. Stdlib only; ``cryptography`` (a project dependency) is imported lazily, only to read
 a certificate whose TLS handshake could not be verified. Nothing here contacts a host except ``--tls-probe``
@@ -16,7 +16,7 @@ the v1 extras, the v2 extras and the certificate parity, as Markdown and JSON.
                    [--out-md FILE] [--out-json FILE]
 
   --v1 FILE         masked/inventory.json from ``v1_inventory.sh`` run against the v1 host (required)
-  --v2 FILE         masked/inventory.json from the same script run against the sandbox VM's fresh install
+  --v2 FILE         masked/inventory.json from the same script run against a fresh install
   --cs-list FILE    ``cs list --json`` on the sandbox: ``{"apps": [AppSummary]}``
   --cs-status FILE  ``cs status <app> --json`` (an AppDetail), repeatable; a list of AppDetails and the bare
                     ``cs status --json`` (system info, ignored) are accepted too
@@ -706,19 +706,19 @@ def cmd_wheel_order(argv: list[str]) -> int:
 # --- the report ------------------------------------------------------------------------------------
 
 BY_DESIGN = {
-    "digest-pin": "D9, ADR-010",  # updates recreate pinned to image@sha256 (D9, D21)
-    "compose-project": "ARCH §7",  # one compose project per app, cs-<id>
-    "managed-links": "D18",  # links are automatic; hand-made entries are taken over
-    "out-of-set": "D13",  # out-of-set v1 apps are stopped and removed, data kept
-    "puid-pgid": "D19",  # the 911:911 media user
-    "private-redis": "D17",  # redis is a private per-app sidecar
-    "manager-acme": "D7",  # the manager owns ACME and the certificate files
-    "vpn-sidecar": "ARCH §18",  # a per-app gluetun sidecar replaces the shared VPN container
+    "digest-pin": "pinned by digest",  # updates recreate the container pinned to image@sha256
+    "compose-project": "one compose project per app",  # one compose project per app, cs-<id>
+    "managed-links": "links are automatic",  # links are automatic; hand-made entries are taken over
+    "out-of-set": "out-of-set apps removed",  # out-of-set v1 apps are stopped and removed, data kept
+    "puid-pgid": "911:911 media user",  # the 911:911 media user
+    "private-redis": "private redis sidecar",  # redis is a private per-app sidecar
+    "manager-acme": "manager-owned ACME",  # the manager owns ACME and the certificate files
+    "vpn-sidecar": "per-app VPN sidecar",  # a per-app gluetun sidecar replaces the shared VPN container
 }
 STORIES = {
-    "rarrnomore": "dropped; its \"Webhook - Rarrnomore\" notifications are removed at the apply (MIGRATION §5 step 8)",
+    "rarrnomore": "dropped; its \"Webhook - Rarrnomore\" notifications are removed at the apply",
 }
-NO_STORY = "no v2 replacement; stopped and removed at the apply, data dirs kept and listed (MIGRATION §5 step 10)"
+NO_STORY = "no v2 replacement; stopped and removed at the apply, data dirs kept and listed"
 COLUMNS = ("installed", "image", "ports", "vpn", "links", "probe", "project", "ownership")
 REGISTRY_ALIASES = (("docker.io/", ""), ("index.docker.io/", ""), ("lscr.io/linuxserver/", "linuxserver/"),
                     ("ghcr.io/linuxserver/", "linuxserver/"))  # fmt: skip
@@ -938,7 +938,7 @@ class Report:
                          "story": story})  # fmt: skip
         for name in self.cls["leftovers"]:
             key = "private-redis" if name.lower() == "redis" else "manager-acme"
-            story = ("paperless and trawl get private Redis sidecars; removed at the apply (MIGRATION §5 step 10)"
+            story = ("paperless and trawl get private Redis sidecars; removed at the apply"
                      if key == "private-redis" else "the manager owns ACME and the certificate files")  # fmt: skip
             rows.append({"name": name, "kind": "leftover", **verdict([cell("by-design", story, key)]), "story": story})
         targets = {self._via(self._v1_main(a))["id"] for a in self.cls["E"] if self._via(self._v1_main(a))}
@@ -1024,7 +1024,7 @@ def summary_line(doc: dict[str, Any]) -> str:
 
 
 def render_md(doc: dict[str, Any]) -> str:
-    out = ["# Parity report (WP-44)", "", f"E = {len(doc['E'])} apps from the v1 inventory. "
+    out = ["# Parity report", "", f"E = {len(doc['E'])} apps from the v1 inventory. "
            f"Inputs: " + ", ".join(k for k, v in doc["inputs"].items() if v) + ".", "",
            f"## Apps in E ({len(doc['apps'])})", "",
            "| App | " + " | ".join(c.capitalize() for c in COLUMNS) + " | Verdict |",

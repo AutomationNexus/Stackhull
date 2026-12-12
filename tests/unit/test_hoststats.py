@@ -1,4 +1,4 @@
-"""WP-36 part a: host CPU, memory, load, uptime and disk figures from fixture ``/proc`` files."""
+"""Host CPU, memory, load, uptime and disk figures from fixture ``/proc`` files."""
 
 from __future__ import annotations
 

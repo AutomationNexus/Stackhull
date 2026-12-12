@@ -1,4 +1,4 @@
-"""WP-40 part c: step 10 (removals, kept-data list, undo) and step 7b (the final ownership pass)."""
+"""Step 10 (removals, kept-data list, undo) and step 7b (the final ownership pass)."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_the_kept_data_list_is_written_to_the_ledger_and_the_log(x):
     assert kept["orphan_config_dirs"] == ["old-app"] and kept["left_behind"] == ["/srv/v1/storage/tmp"]
     fact = x.led.data["facts"]["removed"][RARR]
     assert {k: fact[k] for k in ("was_running", "kind")} == {"was_running": True, "kind": "out_of_set"}
-    assert fact["compose"]["compose_service"] == "rarrnomore"  # where the undo recreates it from (WP-127)
+    assert fact["compose"]["compose_service"] == "rarrnomore"  # where the undo recreates it from
     assert any("kept: Rarrnomore: /srv/v1/rarr" in line for line in x.ctx.lines)
 
 
@@ -70,7 +70,7 @@ def test_undo_without_removals_does_nothing(x):
 def test_undo_reports_a_container_it_cannot_recreate(x):
     s10_removals.do(x.env)
     x.docker.images.clear()  # --pull never: the image is gone
-    with pytest.raises(StepError) as ei:  # the rollback is incomplete, not rolled_back without it (WP-127)
+    with pytest.raises(StepError) as ei:  # the rollback is incomplete, not rolled_back without it
         s10_removals.undo(x.env)
     assert ei.value.code == "restore_failed" and RARR in str(ei.value)
     assert any(RARR in i for i in x.led.data["checklist"])

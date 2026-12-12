@@ -1,4 +1,4 @@
-/* Fixtures for the network map tests (WP-336): a complete `GET /api/network/map` document that every test
+/* Fixtures for the network map tests: a complete `GET /api/network/map` document that every test
    narrows or breaks on purpose. Synthetic only: RFC 1918 and documentation addresses, example names. */
 import type { Schemas } from '../api/client'
 

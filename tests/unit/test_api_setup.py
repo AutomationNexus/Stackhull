@@ -1,4 +1,4 @@
-"""WP-13 part b: the ``system/setup`` routes (state, preflight, apply)."""
+"""The ``system/setup`` routes (state, preflight, apply)."""
 
 from __future__ import annotations
 

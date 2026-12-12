@@ -1,16 +1,16 @@
-"""The ``net.segment`` migration job (D50 pt 4, WP-291): move every app onto its stack network, gated and resumable.
+"""The ``net.segment`` migration job: move every app onto its stack network, gated and resumable.
 
-The one update that moves apps between networks by itself (an override of D49 for this migration only). It walks the
+The one update that moves apps between networks by itself (by exception, for this migration only). It walks the
 stacks in ``apps.stacks.STACK_IDS`` order and each stack's apps in start order; before each move it snapshots the
 app's rendered stack, redeploys it with ``stack_net``'s provisional override (its ledger row stays ``pending``), adds
 a temporary core bridge so apps not moved yet still reach it, and health-gates it. The bridge is live only (``docker
 network connect``), never in the stack file: the file and the recorded deployment always describe the final layout,
-and the finish just disconnects it (WP-306). A failing app is put back from its
+and the finish just disconnects it. A failing app is put back from its
 snapshot and recorded ``rolled_back``; a move that cannot be undone is ``failed``. Every step is recorded in
 ``net_segment_state``/``net_segmentation`` before it acts, so an interrupted run resumes where it stopped.
 
-Traefik moves first (it must route every stack net before any app leaves core). ``cs-observe``, the one network D50
-lets Stackhull recreate, is rebuilt from its row before the per-app walk when it still is the IPv4-only 1.6.1 network.
+Traefik moves first (it must route every stack net before any app leaves core). ``cs-observe``, the one network that
+may be recreated, is rebuilt from its row before the per-app walk when it still is the IPv4-only 1.6.1 network.
 """
 
 from __future__ import annotations
@@ -43,16 +43,16 @@ RETRY_EVERY_S = 3600.0
 SNAP_ROOT = "snapshots/_netseg"  # never ``snapshots/<app>/``: apply.prune_snapshots deletes digit-named dirs
 SNAP_ATTEMPT = "snapshots/_netseg-attempt"  # one attempt's rollback copy; removed when the attempt ends
 SNAPSHOTS = "snapshots"  # net_segment_state key: {"app_id": path}
-OBSERVE_LEGACY = "observe_legacy"  # net_segment_state key: the removed cs-observe's create spec (WP-292's revert)
+OBSERVE_LEGACY = "observe_legacy"  # net_segment_state key: the removed cs-observe's create spec (the revert uses it)
 OBSERVE_REVERTED = "observe_reverted"  # net_segment_state key: the containers cs-observe had when it was rebuilt
-REVERTED = "reverted"  # net_segment_state key: the ISO timestamp the revert finished (WP-292's refusal marker)
+REVERTED = "reverted"  # net_segment_state key: the ISO timestamp the revert finished (the revert's refusal marker)
 REVERTED_COUNTS = "reverted_counts"  # net_segment_state key: what the revert did, for the log and the operator
 DONE_ACTION = "net.segment.done"
 PARTIAL_ACTION = "net.segment.partial"
 WINDOW_NOTE = ("this is an operator window: the migration holds the network lock and every app lock, so other app jobs queue "
                "until it ends")
-NO_PHASE = stack_net.NO_PHASE  # WP-292's phases: nothing here runs in either
-LOCK_ATTEMPTS = 3  # resolve -> acquire -> verify rounds before the job defers (WP-321c)
+NO_PHASE = stack_net.NO_PHASE  # the revert's phases: nothing here runs in either
+LOCK_ATTEMPTS = 3  # resolve -> acquire -> verify rounds before the job defers
 STOPPED = "stopped"  # returned by ``_move`` for an app recorded stopped: created on its stack net at its next start
 
 
@@ -97,7 +97,7 @@ def _state_del(db: Any, *keys: str) -> None:
 
 
 def snapshots(db: Any) -> dict[str, str]:
-    """Return ``{app_id: snapshot path}`` for the pre-migration snapshots the rollback (WP-292) restores."""
+    """Return ``{app_id: snapshot path}`` for the pre-migration snapshots the rollback restores."""
     return dict(_state(db.connection(), SNAPSHOTS) or {})
 
 
@@ -199,7 +199,7 @@ def restore(ctx: Any, app_id: str, snap: Path, *, up: bool = True, force_recreat
     """Replace ``stacks/<app>`` with ``snap`` and bring it up (no override: back on the core network).
 
     ``up=False`` (a stopped app) only creates its containers from the restored render; none is started.
-    ``force_recreate`` (WP-292's revert) replaces every container even when Compose sees an unchanged render: a
+    ``force_recreate`` (the revert) replaces every container even when Compose sees an unchanged render: a
     container still references the id of a network the revert rebuilt or removed, and Compose keeps it.
     """
     rt = ctx.runtime
@@ -296,7 +296,7 @@ def _extra(ctx: Any, m: Any) -> None:
 
 
 def _undo_records(rt: Any, app_id: str, saved: Any, prev: Any) -> None:
-    """Put the alloc rows and the active deployment back to what they were before this attempt (S6)."""
+    """Put the alloc rows and the active deployment back to what they were before this attempt."""
     alloc.restore_rows(rt.db, app_id, saved)
     cur = records.active_deployment(rt.db, app_id)
     if cur is not None and (prev is None or cur.id != prev.id):
@@ -329,16 +329,16 @@ def _rollback(ctx: Any, app_id: str, stack: str | None, network: str, snap: Path
     return status
 
 
-_home_aliases = stack_net.home_aliases  # moved to stack_net (WP-308): the post-up rebridge reads the same aliases
+_home_aliases = stack_net.home_aliases  # moved to stack_net: the post-up rebridge reads the same aliases
 
 
 def _bridge_core(ctx: Any, m: Any, home: str) -> list[str]:
-    """Join each Stackhull-attached container of moving app ``m`` to core live, with its home aliases; return the bridged ones.
+    """Join each StackHull-attached container of moving app ``m`` to core live, with its home aliases; return the bridged ones.
 
-    The temporary bridge (WP-291) that lets an app not moved yet still reach ``m``, applied with ``docker network
-    connect`` and never rendered (WP-306), so the stack file and the deployment already describe the final layout and
+    The temporary bridge that lets an app not moved yet still reach ``m``, applied with ``docker network
+    connect`` and never rendered, so the stack file and the deployment already describe the final layout and
     ``_drop_core`` only has to disconnect it. The selection and the join are ``stack_net.bridge_core``'s, the one
-    helper ``stack_net.reapply`` also uses to put the bridge back after a recreate (WP-308). The redeploy's post-up
+    helper ``stack_net.reapply`` also uses to put the bridge back after a recreate. The redeploy's post-up
     reapply usually bridged the app already, before its health gate; this is the verified step. Called inside
     ``stack_net.moving``; works on a created (stopped) container too. Raises ``LifecycleError`` when a container is
     not on core afterwards: the move then rolls back.
@@ -370,7 +370,7 @@ def _move(ctx: Any, app_id: str, *, force_recreate: bool = False) -> str:
              error=f"no {stack} stack network row; left on the core network until one exists")  # fmt: skip
         ctx.log(f"{app_id} has no {stack} network row; left on the core network until one exists")
         return "failed"
-    if app_id not in snapshots(rt.db):  # the write-once original (WP-292's revert)
+    if app_id not in snapshots(rt.db):  # the write-once original (the revert)
         snapshot(rt, app_id)
     stopped = not records.wants_running(rt.db, app_id)
     attempt = _attempt_snapshot(rt, app_id)
@@ -381,7 +381,7 @@ def _move(ctx: Any, app_id: str, *, force_recreate: bool = False) -> str:
     try:
         if stopped:  # created on its stack net now: ``start_app`` only runs ``compose start`` later
             redeploy.create_stopped(ctx, app_id, network_override=network, force_recreate=force_recreate)
-        else:  # its post-up reapply bridges core BEFORE the health gate (WP-308): a legacy peer stays reachable
+        else:  # its post-up reapply bridges core BEFORE the health gate: a legacy peer stays reachable
             redeploy.redeploy_app(ctx, app_id, network_override=network, force_recreate=force_recreate)
         with stack_net.moving(app_id, network):  # the ledger row is still pending: same view as the redeploy
             if network is not None and (joined := _bridge_core(ctx, m, network)):
@@ -401,7 +401,7 @@ def _move(ctx: Any, app_id: str, *, force_recreate: bool = False) -> str:
     return STOPPED if stopped else "segmented"
 
 
-# -- cs-observe (D50 pt 2: the one documented recreate) -------------------------------------------------------
+# -- cs-observe (the one documented recreate) -----------------------------------------------------------------
 
 
 def _observe_members(rt: Any, network: str) -> list[str]:
@@ -451,7 +451,7 @@ def _force_reup(ctx: Any, app_id: str) -> None:
     rt = ctx.runtime
     try:
         m = rt.registry.get(app_id)
-    except RegistryError:  # WP-292: the shared tunnel (``cs-vpn``) is rendered, not a catalog app
+    except RegistryError:  # the shared tunnel (``cs-vpn``) is rendered, not a catalog app
         services = _stack_services(rt, app_id)
     else:
         services = [m.id if k == "main" else f"{m.id}-{k}" for k in m.all_containers]
@@ -497,7 +497,7 @@ def _recreate_observe(ctx: Any) -> None:
         raise redeploy.LifecycleError(f"{name} could not be recreated ({type(exc).__name__}: {_mask(exc)}); "
                                       "it was restored as it was and no app was moved") from None
     ctx.log(f"{name} recreated from its stored row")
-    edge.trigger_reconcile(rt)  # WP-326: Traefik's ping source list names the observe subnets
+    edge.trigger_reconcile(rt)  # Traefik's ping source list names the observe subnets
     _state_del(rt.db, OBSERVE_REVERTED)  # a former revert's member list is stale once the network is rebuilt
     for app_id in members:
         _move(ctx, app_id, force_recreate=True)
@@ -520,7 +520,7 @@ def _bring_back(ctx: Any, members: list[str]) -> None:
             ctx.log(f"warning: {app_id} could not be brought back ({type(exc).__name__}: {_mask(exc)})")
 
 
-# -- WP-292: the rollback's revert (1.7.1 -> 1.6.1) -----------------------------------------------------------
+# -- the rollback's revert (1.7.1 -> 1.6.1) -----------------------------------------------------------
 
 
 def reverted_at(db: Any) -> str | None:
@@ -616,7 +616,7 @@ def _restore_snapshot(ctx: Any, app_id: str, path: Path) -> None:
 def _rejoin_tunnel(ctx: Any, installed: list[str], done: set[str]) -> None:
     """After the tunnel's recreate: move every running shared member without a copy onto its new namespace.
 
-    Docker pins ``container:cs-vpn-gluetun`` to the id at create time (ARCH 18); a member restored from its copy
+    Docker pins ``container:cs-vpn-gluetun`` to the id at create time; a member restored from its copy
     was recreated after the tunnel already, the others (never moved) still hold the replaced tunnel's namespace.
     """
     rt = ctx.runtime
@@ -739,7 +739,7 @@ def _verify_reverted(ctx: Any) -> None:
             if bad := sorted(nets & forbidden):
                 raise SegmentRevertError(f"{name} is still on {', '.join(bad)}")
             if key in m.vpn_sidecars and vpn.sidecar_network(app_id) in nets:
-                continue  # a VPN app's isolated sidecar lives only on cs-<app>-vpn, in 1.6.1 too (ADR-079)
+                continue  # a VPN app's isolated sidecar lives only on cs-<app>-vpn, in 1.6.1 too
             if not spec.network_mode and linknet.on_cs(m, key, exposure) and core not in nets:
                 raise SegmentRevertError(f"{name} is not back on the core network {core}")
     holders = set(_attached(rt.docker.network_inspect(core)))
@@ -750,7 +750,7 @@ def _verify_reverted(ctx: Any) -> None:
 
 
 def revert(rt: Any, ctx: Any) -> None:
-    """Undo the stack-network migration so the rollback to 1.6.1 lands (WP-292, D50).
+    """Undo the stack-network migration so the rollback to 1.6.1 lands.
 
     Runs in the 1.7.1 daemon as part of the rollback job, before the finisher stops the unit. Idempotent and
     resumable: the phase goes ``reverting`` first (nothing else touches the networks then), every step checks the
@@ -787,7 +787,7 @@ def _reset_ledger(rt: Any, counts: dict[str, Any], ts: str) -> None:
         conn.execute("DELETE FROM stack_networks WHERE stack != 'observe'")
         conn.executemany("DELETE FROM net_segment_state WHERE key = ?", [(SNAPSHOTS,), (OBSERVE_REVERTED,)])
         # The phase goes with the marker: a crash between two transactions left ``reverting`` + the marker, and a
-        # resume then overwrote the counts with zeros (WP-292 re-review nit 3).
+        # resume then overwrote the counts with zeros.
         for key, value in ((REVERTED_COUNTS, counts), (REVERTED, ts)):
             conn.execute(
                 "INSERT INTO net_segment_state(key, value, updated_at) VALUES (?,?,?)"
@@ -833,7 +833,7 @@ def _rebridge_moved(ctx: Any) -> int:
     """Put the live core bridge back on every app the job already took, before the walk; return the joins made.
 
     A run stopped between an app's ``up`` and its bridge, or a recreate while the phase was ``partial``, leaves a
-    moved app off core, and the apps not moved yet could not reach it until the finish (WP-308). The phase is
+    moved app off core, and the apps not moved yet could not reach it until the finish. The phase is
     ``running`` here, so ``stack_net.rebridge`` applies; it touches only a container on its stack net and off core.
     """
     rt = ctx.runtime
@@ -861,7 +861,7 @@ def _stack_of(rt: Any, app_id: str) -> str | None:
 def _drop_core(ctx: Any, app_id: str) -> list[str]:
     """Detach the temporary core joins of ``app_id`` (sidecars too); return the ones still joined.
 
-    A container whose ``extra_hosts`` names a target on core (``a builtin app``, WP-295) joins core in compose, so
+    A container whose ``extra_hosts`` names a target on core (``a builtin app``) joins core in compose, so
     that join is not a leftover: it is kept, and only the migration's temporary bridge on the others is dropped.
     """
     rt = ctx.runtime
@@ -871,7 +871,7 @@ def _drop_core(ctx: Any, app_id: str) -> list[str]:
         keys = list(m.all_containers)
     except RegistryError:
         return []
-    declared = stack_net.extra_nets_by_container(rt, m)  # WP-295: per container; a declared core join is kept
+    declared = stack_net.extra_nets_by_container(rt, m)  # per container; a declared core join is kept
     left = []
     for key in keys:
         if core in declared.get(key, ()):
@@ -954,7 +954,7 @@ def _edge_step(ctx: Any) -> None:
 
 
 def _job(ctx: Any, params: dict[str, Any]) -> None:
-    """Take the locks, verify them against the installed set, then run (WP-321c).
+    """Take the locks, verify them against the installed set, then run.
 
     The kind registers ``locks=[]`` and resolves its own: the runner would resolve the list, then wait for
     ``network``, and an install holding ``network`` can finish meanwhile, leaving an app the job reads but whose
@@ -1015,7 +1015,7 @@ def _locked_job(ctx: Any, params: dict[str, Any], installed: list[str]) -> None:
 
 def _run(ctx: Any, installed: list[str]) -> None:
     rt = ctx.runtime
-    # WP-292: the tunnel's pre-migration copy, before anything can re-render it. A member's move re-renders
+    # the tunnel's pre-migration copy, before anything can re-render it. A member's move re-renders
     # cs-vpn onto the stack nets (shared_vpn.reconcile under ``stack_net.moving``); a copy taken after the walk
     # would put the tunnel back on them in the revert. Write-once, like every other copy.
     snapshot(rt, shared_vpn.ID)
@@ -1025,7 +1025,7 @@ def _run(ctx: Any, installed: list[str]) -> None:
     ctx.step("create stack networks")
     nets = stack_net.ensure_all(rt, ctx.log)
     ctx.log(f"stack networks: {len(nets)} ready")
-    _rebridge_moved(ctx)  # a resume: an app moved before the stop may have lost its bridge (WP-308)
+    _rebridge_moved(ctx)  # a resume: an app moved before the stop may have lost its bridge
     if TRAEFIK in installed:  # route every stack net before any app leaves the core one
         _edge_step(ctx)
     _recreate_observe(ctx)
@@ -1094,7 +1094,7 @@ def start_triggers(rt: Any) -> None:
 
 
 def retry_tick(rt: Any) -> None:
-    """Retry a pending, running or partial migration whenever it is due; never while WP-292's revert runs."""
+    """Retry a pending, running or partial migration whenever it is due; never while the revert runs."""
     if _due(rt):
         _submit(rt, "schedule")
 
@@ -1107,7 +1107,7 @@ def register_schedule(scheduler: Any) -> None:
 
 
 def fresh_install(rt: Any) -> None:
-    """Create a fresh host's stack networks and mark segmentation ``done`` before the first install (D50).
+    """Create a fresh host's stack networks and mark segmentation ``done`` before the first install.
 
     Without this an app installed on a fresh host would find no stack row and stay on the core network forever.
     A failure is logged; the install itself must never fail because of it (the doctor reports it).
@@ -1136,7 +1136,7 @@ def _locks(params: dict[str, Any], rt: Any) -> list[str]:
 def _lock_names(rt: Any) -> list[str]:
     """Return ``_locks`` plus ``app:traefik``.
 
-    The edge is redeployed whenever it is installed, and an edge install can land while the job waits (WP-321c),
+    The edge is redeployed whenever it is installed, and an edge install can land while the job waits,
     exactly like the shared tunnel's lock that ``_locks`` always adds. Load-bearing: the cert jobs (``cert.issue``,
     ``cert.safety_net``) can install Traefik holding ``edge`` + ``app:traefik`` but not ``network``, so this lock is
     the only thing that covers that install; ``test_the_in_job_acquisition_...`` checks it.

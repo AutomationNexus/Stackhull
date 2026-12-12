@@ -1,4 +1,4 @@
-"""WP-196: the DNS record model (identity, owner comment, normalisation)."""
+"""The DNS record model (identity, owner comment, normalisation)."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def test_a_one_word_owner_note_of_another_tool_reads_as_a_previous_owner(word):
     assert previous_owner(f"managed by {word} [app:demo]") == (word, "app:demo")
 
 
-@pytest.mark.parametrize("word", ["Stackhull", "StackHull", "stackhull", "STACKHULL"])
+@pytest.mark.parametrize("word", ["StackHull", "StackHull", "stackhull", "STACKHULL"])
 def test_our_own_note_in_any_casing_is_never_a_previous_owner(word):
     assert previous_owner(f"managed by {word} [panel]") is None
 

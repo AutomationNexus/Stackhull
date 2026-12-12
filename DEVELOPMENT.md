@@ -1,6 +1,6 @@
 # Development
 
-Developer notes for Stackhull. User documentation is in `docs/` (start with
+Developer notes for StackHull. User documentation is in `docs/` (start with
 `docs/install.md`); this page is for working on the code.
 
 ## Orientation
@@ -88,10 +88,14 @@ Custom apps never get hooks.
 | `post_install(ctx)`, `configure(ctx)` | step 9; `configure` also after every redeploy | 300 s |
 | `link_<cap>(ctx, provider)`, `unlink_<cap>(ctx, provider)` | link reconciler | 60 s |
 | `on_cert_renew(ctx, cert)`, `adopt(ctx, v1)`, `login_check(ctx)` | cert fan-out, migration, auth checks | 300 / 300 / 30 s |
+| `verify_credentials(ctx)` (check mode, returns `{name: Verdict}`) | credentials check: after deploys and rotations, daily, on demand | 45 s |
+| `rotate(ctx, name)` (`ctx.secrets.get(name)` is the new value) | a rotation of `name`, after the health gate and before the store | 120 s |
 
 A module constant `TIMEOUTS = {"configure": 600}` overrides a default (capped at 900 s). A failed
 `pre_install`, preseed `harvest` or `health` hook aborts the install; a failed `post_install`,
 readback or `configure` fails the job and leaves the app running (re-run it with redeploy).
+A failed `rotate` hook fails the rotation: the old value is rendered and started again and a hook that had
+returned `True` runs once more with it (see `docs/app-packs.md`).
 
 **Rules**
 

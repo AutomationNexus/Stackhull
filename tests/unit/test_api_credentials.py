@@ -1,4 +1,4 @@
-"""WP-34a2: credentials list/reveal/rotate/re-harvest (re-auth, CSRF, no-store, no value in a job or an audit row)."""
+"""Credentials list/reveal/rotate/re-harvest (re-auth, CSRF, no-store, no value in a job or an activity row)."""
 
 from __future__ import annotations
 
@@ -42,12 +42,12 @@ def test_the_list_has_facts_and_never_a_value(app):
         "rotated_at": None, "links": [], "derived_from": None, "in_use": True, "source": "operator",
         "verified_at": None, "last_check": None}  # fmt: skip
     assert r.json()["verifiable"] is False  # the fixture app ships no verify_credentials hook
-    assert got["fixed"]["rotatable"] is False and got["made"]["rotatable"] is False  # readback: not Stackhull-rotatable
+    assert got["fixed"]["rotatable"] is False and got["made"]["rotatable"] is False  # readback: not StackHull-rotatable
     assert got["pw_hash"]["derived_from"] == "pw" and got["pw_hash"]["set"] is False
     assert app.client().get("/api/apps/nope/credentials").status_code == 404
 
 
-def test_reveal_needs_a_fresh_reauth_and_audits_the_name_only(app, monkeypatch):
+def test_reveal_needs_a_fresh_reauth_and_records_the_name_only(app, monkeypatch):
     path = "/api/apps/withsec/credentials/pw/reveal"
     setup_admin(app)
     clock = freeze(monkeypatch)
@@ -109,7 +109,7 @@ def test_a_post_without_csrf_is_403_and_without_a_session_401(app, path):
     assert jobs(app.rt, "secret.rotate") == [] and activity(app.rt, "secret.reveal") == []
 
 
-def test_a_rotation_the_runner_refuses_leaves_no_audit_row(app, monkeypatch):
+def test_a_rotation_the_runner_refuses_leaves_no_activity_row(app, monkeypatch):
     def refuse(*a, **k):
         raise RuntimeError("no queue")
 
@@ -127,7 +127,7 @@ def test_a_rotation_with_undeployed_option_changes_is_409(app, monkeypatch):
 
 
 def test_the_list_and_reveal_say_when_a_value_is_not_in_use(app):
-    """WP-190: a generated value the app kept its own login over is flagged, never presented as working."""
+    """A generated value the app kept its own login over is flagged, never presented as working."""
     app.rt.secrets.mark("withsec.pw", False)
     got = {c["name"]: c for c in app.client().get("/api/apps/withsec/credentials").json()["credentials"]}
     assert got["pw"]["in_use"] is False and got["pw_hash"]["in_use"] is None  # unset: no state
@@ -135,7 +135,7 @@ def test_the_list_and_reveal_say_when_a_value_is_not_in_use(app):
     assert r.status_code == 200 and r.json()["in_use"] is False
 
 
-# -- verify (WP-192) ----------------------------------------------------------------------
+# -- verify ----------------------------------------------------------------------
 
 
 def test_verify_queues_one_job_reuses_a_queued_one_and_carries_no_value(app, monkeypatch):
@@ -188,7 +188,9 @@ def test_the_list_carries_the_last_check_and_verified_at(app, monkeypatch):
     assert r.json()["verifiable"] is True and SECRET not in r.text
     got = {c["name"]: c for c in r.json()["credentials"]}
     assert got["pw"]["in_use"] is False and got["pw"]["verified_at"]
-    assert got["pw"]["last_check"] | {"at": None} == {"verdict": "rejected", "reason": "login refused",
-                                                      "status": "4xx", "at": None}  # fmt: skip
+    last = dict(got["pw"]["last_check"])
+    assert isinstance(last.pop("job_id"), int)  # the row names the check that wrote it
+    assert last | {"at": None} == {"verdict": "rejected", "reason": "login refused",
+                                   "status": "4xx", "at": None}  # fmt: skip
     assert got["made"]["verified_at"] is None and got["made"]["last_check"]["verdict"] == "unknown"
     assert got["fixed"]["last_check"] is None and got["pw_hash"]["last_check"] is None

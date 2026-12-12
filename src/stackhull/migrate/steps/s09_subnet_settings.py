@@ -1,13 +1,13 @@
-"""Step 9, the subnet-settings assert (MIGRATION section 5 step 9, D18).
+"""Step 9, the subnet-settings assert.
 
 After the cutover the rendered Traefik ``trustedIPs`` and Stalwart's PROXY ``trusted-networks`` must each
-contain every network v1 trusted and every network Stackhull requires (``trusted_cidrs``). The
+contain every network v1 trusted and every network StackHull requires (``trusted_cidrs``). The
 dry-run checked the same thing from the plan; this reads the files that are live now. A miss fails the
 step with the code the dry-run used. Read-only, so there is no undo. The ledger keeps the networks only.
 
 Stalwart is checked only when step 5 cut it over, or when v1's stalwart is running: step 9 runs after step 6,
 so its PROXY traffic then comes from the new edge and the source IPs changed. A stalwart that was stopped in
-v1 is skipped: its ``config.toml`` is v1's own, untouched, and nothing reaches it (WP-134).
+v1 is skipped: its ``config.toml`` is v1's own, untouched, and nothing reaches it.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def stalwart_trusted(env: Env) -> list[str] | None:
 
 
 def stalwart_checked(env: Env) -> bool:
-    """Return True when Stalwart's list must be asserted: cut over by step 5, or running in v1 (WP-134).
+    """Return True when Stalwart's list must be asserted: cut over by step 5, or running in v1.
 
     A plan without ``was_running`` (an older report) counts as running, so it is checked as before.
     """

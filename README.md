@@ -14,14 +14,14 @@
 [![Docs](https://img.shields.io/badge/docs-automationnexus.github.io-157a8e)](https://automationnexus.github.io/StackHull/)
 
 > **v1 operators: migrate, do not upgrade in place.** v1 is the `cognitivesystems` package
-> (0.1.x); Stackhull is a different PyPI package (`stackhull`), installed into its own venv by
+> (0.1.x); StackHull is a different PyPI package (`stackhull`), installed into its own venv by
 > `install.sh`, so the two never replace each other. Follow the migration guide
 > (`docs/migration-from-v1.md`) to adopt a running v1 host in place and move its apps with
 > `cs migrate`.
 >
-> The old `cognitivesystems` PyPI project (the v1 0.1.x line) is superseded by Stackhull and has
+> The old `cognitivesystems` PyPI project (the v1 0.1.x line) is superseded by StackHull and has
 > been retired; its releases are no longer available from PyPI. If you run v1, keep the wheel you
-> already have if you may need to reinstall it; Stackhull's `cs`, run from a v1
+> already have if you may need to reinstall it; StackHull's `cs`, run from a v1
 > venv, refuses every verb except `--version`, `doctor` and `migrate --dry-run` and prints the
 > recovery.
 >
@@ -30,7 +30,7 @@
 > same containers, same port, with a snapshot and a byte-for-byte rollback. See
 > `docs/adopting-from-cognitivesystems.md`.
 
-Stackhull installs and runs self-hosted apps on one Linux host with Docker, in the spirit of
+StackHull installs and runs self-hosted apps on one Linux host with Docker, in the spirit of
 swizzin: pick an app, it is deployed, wired to the apps it works with, published behind one login,
 kept up to date and backed up. Everything is managed from a web panel or the `cs` command line.
 
@@ -125,7 +125,7 @@ is missing — is in [docs/capabilities.md](docs/capabilities.md#3-app-to-app-wi
 
 The rules that keep this safe to live with:
 
-- Entries Stackhull creates are named `<Provider> (CS)` and tracked by id, so a rename is repaired and a
+- Entries StackHull creates are named `<Provider> (CS)` and tracked by id, so a rename is repaired and a
   deleted entry is re-created (with an activity row).
 - **Operator entries are never touched.** An equivalent hand-made entry is reported as "exists
   unmanaged" with a **Take over** action, never duplicated; a single-slot conflict is reported, not

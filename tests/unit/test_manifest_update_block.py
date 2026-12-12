@@ -16,7 +16,7 @@ def test_no_update_block_is_digest_only():
 
 
 def test_defaults_and_blocks():
-    c = spec(blocks=[{"from_below": "15.0.0", "reason": "config rewrite; needs a Stackhull migration"}])
+    c = spec(blocks=[{"from_below": "15.0.0", "reason": "config rewrite; needs a StackHull migration"}])
     assert (c.update.scheme, c.update.bump) == ("semver", "semver")
     assert c.update.blocks[0].from_below == "15.0.0"
 

@@ -1,11 +1,11 @@
 """Registry client: tag -> digest over the registry v2 API, plus Docker's ``config.json``.
 
-Transport safety (WP-04 part c): HTTPS only, every resolved address validated and
+Transport safety: HTTPS only, every resolved address validated and
 pinned for the connection, private/metadata ranges refused for the registry, the
 token realm and every redirect hop, at most 3 redirects, ``Authorization`` dropped
 when the origin changes, and response bodies never echoed into error messages.
 
-WP-24 adds ``head_manifest`` (the update check) and the one exception to HTTPS: a registry
+It has ``head_manifest`` (the update check) and the one exception to HTTPS: a registry
 whose host is literally ``localhost``, in ``127.0.0.0/8`` or ``::1`` is contacted over plain
 HTTP, never sent credentials, and may use a loopback or private token realm.
 """
@@ -61,7 +61,7 @@ _DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _LINK_NEXT_RE = re.compile(r'<([^>]*)>\s*;[^,]*rel="?next"?')
 _CHALLENGE_PARAM_RE = re.compile(r'(\w+)="([^"]*)"')
 _ERROR_KINDS = ("auth", "not_found", "network", "protocol", "rate_limited", "refused")
-# the update check's classes (WP-24): the SSRF and TLS refusals count as network problems
+# the update check's classes: the SSRF and TLS refusals count as network problems
 _ERROR_CLASS = {"protocol": "bad_response", "refused": "network"}
 log = logging.getLogger(__name__)
 
@@ -517,7 +517,7 @@ class RegistryClient:
 
         A host can answer with several addresses and one of them can be unreachable (a guest with an IPv6
         address but no working egress is common), so the request goes to the first one and falls through to
-        the next on a connection failure (WP-280). A TLS failure falls through too: every attempt still
+        the next on a connection failure. A TLS failure falls through too: every attempt still
         verifies the certificate for the host name, and nothing is sent before the handshake. An HTTP answer,
         any status, never falls through.
         """
@@ -526,7 +526,7 @@ class RegistryClient:
         for hop in range(MAX_REDIRECTS + 1):
             addresses = self._validated_addresses(url)
             resp: Response | None = None
-            failures: list[str] = []  # exception names only: a kept exception would pin its socket (WP-280)
+            failures: list[str] = []  # exception names only: a kept exception would pin its socket
             for address in addresses:
                 remaining = self._deadline - self._clock()
                 if remaining <= 0:
@@ -571,7 +571,7 @@ class RegistryClient:
 
         IPv4 goes first because a host with a working IPv4 route and a broken IPv6 one is common; the families
         then alternate, so dead IPv4 addresses cannot use up the lookup's time before IPv6 is tried. A
-        single-family host loses nothing (WP-280).
+        single-family host loses nothing.
         """
         parts = urlsplit(url)
         local = self._loopback and parts.scheme == "http" and is_loopback_host(parts.hostname or "")

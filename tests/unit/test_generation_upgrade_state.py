@@ -1,4 +1,4 @@
-"""WP-233a: the ``app_generation_upgrades`` rows, the 7-day window, and migration 2061's backfill of 2051 rows."""
+"""The ``app_generation_upgrades`` rows, the 7-day window, and migration 2061's backfill of 2051 rows."""
 
 from __future__ import annotations
 

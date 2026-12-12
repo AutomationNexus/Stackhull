@@ -1,4 +1,4 @@
-"""WP-07: the storage preflight checks (preflight.py)."""
+"""The storage preflight checks (preflight.py)."""
 
 import errno
 import os
@@ -58,7 +58,7 @@ def test_registered_in_the_shared_runner():
              "root_squash", "layout", "ownership", "transcode_capacity")  # fmt: skip
     assert ids == {f"storage.{n}" for n in names}
     assert checks._REGISTRY["storage.roots"].phases >= {"setup", "doctor"}
-    for n in ("mountpoint", "same_device", "hardlink"):  # R58/R13: also gate setup and install
+    for n in ("mountpoint", "same_device", "hardlink"):  # also gate setup and install
         assert checks._REGISTRY[f"storage.{n}"].phases == {"setup", "install", "doctor"}
     assert checks._REGISTRY["storage.transcode_capacity"].phases == {"doctor"}  # never a blocker
 
@@ -141,7 +141,7 @@ def test_same_device_fails_on_differing_dev(built, monkeypatch):
     assert pf.check_same_device(built).status == "ok"
     monkeypatch.setattr(pf, "_dev", lambda p: 2 if os.path.basename(p) == "media" else 1)
     res = pf.check_same_device(built)
-    assert res.status == "fail" and "R13" in res.hint and res.data["st_dev"]["media"] == 2
+    assert res.status == "fail" and "mounted once" in res.hint and res.data["st_dev"]["media"] == 2
 
 
 def test_hardlink_passes_and_leaves_nothing(built):
@@ -246,7 +246,7 @@ def test_layout_check(built, monkeypatch):
     ],
 )
 def test_layout_hint_names_the_action_that_clears_it(built, monkeypatch, uid, mode, summary, hint_has, hint_lacks):
-    """WP-167: a mode-only mismatch points to Re-create layout, never to the ownership fix (which keeps modes)."""
+    """A mode-only mismatch points to Re-create layout, never to the ownership fix (which keeps modes)."""
     real_stat = os.stat
 
     def fake_stat(path, *a, **kw):

@@ -1,4 +1,4 @@
-"""WP-21 part a2: the ``/api/links`` routes (acceptance item 6) and the ``test_link`` context fix."""
+"""The ``/api/links`` routes (acceptance item 6) and the ``test_link`` context fix."""
 
 from __future__ import annotations
 

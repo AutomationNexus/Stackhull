@@ -1,4 +1,4 @@
-"""WP-40 part a2: migration steps 1-3 (freeze, network adoption, secrets, keys, registry auths)."""
+"""Migration steps 1-3 (freeze, network adoption, secrets, keys, registry auths)."""
 
 from __future__ import annotations
 
@@ -169,7 +169,7 @@ def test_undo_only_restores_what_was_up(rt, fx, report):
 
 
 def test_a_disabled_timer_is_frozen_and_never_enabled_by_the_undo(rt, fx, report):
-    """WP-130: the unit-file listing adds host B's disabled timer and static service; the undo leaves them off."""
+    """The unit-file listing adds host B's disabled timer and static service; the undo leaves them off."""
     report["plan"]["units"] = [{"name": TIMER, "active": "inactive", "enabled": "disabled"},
                                {"name": UPD, "active": "inactive", "enabled": "static"}]  # fmt: skip
     report["plan"]["dashboard"] = {"kind": "none"}
@@ -229,7 +229,7 @@ def test_step_2_notes_the_prior_settings_once_and_a_rerun_keeps_the_first(rt, fx
 
 
 def test_rollback_after_a_stop_at_step_3_resets_the_adopted_network(rt, fx, report):
-    """WP-122: s0-s2 done, s3 failed; the rollback leaves no gateway for the manager to listen on."""
+    """s0-s2 done, s3 failed; the rollback leaves no gateway for the manager to listen on."""
     from stackhull.core.runtime import bridge_endpoint
     from stackhull.migrate.rollback import run_rollback
 
@@ -491,7 +491,7 @@ def test_the_v1_env_files_are_not_a_secret_source(rt, fx, report):
 
 
 def test_a_qbittorrent_stopped_in_v1_is_not_logged_into(rt, fx, report):
-    """WP-134: step 5 skips a stopped qbittorrent, so step 3 never makes the live login."""
+    """Step 5 skips a stopped qbittorrent, so step 3 never makes the live login."""
     next(a for a in report["plan"]["apps"] if a["app_id"] == "qbittorrent")["was_running"] = False
     env = make_env(rt, fx, report, qbit_login=lambda u, p: pytest.fail("no login for a stopped qbittorrent"))
     S3.do(env)
@@ -503,7 +503,7 @@ def test_a_qbittorrent_stopped_in_v1_is_not_logged_into(rt, fx, report):
 
 @pytest.mark.parametrize("was_running", [True, False])
 def test_only_a_running_qbittorrent_gets_the_live_login_that_can_stop_step_3(rt, fx, report, monkeypatch, was_running):
-    """WP-141: nothing answers a stopped qbittorrent, so only a running one can raise ``qbit_unreachable``."""
+    """Nothing answers a stopped qbittorrent, so only a running one can raise ``qbit_unreachable``."""
     monkeypatch.setattr(rt.docker, "inspect_container", lambda name: {}, raising=False)  # no container address
     app = next(a for a in report["plan"]["apps"] if a["app_id"] == "qbittorrent")
     app["ports"], app["was_running"] = TORRENT_ONLY, was_running  # and no published WebUI: the real login has no target
@@ -513,6 +513,6 @@ def test_only_a_running_qbittorrent_gets_the_live_login_that_can_stop_step_3(rt,
             S3.do(env)
         assert exc.value.code == "qbit_unreachable"
         return
-    S3.do(env)  # offline data is not adopted either: step 5 never cuts it over (MIGRATION section 5 step 3)
+    S3.do(env)  # offline data is not adopted either: step 5 never cuts it over
     assert env.ledger.data["facts"]["secrets"]["qbittorrent"] == "stopped"
     assert not rt.secrets.exists("qbittorrent.webui_password") and not rt.secrets.exists("qbittorrent.webui_username")

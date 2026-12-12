@@ -1,4 +1,4 @@
-"""WP-272: the Homepage bundled app (manifest, the second ``docker_api: read`` allowlist entry, its compose)."""
+"""The Homepage bundled app (manifest, the second ``docker_api: read`` allowlist entry, its compose)."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_the_proxy_is_off_every_network_and_only_it_holds_the_host_socket(compos
     services = compose["services"]
     assert set(services) == {"homepage", "homepage-dockerapi"}
     main, proxy = services["homepage"], services["homepage-dockerapi"]
-    assert proxy["network_mode"] == "none" and "networks" not in proxy  # off the Stackhull and the cs-observe network
+    assert proxy["network_mode"] == "none" and "networks" not in proxy  # off the StackHull and the cs-observe network
     assert main["networks"] == {"stackhull": {"aliases": ["homepage"]},
                                 "cs-observe": {"aliases": ["homepage"]}}  # fmt: skip
     assert proxy["image"] == helper_image("docker-api-proxy") and proxy["read_only"] is True

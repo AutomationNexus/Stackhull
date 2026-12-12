@@ -2,7 +2,7 @@
 
 Notes
 -----
-Verified on the pinned image (WP-266 spike, 2.11.2):
+Verified on the pinned image (spike, 2.11.2):
 
 * A fresh Cleanuparr has no account. ``POST /api/auth/setup/account`` makes it (201; 409 when the account exists but the
   setup is not closed yet), ``POST /api/auth/setup/complete`` closes it (403 on both once it is closed). Nothing here ever
@@ -16,7 +16,7 @@ Verified on the pinned image (WP-266 spike, 2.11.2):
   ``POST .../instances`` (201 and the object, the url gets a trailing slash), changed by ``PUT .../instances/{id}`` and
   removed by ``DELETE .../instances/{id}`` (204; 404 when it is gone). ``version`` is the API generation Cleanuparr offers:
   Sonarr 4, Radarr 6, Lidarr 3, Whisparr 2.
-* WP-265, read from the 2.11.2 source (``ArrConfigController``, ``arr-app-meta.ts``, ``DownloadClientTypeName``): Lidarr
+* Read from the 2.11.2 source (``ArrConfigController``, ``arr-app-meta.ts``, ``DownloadClientTypeName``): Lidarr
   has its own ``configuration/lidarr`` route with the one version ``3``; a ``Sabnzbd`` client (a Usenet one) takes
   ``host`` and ``apiKey``, its only credential (a username and password do not apply to it).
 * Every cleaning rule ships off. The one setting this hook writes beyond the connections is ``general.dryRun = true``,
@@ -41,7 +41,7 @@ MASK = "•"  # what a GET shows for a stored secret: a run of bullets
 CLIENT_KIND = "download_client"
 INSTANCE_KIND = "arr_instance"
 # the API generation Cleanuparr offers for each Arr, not the Arr's own major (Cleanuparr has one choice for Sonarr and
-# Radarr and two for Whisparr; Stackhull's Whisparr is the v2 line)
+# Radarr and two for Whisparr; StackHull's Whisparr is the v2 line)
 ARRS = {"SONARR": ("sonarr", 4), "RADARR": ("radarr", 6), "LIDARR": ("lidarr", 3), "WHISPARR": ("whisparr", 2)}
 
 
@@ -75,7 +75,7 @@ def _dry_run(ctx, key):
 
 
 def harvest(ctx):
-    """Read the API key; on a fresh install close the first-run setup with the Stackhull password first. Never on an adopted host."""
+    """Read the API key; on a fresh install close the first-run setup with the StackHull password first. Never on an adopted host."""
     if ctx.stage != "readback":
         return
     key, closed = _stored(ctx)
@@ -105,7 +105,7 @@ def _norm(url):
 
 
 def _pick(ctx, items, name, same, what, where):
-    """Return the entry this link manages: the one a managed ref names, else the one with Stackhull's name, else a foreign twin."""
+    """Return the entry this link manages: the one a managed ref names, else the one with StackHull's name, else a foreign twin."""
     by_id = {str(i["id"]): i for i in items}
     cur = next((by_id[r.id] for r in ctx.link.managed_refs if r.id in by_id), None)
     base = strip_suffix(name)  # an orphan of ours may carry either spelling
@@ -137,7 +137,7 @@ def _differs(ctx, cur, want, secrets):
 
 
 def _save(ctx, path, cur, want, secrets, what):
-    """Create, or PUT the drift; a second run writes nothing. The body keeps what Stackhull does not manage. Return the id."""
+    """Create, or PUT the drift; a second run writes nothing. The body keeps what StackHull does not manage. Return the id."""
     body = {**{k: v for k, v in (cur or {}).items() if k != "id"}, **want, **secrets}
     if cur is None:
         made = _check(ctx, ctx.http.post(path, json=body), f"POST {path}").json()
@@ -254,9 +254,9 @@ def login_check(ctx):
     """``on`` only once the first-run setup is CLOSED; ``off`` while a first visitor could still claim it.
 
     Every ``/api`` route answers 401 without the key even while the setup is open (or after a restore without
-    ``users.db``), so a probe of ``/api/account`` cannot tell the two apart (WP-273a, audit M1). The
+    ``users.db``), so a probe of ``/api/account`` cannot tell the two apart. The
     unauthenticated ``GET /api/auth/status`` answers ``setupCompleted``: false on a fresh install, true once the
-    hook's ``_claim`` closed the setup (verified on 2.11.2 in the WSL smoke). No login is ever attempted: a wrong
+    hook's ``_claim`` closed the setup (verified on 2.11.2). No login is ever attempted: a wrong
     one counts toward Cleanuparr's lockout.
     """
     try:

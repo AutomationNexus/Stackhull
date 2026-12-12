@@ -1,6 +1,6 @@
-"""The Stalwart hop (stalwart, 0 -> 1) of ``app.generation_upgrade`` (WP-233a): 0.15.5 -> 0.16.27 -> 1.2.x.
+"""The Stalwart hop (stalwart, 0 -> 1) of ``app.generation_upgrade``: 0.15.5 -> 0.16.27 -> 1.2.x.
 
-Wires the WP-215e phases into the framework; nothing here changes what they do.
+Wires the upgrade phases into the framework; nothing here changes what they do.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ UPDATE_BLOCKS = "0.16.0"  # the generation-0 manifest's update block: update.app
 
 
 def preflight(rt: Any) -> Report:
-    """Run Stalwart's own P0 checks; the arch and the mail domain are display facts (no host path, N9)."""
+    """Run Stalwart's own P0 checks; the arch and the mail domain are display facts (no host path)."""
     rep = pf.preflight(rt)
     return Report(list(rep.refusals), rep.data_bytes, rep.free_bytes, {"arch": rep.arch, "domain": rep.domain})
 

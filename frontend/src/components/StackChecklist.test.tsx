@@ -1,4 +1,4 @@
-/* WP-337(d): the stack checklist: plain members are checkboxes, a domain-blocked app is disabled with that reason
+/* the stack checklist: plain members are checkboxes, a domain-blocked app is disabled with that reason
    and a link, an exclusive group is a radio set held by the installed rival, and every risk is described in the
    server's words. It holds no state: every click reports the new ticked ids. */
 import { fireEvent, render, screen } from '@testing-library/react'

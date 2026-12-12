@@ -109,7 +109,7 @@ test('an app without containers asks for no stats', async () => {
   expect(f.mock.calls.some((c) => String(c[0]).endsWith('/stats'))).toBe(false)
 })
 
-test('a VPN app whose container is not in a tunnel shows a red badge (WP-149)', async () => {
+test('a VPN app whose container is not in a tunnel shows a red badge', async () => {
   stubFetch({ 'GET /api/apps/plex/checklist': res({ app: 'plex', items: [] }) })
   const { rerender } = render(<Overview app={app} />)
   expect(await screen.findByText('active')).toBeInTheDocument()
@@ -118,7 +118,7 @@ test('a VPN app whose container is not in a tunnel shows a red badge (WP-149)', 
   expect(screen.getByText('VPN not applied')).toBeInTheDocument()
 })
 
-test('the Group fact is the Stack fact: the title the page passes, else the group id, Built in or Custom (WP-255)', async () => {
+test('the Group fact is the Stack fact: the title the page passes, else the group id, Built in or Custom', async () => {
   stubFetch({ 'GET /api/apps/plex/checklist': res({ app: 'plex', items: [] }) })
   const { rerender } = render(<Overview app={app} stack="Media servers" />)
   expect(await screen.findByText('Stack')).toBeInTheDocument()
@@ -132,7 +132,7 @@ test('the Group fact is the Stack fact: the title the page passes, else the grou
   expect(screen.getByText('Custom')).toBeInTheDocument()
 })
 
-test('a checklist url that is not http or https gets no Open link (WP-318)', async () => {
+test('a checklist url that is not http or https gets no Open link', async () => {
   stubFetch({
     'GET /api/apps/plex/checklist': res({
       app: 'plex',

@@ -1,4 +1,4 @@
-"""The archiver (WP-23a): excludes, links, mounts, SQLite methods, the sink seam."""
+"""The archiver: excludes, links, mounts, SQLite methods, the sink seam."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_excludes_are_anchored_at_the_top(tmp_path):
 
 
 def test_a_sibling_transcode_dir_is_excluded_at_the_app_base(tmp_path):
-    """WP-63: Plex's `transcode/**` names a sibling of the library mount at the app base the
+    """Plex's `transcode/**` names a sibling of the library mount at the app base the
     archive walks; it must not match only <base>/library/transcode (the old re-keying)."""
     src = tree(tmp_path / "src", {
         "library/Library/Application Support/Plex Media Server/Preferences.xml": b"<Preferences/>",

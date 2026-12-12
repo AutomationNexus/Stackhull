@@ -1,4 +1,4 @@
-"""WP-20a: the secrets and docker accessors fail closed (SECURITY S10)."""
+"""The secrets and docker accessors fail closed."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def test_put_stores_declared_and_skips_equal_values():
     assert store.sets == [
         ("hookdemo.api_key", {"kind": "api_key", "owner_app": "hookdemo", "source": "harvested", "in_use": True})
     ]
-    assert store.marks == [("hookdemo.api_key", True)]  # the unchanged read-back confirms it (WP-190)
+    assert store.marks == [("hookdemo.api_key", True)]  # the unchanged read-back confirms it
 
 
 def test_pfx_passphrase_only_when_named():
@@ -172,7 +172,7 @@ def test_activity_log_writes_a_hook_row():
     assert spy.rows == [("hook.done", {"n": 1})]
 
 
-# -- WP-20b: ctx.http
+# -- ctx.http
 
 
 class Wire:
@@ -305,7 +305,7 @@ def test_the_real_transport_talks_to_a_local_stub_and_never_follows_redirects():
         srv.server_close()
 
 
-# -- WP-20b: modes and sqlite on the config root
+# -- modes and sqlite on the config root
 
 
 def test_check_mode_refuses_writes_but_allows_reads_and_queries(tmp_path):

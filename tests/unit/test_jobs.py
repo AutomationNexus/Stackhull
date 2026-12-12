@@ -365,11 +365,11 @@ def test_prune_kind_runs_as_a_job(runner, rt):
     assert "pruned 0 jobs" in "\n".join(runner.read_log(rec.id)[0])
 
 
-# -- WP-327b: an operator lane, a reserved worker, queue stats and worker health -------------------
+# -- an operator lane, a reserved worker, queue stats and worker health -------------------
 
 
 def test_an_operator_job_runs_while_both_general_workers_wait_on_a_lock(kinds, rt):
-    """CORE-5: two background jobs parked on a lock must not hold the only workers an operator click can use."""
+    """Two background jobs parked on a lock must not hold the only workers an operator click can use."""
     kinds.register_kind("t.block", lambda ctx, p: None, locks=app_locks)
     kinds.register_kind("t.op", lambda ctx, p: None, locks=no_locks)
     r = jobs.JobRunner(rt)  # two general workers plus the reserved one
@@ -495,7 +495,7 @@ def test_stop_drains_both_lanes_and_start_works_again(kinds, rt):
     # occupy all three workers deterministically; the two queued jobs below cover both lanes.
     busy = [r.submit("t.stuck", {}, actor="operator") for _ in range(3)]
     assert wait_for(lambda: r.queue_stats()["running"] == 3)
-    assert wait_for(lambda: len(r._running) == 3)  # WP-350: 'running' in the DB is not 'registered' yet
+    assert wait_for(lambda: len(r._running) == 3)  # 'running' in the DB is not 'registered' yet
     assert wait_for(lambda: len(entered) == 3)  # ... and registered is not 'inside its body' yet
     queued = [r.submit("t.stuck", {}, actor="scheduler"), r.submit("t.stuck", {}, actor="operator")]
     assert wait_for(lambda: r.queue_stats()["queued"] == 2)
@@ -513,7 +513,7 @@ def test_stop_drains_both_lanes_and_start_works_again(kinds, rt):
 
 
 def test_stop_interrupts_a_job_flipped_to_running_but_not_yet_registered(kinds, rt, monkeypatch):
-    """WP-350: stop() between the running flip and the context registration must still interrupt the job."""
+    """stop() between the running flip and the context registration must still interrupt the job."""
     ran = threading.Event()
     kinds.register_kind("t.race", lambda ctx, p: ran.set(), locks=no_locks)
     r = jobs.JobRunner(rt, workers=1, reserved=0)
@@ -545,7 +545,7 @@ def test_stop_interrupts_a_job_flipped_to_running_but_not_yet_registered(kinds, 
 
 
 def test_cancel_reaches_a_job_flipped_to_running_but_not_yet_registered(kinds, rt, monkeypatch):
-    """WP-350 audit F: cancel() in the start window must cancel the token held in ``_starting``."""
+    """cancel() in the start window must cancel the token held in ``_starting``."""
     ran = threading.Event()
     kinds.register_kind("t.cancelrace", lambda ctx, p: ran.set(), locks=no_locks)
     r = jobs.JobRunner(rt, workers=1, reserved=0)

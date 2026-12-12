@@ -9,7 +9,7 @@
 | `paths.backup_target` | `backups/` in the state directory | Backup sets ([updates-and-backups.md](updates-and-backups.md)) |
 
 Choose them in the setup wizard (or `cs setup --config-root DIR --data-root DIR`), and see them in
-Settings, Storage. Stackhull's own state is separate, in `/var/lib/stackhull`.
+Settings, Storage. StackHull's own state is separate, in `/var/lib/stackhull`.
 
 ## The data layout and hardlinks
 
@@ -42,14 +42,14 @@ ownership (`storage.ownership`).
 
 A root may be on NFS or another network filesystem.
 
-- **Root squash:** Stackhull needs root to set ownership. The doctor tests it (`storage.root_squash`).
+- **Root squash:** StackHull needs root to set ownership. The doctor tests it (`storage.root_squash`).
   Allow root for this host on the export (`no_root_squash`), or pre-own the directories as
   `911:911` on the server.
 - **Declare the mount** (Settings, Storage) for a network-backed `config_root`, `data_root`,
   `backup_target` or an app's extra bind (for example the Plex transcode scratch). A declared
-  root that is not mounted fails `storage.mountpoint`; the apps on it are not started, and Stackhull never
+  root that is not mounted fails `storage.mountpoint`; the apps on it are not started, and StackHull never
   creates paths under an absent mount, so nothing is written to the local disk underneath. A
-  sentinel directory inside the mount makes "mounted" provable. Stackhull never mounts anything itself.
+  sentinel directory inside the mount makes "mounted" provable. StackHull never mounts anything itself.
 - **Boot ordering:** if you bind a network path somewhere else, or guard it, do it with a oneshot
   systemd unit that has `After=` and `Requires=` on the network mount unit. **Never put a bind over
   an NFS path in `/etc/fstab`**: if the network mount fails at boot, the bind fails too and the host
@@ -60,9 +60,9 @@ A root may be on NFS or another network filesystem.
   `console=ttyS0,115200` next to `console=tty0`), so a host that fails to mount at boot can still be
   repaired.
 
-## What Stackhull keeps and for how long
+## What StackHull keeps and for how long
 
-Stackhull's own state is one SQLite database (`cs.db`) plus the files under the state directory. Every table
+StackHull's own state is one SQLite database (`cs.db`) plus the files under the state directory. Every table
 is classified in `core/retention.py`; a unit test fails for a table nobody classified. The `activity`
 table is **append-only**: the database itself refuses `UPDATE` and `DELETE` on it, and no retention
 rule may name it.

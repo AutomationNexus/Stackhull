@@ -1,4 +1,4 @@
-/* WP-337(d): the counter row: each tile links to the page that answers it, its figures are words, a failed read
+/* the counter row: each tile links to the page that answers it, its figures are words, a failed read
    is "—" with the reason, and the certificate tile carries the sooner one's level. */
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

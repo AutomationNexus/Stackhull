@@ -1,4 +1,4 @@
-"""WP-127: rollback recreates a removed v1 leftover that has its own compose project dir (host B's ``Redis``).
+"""Rollback recreates a removed v1 leftover that has its own compose project dir (host B's ``Redis``).
 
 Synthetic names and paths only (example.com, tmp_path). Builds on ``_edge_helpers.edge_world`` and the v1 fixture.
 """
@@ -71,7 +71,7 @@ def test_a_leftover_in_its_own_project_is_recreated_from_its_snapshot_file_and_e
                     "compose_service": "redis"}  # fmt: skip
     s10_removals.undo(x.env)
     up = next(a for a in ups(x) if a["service"] == "redis")
-    assert Path(up["compose_file"]) == wd / "docker-compose.yml"  # v1's own file while it is there (WP-130)
+    assert Path(up["compose_file"]) == wd / "docker-compose.yml"  # v1's own file while it is there
     assert up["project_dir"] == str(wd) and Path(up["env_file"]) == snap / "compose" / "env-01.env"
     assert x.docker.containers[REDIS].status == "running"
     assert any(line == f"{REDIS}: recreated" for line in x.ctx.lines)
@@ -89,7 +89,7 @@ def test_a_leftover_that_was_stopped_stays_stopped(x, tmp_path):
 def test_an_older_ledger_falls_back_to_the_plan_row(x, tmp_path):
     wd, _snap = own_project(x, tmp_path)
     s10_removals.do(x.env)
-    del x.led.data["facts"]["removed"][REDIS]["compose"]  # a run recorded before WP-127
+    del x.led.data["facts"]["removed"][REDIS]["compose"]  # a run recorded by an older release
     row = next(r for r in x.env.plan["removals"]["containers"] if r["container"] == REDIS)
     row.update(compose_working_dir=str(wd), compose_files=[str(wd / "docker-compose.yml")], compose_service="redis")
     s10_removals.undo(x.env)

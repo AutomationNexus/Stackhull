@@ -1,4 +1,4 @@
-"""WP-200: the mail record set, the DKIM read and its keep marker in the plan.
+"""The mail record set, the DKIM read and its keep marker in the plan.
 
 Only documentation addresses (192.0.2.0/24, 2001:db8::/32), example.com and synthetic DKIM values.
 """
@@ -96,7 +96,7 @@ def test_the_full_mail_set_for_a_zone(mail_rt):
     assert srv.data == {"priority": 0, "weight": 1, "port": 993, "target": MX}
     assert not res.keep_sources
     assert sorted((r.type, r.content) for r in res.records if r.name == MX and r.type in ("A", "AAAA")) == [
-        ("A", V4), ("AAAA", A6)]  # WP-197 still owns the address of mail itself
+        ("A", V4), ("AAAA", A6)]  # the mail host's own address is still owned by the DNS records
 
 
 def test_generation_one_adds_the_autodiscover_srv_and_generation_zero_does_not(mail_rt):
@@ -268,7 +268,7 @@ def test_one_alias_list():
     assert desired.MAIL_ALIASES is mail.MAIL_ALIASES
 
 
-# -- WP-215c: generation 1 reads the domain zone file ------------------------------------------------------------
+# -- generation 1 reads the domain zone file ------------------------------------------------------------
 
 
 def zone_file(*lines):

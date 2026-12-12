@@ -1,4 +1,4 @@
-"""WP-239: the better-ccflare bundled app (manifest, edge bypass) and its ``apps.ccflare_api_keys`` doctor check."""
+"""The better-ccflare bundled app (manifest, edge bypass) and its ``apps.ccflare_api_keys`` doctor check."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def test_the_first_start_only_setting_says_so_and_the_strategy_names_its_trade_o
 
 
 def test_the_health_probe_reads_an_answer_that_does_not_need_an_account():
-    """WP-279: /health is 503 until an account exists, so a fresh install would never pass its health gate."""
+    """/health is 503 until an account exists, so a fresh install would never pass its health gate."""
     m = Registry.load().get("better-ccflare")
     probe = m.health.probe()
     assert probe.path == "/api/accounts" and probe.expect == (200, 401)
@@ -119,7 +119,7 @@ def test_no_active_key_fails_while_the_mode_leaves_v1_open(tmp_path, mode):
     _make_db(tmp_path, [("a", "hash-secret-1", 0)])
     r = cc.check_ccflare_api_keys(_ctx(tmp_path, mode=mode))
     assert r.status == "fail" and "hash-secret-1" not in r.summary + str(r.data)
-    assert mode in r.summary and "Require Stackhull login" not in r.hint and "cs app login" not in r.hint
+    assert mode in r.summary and "Require StackHull login" not in r.hint and "cs app login" not in r.hint
     assert "PUT /api/apps/better-ccflare/auth-mode" in r.hint and "sso+strict" in r.hint
 
 
@@ -160,6 +160,6 @@ def test_not_installed_or_not_on_the_domain_reports_nothing(tmp_path):
 
 
 def test_the_image_healthcheck_is_off_so_a_fresh_install_is_not_unhealthy():
-    """WP-282: the image's own HEALTHCHECK curls /health (503 with zero accounts), which Docker reports unhealthy."""
+    """The image's own HEALTHCHECK curls /health (503 with zero accounts), which Docker reports unhealthy."""
     m = Registry.load().get("better-ccflare")
     assert m.containers.main.image_healthcheck == "disable"

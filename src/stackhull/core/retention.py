@@ -1,4 +1,4 @@
-"""Retention for every stored table, plus the nightly orphan-file sweep and WAL checkpoint (WP-341).
+"""Retention for every stored table, plus the nightly orphan-file sweep and WAL checkpoint.
 
 ``activity`` is append-only and is never pruned: a ``DELETE`` there aborts inside the database, and
 ``register`` refuses any rule that names it. Every other table is classified as:

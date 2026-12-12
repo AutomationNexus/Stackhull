@@ -1,4 +1,4 @@
-"""WP-198: the pure DNS plan and the guard rails (no call, no database)."""
+"""The pure DNS plan and the guard rails (no call, no database)."""
 
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def test_an_item_id_never_moves_to_a_changed_live_record():
 def test_a_manual_a_is_not_held_by_an_unknown_cs_proof():
     p = plan([want("A", PANEL, V4B, "manual:3", "manual")], [live("r1", "A", PANEL, V4, "panel")],
              unknown=[PANEL])
-    assert acts(p) == [("auto", "create", "A", V4B)] and p.kept == 1  # the unproven Stackhull A is only kept
+    assert acts(p) == [("auto", "create", "A", V4B)] and p.kept == 1  # the unproven StackHull A is only kept
     assert plan([], [live("r1", "A", PANEL, V4, "panel")], unknown=[PANEL]).items == []
 
 
@@ -279,7 +279,7 @@ def test_keep_sources_mail_freezes_the_mail_family_but_not_a_lookalike_source():
     assert [i.live_id for i in p2.items] == ["m1"]
 
 
-# WP-242: an external route taken over by an app (``--take-over-route``), and its undo, re-tag the live records
+# an external route taken over by an app (``--take-over-route``), and its undo, re-tag the live records
 HOST = f"ccflare.{Z}"
 
 

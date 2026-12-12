@@ -1,4 +1,4 @@
-"""Subnet selection and validation for the default network (ARCH section 10)."""
+"""Subnet selection and validation for the default network."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ ULA_WARNING = (
 
 _RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 _NAT66_ROOT = ipaddress.ip_network("2001:db8::/32")
-# WP-345a: every stack/sidecar nat66 /80 comes from this fixed /48. The core network's /80 is NOT pooled: it is a
+# every stack/sidecar nat66 /80 comes from this fixed /48. The core network's /80 is NOT pooled: it is a
 # random /48-then-/80 anywhere in ``_NAT66_ROOT`` (2001:db8::/32), so it usually lies outside this /48 by design.
 _NAT66_POOL = ipaddress.ip_network("2001:db8::/48")
 ULA_ROOT = ipaddress.ip_network("fd00::/8")  # RFC 4193 locally assigned: new `ula` subnets and adoption share it
@@ -36,7 +36,7 @@ class Taken:
     routes: tuple[IPNet, ...] = ()
     addrs: tuple[IPNet, ...] = ()
     docker: tuple[IPNet, ...] = ()
-    avoid: tuple[IPNet, ...] = ()  # ``network.ipam_exclude``: Stackhull never picks inside it; an operator may still choose it
+    avoid: tuple[IPNet, ...] = ()  # ``network.ipam_exclude``: StackHull never picks inside it; an operator may still choose it
 
     def clash(self, net: IPNet) -> IPNet | None:
         """Return a used network overlapping ``net``, or ``None``."""
@@ -44,7 +44,7 @@ class Taken:
         return next((u for u in used if u.version == net.version and u.overlaps(net)), None)
 
     def blocks(self, net: IPNet) -> IPNet | None:
-        """Return what stops Stackhull from picking ``net``: a used network or an ``avoid`` entry, or ``None``."""
+        """Return what stops StackHull from picking ``net``: a used network or an ``avoid`` entry, or ``None``."""
         used = (*self.routes, *self.addrs, *self.docker, *self.avoid)
         return next((u for u in used if u.version == net.version and u.overlaps(net)), None)
 
@@ -93,7 +93,7 @@ def pick_v4_subnet(taken: Taken | None = None) -> V4Net:
     raise RuntimeError(f"no free private /24 left in the candidate pool{hint}; pass --v4-subnet")
 
 
-# -- the one allocator (WP-320): every picker gets its subnets here
+# -- the one allocator: every picker gets its subnets here
 
 KINDS = ("core", "stack", "link", "sidecar")
 
@@ -116,7 +116,7 @@ def exclusions(rt: Any) -> tuple[IPNet, ...]:
 
 
 def stored_subnets(rt: Any, conn: Any) -> list[tuple[str, IPNet]]:
-    """Return ``(owner, subnet)`` for every subnet Stackhull has stored: stack rows, sidecar rows, core and extra networks.
+    """Return ``(owner, subnet)`` for every subnet StackHull has stored: stack rows, sidecar rows, core and extra networks.
 
     Owners read ``stack media``, ``sidecar app``, ``core``, ``extra name``: ids only, never an address.
     """
@@ -235,7 +235,7 @@ def allocate(rt: Any, kind: str, owner: str, *, v4: bool = True, v6_mode: str = 
         if v4 and mine["v4"] is None and not keep_row:
             mine["v4"] = pick_v4_subnet(read())
         if v6_mode != "off" and mine["v6"] is None and not keep_row:
-            # WP-345a: stack and sidecar picks share one persisted ULA /48 (nat66 carves the fixed /48).
+            # stack and sidecar picks share one persisted ULA /48 (nat66 carves the fixed /48).
             # ``core`` stays a random /48: ``plan_setup`` is "no side effects beyond reads" and must not
             # persist a pool; a core+ula host's /48 is derived later from the core subnet.
             pool = pool_for(rt, v6_mode) if kind in ("stack", "sidecar") else None
@@ -271,7 +271,7 @@ def pick_v6_subnet(
     """Pick a /80 for ``nat66`` or ``ula``; ``off`` gives ``None``, ``routed`` raises.
 
     With ``pool`` (a /48 of the same family) the pick is deterministic: the first free /80 inside it
-    (walking the pool's /64s, then the /80s inside each; a taken net of /64 or wider skips its /64s, WP-345a). Without one it is the old random /48-then-first-/80.
+    (walking the pool's /64s, then the /80s inside each; a taken net of /64 or wider skips its /64s). Without one it is the old random /48-then-first-/80.
     """
     if mode == "off":
         return None
@@ -310,7 +310,7 @@ def pick_v6_subnet(
 def pool_for(
     rt: Any, mode: str, *, persist: bool = True, bits: Callable[[int], int] = secrets.randbits
 ) -> V6Net | None:
-    """Return the /48 a new v6 pick comes from (WP-345a): ``None`` for ``off``/``routed``.
+    """Return the /48 a new v6 pick comes from: ``None`` for ``off``/``routed``.
 
     ``nat66`` always carves the fixed :data:`_NAT66_POOL`. ``ula`` uses ``network.ula_pool`` when set, else the
     /48 of a ULA core subnet longer than /48, else one random ULA /48 (not overlapping the core) persisted
@@ -385,7 +385,7 @@ def validate_v6_subnet(
     return net
 
 
-# -- static addresses on the default network (WP-18): one validator, used by every caller
+# -- static addresses on the default network: one validator, used by every caller
 
 IPAddr = ipaddress.IPv4Address | ipaddress.IPv6Address
 _AUTO_TRIES = 1 << 16

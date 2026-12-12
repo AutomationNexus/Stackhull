@@ -1,4 +1,4 @@
-"""WP-349a: the tested-ceiling engine (dormant: no bundled manifest sets a ceiling yet)."""
+"""The tested-ceiling engine (dormant: no bundled manifest sets a ceiling yet)."""
 
 from __future__ import annotations
 
@@ -113,11 +113,11 @@ def test_an_unparsable_ceiling_is_rejected(ceiling):
 
 
 @pytest.mark.parametrize("text", ["1.2\n", "١.٢", "1.2\r", "1_0.2"])
-def test_parse_ceiling_is_strict_about_digits_and_line_ends(text):  # WP-349a audit nit
+def test_parse_ceiling_is_strict_about_digits_and_line_ends(text):
     assert versions.parse_ceiling(text, "semver") is None
 
 
-def test_a_ceiling_on_a_pin_that_reads_as_no_version_is_rejected():  # WP-349a audit nit: it used to fail open
+def test_a_ceiling_on_a_pin_that_reads_as_no_version_is_rejected():  # it used to fail open
     bad("version", main_update={"series": r"^[a-z]+$", "ceiling": "1"}, tag="latest")
 
 
@@ -147,7 +147,7 @@ def test_a_follower_must_share_its_mains_ceiling():
     bad("update.ceiling", main_update={"ceiling": "1.2"}, sidecars={"ml": _follower(None)})
 
 
-def test_followers_compare_their_ceiling_as_numbers_not_text():  # WP-349a audit nit
+def test_followers_compare_their_ceiling_as_numbers_not_text():
     ok = make({"ceiling": "1.2"}, sidecars={"ml": _follower("01.2")})
     assert ok.sidecars["ml"].update.ceiling == "01.2"
 
@@ -404,7 +404,7 @@ def test_an_acknowledgement_on_the_main_container_moves_its_follower_too(upd):
     assert [d["container"] for d in applied.detail["untested"]] == ["main"]
 
 
-# -- 349b: the three fixes carried from the 349a audit -----------------------
+# -- the three fixes carried from an earlier review -----------------------
 
 import json  # noqa: E402
 

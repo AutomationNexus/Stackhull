@@ -1,8 +1,8 @@
-"""crossseed ``config.js`` helpers: the managed block and the one-time split of a v1 file (LINKS section 5.2).
+"""crossseed ``config.js`` helpers: the managed block and the one-time split of a v1 file.
 
 Notes
 -----
-Owning work package: WP-28 (part c). Everything here is text work: no JavaScript is run or parsed beyond the
+Everything here is text work: no JavaScript is run or parsed beyond the
 string-literal scan of ``split_user``. The managed region is strict JSON between ``/* BEGIN CS MANAGED */`` and
 ``/* END CS MANAGED */`` and is re-serialised with sorted keys and two-space indent, so a no-op gives the same bytes.
 """
@@ -15,19 +15,20 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
+from stackhull.core import naming
 from stackhull.links.harvest import crossseed_candidates
 from stackhull.storage import layout
 from stackhull.storage.ownership import Chown
 
-BLOCK = re.compile(r"/\* BEGIN CS MANAGED \*/(.*?)/\* END CS MANAGED \*/", re.S)
+BLOCK = re.compile(re.escape(naming.CROSSSEED_BEGIN) + r"(.*?)" + re.escape(naming.CROSSSEED_END), re.S)
 ALIASES = frozenset({"qbittorrent", "sonarr", "radarr", "prowlarr"})  # providers crossseed links to; v1 names differ in case
 LISTS = ("torrentClients", "sonarr", "radarr", "torznab")
 _EXPORT = re.compile(r"\bmodule\.exports\b")
 _KEY = re.compile(r"\b(torrentClients|sonarr|radarr|torznab)\s*:\s*")
 _TOKEN = re.compile(r"""\s+|,|//[^\n]*|/\*.*?\*/|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`$\\]*`|\]""", re.S)
 _API_KEY = re.compile(r"""\bapiKey\s*:\s*(['"])([^'"\\\n]+)\1""")
-TORRENT_DIR = "/torrents"  # the read-only BT_backup mount; ``null`` while a client is linked (ADR-054)
-LINK_DIR = "/homeserver/data/cross-seeds"  # same filesystem as the data (R13); set only with action inject
+TORRENT_DIR = "/torrents"  # the read-only BT_backup mount; ``null`` while a client is linked
+LINK_DIR = "/homeserver/data/cross-seeds"  # same filesystem as the data; set only with action inject
 LINK_SUBDIR = "cross-seeds"  # LINK_DIR on the host: <data_root>/cross-seeds (the app's data mount is /homeserver/data)
 SEASON = "seasonFromEpisodes"
 _DIR_KEY = re.compile(r"\b(dataDirs|linkDirs)\s*:\s*")
@@ -36,10 +37,10 @@ CHOWN: Chown | None = None  # a test seam: the chown of a new LINK_DIR (None is 
 
 
 def fresh(api_key: str) -> dict[str, Any]:
-    """Return the Stackhull block of a new install: the daemon only saves until a torrent client is linked.
+    """Return the StackHull block of a new install: the daemon only saves until a torrent client is linked.
 
     ``linkDirs`` stays empty while ``action`` is ``save`` (cross-seed logs an error for both); the
-    torrent-client link sets it with ``inject``, and ``useClientTorrents`` with ``torrentDir: null`` (ADR-054). The
+    torrent-client link sets it with ``inject``, and ``useClientTorrents`` with ``torrentDir: null``. The
     block owns ``useClientTorrents`` outright: ``...cs`` wins over ``user``, so a v1 file's own value cannot clash.
     """
     return {"action": "save", "apiKey": api_key, "dataDirs": [], "linkDirs": [],
@@ -160,7 +161,7 @@ def split_user(text: str) -> str | None:
     """Return the ``user`` declaration of a v1 file, or ``None`` when the layout cannot be split by text alone.
 
     Needs exactly one ``module.exports = {`` and, for each managed key, a plain array of string literals. Entries
-    for the linked apps (case-insensitive, v1 names included) are left out; they come back in the Stackhull block.
+    for the linked apps (case-insensitive, v1 names included) are left out; they come back in the StackHull block.
     """
     if len(_EXPORT.findall(text)) != 1 or not re.search(r"\bmodule\.exports\s*=\s*\{", text):
         return None

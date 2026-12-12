@@ -44,9 +44,9 @@ def _known(rt: Any, app: str) -> bool:
 
 
 def install(client: LocalClient, a: Any) -> int:
-    """``cs install <app>``; a one-shot input is read from stdin or an echo-off prompt, never an argument (S1)."""
+    """``cs install <app>``; a one-shot input is read from stdin or an echo-off prompt, never an argument."""
     try:
-        sources = secret_sources(a.secret)  # before any request: ``NAME=VALUE`` is refused (WP-107, S-2)
+        sources = secret_sources(a.secret)  # before any request: ``NAME=VALUE`` is refused (S-2)
     except _Usage as exc:
         warn(str(exc))
         return 2
@@ -58,7 +58,7 @@ def install(client: LocalClient, a: Any) -> int:
             warn(f"cancelled: {a.app} cannot be installed without {', '.join(missing)}")
             return _common.DECLINED
         with_requires = True
-    asked = preview.get("one_shot", [])  # an input whose purpose is met is left out (WP-78)
+    asked = preview.get("one_shot", [])  # an input whose purpose is met is left out
     try:  # each value is registered for masking as it is read
         given = {n: stdin_line() if piped else prompt_secret(f"{a.app} {n} token") for n, piped in sources if n in asked}
         for name in asked:
@@ -92,11 +92,11 @@ def install(client: LocalClient, a: Any) -> int:
 
 
 def _lan_risk_ack(a: Any, preview: dict[str, Any]) -> bool | None:
-    """Show the risks of a new install and return whether the operator acknowledged them (WP-261c, WP-261g).
+    """Show the risks of a new install and return whether the operator acknowledged them.
 
     A risk is a LAN port with something wrong (no login, the first visitor makes the admin, no https), a domain
     with no SSO in front of the app's own login (the first visitor makes the admin), or an internal landing that
-    closes the host ports the app published (WP-323a). ``False`` when there is nothing to acknowledge (the app is
+    closes the host ports the app published. ``False`` when there is nothing to acknowledge (the app is
     installed already, or its exposure has no risk); ``None`` when the operator declined, or is not on a terminal and
     passed no ``--yes-risk`` (``--yes-lan-risk`` is the old name of it): the install stops before any request that
     changes anything. The server asks for the same acknowledgement (a 422 without it).
@@ -106,7 +106,7 @@ def _lan_risk_ack(a: Any, preview: dict[str, Any]) -> bool | None:
     if not risks:
         return False
     mode = exposure.get("mode")
-    # the sentence of each risk of the placement in force: ``risk_messages`` (WP-323a) also covers an internal
+    # the sentence of each risk of the placement in force: ``risk_messages`` also covers an internal
     # landing, which the LAN map must never carry (the dialog reads its keys as the risks of a LAN pick)
     notes = exposure.get("risk_messages") or exposure.get("domain_risk_messages" if mode == "domain" else "lan_risk_messages") or {}
     for code in risks:
@@ -238,12 +238,12 @@ def _guarded(client: LocalClient, a: Any, verb: str, *, always_ask: bool) -> int
 
 
 def stop_app(client: LocalClient, a: Any) -> int:
-    """``cs stop <app>``: destructive, so it asks ``[y/N]`` on a terminal and needs ``--yes`` off one (ADR-068)."""
+    """``cs stop <app>``: destructive, so it asks ``[y/N]`` on a terminal and needs ``--yes`` off one."""
     return _guarded(client, a, "stop", always_ask=True)
 
 
 def restart_app(client: LocalClient, a: Any) -> int:
-    """``cs restart <app>``: no prompt unless other apps depend on it (WP-315)."""
+    """``cs restart <app>``: no prompt unless other apps depend on it."""
     return _guarded(client, a, "restart", always_ask=False)
 
 
@@ -310,7 +310,7 @@ def logs(rt: Any, a: Any) -> int:
 
 
 def close_ports(client: LocalClient, a: Any) -> int:
-    """``cs app close-ports <app>``: stop publishing an internal app's legacy host ports (WP-323a, D49)."""
+    """``cs app close-ports <app>``: stop publishing an internal app's legacy host ports."""
     return _show_job(client, client.post(f"/api/apps/{a.app}/ports/close"), "app.close_ports", a)
 
 
@@ -378,7 +378,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     s.add_argument("--yes-risk", "--yes-lan-risk", dest="yes_risk", action="store_true",
                    help="accept the warning when the app (and any requires installed with it) would be installed with "
                         "a risk: on a LAN port (no login, the first visitor makes the admin, or it needs https) or on "
-                        "a domain with no Stackhull sign-in in front of it (the first visitor makes the admin); "
+                        "a domain with no StackHull sign-in in front of it (the first visitor makes the admin); "
                         "required when not on a terminal. --yes-lan-risk is the old name")  # fmt: skip
     s.add_argument("--no-wait", action="store_true", help="print the job id and return")
     for verb, text in (("remove", "remove an app"), ("restart", "restart an app"),

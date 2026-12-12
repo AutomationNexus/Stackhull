@@ -1,4 +1,4 @@
-"""WP-32: host GPU facts come from injected stat results and commands; nothing here touches /dev."""
+"""Host GPU facts come from injected stat results and commands; nothing here touches /dev."""
 
 from __future__ import annotations
 

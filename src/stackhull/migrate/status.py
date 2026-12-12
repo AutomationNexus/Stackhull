@@ -1,7 +1,7 @@
-"""The migration status view (WP-40 part d): the ledger as names, states, timings and counts only (S1).
+"""The migration status view: the ledger as names, states, timings and counts only.
 
 ``window`` appears while the run is ``applied``: the day count since ``applied_at`` against the recommended
-7 days (MIGRATION section 8). It is a nag, never an action: nothing finalizes or rolls back on its own.
+7 days. It is a nag, never an action: nothing finalizes or rolls back on its own.
 """
 
 from __future__ import annotations

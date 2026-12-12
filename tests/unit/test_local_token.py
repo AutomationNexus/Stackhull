@@ -1,4 +1,4 @@
-"""WP-11 part a: the root-only local token."""
+"""The root-only local token."""
 
 from __future__ import annotations
 

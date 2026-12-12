@@ -1,4 +1,4 @@
-"""WG-Easy hooks: a domain is required (clients connect to the app host); adoption notes (APPS section 3.3)."""
+"""WG-Easy hooks: a domain is required (clients connect to the app host); adoption notes."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def adopt(ctx, v1):
 
 
 def verify_credentials(ctx):
-    """One ``POST /api/auth/password`` with the stored password (wg-easy 15, WP-192); no password checks nothing."""
+    """One ``POST /api/auth/password`` with the stored password (wg-easy 15); no password checks nothing."""
 
     def run():
         pw = cv.stored(ctx, "password")

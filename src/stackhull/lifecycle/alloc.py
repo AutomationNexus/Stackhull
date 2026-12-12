@@ -1,11 +1,11 @@
-"""Install step 3: turn app ports and options into ``ports``/``addresses`` rows (WP-18).
+"""Install step 3: turn app ports and options into ``ports``/``addresses`` rows.
 
-The sources are the manifest ports, the ``network`` options group and the edge ports (ARCH
-sections 8, 10).
+The sources are the manifest ports, the ``network`` options group and the edge ports.
+The result is the set of binds and addresses to allocate.
 
 ``desired_binds`` and ``requested_addresses`` are pure; ``allocate_app`` validates through
 ``net/ports.py`` and ``net/ipam.py`` (the only validators) and writes both tables in one
-transaction. Callers hold the ``network`` lock (ARCH section 9).
+transaction. Callers hold the ``network`` lock.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from typing import Any
 
 from stackhull.apps import vpn
 from stackhull.apps.manifest import AppManifest
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.db import Database, now_iso
 from stackhull.docker.controller import DockerUnavailable, managed_labels
 from stackhull.lifecycle import exposure_default, records, stack_net
@@ -72,7 +72,7 @@ def _edge_ports(m: AppManifest, settings: Any, tcp: Mapping[str, int] | None = N
 
 
 def publish_default(settings: Any, family: str) -> str | None:
-    """Return the operator's publish address for ``family`` (``network.publish_ip_<family>``), or ``None`` (WP-323c)."""
+    """Return the operator's publish address for ``family`` (``network.publish_ip_<family>``), or ``None``."""
     ip = getattr(settings.network, f"publish_ip_{family}", None)
     return str(ip) if ip is not None else None
 
@@ -98,7 +98,7 @@ def _families(settings: Any) -> list[str]:
 def lan_web_key(m: AppManifest) -> tuple[str, int, str] | None:
     """Return the bind key of the lan web port, or ``None`` when the app has none or the manifest numbers it itself.
 
-    The lan web port (WP-18) is the web port published on the same number on a ``lan`` app. A manifest ``ports``
+    The lan web port is the web port published on the same number on a ``lan`` app. A manifest ``ports``
     row with a ``default_host`` for it is a manifest default instead, and is not this key.
     """
     web = m.http_port
@@ -130,9 +130,9 @@ def default_ports(m: AppManifest, exposure: str,
 
     The manifest ``default_host`` ports (an ``edge`` entry replaces one), then the lan web port, which keeps
     the same number on the host. A ``default_host: null`` port seeds nothing until the operator binds it.
-    An ``internal`` app publishes nothing (D52, ADR-098) unless it is grandfathered (``publish_legacy``): then it
-    gets exactly the list the rule before WP-323a gave it, which is what migration 2140 preserved (D49).
-    A ``p2p`` port is never seeded on the shared VPN (``on_shared_vpn``, WP-323b): the tunnel's own address carries it.
+    An ``internal`` app publishes nothing unless it is grandfathered (``publish_legacy``): then it
+    gets exactly the list the earlier rule gave it, which is what migration 2140 preserved.
+    A ``p2p`` port is never seeded on the shared VPN (``on_shared_vpn``): the tunnel's own address carries it.
     """
     edge = edge or {}
     gate = exposure == "internal" and not publish_legacy
@@ -147,7 +147,7 @@ def default_ports(m: AppManifest, exposure: str,
             out[(key, p.container, p.proto)] = host
         web = m.http_port
         if key == "main" and exposure == "lan" and web and (key, web, "tcp") not in out:
-            out[(key, web, "tcp")] = web  # the same number, as before WP-18
+            out[(key, web, "tcp")] = web  # the same number
     return out
 
 
@@ -157,15 +157,15 @@ def desired_binds(m: AppManifest, options: Any, exposure: str, settings: Any,
     """Return every host bind the app should have.
 
     Order: manifest defaults, the lan web port, the edge ports (Traefik's ``tcp`` entrypoints in
-    use included, WP-22b), then the operator's ``network.binds`` (which replace a default for
-    that port). An ``auto`` entry (a lan web port a first install moved, D48) applies only while the app is on
+    use included), then the operator's ``network.binds`` (which replace a default for
+    that port). An ``auto`` entry (a lan web port a first install moved) applies only while the app is on
     ``lan``: off it, the web port is reached through the edge and a host port would bypass SSO.
 
-    Host ports follow the exposure (WP-323a, D52, ADR-098): an ``internal`` app publishes nothing, neither a
+    Host ports follow the exposure: an ``internal`` app publishes nothing, neither a
     manifest default nor an operator bind, unless ``publish_legacy`` says migration 2140 grandfathered the install.
 
-    A ``p2p`` port is never published while the app is on the shared VPN, and an operator bind of one is refused
-    (WP-323b). ``on_shared_vpn=None`` derives it from the app's stored ``vpn`` group.
+    A ``p2p`` port is never published while the app is on the shared VPN, and an operator bind of one is refused.
+    ``on_shared_vpn=None`` derives it from the app's stored ``vpn`` group.
     """
     if on_shared_vpn is None:
         group = (options or {}).get("vpn") if isinstance(options, Mapping) else None
@@ -194,10 +194,10 @@ def desired_binds(m: AppManifest, options: Any, exposure: str, settings: Any,
         if fam != "both" and fam not in families:
             raise PortError("an IPv6 bind needs IPv6 enabled on the network (v6_mode is off)")
         if entry.get("auto") is True and exposure != "lan" and (key, cport, proto) == web:
-            continue  # a moved lan web port is only published on lan (D48); back on lan the same port returns
+            continue  # a moved lan web port is only published on lan; back on lan the same port returns
         hosts = {f: entry.get(f"host_ip_{f}") for f in _FAMILIES}
         wanted[(key, cport, proto)] = (entry["host_port"], families if fam == "both" else [fam], hosts)
-    # on the shared VPN main listens on its fixed alternate ports; the host side keeps the number (ADR-077)
+    # on the shared VPN main listens on its fixed alternate ports; the host side keeps the number
     mv = vpn.moves(m, options if isinstance(options, Mapping) else None)
     # the edge and a router-forwarded port keep the wildcard: the forward targets them and the DNS proof reads them
     exempt = set(edge) | forward_ports(m)
@@ -257,7 +257,7 @@ def _static_net(rt: Any, m: AppManifest) -> tuple[str, Any]:
 
 
 def _legacy_flag(rt: Any, m: AppManifest) -> bool:
-    """Return whether the app's row is a grandfathered internal install (WP-323a); no row is not."""
+    """Return whether the app's row is a grandfathered internal install; no row is not."""
     rec = records.get_app(rt.db, m.id)
     return bool(rec is not None and rec.publish_legacy)
 
@@ -267,7 +267,7 @@ def rendered_plan(rt: Any, m: AppManifest, options: Any, exposure: str) -> Plan:
 
     ``allocate_app`` reuses a persisted address for ``auto`` (a redeploy never moves one), so the dry render
     (``options._hash``) must read the same ``addresses`` rows: without them it renders no address at all and
-    reports a redeploy pending forever (WP-272 review). The binds are the same ``desired_binds`` call.
+    reports a redeploy pending forever. The binds are the same ``desired_binds`` call.
     """
     bind = desired_binds(m, options, exposure, rt.settings, _tcp_in_use(rt) if m.id == "traefik" else None,
                          publish_legacy=_legacy_flag(rt, m))  # fmt: skip
@@ -326,7 +326,7 @@ def _is_auto_web(entry: Any, web: tuple[str, int, str] | None) -> bool:
 def auto_default_ports(rt: Any, m: AppManifest, options: Any, exposure: str, *,
                        allocator: PortAllocator | None = None, snap: Snapshot | None = None
                        ) -> tuple[dict[str, Any], list[str]]:  # fmt: skip
-    """Move a taken lan web port of a first install to the next free one; return ``(options, log lines)`` (WP-276, D48).
+    """Move a taken lan web port of a first install to the next free one; return ``(options, log lines)``.
 
     Only the lan web port moves (two LAN apps that both serve 8080 dead-ended a stack plan). A manifest
     ``default_host`` port never does: it is often fixed by its protocol (RustDesk's 21115-21117, a peer port, a tcp/udp
@@ -401,7 +401,7 @@ def auto_default_ports(rt: Any, m: AppManifest, options: Any, exposure: str, *,
 
 
 def auto_web_port(options: Any, m: AppManifest) -> int | None:
-    """Return the host port an ``auto`` move stored for the lan web port, or ``None`` (D48).
+    """Return the host port an ``auto`` move stored for the lan web port, or ``None``.
 
     The install preview reads it to say where a clashing web port is about to move.
     """
@@ -464,7 +464,7 @@ def _resolve_addresses(rt: Any, m: AppManifest, want: dict[tuple[str, str], str]
             for r in _rows(conn, "addresses", m.id) if r["network"] == name}  # fmt: skip
     others = [r for r in conn.execute("SELECT * FROM addresses WHERE app_id != ? AND network = ?",
                                       (m.id, name))]  # fmt: skip
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     out: dict[str, dict[str, str]] = {}
     for (container, fam), req in sorted(want.items()):
         if container not in m.all_containers:
@@ -490,7 +490,7 @@ def _resolve_attachments(rt: Any, m: AppManifest, atts: list[extra.Attachment],
                          inspects: dict[str, Any], conn: Any) -> tuple[extra.Attachment, ...]:  # fmt: skip
     """Turn each attachment's ``auto``/static requests into literals (same transaction as the rest)."""
     extras = {e.name: e for e in rt.settings.network.extra_networks}
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     mine = {(r["container"], r["network"], r["family"]): r["address"] for r in _rows(conn, "addresses", m.id)}
     others = [dict(r) for r in conn.execute("SELECT * FROM addresses WHERE app_id != ?", (m.id,))]
     out = []
@@ -544,7 +544,7 @@ def allocate_app(rt: Any, m: AppManifest, options: Any, exposure: str, *, edge_p
     free port above the default as a suggestion). Nothing is written on failure.
     ``edge_preflight=False`` skips the check of Traefik's ``routes.tcp`` entrypoint ports: the
     migration's step 5 passes it while v1's edge still holds them, and step 6 allocates them for
-    Traefik itself after v1's edge stops (WP-115).
+    Traefik itself after v1's edge stops.
     """
     settings = rt.settings
     try:
@@ -555,7 +555,7 @@ def allocate_app(rt: Any, m: AppManifest, options: Any, exposure: str, *, edge_p
     alloc = PortAllocator(rt.db, rt.docker, HostListenerProbe(rt.host))
     # Probe Docker and the host before BEGIN IMMEDIATE, and build the conflict text (which probes
     # again for a suggestion) after it: a slow daemon must never hold the DB write lock. The one exception is
-    # the VPN sidecar network's subnet pick (WP-320): it must read and store in one transaction.
+    # the VPN sidecar network's subnet pick: it must read and store in one transaction.
     snap = alloc.snapshot()
     entry = _entrypoint_binds(m, exposure, settings)
     if edge_preflight and entry and (clash := alloc.check(entry, "traefik", snap)):
@@ -567,7 +567,7 @@ def allocate_app(rt: Any, m: AppManifest, options: Any, exposure: str, *, edge_p
     inspects = {a.network: rt.docker.network_inspect(a.network) or {} for a in atts}
     try:
         with rt.db.transaction() as conn:
-            inner = _pick_vpn_subnets(rt, m, options)  # WP-320: the pick and its insert are one transaction
+            inner = _pick_vpn_subnets(rt, m, options)  # the pick and its insert are one transaction
             alloc.allocate(m.id, binds, snap)
             addresses = _resolve_addresses(rt, m, want, inspect, conn)
             attached = _resolve_attachments(rt, m, atts, inspects, conn)
@@ -596,7 +596,7 @@ def allocate_app(rt: Any, m: AppManifest, options: Any, exposure: str, *, edge_p
 
 
 def vpn_subnets(db: Database, app_id: str) -> tuple[str, ...]:
-    """Return the stored subnets of the app's internal sidecar network, v4 first (ADR-079)."""
+    """Return the stored subnets of the app's internal sidecar network, v4 first."""
     rows = db.connection().execute(
         "SELECT address FROM addresses WHERE app_id = ? AND container = ? ORDER BY family",
         (app_id, vpn.SIDECAR_NET_CONTAINER))  # fmt: skip
@@ -606,11 +606,11 @@ def vpn_subnets(db: Database, app_id: str) -> tuple[str, ...]:
 def _pick_vpn_subnets(rt: Any, m: AppManifest, options: Any) -> dict[str, str]:
     """Return ``{family: subnet}`` for the sidecar network of an app on the VPN; ``{}`` when it has none.
 
-    A ``cs-<app>-vpn`` that Stackhull made and that still exists wins per family: Compose reuses an existing network by
-    name whatever its subnets, so its subnets are what the app really runs on (WP-179: a VPN off/on cycle drops
+    A ``cs-<app>-vpn`` that StackHull made and that still exists wins per family: Compose reuses an existing network by
+    name whatever its subnets, so its subnets are what the app really runs on (a VPN off/on cycle drops
     the rows while a network still in use survives, and a fresh pick, clear of every Docker network, always
     differed from it). Then the stored subnets are kept; a missing family is picked by ``ipam.allocate`` from the
-    same pool as the Stackhull network, clear of the host's routes and interfaces, every Docker network, every stored
+    same pool as the StackHull network, clear of the host's routes and interfaces, every Docker network, every stored
     subnet and ``network.ipam_exclude``. Runs in the caller's transaction (``allocate_app``).
     """
     group = (options or {}).get("vpn") if isinstance(options, Mapping) else None
@@ -629,9 +629,9 @@ def _pick_vpn_subnets(rt: Any, m: AppManifest, options: Any) -> dict[str, str]:
 
 
 def _existing_sidecar_subnets(rt: Any, app_id: str) -> dict[str, str]:
-    """Return ``{family: subnet}`` of an existing ``cs-<app>-vpn`` that Stackhull made; ``{}`` when there is none.
+    """Return ``{family: subnet}`` of an existing ``cs-<app>-vpn`` that StackHull made; ``{}`` when there is none.
 
-    Only a network with Stackhull's label or the app's Compose project label counts; a daemon that cannot be asked
+    Only a network with StackHull's label or the app's Compose project label counts; a daemon that cannot be asked
     counts as no network (the stored rows then decide, as before).
     """
     name = vpn.sidecar_network(app_id)
@@ -640,7 +640,7 @@ def _existing_sidecar_subnets(rt: Any, app_id: str) -> dict[str, str]:
     except DockerUnavailable:
         return {}
     labels = net.get("Labels") or {}
-    if not (managed_labels(labels) or labels.get("com.docker.compose.project") == f"cs-{app_id}"):
+    if not (managed_labels(labels) or labels.get("com.docker.compose.project") == naming.project(app_id)):
         return {}
     out: dict[str, str] = {}
     for c in (net.get("IPAM") or {}).get("Config") or []:
@@ -683,7 +683,7 @@ def explain_up_failure(text: str, plan: Plan) -> str | None:
     return None
 
 
-# -- the ``network`` options group: one validator for the API, the CLI and WP-34 (WP-18b)
+# -- the ``network`` options group: one validator for the API, the CLI and the general options route
 
 
 def _is_int(v: Any) -> bool:
@@ -699,7 +699,7 @@ def _spaces(rt: Any, m: AppManifest) -> dict[str, Any]:
         inspect = {}  # live endpoints can't be seen; the DB rows still count
     others = [dict(r) for r in rt.db.connection().execute(
         "SELECT * FROM addresses WHERE app_id != ? AND network = ?", (m.id, name))]  # fmt: skip
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     return {f: ipam.address_space(net, f, others, inspect, ignore) for f in _FAMILIES}
 
 
@@ -798,7 +798,7 @@ def _check_binds(m: AppManifest, entries: Any, settings: Any, bad: Any) -> None:
 
 
 def exposure_of(rt: Any, m: AppManifest) -> str:
-    """Return the app's exposure: its row, else what a first install would take (WP-262).
+    """Return the app's exposure: its row, else what a first install would take.
 
     That is the manifest default, or the LAN fallback on a host with no domain; an app that needs a domain keeps
     its manifest default here (its install is refused before it uses this).
@@ -810,8 +810,8 @@ def exposure_of(rt: Any, m: AppManifest) -> str:
 def _with_network(rt: Any, m: AppManifest, group: Any) -> tuple[dict[str, Any], bool]:
     """Return ``(options, publish_legacy)`` the app would run with: the new ``network`` group over its stored ``vpn``.
 
-    On the shared VPN main listens on its moved ports, so the binds are judged on those (ADR-077). The flag is the
-    row's (WP-323a), so a preview of a grandfathered internal app shows the ports it really keeps.
+    On the shared VPN main listens on its moved ports, so the binds are judged on those. The flag is the
+    row's, so a preview of a grandfathered internal app shows the ports it really keeps.
     """
     app = records.get_app(rt.db, m.id)
     stored = (app.options if app else None) or {}
@@ -826,7 +826,7 @@ def validate_network_options(rt: Any, m: AppManifest, group: Any) -> dict[str, l
 
     Addresses go through ``ipam.validate_static_address`` and binds through
     ``PortAllocator.check`` (DB, Docker, host listeners), with a suggestion on a clash. Nothing
-    is written. Callers (the options API now, WP-34's general route later) run it outside any
+    is written. Callers (the options API now, the general options route later) run it outside any
     DB transaction.
     """
     errors: dict[str, list[str]] = {}

@@ -1,4 +1,4 @@
-"""Builders for the WP-172 forward-notice tests: a bound app on the bundled catalog, and a scripted prober."""
+"""Builders for the forward-notice tests: a bound app on the bundled catalog, and a scripted prober."""
 
 from __future__ import annotations
 

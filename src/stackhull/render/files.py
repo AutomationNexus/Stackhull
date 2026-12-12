@@ -1,4 +1,4 @@
-"""The sandboxed Jinja environment, template loader and non-secret context (WP-05)."""
+"""The sandboxed Jinja environment, template loader and non-secret context."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from stackhull.apps.manifest import AppManifest, Subpath
 from stackhull.apps.switch import GROUPS
+from stackhull.core import naming
 from stackhull.net import ipam
 
 _SUBPATH = TypeAdapter(Subpath)
@@ -32,7 +33,7 @@ class RenderError(ValueError):
 
 
 class PortMap(dict):
-    """The published ports of an app's main container, keyed ``container_port/proto`` (WP-323a).
+    """The published ports of an app's main container, keyed ``container_port/proto``.
 
     It is a ``dict`` on purpose: ``dict.get`` never calls ``__getitem__``, so an optional read keeps working (Plex
     reads its port with a ``get`` and an ``or`` fallback). A template that *indexes* a port its exposure does not
@@ -170,6 +171,7 @@ def template_context(
         },
         "edge": {"domain": settings.edge.domain or "", "https_port": settings.edge.https_port},
         "options": dict(options),
+        "tag": naming.TAG,
     }
 
 

@@ -1,4 +1,4 @@
-"""WP-12: the one-time setup token (S7) - hashed, single use, expiring, dead after setup."""
+"""The one-time setup token - hashed, single use, expiring, dead after setup."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-62b: ``cs cert add / rm / assign / assignments / renew --all`` and the per-cert token (ADR-068)."""
+"""``cs cert add / rm / assign / assignments / renew --all`` and the per-cert token."""
 
 from __future__ import annotations
 

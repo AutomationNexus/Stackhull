@@ -1,6 +1,6 @@
-/* Port-forward notices (WP-174, ADR-082): which ports still need a router forward and whether each one
+/* Port-forward notices: which ports still need a router forward and whether each one
    works. Rows come from `GET /api/system/forwards` and carry only app id, port/proto, state and a label —
-   never an address or a domain. Every row not verified by Stackhull gets a hand-tick (needed for UDP, and a way
+   never an address or a domain. Every row not verified by StackHull gets a hand-tick (needed for UDP, and a way
    out when a TCP port cannot be proven from here), which toggles both ways; a ticked row is "done" and
    never shown as broken. Hidden when there is nothing to show. */
 import { useState } from 'react'
@@ -80,7 +80,7 @@ function forwardState(f: Row): { text: string; tone: Tone } {
   }
 }
 
-/** The panel refreshes when the operator comes back to the dashboard (WP-328). */
+/** The panel refreshes when the operator comes back to the dashboard. */
 const REFRESH_ON_FOCUS = { focusRefresh: true } as const
 
 export function ForwardsPanel() {
@@ -141,7 +141,7 @@ export function ForwardsPanel() {
               <StatusDot tone={s.tone} /> {name}: {s.text}
               {f.need === 'optional' && ' (optional)'}
               {(f.cells ?? []).length > 0 && <CellMatrix f={f} name={name} />}
-              {/* Any row Stackhull has not verified can be ticked by hand: a verifiable port may still be
+              {/* Any row StackHull has not verified can be ticked by hand: a verifiable port may still be
                   unprovable from here (no tunnel vantage, no hairpin), and it must not nag forever. */}
               {f.state !== 'verified' && (
                 <Button size="sm" aria-label={`${f.state === 'done' ? 'Untick' : 'Tick'} ${name}`}

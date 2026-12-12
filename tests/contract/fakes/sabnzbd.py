@@ -1,6 +1,6 @@
 """An in-process SABnzbd 5.1: ``/api`` (version, queue, get_cats, set_config) and the ``/login/`` form.
 
-The answers are the ones the WP-265 WSL smoke saw on the pinned image: ``mode=version`` needs no key, any other mode
+The answers are the ones a smoke run saw on the pinned image: ``mode=version`` needs no key, any other mode
 answers 403 ``API Key Required`` / ``API Key Incorrect`` (plain text, not JSON), ``get_cats`` is ``{"categories": [..]}``
 with the stock ``*, movies, tv, audio, software`` first, a good login is a 303 to ``/`` with a session cookie and a
 bad one is the login page again (200). ``set_config`` on the ``categories`` section adds a category and counts a write.

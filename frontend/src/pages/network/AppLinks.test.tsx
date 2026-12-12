@@ -1,4 +1,4 @@
-/* WP-337(d): app ids as in-app links (never a raw href), more than five fold into a native details, and the
+/* app ids as in-app links (never a raw href), more than five fold into a native details, and the
    wildcard flag carries words and a screen-reader warning, not colour alone. */
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'

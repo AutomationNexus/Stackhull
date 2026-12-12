@@ -24,11 +24,11 @@ metrics-listen-http: ":9091"
 auth-users:
   - "admin:{{ hash }}:admin"
 {%- if bot_hash is defined %}
-  - "cs-bot:{{ bot_hash }}:user"
+  - "{{ tag }}-bot:{{ bot_hash }}:user"
 auth-access:
-  - "cs-bot:cs-*:wo"
+  - "{{ tag }}-bot:{{ tag }}-*:wo"
 {%- endif %}
 {%- if bot_hash is defined and token is defined %}
 auth-tokens:
-  - "cs-bot:{{ token }}:stackhull"
+  - "{{ tag }}-bot:{{ token }}:stackhull"
 {%- endif %}

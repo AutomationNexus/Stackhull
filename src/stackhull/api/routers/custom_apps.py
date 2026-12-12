@@ -1,8 +1,8 @@
-"""``custom-apps`` routes (WP-35a2, ARCH section 21): list, get, create, update, delete and preview.
+"""``custom-apps`` routes: list, get, create, update, delete and preview.
 
 A custom app is a stored definition (``apps/custom.py``) that the registry lists next to the bundled apps. Secret
 env values go to the ``SecretStore`` and are write-only: no answer, activity row or error carries one. A
-triggered guardrail (S12) must be named in the request's ``acknowledge`` or nothing is stored (409).
+triggered guardrail must be named in the request's ``acknowledge`` or nothing is stored (409).
 """
 
 from __future__ import annotations
@@ -170,7 +170,7 @@ def _write_row(rt: Any, app_id: str, values: Any) -> None:
 def _commit(rt: Any, app_id: str, values: Any, given: dict[str, str], drop: set[str]) -> None:
     """Write the secrets, then the row, then drop what is no longer wanted; on a failure put it all back.
 
-    ``values`` ``None`` deletes the row. Each restore step is in its own ``suppress`` (the WP-34f0 precedent).
+    ``values`` ``None`` deletes the row. Each restore step is in its own ``suppress``.
     """
     before = custom.row_of(rt.db, app_id)
     before = tuple(before) if before is not None else None

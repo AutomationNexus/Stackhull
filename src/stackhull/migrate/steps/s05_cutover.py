@@ -1,4 +1,4 @@
-"""Step 5, cut every app over in dependency order (MIGRATION section 5 step 5; the work is in ``migrate.cutover``).
+"""Step 5, cut every app over in dependency order (the work is in ``migrate.cutover``).
 
 The edge app is step 6's. An app that v1 had stopped, or that has no manifest, is left alone and put on the
 checklist. An interrupted cutover is undone by restoring v1 for the app it stopped in (``undo``).

@@ -1,13 +1,13 @@
-"""The DANE key rollover for the certificate that serves ``mail.<zone>`` (WP-201, ADR-085).
+"""The DANE key rollover for the certificate that serves ``mail.<zone>``.
 
 TLSA ``3 1 1`` pins the served key, and lego makes a new key at every issue, so while TLSA is active the
-issue is driven by a CSR from a key Stackhull holds:
+issue is driven by a CSR from a key StackHull holds:
 
 - ``current``: the key of the active version. Reusing it keeps the served key, and the published pin, valid.
-- ``next``: an RSA2048 key Stackhull generates ahead of time. Its pin is published next to the current one; the
+- ``next``: an RSA2048 key StackHull generates ahead of time. Its pin is published next to the current one; the
   issue only moves to it once that pin has been seen live for ``max(2 x ttl, 3600)`` s, so resolvers that
   cached the old TLSA set already know it. After that swap the next key becomes current and a fresh next
-  key is made; the old current pin is then a Stackhull record no longer wanted (a delete in review).
+  key is made; the old current pin is then a StackHull record no longer wanted (a delete in review).
 
 The next key lives in ``acme/tlsa/<cert>/next.pem`` (directory 0700, file 0600, root only), outside
 ``certs/<cert>``: Stalwart mounts that directory, and a key it does not serve yet has no business there.
@@ -116,7 +116,7 @@ def ripe(rt: Any, hexd: str | None) -> bool:
 
 
 def guarded(rt: Any) -> bool:
-    """Whether a key change must match a pin: TLSA active, or Stackhull pins still live on a zone not known unsigned."""
+    """Whether a key change must match a pin: TLSA active, or StackHull pins still live on a zone not known unsigned."""
     return active(rt) or (bool(live_pins(rt)) and dnssec(rt) != "disabled")
 
 

@@ -1,4 +1,4 @@
-"""Where a NEW install lives when the operator made no choice (WP-262, D36).
+"""Where a NEW install lives when the operator made no choice.
 
 With a domain, an app installs on its manifest default. With no domain an app whose default is ``domain`` has no
 route (``edge.app_fqdn`` is ``None``), so it would be unreachable: it falls back to ``lan`` when the manifest allows
@@ -7,7 +7,7 @@ that and the app does not need https, and otherwise "needs a domain" (``install_
 Only a first install asks. A re-install, the migration/cutover and its dry run keep the stored or manifest
 exposure they use today, and an app that is installed keeps what it has.
 
-This module also owns the risk of a NEW placement (WP-261c, WP-261g): ``exposure_risks`` names it, ``require_acknowledged``
+This module also owns the risk of a NEW placement: ``exposure_risks`` names it, ``require_acknowledged``
 refuses an unacknowledged one, and ``placement`` says where a first install lands. One helper serves the API gate, the
 install job, the setup plan, the CLI and the panel's dialogs, so they cannot disagree.
 """
@@ -38,7 +38,7 @@ def needs_domain(m: Any, settings: Any) -> bool:
 
 def placement(m: Any, settings: Any, existing: Any,
               choices: Mapping[str, Any] | None) -> tuple[str | None, str, dict[str, Any]]:  # fmt: skip
-    """Return ``(exposure, auth_mode, options)`` a first install of ``m`` takes (WP-261g, WP-323a); ``None`` is "needs a domain".
+    """Return ``(exposure, auth_mode, options)`` a first install of ``m`` takes; ``None`` is "needs a domain".
 
     The operator's explicit choice wins, then the stored row's (``existing``: a row ``mark_removed`` kept, or one
     ``PUT options`` created, still decides), then ``install_exposure``. The auth mode follows the same order, the
@@ -60,7 +60,7 @@ def placement(m: Any, settings: Any, existing: Any,
     elif existing is not None:
         auth = m.effective_auth_mode(existing.auth_mode)
     else:
-        # a login-policy app starts behind the Stackhull sign-in (WP-261i); a fixture or an empty stand-in has no such mode
+        # a login-policy app starts behind the StackHull sign-in; a fixture or an empty stand-in has no such mode
         auth = getattr(m, "install_auth_mode", None) or m.auth.default
     merged = options.effective(getattr(existing, "options", None) if existing is not None else None,
                                c.get("options") or {})  # fmt: skip
@@ -77,9 +77,9 @@ LanRisk = Literal["no_login", "first_visitor_admin", "needs_https", "internal_po
 
 
 def internal_ports(m: Any, options: Any, settings: Any, exposure: str | None) -> tuple[Any, ...]:
-    """Return the binds an ``internal`` landing would stop publishing (WP-323a, D52); ``()`` anywhere else.
+    """Return the binds an ``internal`` landing would stop publishing; ``()`` anywhere else.
 
-    They are the binds that the rule before WP-323a published at internal (manifest ``default_host`` ports and
+    They are the binds that the earlier rule published at internal (manifest ``default_host`` ports and
     operator ``network.binds``): the ports a grandfathered app still publishes, and the ones a fresh install at
     internal would not get. A malformed stored entry is refused by the allocation that follows the gate, so it
     contributes no risk here.
@@ -96,18 +96,18 @@ def internal_ports(m: Any, options: Any, settings: Any, exposure: str | None) ->
 
 def exposure_risks(m: Any, exposure: str | None, auth_mode: str | None = None, *,
                    publishes: Iterable[Any] = ()) -> tuple[str, ...]:  # fmt: skip
-    """Return the risks of putting ``m`` on ``exposure`` (WP-261c, WP-261g, WP-323a), in ``RISK_CODES`` order.
+    """Return the risks of putting ``m`` on ``exposure``, in ``RISK_CODES`` order.
 
-    A LAN port skips Stackhull's sign-in and speaks plain http, so three things can go wrong there: ``no_login`` (the app has
+    A LAN port skips StackHull's sign-in and speaks plain http, so three things can go wrong there: ``no_login`` (the app has
     no login of its own, so anyone on the network is in), ``first_visitor_admin`` (its own login is not set up yet:
     whoever opens it first takes control, as the administrator or with the first API key) and ``needs_https`` (the
     app wants a secure context).
 
-    On a ``domain`` only ``first_visitor_admin`` can apply, and only when ``auth_mode`` is ``app``: with no Stackhull sign-in
+    On a ``domain`` only ``first_visitor_admin`` can apply, and only when ``auth_mode`` is ``app``: with no StackHull sign-in
     in front, whoever opens the page first takes control, anywhere on the internet. An app behind SSO (any other
     ``auth_mode``, or ``None``: the caller did not say) is not exposed that way. ``internal`` publishes nothing, so
     it has no risk of its own: only ``internal_ports_closed``, when ``publishes`` names the ports the landing would
-    stop publishing (WP-323a: nothing is closed silently, D49).
+    stop publishing (nothing is closed silently).
     """
     first = bool(getattr(m, "first_visitor_admin", False))
     if exposure == "internal":
@@ -125,7 +125,7 @@ def exposure_risks(m: Any, exposure: str | None, auth_mode: str | None = None, *
 
 
 def lan_without_login(m: Any, exposure: str | None) -> bool:
-    """Report whether ``m`` at ``exposure`` is a LAN port with no login behind it (a LAN port skips Stackhull's sign-in)."""
+    """Report whether ``m`` at ``exposure`` is a LAN port with no login behind it (a LAN port skips StackHull's sign-in)."""
     return NO_LOGIN in exposure_risks(m, exposure)
 
 
@@ -154,7 +154,7 @@ def risk_message(m: Any, code: str, exposure: str | None = "lan", *, ports: Sequ
     """
     name = m.name
     if code == NO_LOGIN:
-        return (f"{name} has no login of its own, and a LAN port skips the Stackhull sign-in: "
+        return (f"{name} has no login of its own, and a LAN port skips the StackHull sign-in: "
                 "anyone on your network can open it.")  # fmt: skip
     if code == INTERNAL_PORTS_CLOSED:
         if not ports:
@@ -187,7 +187,7 @@ def risk_messages(m: Any, exposure: str | None, auth_mode: str | None = None, *,
 
 
 def domain_risk_messages(m: Any) -> dict[str, str]:
-    """Return ``{code: message}`` of the risks ``m`` has on a ``domain`` once it runs on its own login (WP-261g).
+    """Return ``{code: message}`` of the risks ``m`` has on a ``domain`` once it runs on its own login.
 
     Empty for an app that cannot (it has no login of its own to choose). The panel shows these when the operator picks
     ``auth_mode: app`` on a domain; an app whose default auth is ``app`` has them in ``exposure_risks`` already.
@@ -198,8 +198,8 @@ def domain_risk_messages(m: Any) -> dict[str, str]:
 class LanRiskUnacknowledged(ValueError):
     """A new install would land where it is risky and the request did not acknowledge it (the route answers 422).
 
-    The name is the historical one (WP-261c: a LAN port); a ``domain`` with no SSO in front and an ``internal``
-    landing that closes host ports are covered too (WP-261g, WP-323a). ``apps`` are the app ids, ``risks`` maps each
+    The name is the historical one (a LAN port); a ``domain`` with no SSO in front and an ``internal``
+    landing that closes host ports are covered too. ``apps`` are the app ids, ``risks`` maps each
     to its codes and ``messages`` to the sentence of each code. ``found`` holds ``(manifest, exposure, codes)`` rows;
     ``messages`` may be given by the caller when a sentence needs more than the code (the closed ports).
     """
@@ -222,7 +222,7 @@ def require_acknowledged(rows: Iterable[tuple[Any, str | None, str | None, Any]]
     ``rows`` are the NEW placements of one request or job (an app that is installed already keeps what it has, so it
     is not in them). The ports a landing on ``internal`` would stop publishing come from ``publishes`` (the caller
     knows them: a move, a test) or else from ``internal_ports`` of the row's options; that is what makes
-    ``internal_ports_closed`` a risk (WP-323a, D49). An acknowledgement for an app with no risk, or for one that is
+    ``internal_ports_closed`` a risk. An acknowledgement for an app with no risk, or for one that is
     not in ``rows``, is ignored.
     """
     have = publishes or {}

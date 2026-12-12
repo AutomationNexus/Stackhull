@@ -1,4 +1,4 @@
-"""WP-07: the data tree and per-app config dirs (layout.py)."""
+"""The data tree and per-app config dirs (layout.py)."""
 
 import os
 import stat
@@ -63,7 +63,7 @@ def test_second_call_creates_nothing(tmp_path):
 
 
 def test_usenet_dirs_are_added_to_an_older_tree_and_only_the_missing_ones(tmp_path):
-    """WP-265: a tree from before SABnzbd gains usenet/{complete,incomplete}; existing dirs are untouched."""
+    """A tree from before SABnzbd gains usenet/{complete,incomplete}; existing dirs are untouched."""
     data = tmp_path / "data"
     for d in ("torrents/tv", "torrents/movies", "media/shows", "cross-seeds", "usenet/complete"):
         (data / d).mkdir(parents=True)
@@ -126,7 +126,7 @@ def test_app_config_dirs(tmp_path):
 
 
 def test_an_existing_operator_mountpoint_is_never_created_moved_or_chowned(tmp_path):
-    """WP-63: <config_root>/Plex/transcode may already be the operator's scratch dir; only the
+    """<config_root>/Plex/transcode may already be the operator's scratch dir; only the
     missing managed sibling (library) is made."""
     config = tmp_path / "config"
     transcode = config / "Plex" / "transcode"
@@ -147,7 +147,7 @@ def test_an_existing_operator_mountpoint_is_never_created_moved_or_chowned(tmp_p
 
 
 def test_nested_bind_stubs():
-    """WP-74: the stub sits in the closest enclosing bind's source, only when that source is managed."""
+    """The stub sits in the closest enclosing bind's source, only when that source is managed."""
     tautulli = [("/c/Tautulli/config", "/config"), ("/c/Tautulli/JBOPS", "/config/JBOPS")]
     assert nested_bind_stubs(tautulli, ["/c/Tautulli/config", "/c/Tautulli/JBOPS"]) == ["/c/Tautulli/config/JBOPS"]
     assert nested_bind_stubs(tautulli, ["/c/Tautulli/JBOPS"]) == []  # an operator-owned parent is never touched
@@ -157,7 +157,7 @@ def test_nested_bind_stubs():
 
 
 def test_the_nested_bind_stub_is_pre_created_and_an_existing_one_left_alone(tmp_path):
-    """WP-74: Tautulli's /config/JBOPS stub is made uid:gid 0775, so Docker never makes it root:root."""
+    """Tautulli's /config/JBOPS stub is made uid:gid 0775, so Docker never makes it root:root."""
     config = tmp_path / "config"
     config.mkdir()
     sources = [str(config / "Tautulli" / "config"), str(config / "Tautulli" / "JBOPS")]
@@ -222,7 +222,7 @@ def mode_of(path):
 
 @posix
 def test_owned_0755_dir_is_raised_to_0775(tmp_path):
-    """WP-167: a v1 tree's 0755 layout dir with the right owner becomes 0775; nothing is chowned."""
+    """A v1 tree's 0755 layout dir with the right owner becomes 0775; nothing is chowned."""
     torrents = tmp_path / "data" / "torrents"
     torrents.mkdir(parents=True)
     os.chmod(torrents, 0o755)

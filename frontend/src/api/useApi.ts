@@ -1,4 +1,4 @@
-/* The one GET hook (WP-328, audit UI-8/UI-9): `data` is the last good answer and stays on screen when a
+/* The one GET hook: `data` is the last good answer and stays on screen when a
    reload fails — the failure is `error` beside it, never a blank page. A path change still drops it (a
    different resource). Each consumer holds an `AbortController` view of the request it waits on; the
    request is aborted only when its LAST subscriber leaves. Identical in-flight GETs share one `fetch`:
@@ -101,7 +101,7 @@ export function useApi<T>(path: string, opts: UseApiOptions = {}) {
     }
   }, [path, nonce])
 
-  // Opt-in focus refresh: one reload after a debounce, never while the tab is hidden (WP-328).
+  // Opt-in focus refresh: one reload after a debounce, never while the tab is hidden.
   useEffect(() => {
     if (!focus) return
     const wait = focus === true ? FOCUS_DEBOUNCE_MS : focus

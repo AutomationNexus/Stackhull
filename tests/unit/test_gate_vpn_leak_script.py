@@ -1,6 +1,6 @@
-"""Offline checks of the VPN leak gate script (WP-153): its help, its literals, its nft cleanup and its mask.
+"""Offline checks of the VPN leak gate script: its help, its literals, its nft cleanup and its mask.
 
-The script itself needs root, Docker and a real tunnel; it is run by the orchestrator on the sandbox VM.
+The script itself needs root, Docker and a real tunnel; it is run by the orchestrator on a real host.
 """
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ def test_verify_parser_flags_failed_and_missing_rows() -> None:
 
 
 def test_boot_ruleset_counts_per_source_over_the_tunnel_networks() -> None:
-    # WP-164: docker hands out bridge addresses dynamically, so the rules key on the tunnel's subnets and count each
+    # docker hands out bridge addresses dynamically, so the rules key on the tunnel's subnets and count each
     # source address separately; check-boot attributes the sources after the boot
     lines = "s4 172.18.0.0/16\ns6 2001:db8:1::/64\ne4 192.0.2.1\ne4 172.18.0.0/16\ne6 2001:db8:2::/64\n"
     got = subprocess.run([sys.executable, "-I", "-c", _heredoc("NFT_PY"), "cs_gate_vpnleak_boot"], input=lines,
@@ -240,13 +240,13 @@ def test_boot_attribution_follows_who_holds_the_address_now(tmp_path) -> None:
 def test_check_boot_fails_on_unattributable_sources_and_parses_boot_time_as_local() -> None:
     body = TEXT[TEXT.index("check_boot() {") : TEXT.index("# --- run ---")]
     assert '[ "$g" = 0 ] && [ "$u" = 0 ]' in body
-    # uptime -s is local time; `date -u -d "$(uptime -s)"` read it as UTC and shifted the boot time (WP-164)
+    # uptime -s is local time; `date -u -d "$(uptime -s)"` read it as UTC and shifted the boot time
     assert 'date -u -d "$(uptime -s)"' not in TEXT
     assert 'date -u -d "@$(date -d "$(uptime -s)" +%s)"' in body
     assert "cnt_gluetun" not in TEXT and "ADDR_PY" not in TEXT
 
 
-# nft statement/verdict keywords that cannot name a chain; `chain fwd` failed to parse on the gate host (WP-157)
+# nft statement/verdict keywords that cannot name a chain; `chain fwd` failed to parse on the gate host
 NFT_KEYWORDS = {"fwd", "drop", "accept", "reject", "queue", "dup", "counter", "log", "limit", "meta", "ct",
                 "jump", "goto", "return", "continue", "masquerade", "snat", "dnat", "redirect", "notrack",
                 "flow", "set", "map", "table", "chain", "type", "hook", "priority", "policy"}  # fmt: skip
@@ -304,7 +304,7 @@ def test_check_7_never_uses_the_app_options_endpoint() -> None:
 
 
 def test_check_7_proves_the_refusal_on_an_ipv6_endpoint() -> None:
-    """An IPv4-only tunnel to an IPv6 endpoint is refused (ADR-075); check 7 asserts the 422 and the unchanged record."""
+    """An IPv4-only tunnel to an IPv6 endpoint is refused; check 7 asserts the 422 and the unchanged record."""
     body = _function("check_7")
     assert "check_7_refused" in body
     assert "--v4-endpoint" in TEXT and 'V4_ENDPOINT="$2"' in TEXT
@@ -321,14 +321,14 @@ def test_check_7_saves_the_endpoint_only_into_a_0600_file() -> None:
 
 
 def test_arm_boot_reloads_a_unit_that_is_already_active() -> None:
-    # a re-arm after a boot: `enable --now` leaves the active oneshot's old table loaded (WP-164)
+    # a re-arm after a boot: `enable --now` leaves the active oneshot's old table loaded
     body = TEXT[TEXT.index("arm_boot() {") : TEXT.index("check_boot() {")]
     assert 'systemctl restart "$UNIT"' in body
     assert "enable --now" not in body
 
 
 def test_every_mode_needs_the_sandbox_opt_in() -> None:
-    # WP-165: root alone is not enough; the guard sits before any tool lookup or state change
+    # root alone is not enough; the guard sits before any tool lookup or state change
     guard = TEXT.index('if [ "${CS_GATE_SANDBOX:-}" != 1 ]; then')
     assert TEXT.index('if [ "$(id -u)" != 0 ]; then') < guard < TEXT.index('TMP="$(mktemp -d')
 
@@ -339,7 +339,7 @@ def test_pdf_cleanup_only_deletes_the_gates_own_document() -> None:
     assert body.index('"${PDF_PREFIX}"-[0-9]*') < body.index("Document.objects.filter")
 
 
-def test_check_8_toggles_paperless_and_restores_its_vpn_state() -> None:  # WP-178
+def test_check_8_toggles_paperless_and_restores_its_vpn_state() -> None:
     body = _function("check_8")
     assert "for step in false true false true" in body
     assert 'skip 8 "$n" "no --paperless given"' in body
@@ -375,13 +375,13 @@ def _pyrun_code(name: str) -> str:
     ("null", '{"enabled": false}'),
     ("", '{"enabled": false}'),
 ])  # fmt: skip
-def test_check_8_saves_and_compares_the_whole_vpn_group(given: str, want: str) -> None:  # WP-178
+def test_check_8_saves_and_compares_the_whole_vpn_group(given: str, want: str) -> None:
     got = subprocess.run([sys.executable, "-I", "-c", _pyrun_code("vpn_norm")], input=given, text=True,
                          capture_output=True, check=True).stdout.strip()  # fmt: skip
     assert got == want
 
 
-def test_check_8_toggles_only_enabled_of_the_saved_group(tmp_path: Path) -> None:  # WP-178
+def test_check_8_toggles_only_enabled_of_the_saved_group(tmp_path: Path) -> None:
     orig = tmp_path / "toggle.orig"
     orig.write_text('{"enabled": true, "mode": "shared"}', encoding="utf-8")
     got = subprocess.run([sys.executable, "-I", "-c", _pyrun_code("group_with"), str(orig), "false"], text=True,
@@ -389,7 +389,7 @@ def test_check_8_toggles_only_enabled_of_the_saved_group(tmp_path: Path) -> None
     assert got == '{"enabled": false, "mode": "shared"}'
 
 
-# --- check 9: the address-family matrix (WP-180) -----------------------------------------------------------------
+# --- check 9: the address-family matrix -----------------------------------------------------------------
 
 
 def test_check_9_exists_runs_after_check_8_and_is_in_the_help() -> None:
@@ -448,14 +448,14 @@ def test_check_9_steps_assert_the_matrix() -> None:
     assert '"$API_CODE" != 422' in b and "IPv6-only" in b and "render-hash" not in b and "gl_hash" in b
     c = _function("fm_step_c")
     assert "job_status POST /api/vpn/redeploy" in c
-    # WP-184: the IPv6 pre-check refuses the dead IPv6 address; the previous render runs again, vpn.pending warns
+    # the IPv6 pre-check refuses the dead IPv6 address; the previous render runs again, vpn.pending warns
     assert "failed)" in c and "fm_doc vpn.pending" in c and "gl_wait_healthy" in c and "gl_hash" in c
     assert '"$hash0"' in c and "jget error" in c and '*"IPv6 does not route"*)' in c
     assert "succeeded) r=" in c  # a redeploy that succeeds is a FAIL now
-    assert "left ${SHARED_C} on the new settings" in c  # so is the WP-182 outcome (the new settings kept)
+    assert "left ${SHARED_C} on the new settings" in c  # so is the outcome (the new settings kept)
     assert "fm_doc vpn.ipv6" not in c and "want ok" not in c
     assert 'fm_want "$m" 6 BLOCKED' in c
-    assert 'run_verify "$(all_apps)"' in c and "VERIFY_REASON" in c  # WP-185
+    assert 'run_verify "$(all_apps)"' in c and "VERIFY_REASON" in c
 
 
 def test_check_9_step_c_matches_the_refusal_the_pre_check_raises() -> None:

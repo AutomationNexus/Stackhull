@@ -18,7 +18,7 @@ containers:
     web_port: 8080
     # the image's own HEALTHCHECK curls /health, which is 503 until an account exists, so Docker marks every
     # fresh install unhealthy and the health gate fails on that; the /api/accounts probe below is the signal
-    # (WP-282, found on the gate VM after WP-279; ADR-053)
+    # (found on a real host)
     image_healthcheck: disable
     # the 3.6.23 entrypoint exits on any leading-dash argument its parser does not recognise, so
     # keep this at the image's own default
@@ -33,15 +33,15 @@ containers:
       - { kind: config, target: /data }
 routes: { http: { host: ccflare } }
 exposure: { default: domain, allowed: [internal, lan, domain] }
-# its dashboard has its own login: /api/accounts answers 401 while that login is on (WP-244), so the Login switch
+# its dashboard has its own login: /api/accounts answers 401 while that login is on, so the Login switch
 # may take CS SSO off the dashboard; the guard switches it back when the app's own login is found off
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
 login_check: { path: /api/accounts, expect: [401] }
 # the login is its btr- API keys and there is none on a fresh install: at 3.6.11 /api/accounts answers 200 with zero
-# keys and 401 once one exists (WP-261f smoke), and the first key can be made by anyone who reaches the app, so the
+# keys and 401 once one exists, and the first key can be made by anyone who reaches the app, so the
 # first visitor takes control. CS preseeds none; the doctor check apps.ccflare_api_keys fails while one is missing
 # and the mode leaves /v1 open
 first_visitor_admin: true
@@ -51,7 +51,7 @@ first_visitor_admin: true
 # release resolves to sso+bypass, never to strict. The bypass matches Path /v1 and PathPrefix /v1/ only.
 auth: { default: app, allowed: [sso+strict, app, sso+bypass], bypass_paths: [/v1, /health] }
 # /health reports 503 while there are zero accounts, which is every fresh install (the first visit adds one), so
-# liveness is /api/accounts: 200 with zero keys, 401 once one exists (WP-279, found on the gate VM)
+# liveness is /api/accounts: 200 with zero keys, 401 once one exists (found on a real host)
 health: { http: { container: main, port: 8080, path: /api/accounts, expect: [200, 401] }, timeout: 120 }
 settings:
   - { key: lb_strategy, env: LB_STRATEGY, type: enum, default: session-affinity, label: Load-balancing strategy,

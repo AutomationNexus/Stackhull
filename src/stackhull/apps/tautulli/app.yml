@@ -22,17 +22,17 @@ capabilities: [vpn]
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app, bypass_paths: [/api] }  # its own login + API key guard /api; mobile apps call it (v1 left it open)
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
 login_check: { path: /home, expect: ["3xx"], location: /auth/ }  # anonymous /home: 303 to /auth/logout?redirect_uri=/home
 health: { http: { container: main, port: 8181, path: /status, expect: [200] }, timeout: 120 }
 provides:
-  # NO path (as SABnzbd's usenet-client, WP-265): Tautulli takes its key as the ``apikey`` query parameter, never as a
+  # NO path (as SABnzbd's usenet-client): Tautulli takes its key as the ``apikey`` query parameter, never as a
   # header, so a consumer is handed the URL and the api_key secret and builds the query itself
   - { capability: media-stats, port: 8181 }
 consumes:
-  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only (WP-269)
+  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only
 secrets:
   - { name: api_key, kind: api_key, harvest: readback }
   - { name: admin_password, kind: password, harvest: preseed }

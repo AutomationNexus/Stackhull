@@ -1,7 +1,7 @@
-"""DNS routes (WP-199, ADR-085, D24): status, plan, review queue, manual rows, import, backups, run, token check.
+"""DNS routes: status, plan, review queue, manual rows, import, backups, run, token check.
 
 Admin session and CSRF like every router. Approving review items and restoring a backup write the zone, so both
-need a recent re-auth (SECURITY S8). The admin sees the zone's names and addresses (their own host); they are
+need a recent re-auth. The admin sees the zone's names and addresses (their own host); they are
 never logged, and no answer carries the Cloudflare token. Settings stay in the settings router (``dns`` group).
 """
 
@@ -39,7 +39,7 @@ class DnsLastRun(BaseModel):
 
 
 class DnsPublicV4(BaseModel):
-    """The NAT's public IPv4 as last learned (D23); ``stale``: the last fetch failed."""
+    """The NAT's public IPv4 as last learned; ``stale``: the last fetch failed."""
 
     value: str | None
     fresh: bool
@@ -299,7 +299,7 @@ DNS_OFF = "DNS management is off: switch it to review first (Settings → DNS), 
 
 
 def _require_on(rt: Any) -> None:
-    """409 ``dns_off`` before any Cloudflare call while ``dns.mode`` is ``off`` (WP-214)."""
+    """409 ``dns_off`` before any Cloudflare call while ``dns.mode`` is ``off``."""
     if rt.settings.dns.mode == "off":
         raise ApiError(ErrorCode.DNS_OFF, DNS_OFF)
 
@@ -473,7 +473,7 @@ def _manual_out(row: store.ManualRow) -> dict[str, Any]:
 
 
 def _invalid(exc: store.DnsStoreError) -> ApiError:
-    """Map a store refusal: a duplicate row is a 409 (WP-205 R7), any other a 422 field error."""
+    """Map a store refusal: a duplicate row is a 409, any other a 422 field error."""
     if isinstance(exc, store.DnsDuplicate):
         return ApiError(ErrorCode.CONFLICT, str(exc), {"field": exc.field or "name"})
     return field_errors({f"body.{exc.field or 'name'}": [str(exc)]}, "invalid manual DNS row")
@@ -485,7 +485,7 @@ def dns_manual_list(rt: Runtime) -> list[dict[str, Any]]:
     return [_manual_out(r) for r in store.list_manual(rt.db)]
 
 
-@router.post("/manual", response_model=DnsManualOut, status_code=201, **_SENSITIVE)  # WP-205 S2
+@router.post("/manual", response_model=DnsManualOut, status_code=201, **_SENSITIVE)
 def dns_manual_create(body: DnsManualCreate, rt: Runtime) -> dict[str, Any]:
     """Add a manual row (validated like the store: a bad field is a 422 field error)."""
     try:
@@ -546,7 +546,7 @@ def dns_backups(rt: Runtime) -> list[dict[str, Any]]:
 
 @router.post("/backups/{backup_id}/restore", response_model=DnsRunOut, **_SENSITIVE)
 def dns_restore(backup_id: int, rt: Runtime, body: DnsRestoreBody | None = None) -> dict[str, Any]:
-    """Restore the Stackhull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``."""
+    """Restore the StackHull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``."""
     if store.get_backup(rt.db, backup_id) is None:
         raise ApiError(ErrorCode.NOT_FOUND, "no such DNS backup")
     res = restore.restore(rt, backup_id, force=bool(body and body.force))

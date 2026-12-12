@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 const item = (id: number, action = 'app.install'): Schemas['ActivityItem'] => ({
   id, ts: `2026-10-18T10:00:0${id}Z`, actor: 'operator', action, target: 'sonarr', detail: {},
 })
-// The default view leaves out the scheduler's own entries; the system's stay (WP-318).
+// The default view leaves out the scheduler's own entries; the system's stay.
 const EX = 'exclude_actor=scheduler'
 const at = (q = '') => renderAt(<><Activity /><Where /></>, `/audit${q}`, '/audit')
 
@@ -111,7 +111,7 @@ test('a failure that names no filter shows the server message', async () => {
 })
 
 const TOGGLE = 'Show scheduler entries'
-// The shell's own polls (system info, WP-328; attention, WP-333; both mounted by `renderAt`) are not the page's requests.
+// The shell's own polls (system info and attention; both mounted by `renderAt`) are not the page's requests.
 const SHELL = new Set(['/api/system/info', '/api/system/attention'])
 const asked = (f: ReturnType<typeof stubFetch>) => f.mock.calls.map(([u]) => String(u)).filter((u) => !SHELL.has(u))
 

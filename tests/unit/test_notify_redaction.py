@@ -1,6 +1,6 @@
-"""WP-33a1/a2: a failing send leaves no token in logs, activity rows, the SendResult or the job log.
+"""A failing send leaves no token in logs, activity rows, the SendResult or the job log.
 
-Also: event payloads carry allowlisted fields only (S18).
+Also: event payloads carry allowlisted fields only .
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def test_a_failing_send_during_a_job_leaves_no_token_in_the_job_log(monkeypatch,
 
 
 def test_payload_contains_no_secret_values():
-    """Only allowlisted fields reach a message, whatever the caller passes (S18)."""
+    """Only allowlisted fields reach a message, whatever the caller passes."""
     from stackhull.notify import events
 
     secret = "TEST-secret-value-not-real"

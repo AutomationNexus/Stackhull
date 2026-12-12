@@ -1,4 +1,4 @@
-"""WP-11 part a: S3 - the listeners bind loopback and the bridge gateway, nothing else."""
+"""The listeners bind loopback and the bridge gateway, nothing else."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ def test_stop_ends_the_bridge_server_and_closes_its_socket():
 
 
 def test_the_gateway_listener_is_dropped_when_the_network_goes_away():
-    """WP-122: a rollback resets an adopted v1 network, so its gateway listener must close (loopback untouched)."""
+    """A rollback resets an adopted v1 network, so its gateway listener must close (loopback untouched)."""
     factory = Factory()
     rt = fake_runtime()
 

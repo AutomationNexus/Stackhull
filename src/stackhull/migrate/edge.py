@@ -1,12 +1,12 @@
-"""The edge cutover and its restore (MIGRATION section 5 step 6, WP-40 part c).
+"""The edge cutover and its restore.
 
 The v1 Traefik and its cert dumper stop, the built-in Traefik comes up (``apply_edge``) and every routed
 app must answer on its hostname with the imported cert before step 6 passes; the cert consumers then
-restart onto the same files (D5). The downtime is the gap between the v1 stop and the last route check.
+restart onto the same files. The downtime is the gap between the v1 stop and the last route check.
 Any failure puts v1 back: ``compose down`` ``cs-traefik`` (never ``-v``), then ``v1_start`` or a scoped
-``up`` per container, then a re-probe (part b's ``cutover.restore``). Names and counts only (S1).
+``up`` per container, then a re-probe (``cutover.restore``). Names and counts only.
 
-WP-187: the importable v1 file-provider routers of the plan (``edge.external``) become external routes
+the importable v1 file-provider routers of the plan (``edge.external``) become external routes
 (``auth none``, ``source migrate``) just before the built-in edge comes up, so the same apply serves
 them; their checks are logged, never fatal. A restore puts v1 back first, then deletes the rows the
 ledger lists as imported; a failure there is logged and noted, never in the way of v1's restore.
@@ -61,7 +61,7 @@ def http_status(address: str, port: int, host: str) -> int | None:
 
 
 def _routes(env: Env) -> list[str]:
-    """Return the hostnames the built-in edge serves for the apps the v1 routers served (WP-117).
+    """Return the hostnames the built-in edge serves for the apps the v1 routers served.
 
     An app counts when it is cut over (``configured``) and its deployment row's exposure is ``domain``:
     the row is what ``lifecycle.edge.edge_apps`` hands the renderer, so an app v2 keeps internal has no
@@ -76,7 +76,7 @@ def _routes(env: Env) -> list[str]:
             env.ctx.log(f"edge: {aid} was routed by v1; v2 keeps it internal (not probed)")
             continue
         m = rt.registry.get(aid)
-        # no domain at all: probe the bare label so a lost route still fails (the pre-WP-117 behaviour)
+        # no domain at all: probe the bare label so a lost route still fails (the earlier behaviour)
         out.append(lifecycle_edge.app_fqdn(rt, m) or f"{m.http_host}.{rt.settings.edge.domain}")
     return out
 
@@ -135,7 +135,7 @@ def _check_external(env: Env, hosts: list[str]) -> None:
 
 
 def pseudo_app(env: Env) -> dict[str, Any]:
-    """Describe the v1 edge as one app (main plus the dumper as a sidecar) for part b's restore."""
+    """Describe the v1 edge as one app (main plus the dumper as a sidecar) for its restore."""
     names = edge_names(env)
     base = next((a for a in env.plan.get("apps", []) if a["app_id"] == lifecycle_edge.TRAEFIK), {})
     return {
@@ -156,7 +156,7 @@ def cutover_edge(env: Env) -> None:
     t0 = clock()
     imported = import_external(env)  # rendered by the same apply that takes the ports
     ctx.step("start the built-in edge")
-    with ctx.locked(f"app:{lifecycle_edge.TRAEFIK}"):  # nested after network/edge: its up's reapply asserts it (WP-321)
+    with ctx.locked(f"app:{lifecycle_edge.TRAEFIK}"):  # nested after network/edge: its up's reapply asserts it
         lifecycle_edge.apply_edge(ctx)
     store = CertStore(rt)
     n = swap.current_version(store, DEFAULT)

@@ -1,4 +1,4 @@
-"""WP-156: the forced-connect probe script really runs; an empty skip list skips no interface.
+"""The forced-connect probe script really runs; an empty skip list skips no interface.
 
 The other verify tests stub ``_ns``, so the script itself never ran. On the gate host every sidecar row read
 "the bypass probe could not run": ``"".split(",")`` gave ``("",)`` and every interface name starts with "".

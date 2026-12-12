@@ -1,4 +1,4 @@
-"""The migration apply driver (MIGRATION section 5, WP-40).
+"""The migration apply driver.
 
 ``STEPS`` is the ordered step list; parts b-d add steps with ``register_step`` and the driver
 never changes. A step is ``Step(id, title, do, undo)`` where ``do(env)`` and ``undo(env)`` take an
@@ -31,7 +31,7 @@ KIND = "migrate.apply"
 LOCKS = ("network", "edge")
 RUN_IN_PROGRESS = ("an unfinished migration run exists for another report: resume it with --apply "
                    "(the report of the unfinished run is used), or roll back first")
-REPORT_USED = "this dry-run report was used by an earlier run: run the dry-run again"  # WP-123
+REPORT_USED = "this dry-run report was used by an earlier run: run the dry-run again"
 UNFINISHED = ("running", "stopped")  # a run that resumes; ``running`` without a job was interrupted
 
 

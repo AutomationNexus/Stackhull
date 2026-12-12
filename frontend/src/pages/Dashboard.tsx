@@ -1,7 +1,7 @@
-/* The dashboard as an operations overview (WP-56): counters, the host, the apps, what runs next and
+/* The dashboard as an operations overview: counters, the host, the apps, what runs next and
    what needs the operator. The page owns the reads — one `useApi` per route, all loaded once and
    refreshed on focus — and hands each panel its own. The only interval is `useHostStats`'s
-   `/api/system/stats` poll; `useSystemInfo` is WP-52's poller, reused for the job counts and the facts. */
+   `/api/system/stats` poll; `useSystemInfo` is the shell's poller, reused for the job counts and the facts. */
 import type { Schemas } from '../api/client'
 import { useApi } from '../api/useApi'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -18,7 +18,7 @@ import { HostPanel } from './dashboard/HostPanel'
 import { SchedulesPanel } from './dashboard/SchedulesPanel'
 
 const ACTIVITY_LIMIT = 10
-/** Every read on this page refreshes when the operator comes back to it (WP-328). */
+/** Every read on this page refreshes when the operator comes back to it. */
 const REFRESH_ON_FOCUS = { focusRefresh: true } as const
 
 export function Dashboard() {

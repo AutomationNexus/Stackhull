@@ -1,4 +1,4 @@
-"""WP-254: ``GET /api/stacks``, ``POST /api/stacks/{id}/install`` and the stack plan routes (D35).
+"""``GET /api/stacks``, ``POST /api/stacks/{id}/install`` and the stack plan routes.
 
 The roll-up tests run on the bundled catalog (real stack membership); the plan-flow tests mix it with the small fixture
 catalog (``base``, ``web`` requiring ``base``, ``solo``: all in the ``manage`` stack) where a ``requires`` is needed.
@@ -531,7 +531,7 @@ def test_the_wizards_actions_never_move_a_stack_plan(bundled, action):
     assert bundled.client().post(f"/api/stacks/plan/{action}").status_code == 202  # its own route does
 
 
-# -- WP-2: the stack install preview (host-port clashes before anything is queued) ----------------
+# -- the stack install preview (host-port clashes before anything is queued) ----------------
 
 
 def test_the_stack_preview_names_a_member_whose_web_port_is_taken(api):

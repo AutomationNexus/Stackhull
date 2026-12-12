@@ -1,10 +1,10 @@
-"""An install that takes over an external route's host, with an automatic rollback and an undo (WP-240).
+"""An install that takes over an external route's host, with an automatic rollback and an undo.
 
 ``take_over_route: <host>`` on an install saves the stored external route (the whole row, as JSON, in
 ``external_route_takeovers``), deletes it so the app may serve the same host, and, if anything fails afterwards,
 removes the half-installed app (its config and data stay) and puts the saved row back. A finished takeover can be
 undone for 7 days (``cs app takeover-undo``). Activity rows carry host names only; the backend URL stays in the
-saved row, never in a log (S1).
+saved row, never in a log.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""WP-11 part a: S3 - only the allowlisted routes skip auth; the local token's rules."""
+"""Only the allowlisted routes skip auth; the local token's rules."""
 
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ EXPECTED_PUBLIC = {
     ("GET", "/api/auth/setup"),
     ("POST", "/api/auth/setup"),
     ("POST", "/api/auth/login"),
-    ("POST", "/api/auth/login/totp"),  # WP-53a: public route, but it needs the challenge cookie
+    ("POST", "/api/auth/login/totp"),  # public route, but it needs the challenge cookie
     ("GET", "/api/auth/verify"),
-    ("GET", "/.well-known/acme-challenge/{token}"),  # WP-14b: the last S3 allowlist entry
+    ("GET", "/.well-known/acme-challenge/{token}"),  # the last allowlist entry
 }
 
 
@@ -47,12 +47,12 @@ def test_the_matrix_sees_the_part_a_routes():
     paths = {r.path for r in api_routes()}
     assert {"/api/health", "/api/system/info", "/api/system/doctor", "/api/activity"} <= paths
     assert {"/api/migrate/dry-run", "/api/migrate/dry-run/latest", "/api/migrate/dry-run/{report_id}",
-            "/api/migrate/v1"} <= paths  # WP-16b2: admin-session only, none of them public
+            "/api/migrate/v1"} <= paths  # admin-session only, none of them public
     assert {"/api/network/addresses", "/api/network/ports", "/api/network/ports/check",
             "/api/apps/{app_id}/options/network", "/api/apps/{app_id}/options/network/preview",
-            } <= paths  # WP-18b: admin-session only, none of them public
+            } <= paths  # admin-session only, none of them public
     assert {"/api/certs", "/api/certs/{name}", "/api/certs/assignments",
-            "/api/certs/assignments/{app}"} <= paths  # WP-62b: named certificates, none public
+            "/api/certs/assignments/{app}"} <= paths  # named certificates, none public
 
 
 def test_docs_are_not_exposed(cli):

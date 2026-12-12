@@ -1,4 +1,4 @@
-"""``exec`` routes: the shell ticket and the TTY WebSocket into a managed app container (S8, S9).
+"""``exec`` routes: the shell ticket and the TTY WebSocket into a managed app container.
 
 The WebSocket is a plain Starlette route, not a FastAPI one: the app-wide ``require_admin`` and
 ``require_csrf`` dependencies take a ``Request`` and cannot run on a WebSocket. Its handshake does

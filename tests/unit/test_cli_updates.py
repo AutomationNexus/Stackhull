@@ -1,4 +1,4 @@
-"""WP-209: ``cs updates ls | skip | hold | unhold | apply``."""
+"""``cs updates ls | skip | hold | unhold | apply``."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def test_allow_major_needs_confirmation_even_when_no_major_is_known(cli, capsys)
     assert APPLY[1] not in [c[1] for c in f.calls] and "--yes" in capsys.readouterr().err
     assert run_with(cli, f, "updates", "apply", "a", "--allow-major", "--yes") == 0
 
-def test_apply_an_unidentified_track_move_needs_allow_major_and_confirmation(cli, capsys):  # WP-205 R1
+def test_apply_an_unidentified_track_move_needs_allow_major_and_confirmation(cli, capsys):
     track = vrow(bump="track_manual", current_tag="latest")
     f = Fake({LIST: [jdoc([track])], APPLY: [jdoc({"job_ids": [5]}, 202)], **jobs(5)})
     assert run_with(cli, f, "updates", "apply", "a") == 1
@@ -92,7 +92,7 @@ def test_apply_an_unidentified_track_move_needs_allow_major_and_confirmation(cli
     assert json.loads(next(c for c in f.calls if c[1] == "/api/updates/apply")[3]) == {"app": "a", "allow_major": True}
 
 
-def test_cs_update_app_on_an_unidentified_track_names_the_exact_command(cli, capsys):  # WP-205 R1
+def test_cs_update_app_on_an_unidentified_track_names_the_exact_command(cli, capsys):
     track = vrow(bump="track_manual", current_tag="latest", available_digest=None)
     f = Fake({LIST: [jdoc([track])], APPLY: [jdoc({"job_ids": [5]}, 202)], **jobs(5)})
     assert run_with(cli, f, "update", "a", "--yes") == 1
@@ -110,7 +110,7 @@ def test_cs_updates_apply_names_the_exact_command_too(cli, capsys):
     assert "run cs updates apply a --allow-major" in capsys.readouterr().err
 
 
-# --- cs updates notes (WP-250) ------------------------------------------------------------------------------
+# --- cs updates notes ------------------------------------------------------------------------------
 
 NOTES = ("GET", "/api/updates/a/notes?container=main")
 READY = {"state": "ready", "reason": None, "source": "LinuxServer/docker-sonarr", "from_version": "4.0.1",
@@ -166,7 +166,7 @@ def test_notes_that_cannot_be_read_fail_with_the_reason(cli, capsys):
     assert "the notes are unavailable (the GitHub API's rate limit is reached)" in err
 
 
-# --- WP-349b: the tested ceiling ------------------------------------------------------------------------------
+# --- the tested ceiling ------------------------------------------------------------------------------
 
 UNT = {"ceiling": "1.2", "untested_tag": "1.3.0", "untested_version": "1.3.0", "untested_bump": "minor",
        "untested_since": "2026-12-01T00:00:00Z", "available_tag": None, "available_version": None, "bump": None}  # fmt: skip
@@ -177,9 +177,9 @@ def test_ls_says_a_newer_version_is_not_yet_validated_and_a_block_names_the_fix(
             vrow("c", ceiling="1.2", above_ceiling=True, current_tag="1.4.0")]  # fmt: skip
     assert run_with(cli, Fake({LIST: [jdoc(rows)]}), "updates", "ls") == 0
     out = capsys.readouterr().out
-    assert "untested: 1.3.0 (minor) is not yet validated by Stackhull (Stackhull has tested up to 1.2)" in out
-    assert "blocked: 3.0 needs a migration. Update Stackhull; a release that handles this raises the tested version." in out
-    assert "Stackhull has validated up to 1.2" in out
+    assert "untested: 1.3.0 (minor) is not yet validated by StackHull (StackHull has tested up to 1.2)" in out
+    assert "blocked: 3.0 needs a migration. Update StackHull; a release that handles this raises the tested version." in out
+    assert "StackHull has validated up to 1.2" in out
 
 
 def test_apply_an_untested_release_names_the_exact_command(cli, capsys):
@@ -214,5 +214,5 @@ def test_cs_update_names_the_untested_command_and_all_skips_it(cli, capsys):
     assert "cs updates apply a --allow-untested" in capsys.readouterr().err
     assert run_with(cli, f, "update", "--all", "--yes") == 0
     out = capsys.readouterr().out
-    assert "skip (untested)" in out and "1 newer version not yet validated by Stackhull" in out
+    assert "skip (untested)" in out and "1 newer version not yet validated by StackHull" in out
     assert APPLY[1] not in [c[1] for c in f.calls]

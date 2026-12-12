@@ -1,4 +1,4 @@
-"""Static address validation and allocation (WP-18a)."""
+"""Static address validation and allocation."""
 
 import ipaddress as ip
 
@@ -92,7 +92,7 @@ def test_ip_range_is_never_used():
 
 
 def test_auto_jumps_below_a_pool_in_the_upper_half():
-    # an extra network's operator-set pool may sit anywhere (WP-19); auto must not give up at it
+    # an extra network's operator-set pool may sit anywhere; auto must not give up at it
     s = space4(ip_range=ip.ip_network("172.30.0.128/25"))
     assert allocate_address(s, "v4", "w", "main", "auto") == "172.30.0.127"
 

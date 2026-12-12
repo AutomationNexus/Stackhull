@@ -1,4 +1,4 @@
-"""WP-138: a rollback puts the keys step 5's ``configure`` set in v1 Stalwart's ``config.toml`` back as step 0 archived them.
+"""A rollback puts the keys step 5's ``configure`` set in v1 Stalwart's ``config.toml`` back as step 0 archived them.
 
 Synthetic names and values only (example.com, 2001:db8::/32, RFC 1918); the fallback-admin secret is fake.
 """

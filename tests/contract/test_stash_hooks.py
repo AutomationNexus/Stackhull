@@ -1,4 +1,4 @@
-"""WP-27c: stash's seeded login (username + derived bcrypt hash) in ``config/config.yml``."""
+"""Stash's seeded login (username + derived bcrypt hash) in ``config/config.yml``."""
 
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def test_a_fresh_stash_gets_its_setup_then_the_login(pilot):
 
 
 def test_the_first_run_setup_carries_cs_login_and_the_seed_swaps_in_the_derived_hash(pilot):
-    """WP-261f: v0.32.0's SetupInput takes initialUsername/initialPassword; Stash hashes it with a salt of its own."""
+    """v0.32.0's SetupInput takes initialUsername/initialPassword; Stash hashes it with a salt of its own."""
     env = pilot("stash")
     env.stash.configured = False
     h = real_hash(env)

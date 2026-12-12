@@ -33,7 +33,7 @@ const drop = (es: Fake) => {
   es.readyState = 2
   act(() => { es.onerror?.() })
 }
-/** The reader gave up on the stream (WP-318): three unreadable frames in a row. */
+/** The reader gave up on the stream: three unreadable frames in a row. */
 const garble = (es: Fake) => act(() => {
   for (let i = 0; i < 3; i += 1) es.onmessage?.({ data: 'not json' } as MessageEvent<string>)
 })
@@ -98,13 +98,13 @@ test('a new job id starts a clean view', () => {
   expect(screen.getByRole('log').textContent).toBe('')
 })
 
-/** The text of each line in the job's log pane, in order (the pane renders one `.log-row` per line, WP-329). */
+/** The text of each line in the job's log pane, in order (the pane renders one `.log-row` per line). */
 const rows = () => [...screen.getByRole('log').querySelectorAll('.log-row')].map((r) => r.textContent)
 
 const bad = (es: { onmessage: ((e: MessageEvent<string>) => void) | null }, data = '{"type":"log"') =>
   act(() => es.onmessage?.({ data } as MessageEvent<string>))
 
-test('a malformed event is skipped and the view keeps updating (WP-318)', () => {
+test('a malformed event is skipped and the view keeps updating', () => {
   render(<JobView jobId={5} />)
   const es = ES.instances[0]
   act(() => es.emit({ type: 'log', line: 'one' }))
@@ -132,7 +132,7 @@ test('three bad events in a row close the stream and say so; a good one between 
   expect(es.close).toHaveBeenCalledOnce()
   frames.run()
   expect(rows()).toEqual(['ok']) // what was read stays
-  // WP-330b: a lost stream is now retried and then the job is polled, so the reader's reason is
+  // a lost stream is now retried and then the job is polled, so the reader's reason is
   // shown only after three failed checks (a refused session is still not retried). It says what
   // actually went wrong rather than the generic connection-lost text.
   await exhaust(garble)
@@ -294,7 +294,7 @@ test('a poll that works resets the count of failures', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Live log lost')
 })
 
-test('after the reader gives up on unreadable frames the job is polled until it ends (WP-318 give-up)', async () => {
+test('after the reader gives up on unreadable frames the job is polled until it ends (give-up)', async () => {
   fakeTimers()
   let state = 'running'
   stubFetch({ 'GET /api/jobs/2': () => res(job({ status: state, error: state === 'failed' ? 'bad image' : null })) })
@@ -384,7 +384,7 @@ test('unmounting while a reconnect is waiting never opens the stream again', asy
   expect(ES.instances).toHaveLength(1)
 })
 
-// Audit: `jobs.progress` is a column that defaults to 0, so a poll must not turn "never reported" into "0%".
+// `jobs.progress` is a column that defaults to 0, so a poll must not turn "never reported" into "0%".
 test('polled progress of 0 shows no meter for a job whose stream never reported any', async () => {
   fakeTimers()
   stubFetch({ 'GET /api/jobs/2': () => res(job({ progress: 0 })) })

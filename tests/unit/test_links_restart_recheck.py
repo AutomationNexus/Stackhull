@@ -1,4 +1,4 @@
-"""WP-346 (LIM-1): an app's auto links are re-checked after a start/restart/redeploy and after a crash restart."""
+"""An app's auto links are re-checked after a start/restart/redeploy and after a crash restart."""
 
 from __future__ import annotations
 
@@ -235,7 +235,7 @@ def test_a_second_crash_within_the_gap_waits_then_triggers(rt):
 def test_a_restart_cs_made_is_reseeded_by_the_listener(rt):
     rt.docker.set("linkapi", count=1)
     tick(rt)
-    rt.docker.set("linkapi", count=2)  # a crash before Stackhull restarted it
+    rt.docker.set("linkapi", count=2)  # a crash before StackHull restarted it
     _fire(rt, "app.restart")  # the listener queues its sync and re-seeds the baseline
     set_status(rt, "succeeded")
     before = len(syncs(rt))

@@ -1,4 +1,4 @@
-"""WP-312b part C: follow-ups to the WP-314 audit (fixed list, boot-safe, per-member busy, re-arm, notices)."""
+"""Follow-ups to the self-heal review (fixed list, boot-safe, per-member busy, re-arm, notices)."""
 
 from __future__ import annotations
 

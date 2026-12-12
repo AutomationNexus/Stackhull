@@ -1,4 +1,4 @@
-"""WP-125: the ownership passes chown each app's config top dir itself, and section 8 counts the same roots."""
+"""The ownership passes chown each app's config top dir itself, and section 8 counts the same roots."""
 
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ def test_section_8_scans_what_the_passes_chown(tmp_path, monkeypatch):
     cs = dryrun.pass_roots([{"config_mounts": {"a": str(cfg / "CrossSeed" / "config"), "b": str(cfg / "CrossSeed" / "cross-seeds")}}], settings)
     assert got[cs_top] == ("crossseed", [(cs_top, True, False), *((t, True, True) for t in sorted(cs[0]))])
     ag_top = os.path.realpath(cfg / "AdGuard")
-    assert got[ag_top][1] == [(str(cfg / "AdGuard" / "conf"), True, True), (str(cfg / "AdGuard" / "work"), True, True)]  # ADR-052: no top
+    assert got[ag_top][1] == [(str(cfg / "AdGuard" / "conf"), True, True), (str(cfg / "AdGuard" / "work"), True, True)]  # no top
 
 
 def test_section_8_drops_a_tree_nested_in_another(tmp_path, monkeypatch):
@@ -238,7 +238,7 @@ def test_a_top_is_chowned_itself_and_listed_for_the_revert(tmp_path, chowns):
     rows = change_list(env.ledger)
     st = os.lstat(top)
     assert {"root": top, "path": ".", "uid": st.st_uid, "gid": st.st_gid} in rows
-    # the rollback leaves 911:911 in place and points at this list for an exact manual revert (MIGRATION section 5)
+    # the rollback leaves 911:911 in place and points at this list for an exact manual revert
     out = rollback.summary(env.ledger)
     assert out["ownership"]["crossseed:7a"]["changed"] == 2 and out["ownership_list"].endswith(s7a.CHANGE_LIST)
     revert = {os.path.normpath(os.path.join(r["root"], r["path"])): (r["uid"], r["gid"]) for r in rows}

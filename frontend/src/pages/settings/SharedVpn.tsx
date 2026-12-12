@@ -13,7 +13,7 @@ import { VpnFields } from '../apps/fields/VpnFields'
 
 type Tunnel = Schemas['SharedVpnOut']
 
-/** The one shared VPN tunnel (ADR-074): its settings, its members, its state and its redeploy. */
+/** The one shared VPN tunnel: its settings, its members, its state and its redeploy. */
 export function SharedVpn() {
   const vpn = useApi<Tunnel>('/api/vpn')
   const [jobId, setJobId] = useState<number | null>(null)
@@ -91,7 +91,7 @@ function TunnelForm({ stored, onSaved }: { stored: Row; onSaved: (note: string |
   const [draft, setDraft] = useState(() => ({ ...vpnFrom(stored), enabled: true }))
   const [errors, setErrors] = useState<Errors>({})
   const [error, setError] = useState<string | null>(null)
-  const [lanConfirm, setLanConfirm] = useState<LanHold | null>(null) // WP-345b: a LAN subnet that holds the Stackhull network, and the body refused
+  const [lanConfirm, setLanConfirm] = useState<LanHold | null>(null) // a LAN subnet that holds the StackHull network, and the body refused
   const [saving, setSaving] = useState(false) // a save is in flight: the state disables the button, the ref also blocks a second submit in the same tick
   const inFlight = useRef(false)
   const lanRef = useRef<HTMLInputElement>(null) // focus goes back here when the LAN confirm is dismissed

@@ -1,4 +1,4 @@
-"""WP-260a: the ntfy bundled app (manifest, pin, compose, the two renders of ``server.yml``, the token it makes)."""
+"""The ntfy bundled app (manifest, pin, compose, the two renders of ``server.yml``, the token it makes)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from _render_helpers import ctx
 
 from stackhull.apps.registry import Registry
 from stackhull.apps.stacks import STACKS
+from stackhull.core import naming
 from stackhull.render.compose import render_app
 from stackhull.render.files import load_templates, render_files, render_text
 
@@ -49,7 +50,8 @@ def first_render():
 
 def hook_render(**over):
     """What the hook renders: the same template with ``admin_hash``, ``bot_hash`` and ``token`` passed in."""
-    variables = {"app": {"id": "ntfy"}, "admin_hash": HASH, "bot_hash": BOT, "token": "tk_" + "a" * 29, **over}
+    variables = {"app": {"id": "ntfy"}, "tag": naming.TAG, "admin_hash": HASH, "bot_hash": BOT,
+                 "token": "tk_" + "a" * 29, **over}  # fmt: skip
     return render_text(load_templates("ntfy")["server.yml"], variables, "ntfy", "server.yml.j2")
 
 
@@ -96,7 +98,7 @@ def test_the_secrets_are_a_preseeded_password_its_bcrypt_hash_and_the_token_the_
     assert (by["admin_password"].kind, by["admin_password"].harvest) == ("password", "preseed")
     assert (by["admin_password_hash"].kind, by["admin_password_hash"].algo) == ("derived", "bcrypt")
     assert by["admin_password_hash"].from_ == "admin_password"
-    assert by["token"].kind == "token" and by["token"].harvest != "preseed"  # a preseed would be Stackhull's own generator's
+    assert by["token"].kind == "token" and by["token"].harvest != "preseed"  # a preseed would be StackHull's own generator's
     assert not any(s.rotatable for s in by.values() if s.name in ("admin_password", "token"))
 
 
@@ -118,7 +120,7 @@ def test_the_install_render_is_the_safe_deny_all_config_with_the_admin_login_alo
     text = first_render()
     doc = yaml.safe_load(text)
     assert doc["auth-default-access"] == "deny-all" and doc["enable-login"] is True and doc["require-login"] is True
-    # WP-261b: no cs-bot (it would need a hash of its own), so no rule for it and no token; never the admin's hash twice
+    # no cs-bot (it would need a hash of its own), so no rule for it and no token; never the admin's hash twice
     assert doc["auth-users"] == ["admin:<secret:admin_password_hash>:admin"]
     assert "auth-access" not in doc and "auth-tokens" not in doc and "cs-bot" not in text and "tk_" not in text
 
@@ -147,7 +149,7 @@ def test_the_config_listens_for_a_proxy_on_a_domain_install_and_serves_metrics_o
 
 @pytest.mark.parametrize("exposure", ["lan", "internal", None])
 def test_behind_proxy_is_left_out_unless_traefik_is_in_front(exposure):
-    """WP-261c: a lan install publishes port 80 to ntfy itself; trusting X-Forwarded-For there lets a client lie."""
+    """A lan install publishes port 80 to ntfy itself; trusting X-Forwarded-For there lets a client lie."""
     over = {} if exposure is None else {"exposure": exposure}
     assert "behind-proxy" not in yaml.safe_load(hook_render(**over))
 

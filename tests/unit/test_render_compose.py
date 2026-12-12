@@ -56,13 +56,13 @@ def test_runs_as_variants():
 
 
 def test_sidecars_drop_every_capability_and_refuse_privilege_gain():
-    """WP-273a (audit L3): sidecars are hardened by default; main keeps what its image needs."""
+    """Sidecars are hardened by default; main keeps what its image needs."""
     s = doc()["services"]
     for side in ("goldenfix-worker", "goldenfix-redis"):
         assert s[side]["cap_drop"] == ["ALL"]
         assert s[side]["security_opt"] == ["no-new-privileges:true"]
         assert "read_only" not in s[side]  # opt-in: only an image known to write nothing outside its mounts
-    # WP-325: main gets no-new-privileges and a pids limit, never cap_drop
+    # main gets no-new-privileges and a pids limit, never cap_drop
     assert "cap_drop" not in s["goldenfix"] and s["goldenfix"]["security_opt"] == ["no-new-privileges:true"]
 
 
@@ -280,7 +280,7 @@ def test_config_dir_is_the_main_containers_first_config_mount():
 
 
 def test_extra_hosts_gateway_stays_core_on_a_stack_network_and_an_unshared_target_raises():
-    """WP-289: ``gateway`` is the core gateway even for a segmented app; a target not passed by the caller raises."""
+    """``gateway`` is the core gateway even for a segmented app; a target not passed by the caller raises."""
     d = doc(stack_net="cs-arr", app_addresses={"goldenprov": AppAddress("172.30.9.20")})
     assert d["services"]["goldenfix"]["extra_hosts"][:1] == ["host.example=172.30.0.1"]
     assert "prov.example=172.30.9.20" in d["services"]["goldenfix"]["extra_hosts"]

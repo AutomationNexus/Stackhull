@@ -1,4 +1,4 @@
-"""Which address families a name gets (ADR-085): AAAA from the host's v6, A only on proof the NAT reaches us."""
+"""Which address families a name gets: AAAA from the host's v6, A only on proof the NAT reaches us."""
 
 from __future__ import annotations
 

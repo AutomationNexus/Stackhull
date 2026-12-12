@@ -1,4 +1,4 @@
-/* WP-337(d): the stack plan banner is shown only while `show`, names the stack from the catalogue, and passes the
+/* the stack plan banner is shown only while `show`, names the stack from the catalogue, and passes the
    plan progress the reload/end callbacks it was given. */
 import { render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'

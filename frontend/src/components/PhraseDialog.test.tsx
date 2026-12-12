@@ -1,4 +1,4 @@
-/* WP-337(d): a typed phrase gates a destructive action; `requireExact` gates the button, and a failed submit
+/* a typed phrase gates a destructive action; `requireExact` gates the button, and a failed submit
    keeps the dialog (and its error) open instead of dismissing. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'

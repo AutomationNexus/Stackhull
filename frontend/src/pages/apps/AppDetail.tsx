@@ -23,7 +23,7 @@ const TABS = ['Overview', 'Settings', 'Connections', 'Credentials', 'Logs', 'Act
 type Tab = (typeof TABS)[number] | 'Shell'
 const OPEN = ['queued', 'running']
 
-/** The API may add a link to an app (ARCH section 12), as the dashboard's tiles read it: a full `url` or a LAN `lan_port`. */
+/** The API may add a link to an app, as the dashboard's tiles read it: a full `url` or a LAN `lan_port`. */
 type Linked = Schemas['AppDetail'] & { url?: string | null; lan_port?: number | null }
 const openLink = (app: Linked): string | null => tileLink(app)
 

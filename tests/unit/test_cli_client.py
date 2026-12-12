@@ -1,4 +1,4 @@
-"""WP-11 part c: the CLI's local-API client and the verbs that use it."""
+"""The CLI's local-API client and the verbs that use it."""
 
 from __future__ import annotations
 

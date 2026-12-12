@@ -1,4 +1,4 @@
-"""Tests for ``tools/ceiling_report.py`` (WP-349d): offline, fixture registry data.
+"""Tests for ``tools/ceiling_report.py``: offline, fixture registry data.
 
 The logic tests use a duck-typed fake registry, so they never depend on the
 catalog. One integration test calls the real ``Registry.load()``: it reads only
@@ -23,7 +23,7 @@ TOOL = ROOT / "tools" / "ceiling_report.py"
 
 
 def _load_tool():
-    spec = importlib.util.spec_from_file_location("wp349d_ceiling_report", TOOL)
+    spec = importlib.util.spec_from_file_location("ceiling_report_under_test", TOOL)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # dataclasses resolve the class's module through sys.modules
     spec.loader.exec_module(module)

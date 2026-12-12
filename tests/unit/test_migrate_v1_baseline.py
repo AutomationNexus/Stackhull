@@ -1,4 +1,4 @@
-"""WP-134: a v1 app that was unhealthy before the migration (baseline, rollback probe, dry-run warning)."""
+"""A v1 app that was unhealthy before the migration (baseline, rollback probe, dry-run warning)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-/* Logs (WP-340b): the daemon journal and any installed app's containers in one explorer. One EventSource at a
+/* Logs: the daemon journal and any installed app's containers in one explorer. One EventSource at a
    time: the stream is keyed by every control that shapes its address, so a change closes the old connection and
    opens a fresh one from an empty log (the same pattern as an app's Logs tab). */
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'

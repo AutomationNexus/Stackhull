@@ -1,4 +1,4 @@
-"""WP-29a: ``derived`` secrets, their hash helpers and ``ensure_derived`` (ARCH section 6)."""
+"""``derived`` secrets, their hash helpers and ``ensure_derived``."""
 
 from __future__ import annotations
 

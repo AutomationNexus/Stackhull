@@ -1,4 +1,4 @@
-"""WP-35a: the S12 guardrails, the confirmation contract (custom.unconfirmed), the install 409 and the _prepare re-check."""
+"""The guardrails, the confirmation contract (custom.unconfirmed), the install 409 and the _prepare re-check."""
 
 from __future__ import annotations
 

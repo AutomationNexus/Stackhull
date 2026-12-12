@@ -1,4 +1,4 @@
-"""What every sender shares: the message, the result, and a token-safe HTTP POST (S1, S18).
+"""What every sender shares: the message, the result, and a token-safe HTTP POST.
 
 Exceptions are classified, never formatted: an HTTP library puts the request URL (a Discord
 webhook, a Telegram bot token) into its messages, so no ``str(exc)`` leaves this module.

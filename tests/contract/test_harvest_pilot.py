@@ -1,4 +1,4 @@
-"""WP-21b: the pilot's harvest hooks (preseed, readback, rotate) and the secret-hygiene checks."""
+"""The pilot's harvest hooks (preseed, readback, rotate) and the secret-hygiene checks."""
 
 from __future__ import annotations
 
@@ -89,9 +89,9 @@ def test_an_existing_hash_with_no_stored_password_fails_with_the_hint(pilot):
 
 
 def test_hook_writes_stay_inside_the_declared_key_set(pilot):
-    """WP-63: preseed writes only the declared ``WebUI``/``Downloads`` keys, ``configure`` only creates
+    """Preseed writes only the declared ``WebUI``/``Downloads`` keys, ``configure`` only creates
     the missing categories, turns ``auto_tmm_enabled`` on and records Traefik's subnets as reverse proxies
-    (WP-298), and ``adopt`` never touches the conf.
+    and ``adopt`` never touches the conf.
     The operator's unrelated performance keys are byte-identical throughout.
 
     The AutoRun slot is pinned the same way in ``test_qbittorrent_webhook_sink.py``: right after a
@@ -117,7 +117,7 @@ def test_hook_writes_stay_inside_the_declared_key_set(pilot):
     cats = env.rt.settings.media.categories
     assert phase(env, "qbittorrent", "configure", mode="reconcile").ok
     assert env.qb.categories == {c: f"/homeserver/data/torrents/{c}" for c in cats}  # categories only, never a save path edit
-    # one createCategory per missing category, one setPreferences for TMM, one for the reverse-proxy pair (WP-298)
+    # one createCategory per missing category, one setPreferences for TMM, one for the reverse-proxy pair
     assert env.qb.writes == len(cats) + 2
     assert env.qb.prefs == {"autorun_enabled": False, "autorun_program": "", "auto_tmm_enabled": True,
                             "web_ui_reverse_proxy_enabled": True,

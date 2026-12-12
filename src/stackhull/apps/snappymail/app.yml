@@ -15,7 +15,7 @@ containers:
         repo: the-djmaze/snappymail
     runs_as: image
     web_port: 8888
-    # php-fpm listens on 9000 (the image's php-fpm.conf and nginx's fastcgi_pass, no env), so it cannot move (WP-89)
+    # php-fpm listens on 9000 (the image's php-fpm.conf and nginx's fastcgi_pass, no env), so it cannot move
     listens: [9000]
     mounts:
       - { kind: config, target: /var/lib/snappymail }
@@ -25,7 +25,7 @@ capabilities: [vpn]
 exposure: { default: domain, allowed: [internal, lan, domain], needs_https: true }
 auth: { default: app }
 own_login: true
-# WP-261i review: its login is CS's harvested first admin, so it starts behind the CS sign-in; a harvest that never
+# its login is CS's harvested first admin, so it starts behind the CS sign-in; a harvest that never
 # found the password leaves `login_check` short of "on", the CS sign-in stays on and doctor says `auth.login_policy`
 login_policy: true
 login_check: hook
@@ -33,7 +33,7 @@ health: { http: { container: main, port: 8888, path: /, expect: [200] } }
 consumes:
   - { capability: mail-server, need: optional, cardinality: one, prefer: [stalwart] }
 secrets:
-  # WP-261i: the first admin password SnappyMail writes to _data_/_default_/admin_password.txt; `harvest` reads it once
+  # the first admin password SnappyMail writes to _data_/_default_/admin_password.txt; `harvest` reads it once
   # (none: no compose field, and an install whose password the operator already changed has no file to read)
   - { name: admin_password, kind: password, harvest: none }
 auto_update: { default: true }

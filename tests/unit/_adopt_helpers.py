@@ -1,4 +1,4 @@
-"""Synthetic host tree for the ``cs adopt`` tests (WP-3): a CS 1.x install plus the --no-start one."""
+"""Synthetic host tree for the ``cs adopt`` tests: a CS 1.x install plus the --no-start one."""
 
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ def build(
     port: int = 8800, v1: bool = False, state_outside: bool = False,
     exec_start: str | None = None, target_exec: bool = True, prep: bool = True,
 ) -> Host:  # fmt: skip
-    """Create a CS 1.x tree and the preparatory Stackhull install under ``tmp_path``."""
+    """Create a CS 1.x tree and the preparatory StackHull install under ``tmp_path``."""
     root = tmp_path
     var_lib = root / "var/lib"
     state = root / "srv/csdata" if state_outside else var_lib / "cognitivesystems"
@@ -152,7 +152,7 @@ def build(
     target_unit = root / "etc/systemd/system/stackhull.service"
     bin_dir = root / "usr/local/bin"
     exec_path = opt / "current/bin/cs"
-    target_exec_path = target_opt / "current/bin/cs"
+    target_exec_path = target_opt / "current/bin/stackhull"
 
     (root / "run/systemd/system").mkdir(parents=True, exist_ok=True)
     state.mkdir(parents=True, exist_ok=True)
@@ -199,14 +199,14 @@ def build(
         unit_name="cognitivesystems.service",
         unit=unit,
         etc=etc,
-        cs_toml=etc / "cs.toml",
+        config_path=etc / "cs.toml",
         state=state,
         opt=opt,
         exec_path=exec_path,
         bin_cs=bin_dir / "cs",
         alias=bin_dir / "cognitivesystems",
         target_etc=target_etc,
-        target_cs_toml=target_etc / "cs.toml",
+        target_config_path=target_etc / "cs.toml",
         target_state=target_state,
         target_unit=target_unit,
         target_exec=target_exec_path,

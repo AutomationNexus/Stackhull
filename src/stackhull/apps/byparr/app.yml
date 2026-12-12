@@ -17,7 +17,7 @@ containers:
     web_port: 8191
     shm_size: 2gb
     # the image HEALTHCHECK runs every 15 min and its first check precedes the app's start, so the container stays
-    # `starting` long past the health gate (M4 gate run 8 pre-check); the /health probe below is the signal (ADR-053)
+    # `starting` long past the health gate (seen on a real host); the /health probe below is the signal
     image_healthcheck: disable
     # the image reads only its own settings class (pydantic, unknown names ignored): LOG_LEVEL is the one set here, and
     # it writes nothing that needs a mount (v3.1.1 has no screenshot, LOG_HTML or CAPTCHA_SOLVER setting)
@@ -30,8 +30,8 @@ provides:
   - { capability: cf-solver, port: 8191 }
 auto_update: { default: true }
 v1: { container_names: [Byparr] }
-# on the shared VPN trawl keeps 8191 and flaresolverr takes 8195 (ADR-077)
+# on the shared VPN trawl keeps 8191 and flaresolverr takes 8195
 vpn_shared: { ports: { 8191: 8196 }, env: { PORT: "8196" } }
 
-# switchable group (D27): the solvers coexist, so the group is not exclusive
+# switchable group: the solvers coexist, so the group is not exclusive
 switch: { group: cf-solver, exclusive: false, from: { flaresolverr: {} } }

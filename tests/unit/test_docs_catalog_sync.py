@@ -1,4 +1,4 @@
-"""WP-261e: the app tables and counts in docs/capabilities.md and docs/apps.md stay in step with the code.
+"""The app tables and counts in docs/capabilities.md and docs/apps.md stay in step with the code.
 
 The docs are read as text. A failure names the doc, what it says and what the catalog has, so the fix is the doc
 (never the code).
@@ -140,7 +140,7 @@ def test_apps_md_has_an_entry_for_every_bundled_app(bundled):
             assert re.search(rf"\b{re.escape(m.name)}\b", text), f"{APPS_MD} never mentions the built-in {m.name}"
 
 
-# -- the no-domain section of docs/apps.md (WP-262) ------------------------------------------------
+# -- the no-domain section of docs/apps.md ------------------------------------------------
 
 
 def _no_domain_bullets() -> list[str]:
@@ -169,12 +169,12 @@ def test_no_domain_needs_a_domain_apps_match_the_code(bundled):
 
 
 def test_no_domain_lan_without_login_apps_match_the_code(bundled):
-    bullet = next((b for b in _no_domain_bullets() if "skips the Stackhull login" in b), None)
-    assert bullet, f"{APPS_MD} 'No domain yet?' lost its 'A LAN port skips the Stackhull login' bullet"
+    bullet = next((b for b in _no_domain_bullets() if "skips the StackHull login" in b), None)
+    assert bullet, f"{APPS_MD} 'No domain yet?' lost its 'A LAN port skips the StackHull login' bullet"
     real = {i for i, a in bundled.items()
             if a.group != "builtin" and ed.lan_without_login(a, ed.install_exposure(a, NO_DOMAIN))}  # fmt: skip
     if not real:
-        # WP-261i: no bundled app without its own login may take a LAN port, so the bullet names none.
+        # no bundled app without its own login may take a LAN port, so the bullet names none.
         assert not re.search(r"\btoday [A-Z]", bullet), (
             f"{APPS_MD} 'No domain yet?' names apps as 'no login on your LAN', but exposure_default."
             f"lan_without_login gives none")  # fmt: skip
@@ -194,7 +194,7 @@ def _today_apps(bullet: str, bundled) -> set[str]:
 
 
 def test_no_domain_first_visitor_admin_apps_match_the_manifests(bundled):
-    """WP-261c: the apps whose first visitor becomes the administrator are the ones the manifests flag."""
+    """The apps whose first visitor becomes the administrator are the ones the manifests flag."""
     bullet = next((b for b in _no_domain_bullets() if b.startswith("A **LAN port can hand the administrator")), None)
     assert bullet, f"{APPS_MD} 'No domain yet?' lost its 'hand the administrator to the first visitor' bullet"
     real = {i for i, a in bundled.items() if a.first_visitor_admin}
@@ -203,7 +203,7 @@ def test_no_domain_first_visitor_admin_apps_match_the_manifests(bundled):
 
 
 def test_no_domain_needs_https_apps_match_the_manifests(bundled):
-    """WP-261c: the apps a LAN port can reach only over plain http and that want https."""
+    """The apps a LAN port can reach only over plain http and that want https."""
     bullet = next((b for b in _no_domain_bullets() if b.startswith("A **LAN port is plain http**")), None)
     assert bullet, f"{APPS_MD} 'No domain yet?' lost its 'A LAN port is plain http' bullet"
     real = {i for i, a in bundled.items() if a.exposure.needs_https and "lan" in a.exposure.allowed}
@@ -213,7 +213,7 @@ def test_no_domain_needs_https_apps_match_the_manifests(bundled):
 
 def test_no_domain_says_what_the_acknowledgement_is_and_names_the_three_risks():
     body = section(read("apps.md"), "## No domain yet?", "\n## ")
-    assert "### Acknowledging a risky install" in body and "--yes-risk" in body and "--yes-lan-risk" in body  # WP-261g
+    assert "### Acknowledging a risky install" in body and "--yes-risk" in body and "--yes-lan-risk" in body
     for code in ed.RISK_CODES:
         assert f"`{code}`" in body, f"{APPS_MD} 'No domain yet?' does not name the {code} risk"
     for route in ("/api/apps/{id}/install", "/api/stacks/{id}/install", "/api/system/setup/install/start"):
@@ -230,7 +230,7 @@ def test_every_capability_is_in_capabilities_md():
 
 
 def test_capabilities_metrics_row_lists_every_provider():
-    """WP-267: the row is the reader's map of who Prometheus scrapes, so a new provider (or a dropped one) must show."""
+    """The row is the reader's map of who Prometheus scrapes, so a new provider (or a dropped one) must show."""
     row = next(line for line in read("capabilities.md").splitlines() if line.startswith("| `metrics` |"))
     providers = {p.strip() for p in row.split("|")[3].split("→")[0].split(",")}
     real = set(Registry.load().providers_of(Capability.METRICS))

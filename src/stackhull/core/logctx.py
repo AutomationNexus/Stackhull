@@ -1,4 +1,4 @@
-"""Structured log context (WP-338): job, kind, app and request id on every daemon log line.
+"""Structured log context: job, kind, app and request id on every daemon log line.
 
 Four ContextVars hold the fields; ``ContextFilter`` stamps them on each record as ``record.cs_ctx``
 (``""`` when nothing is set, so a line with no context is byte-identical to the plain format).

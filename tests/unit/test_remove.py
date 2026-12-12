@@ -1,4 +1,4 @@
-"""WP-08b: remove takes down only cs-<id>; config, data, secrets and the network are kept."""
+"""Remove takes down only cs-<id>; config, data, secrets and the network are kept."""
 
 from __future__ import annotations
 

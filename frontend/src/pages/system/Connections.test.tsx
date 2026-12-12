@@ -57,7 +57,7 @@ test('each cell carries a status dot toned by the status, beside the status word
   expect(within(sonarr).getByText('ok')).toBeInTheDocument()
 })
 
-test('WP-120: a link deferred by WP-116 reads "deferred", not "pending"; a plain pending link stays pending', async () => {
+test('a link deferred to the first update reads "deferred", not "pending"; a plain pending link stays pending', async () => {
   stubFetch({ 'GET /api/links': res([link(1, 'maintainerr', 'sonarr', 'pending', 'auto', DEFERRED), link(2, 'radarr', 'prowlarr', 'pending')]) })
   show()
   const m = within((await screen.findByRole('link', { name: 'maintainerr' })).closest('tr')!)

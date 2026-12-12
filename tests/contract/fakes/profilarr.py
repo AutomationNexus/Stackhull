@@ -5,7 +5,7 @@ the delete path against v2.3.1: ``docs/api/v1/schemas/arr.yaml`` marks ``id`` a 
 instance, and ``src/routes/arr/+page.server.ts`` reads the ``id`` form field, deletes, and redirects 303 to ``/arr``
 (404 when the instance is already gone, 400 without an id). The ``/arr/new`` action needs the ``Origin`` header
 and a session cookie, like a SvelteKit form action. Every form POST is CSRF-checked like SvelteKit's: ``Host`` must be the
-authority of ``Origin`` (the transport dials the bridge IP, so the hook sets ``Host`` itself; proven on the VM, WP-38b).
+authority of ``Origin`` (the transport dials the bridge IP, so the hook sets ``Host`` itself; proven on the VM).
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ class FakeProfilarr:
         return self._r(404)
 
     def _databases(self, method, p, headers, body):
-        """``/api/v1/databases``: the reply carries ``hasPat``, never the token (expected shape, WP-38 proves it)."""
+        """``/api/v1/databases``: the reply carries ``hasPat``, never the token (expected shape)."""
         if headers.get("X-Api-Key") != self.key:
             return self._r(401)
         if method == "GET" and p == "/api/v1/databases":

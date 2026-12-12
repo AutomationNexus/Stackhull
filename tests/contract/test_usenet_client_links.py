@@ -1,8 +1,8 @@
-"""WP-265: sonarr, radarr, lidarr and whisparr <- sabnzbd (``usenet-client``) against the in-process fakes.
+"""Sonarr, radarr, lidarr and whisparr <- sabnzbd (``usenet-client``) against the in-process fakes.
 
 The consumer hooks differ only in the category each one asks for; the field that carries it (``tvCategory``,
 ``movieCategory``, ``musicCategory``) is read from the app's own ``downloadclient/schema``, never guessed. The Sonarr
-field names were captured from the pinned image in the WP-265 smoke; the other three schemas are modelled on it.
+field names were captured from the pinned image in a smoke run; the other three schemas are modelled on it.
 """
 
 from __future__ import annotations

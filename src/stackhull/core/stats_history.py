@@ -1,4 +1,4 @@
-"""The 60-second host and per-container stats history (v1.5 M4).
+"""The 60-second host and per-container stats history.
 
 The live ``GET /api/system/stats`` route answers from a lazy sampler that only runs while somebody
 polls. This module is the durable half: the ``system.stats_sample`` schedule takes one

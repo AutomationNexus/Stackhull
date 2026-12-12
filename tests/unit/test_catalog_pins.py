@@ -1,4 +1,4 @@
-"""The bundled catalog pins every container to an exact version and declares how to find newer ones (WP-210)."""
+"""The bundled catalog pins every container to an exact version and declares how to find newer ones."""
 
 import re
 from importlib import resources
@@ -28,10 +28,10 @@ CONTAINERS = [
 NO_UPDATE_BLOCK = {
     "whisparr/main": "hotio's `v2-2.3.0-release.455` carries a `v2-` prefix the version parser cannot read; digest-only",
     "immich/database": "the immich vectorchord/pgvectors Postgres tag (14-vectorchord0.4.3-pgvectors0.2.0) is not a "
-                       "version of one series; pinned by tag with auto_update off, digest-only (WP-271)",
+                       "version of one series; pinned by tag with auto_update off, digest-only",
 }
 
-# a container with no update block gets no R5 floating-tag guard, so only its own manifest flag keeps the
+# a container with no update block gets no floating-tag guard, so only its own manifest flag keeps the
 # schedule off its digest; an exception must say why the tag is safe to move
 NO_UPDATE_BLOCK_AUTO = {
     "whisparr/main": "the hotio release tag is a fixed build re-pushed, not an untested rolling build",
@@ -95,8 +95,8 @@ def test_betterdesk_images_share_one_pin():
     assert by["betterdesk/main"].update == by["betterdesk/server"].update
 
 
-# WP-349: every container with an update block names the newest upstream line Stackhull has tested (its ceiling), or says why
-# none applies. The exempt set is the whole list; adding to it is a reviewed, deliberate act (D8).
+# every container with an update block names the newest upstream line StackHull has tested (its ceiling), or says why
+# none applies. The exempt set is the whole list; adding to it is a reviewed, deliberate act.
 CEILING_EXEMPT = {
     "chrome/main": "rolling browser build",
     "firefox/main": "rolling browser build",

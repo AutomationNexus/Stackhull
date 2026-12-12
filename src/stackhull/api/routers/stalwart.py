@@ -1,10 +1,10 @@
-"""``/api/stalwart/upgrade``: the 0.15.5 -> 1.2.x upgrade (WP-215e, D32/D33).
+"""``/api/stalwart/upgrade``: the 0.15.5 -> 1.2.x upgrade.
 
-Deprecated aliases (WP-233b) of ``/api/apps/stalwart/generation-upgrade*`` (``generation_upgrade``): they share
+Deprecated aliases of ``/api/apps/stalwart/generation-upgrade*`` (``generation_upgrade``): they share
 its code and keep their response shapes, so the current frontend works unchanged.
 
 ``GET .../preflight`` runs P0 (the framework's checks and Stalwart's, no mutation) and shows the newest run's row.
-``POST`` queues ``app.generation_upgrade`` (stalwart, to generation 1; WP-233a retired ``stalwart.upgrade``)
+``POST`` queues ``app.generation_upgrade`` (stalwart, to generation 1; it replaces the retired ``stalwart.upgrade``)
 behind a recent re-auth and the typed phrase, like the migration finalize; ``POST .../rollback`` queues its
 rollback (only after a cutover: it goes through ``backup.restore`` of the P1 snapshot, and mail received on 1.x
 since the cutover is lost).

@@ -1,4 +1,4 @@
-"""Copies that never set a setuid, setgid or sticky bit (ARCH section 2, WP-113).
+"""Copies that never set a setuid, setgid or sticky bit.
 
 The manager unit runs with ``RestrictSUIDSGID=yes``: its seccomp filter fails every ``chmod`` whose
 mode holds ``S_ISUID`` or ``S_ISGID`` with EPERM. ``shutil.copytree``, ``copy2`` and ``copystat``

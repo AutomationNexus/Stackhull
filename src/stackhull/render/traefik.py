@@ -1,4 +1,4 @@
-"""Pure render of Traefik's static config and dynamic files (ARCH sections 3, 12, 13).
+"""Pure render of Traefik's static config and dynamic files.
 
 Nothing here touches Docker, the network or the disk. Every dynamic file is a pydantic model
 validated before use, and ``render_edge`` returns the whole file set or raises
@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 from stackhull.apps.manifest import AppManifest
 from stackhull.core.settings import PING_PORT, TRAEFIK_DASHBOARD_HOST, Settings
 from stackhull.net.network import trusted_cidrs
+from stackhull.core import naming
 
 __all__ = [
     "DASHBOARD_FILE",
@@ -44,16 +45,18 @@ STATIC_FILE = "static.yml"
 # own defaults (60 s read, 180 s idle) end a large upload that outlasts a minute (a video sent to Immich) with a 499.
 RESPONDING_TIMEOUTS = {"readTimeout": "600s", "idleTimeout": "600s"}
 MIDDLEWARES_FILE = "_middlewares.yml"
-HSTS_NAME = "cs-hsts"
+HSTS_NAME = naming.EDGE_HSTS
 HSTS_SECONDS = 31536000  # Traefik adds the header on TLS requests only, so the plain-http entrypoint never carries it
-_HSTS = f"{HSTS_NAME}@file"
-PING_ALLOW = "cs-ping-allow@file"  # the ``ping`` entrypoint's source filter (WP-326)
+_HSTS = naming.file_ref(HSTS_NAME)
+_SSO_REF = naming.file_ref(naming.EDGE_SSO)
+_STRIP_REF = naming.file_ref(naming.EDGE_STRIP)
+PING_ALLOW = naming.file_ref(naming.EDGE_PING_ALLOW)
 _LOOPBACK = ("127.0.0.1/32", "::1/128")
 EDGE_FILE = "_edge.yml"
 TCP_FILE = "_tcp.yml"
 EXTERNAL_FILE = "_external.yml"
-DASHBOARD_FILE = "_dashboard.yml"  # WP-261h: rendered only while edge.traefik_dashboard is on
-DASHBOARD_ROUTER = "cs-traefik-dashboard"
+DASHBOARD_FILE = "_dashboard.yml"  # rendered only while edge.traefik_dashboard is on
+DASHBOARD_ROUTER = naming.EDGE_TRAEFIK_DASHBOARD
 HTTP_ENTRYPOINTS = ("web", "websecure")
 _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _BAD_PATH = re.compile(r"[`\"'\\\s\x00-\x1f\x7f]")
@@ -84,7 +87,7 @@ class RedirectScheme(_M):
 
 
 class IPAllowList(_M):
-    """The source filter of the ``ping`` entrypoint (WP-326): the TCP peer, never a forwarded header."""
+    """The source filter of the ``ping`` entrypoint: the TCP peer, never a forwarded header."""
 
     sourceRange: tuple[str, ...]
 
@@ -215,7 +218,7 @@ class DynamicFile(_M):
 class AppEdge:
     """One installed app as the edge sees it.
 
-    ``cert_domain`` is the base domain of the certificate the app is assigned to (WP-62a):
+    ``cert_domain`` is the base domain of the certificate the app is assigned to:
     ``None`` means the panel's ``edge.domain``. The panel host always stays on ``default``.
     """
 
@@ -223,7 +226,7 @@ class AppEdge:
     exposure: str
     auth_mode: str
     cert_domain: str | None = None
-    extra_hosts: tuple[str, ...] = ()  # group name and aliases (WP-220c), labels on the same domain
+    extra_hosts: tuple[str, ...] = ()  # group name and aliases, labels on the same domain
 
 
 @dataclass(frozen=True)
@@ -261,7 +264,7 @@ def _app_domain(app: AppEdge, fallback: str) -> str:
 
 
 def app_hosts(manifest: AppManifest) -> list[str]:
-    """Host labels of an app: its route host, then ``routes.http.additional_hosts`` (WP-30)."""
+    """Host labels of an app: its route host, then ``routes.http.additional_hosts``."""
     http = manifest.routes.http
     extra = http.additional_hosts if http else ()
     return [manifest.http_host, *extra]
@@ -286,7 +289,7 @@ def _raw_routes(settings: Settings, apps: Sequence[AppEdge]) -> list[tuple[AppMa
     """Return the raw routes that render now.
 
     Only while ``edge.raw_tcp`` is on, the app is on the domain and its effective auth mode is ``app`` (a raw
-    route has no Stackhull sign-in, so its own login is the only gate).
+    route has no StackHull sign-in, so its own login is the only gate).
     """
     if not settings.edge.raw_tcp:
         return []
@@ -304,12 +307,12 @@ def tcp_in_use(settings: Settings, apps: Sequence[AppEdge]) -> dict[str, int]:
 
 
 def dashboard_on(settings: Settings) -> bool:
-    """Whether the Traefik dashboard is rendered (WP-261h, S14): the setting is on and a domain is set."""
+    """Whether the Traefik dashboard is rendered: the setting is on and a domain is set."""
     return bool(settings.edge.traefik_dashboard and settings.edge.domain)
 
 
 def render_static(settings: Settings, tcp: Mapping[str, int] | None = None) -> bytes:
-    """Render ``static.yml``: no Docker provider, no API, no dashboard (S14), Prometheus metrics on ``ping``.
+    """Render ``static.yml``: no Docker provider, no API, no dashboard, Prometheus metrics on ``ping``.
 
     ``web`` and ``websecure`` carry ``RESPONDING_TIMEOUTS``; ``ping`` and the TCP entrypoints keep Traefik's own.
 
@@ -329,7 +332,7 @@ def render_static(settings: Settings, tcp: Mapping[str, int] | None = None) -> b
         {
             **api,
             "entryPoints": {
-                # WP-326 (NET-9): /ping and /metrics answer loopback, the core gateways and ``cs-observe`` only
+                # /ping and /metrics answer loopback, the core gateways and ``cs-observe`` only
                 "ping": {"address": f":{PING_PORT}", "http": {"middlewares": [PING_ALLOW]}},
                 "web": entry(":80"),
                 "websecure": entry(":443"),
@@ -337,7 +340,7 @@ def render_static(settings: Settings, tcp: Mapping[str, int] | None = None) -> b
             },
             "global": {"checkNewVersion": False, "sendAnonymousUsage": False},
             "log": {"level": "ERROR"},
-            # WP-257: Prometheus text on the internal ``ping`` entrypoint (``/metrics`` beside ``/ping``), never
+            # Prometheus text on the internal ``ping`` entrypoint (``/metrics`` beside ``/ping``), never
             # published on the host. Router names carry the operator's hostnames, so only service labels are on.
             "metrics": {"prometheus": {
                 "entryPoint": "ping", "addRoutersLabels": False, "addServicesLabels": True,
@@ -363,9 +366,9 @@ def _middlewares(settings: Settings, manager: tuple[str, int], ping_sources: Seq
     return DynamicFile(
         http=Http(
             middlewares={
-                "cs-sso": auth(base),
-                "cs-strip": auth(base + "?mode=strip"),
-                "cs-https-redirect": Middleware(redirectScheme=redirect),
+                naming.EDGE_SSO: auth(base),
+                naming.EDGE_STRIP: auth(base + "?mode=strip"),
+                naming.EDGE_HTTPS_REDIRECT: Middleware(redirectScheme=redirect),
                 HSTS_NAME: Middleware(headers=Headers(stsSeconds=HSTS_SECONDS)),
                 PING_ALLOW.partition("@")[0]: Middleware(
                     ipAllowList=IPAllowList(sourceRange=tuple(sorted({*_LOOPBACK, *ping_sources})))
@@ -380,32 +383,32 @@ def _edge(settings: Settings, manager: tuple[str, int]) -> DynamicFile:
     return DynamicFile(
         http=Http(
             routers={
-                "cs-redirect": Router(
+                naming.EDGE_REDIRECT: Router(
                     entryPoints=("web",), rule="PathPrefix(`/`)", priority=1,
-                    middlewares=("cs-https-redirect@file",), service="noop@internal",
+                    middlewares=(naming.file_ref(naming.EDGE_HTTPS_REDIRECT),), service="noop@internal",
                 ),
-                "cs-acme": Router(
+                naming.EDGE_ACME: Router(
                     entryPoints=("web",), rule=f"PathPrefix(`{_ACME_PREFIX}`)",
-                    priority=10000, service="cs-manager@file",
+                    priority=10000, service=naming.file_ref(naming.EDGE_MANAGER),
                 ),
-                "cs-panel": Router(
+                naming.EDGE_PANEL: Router(
                     entryPoints=("websecure",), rule=f"Host(`{panel}.{_domain(settings)}`)",
-                    service="cs-manager@file", tls={}, middlewares=(_HSTS,),
+                    service=naming.file_ref(naming.EDGE_MANAGER), tls={}, middlewares=(_HSTS,),
                 ),
             },
-            services={"cs-manager": _service(f"http://{manager[0]}:{manager[1]}")},
+            services={naming.EDGE_MANAGER: _service(f"http://{manager[0]}:{manager[1]}")},
         )
     )
 
 
 def _dashboard(settings: Settings) -> DynamicFile:
-    """Return the one router to ``api@internal`` (WP-261h): ``traefik.<domain>`` on HTTPS behind ``cs-sso`` alone."""
+    """Return the one router to ``api@internal``: ``traefik.<domain>`` on HTTPS behind ``cs-sso`` alone."""
     return DynamicFile(
         http=Http(
             routers={
                 DASHBOARD_ROUTER: Router(
                     entryPoints=("websecure",), rule=f"Host(`{TRAEFIK_DASHBOARD_HOST}.{_domain(settings)}`)",
-                    priority=100, tls={}, middlewares=(_HSTS, "cs-sso@file"), service="api@internal",
+                    priority=100, tls={}, middlewares=(_HSTS, _SSO_REF), service="api@internal",
                 ),
             }
         )
@@ -432,7 +435,7 @@ def _bypass_rule(app: AppEdge, hosts: str) -> str:
 
 def _app_file(app: AppEdge, domain: str) -> DynamicFile:
     m = app.manifest
-    mode = m.effective_auth_mode(app.auth_mode)  # a pre-WP-244 SSO variant resolves to the app's SSO mode
+    mode = m.effective_auth_mode(app.auth_mode)  # an older SSO variant resolves to the app's SSO mode
     if mode not in m.auth_allowed:
         raise EdgeRenderError(f"{m.id}: auth mode {mode!r} is not allowed")
     port = m.http_port
@@ -446,7 +449,7 @@ def _app_file(app: AppEdge, domain: str) -> DynamicFile:
         f"Host(`{_label(h, f'{m.id}: routes.http.host')}.{domain}`)" for h in [*app_hosts(m), *app.extra_hosts]
     )
     name = f"app-{m.id}"
-    guard = "cs-strip@file" if mode == "app" else "cs-sso@file"
+    guard = _STRIP_REF if mode == "app" else _SSO_REF
     routers = {
         name: Router(
             entryPoints=("websecure",), rule=hosts, priority=100, tls={},
@@ -456,7 +459,7 @@ def _app_file(app: AppEdge, domain: str) -> DynamicFile:
     if mode == "sso+bypass" and m.auth.bypass_paths:
         routers[f"{name}-bypass"] = Router(
             entryPoints=("websecure",), rule=_bypass_rule(app, hosts), priority=200, tls={},
-            middlewares=(_HSTS, "cs-strip@file"), service=f"{name}@file",
+            middlewares=(_HSTS, _STRIP_REF), service=f"{name}@file",
         )
     return DynamicFile(
         http=Http(
@@ -502,7 +505,7 @@ def render_tcp(settings: Settings, apps: Sequence[AppEdge]) -> bytes | None:
     that also carries HTTP routers or other TCP routers (Traefik then waits for a TLS ClientHello,
     which stalls a server-first protocol), a named SNI without TLS, an unknown entrypoint, two
     routes on one entrypoint and SNI, or a raw route whose host port is already taken. A raw route
-    renders only while its app's effective auth mode is ``app``: with the Stackhull sign-in on it
+    renders only while its app's effective auth mode is ``app``: with the StackHull sign-in on it
     would otherwise be public.
     """
     routes, raw = _tcp_routes(apps), _raw_routes(settings, apps)
@@ -591,7 +594,7 @@ def _file_bytes(f: DynamicFile) -> bytes:
 
 @dataclass(frozen=True)
 class ExternalEdge:
-    """One external route as the edge sees it (WP-187, ADR-083): an already validated label and URL."""
+    """One external route as the edge sees it: an already validated label and URL."""
 
     host: str
     backend_url: str
@@ -603,7 +606,7 @@ def render_external(settings: Settings, routes: Sequence[ExternalEdge]) -> bytes
     """Render ``dynamic/_external.yml`` for ``routes``, or ``None`` without a domain or a route.
 
     One router ``ext-<host>`` per route on ``<host>.<edge.domain>``, behind ``cs-sso``, or with
-    login ``none`` behind ``cs-strip`` (the ``cs_*`` cookies never reach the backend, SECURITY S5),
+    login ``none`` behind ``cs-strip`` (the ``cs_*`` cookies never reach the backend),
     and one single-server service; ``https`` without verification gets
     its own ``insecureSkipVerify`` transport. The caller has validated and de-conflicted the routes.
     """
@@ -614,7 +617,7 @@ def render_external(settings: Settings, routes: Sequence[ExternalEdge]) -> bytes
         name = f"ext-{_label(r.host, 'external route')}"
         http.routers[name] = Router(
             entryPoints=("websecure",), rule=f"Host(`{r.host}.{domain}`)", priority=100, tls={},
-            middlewares=(_HSTS, "cs-sso@file" if r.sso else "cs-strip@file"), service=f"{name}@file",
+            middlewares=(_HSTS, _SSO_REF if r.sso else _STRIP_REF), service=f"{name}@file",
         )  # fmt: skip
         transport = f"{name}@file" if r.insecure else None
         http.services[name] = _service(r.backend_url, transport)
@@ -628,10 +631,10 @@ def render_edge(
 ) -> EdgeRender:
     """Render ``static.yml`` and every dynamic file for ``apps``, or raise ``EdgeRenderError``.
 
-    ``manager`` is the bridge gateway address and port of the manager (WP-11). Without
+    ``manager`` is the bridge gateway address and port of the manager. Without
     ``edge.domain`` only ``static.yml`` and ``_middlewares.yml`` are rendered, and every app
     whose exposure is ``domain`` is reported as pending. ``ping_sources`` are the CIDRs beyond loopback that may read
-    ``/ping`` and ``/metrics`` (WP-326): the core gateways and the ``cs-observe`` subnets.
+    ``/ping`` and ``/metrics``: the core gateways and the ``cs-observe`` subnets.
     """
     try:
         domain = _domain(settings) if settings.edge.domain else ""

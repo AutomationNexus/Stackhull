@@ -1,6 +1,6 @@
 # Certificates
 
-Stackhull gets TLS certificates from Let's Encrypt with **lego**, keeps them in its own
+StackHull gets TLS certificates from Let's Encrypt with **lego**, keeps them in its own
 certificate store, and serves them from the built-in Traefik. Apps that terminate TLS themselves
 (plex, stalwart, sftpgo) read the same files. Certificates need a domain (`edge.domain`, set in the
 setup wizard or Settings, Domain & certs).
@@ -119,12 +119,12 @@ app without terminating TLS, so the app keeps its own certificate decision (Plex
 chain or the StackHull certificate for `plex.<domain>`) and the render never touches the certificate files.
 The swap restarts Plex and verifies 32400 as above; the raw route serves again afterwards.
 
-## Stalwart 1.x takes the Stackhull certificate
+## Stalwart 1.x takes the StackHull certificate
 
-On Stalwart generation 1 (see [apps.md](apps.md)) Stackhull mounts its certificate (`/opt/certs/current/fullchain.pem`
+On Stalwart generation 1 (see [apps.md](apps.md)) StackHull mounts its certificate (`/opt/certs/current/fullchain.pem`
 and `privkey.pem`) into the container and registers it as the default certificate over JMAP; the built-in ACME of
-Stalwart is off, so one component renews and Stackhull restarts the consumer on a swap as before. The upgrade's verify
-step compares the leaf served on 465 and 993 with the Stackhull one and rolls back when they differ. Generation 0 keeps
+Stalwart is off, so one component renews and StackHull restarts the consumer on a swap as before. The upgrade's verify
+step compares the leaf served on 465 and 993 with the StackHull one and rolls back when they differ. Generation 0 keeps
 its `config.toml` certificate keys.
 
 ## DNS-over-TLS and DNS-over-QUIC (AdGuard)
@@ -153,7 +153,7 @@ that keeps the flat record writes it too. A certificate issue that runs before t
 preflight, and the daily check retries it.
 
 **Automatic on a fresh install**. When AdGuard was set up through its first-run
-wizard by Stackhull (not adopted or migrated from v1) and the certificate challenge is DNS-01
+wizard by StackHull (not adopted or migrated from v1) and the certificate challenge is DNS-01
 (`dns01_cloudflare`), the `adguard.dot_reconcile` job (about every 15 minutes, and after an adguard install or
 redeploy, a certificate issue or a certificate settings change) does steps 1 and 2 for you: it turns on the
 wildcard certificate, issues it, adds `adguard` to `certs.consumers`, waits until AdGuard reports a valid
@@ -179,13 +179,13 @@ the list holds ClientIDs but no subnet entry, before and after the bind. An unbi
 4. On each device: Android Private DNS `<clientid>.adguard.<domain>`; iOS and other clients
    `tls://<clientid>.adguard.<domain>` (DoT) or `quic://<clientid>.adguard.<domain>` (DoQ).
 
-Stackhull sets AdGuard's encryption settings itself (server name = `adguard.<domain>`, the certificate under
+StackHull sets AdGuard's encryption settings itself (server name = `adguard.<domain>`, the certificate under
 `/opt/certs/current/`, the web UI and DoH stay behind Traefik). It leaves an encryption setup that has its own
 certificate alone, and it never changes AdGuard's allowed or disallowed clients (it only counts the allowed
 ClientIDs): with the allowed clients empty and 853 bound by hand, anyone who reaches port 853 can use
 your resolver. `cs doctor` reports the result as `apps.adguard_tls`.
 
-Stackhull enables AdGuard's plain-HTTP DoH (`http.doh.insecure_enabled`) on the configure path, so a fresh install
+StackHull enables AdGuard's plain-HTTP DoH (`http.doh.insecure_enabled`) on the configure path, so a fresh install
 and an adopted or migrated AdGuard all get it: Traefik terminates TLS and hands DoH to AdGuard over HTTP. It also
 adds Traefik's network to AdGuard's `dns.trusted_proxies`, so DoH clients keep their own addresses instead of all
 looking like Traefik and sharing one login bucket. Until `http.doh.insecure_enabled` is on,

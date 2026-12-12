@@ -65,7 +65,7 @@ test('without a session the visitor lands on login with next', async () => {
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
 })
 
-// WP-333: the attention poller lives in the signed-in shell, so the pages outside it send nothing for it.
+// the attention poller lives in the signed-in shell, so the pages outside it send nothing for it.
 test('the login page never asks for the attention list', async () => {
   const f = stubFetch({
     'GET /api/auth/setup': res({ setup_required: false }),
@@ -91,7 +91,7 @@ test('/attention is a routed page inside the shell and shares the sidebar badge'
   expect(f.mock.calls.filter((c) => c[0] === '/api/system/attention')).toHaveLength(1)
 })
 
-// WP-336: the network map is a routed page under Networking, inside the shell.
+// the network map is a routed page under Networking, inside the shell.
 test('/network/map renders the Network map page inside the shell', async () => {
   stubFetch({
     'GET /api/auth/setup': res({ setup_required: false }),
@@ -115,10 +115,10 @@ test('/network/map renders the Network map page inside the shell', async () => {
 test('before setup every route goes to the wizard path', async () => {
   stubFetch({ 'GET /api/auth/setup': res({ setup_required: true }) })
   mount('/')
-  expect(await screen.findByRole('heading', { name: 'Set up Stackhull' }, { timeout: 10_000 })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Set up StackHull' }, { timeout: 10_000 })).toBeInTheDocument()
 })
 
-// WP-334 (UI-10): every routed page is a lazy chunk behind a Suspense fallback that sits below the shell.
+// Every routed page is a lazy chunk behind a Suspense fallback that sits below the shell.
 test('a routed page loads behind the fallback, inside the shell, then shows its heading', async () => {
   document.cookie = 'cs_csrf=tok'
   stubFetch({

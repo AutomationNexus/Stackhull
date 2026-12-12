@@ -1,7 +1,7 @@
 """An in-process AdGuard Home for the contract tests: the first-run wizard and the login.
 
 Modelled on AdGuardHome's openapi (``/install/get_addresses``, ``/install/configure``, ``/login``) as read for
-WP-29a; NOT captured from the pinned image (WP-38 proves it). Before ``configure`` the wizard answers 200 and
+the wizard; NOT captured from the pinned image. Before ``configure`` the wizard answers 200 and
 the login 404s; afterwards ``get_addresses`` is gone (like the real UI, which stops serving /install).
 """
 

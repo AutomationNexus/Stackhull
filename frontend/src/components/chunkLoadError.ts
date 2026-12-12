@@ -1,4 +1,4 @@
-/* A failed dynamic import of a page chunk (WP-334). Kept out of ErrorBoundary.tsx so that file exports only
+/* A failed dynamic import of a page chunk. Kept out of ErrorBoundary.tsx so that file exports only
    components, which React Fast Refresh needs to hot-reload it. */
 
 /** The three browsers' wording for a failed dynamic `import()` of a module, webpack's `ChunkLoadError`, and Vite's own

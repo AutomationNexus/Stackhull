@@ -1,4 +1,4 @@
-"""Nightly drift check: report, never fix (WP-36f, ARCH section 8, ADR-051).
+"""Nightly drift check: report, never fix.
 
 Each installed app's live containers are compared with its ``active`` deployment. The check only reads
 (``list_containers``, never a ``compose_*``, ``pull`` or remove call); the operator's fix is a redeploy.
@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from stackhull.apps import dockerapi
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.checks import CheckContext, CheckResult, register_check
 from stackhull.core.jobs import JobContext, register_kind
 from stackhull.core.locks import LockBusy, acquire
@@ -40,7 +40,7 @@ class DriftReport:
     """Per-app drift kinds (only apps with drift), busy apps, changed stack paths, and unchecked apps.
 
     ``paths`` holds at most ``MAX_PATHS`` relative paths per app; ``unchecked`` names an app whose active
-    deployment has no file baseline yet (ADR-099), which is not drift.
+    deployment has no file baseline yet, which is not drift.
     """
 
     drift: dict[str, list[str]] = field(default_factory=dict)
@@ -54,9 +54,9 @@ def _now() -> datetime:
 
 
 def _rendered_helpers(rt: Any, app_id: str) -> dict[str, dict[str, Any]]:
-    """Return the containers Stackhull renders beside the app that its deployment does not list (the docker_api proxy).
+    """Return the containers StackHull renders beside the app that its deployment does not list (the docker_api proxy).
 
-    The proxy is a project service, not a manifest container (ADR-091): it must exist and carry the deployment's
+    The proxy is a project service, not a manifest container: it must exist and carry the deployment's
     labels, and it is never ``extra``. Its image is a helper pin that follows the manager release, so no digest.
     """
     try:
@@ -68,7 +68,7 @@ def _rendered_helpers(rt: Any, app_id: str) -> dict[str, dict[str, Any]]:
 
 def _app_kinds(rt: Any, app_id: str, dep: records.DeploymentRecord) -> list[str]:
     """Return the sorted drift kinds of one app; a stopped container is not drift."""
-    found = {c.name: c for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}, all=True)}
+    found = {c.name: c for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}, all=True)}
     want = {container_name(app_id, key): ref for key, ref in {**dep.image_refs, **_rendered_helpers(rt, app_id)}.items()}
     kinds: set[str] = set()
     for name, ref in want.items():
@@ -84,7 +84,7 @@ def _app_kinds(rt: Any, app_id: str, dep: records.DeploymentRecord) -> list[str]
                 kinds.add("digest")
     if found.keys() - want.keys():
         kinds.add("extra")
-    try:  # ADR-051: the same rule as updates/apply.py, the label text must be in the compose file
+    try:  # the same rule as updates/apply.py, the label text must be in the compose file
         text = (rt.paths.stacks / app_id / "compose.yml").read_text(encoding="utf-8")
     except OSError:
         text = None
@@ -98,7 +98,7 @@ def check_drift(rt: Any, ctx: JobContext | None = None) -> DriftReport:
 
     The file comparison runs inside the same per-app lock as the container comparison. A deployment with no
     baseline is recorded as unchecked (one log line, no path); changed files add the ``files`` kind and at most
-    ``MAX_PATHS`` relative paths. No file content or digest ever leaves ``stackfiles`` (S1).
+    ``MAX_PATHS`` relative paths. No file content or digest ever leaves ``stackfiles``.
     """
     report = DriftReport()
     for app_id in records.installed_apps(rt.db):
@@ -146,7 +146,7 @@ def _job(ctx: JobContext, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def record(db: Any, report: DriftReport, *, actor: str = "scheduler", cancelled: bool = False) -> None:
-    """Write one ``apps.drift`` row, with ids, kinds and relative paths only (S1): what doctor's check reads.
+    """Write one ``apps.drift`` row, with ids, kinds and relative paths only: what doctor's check reads.
 
     ``paths``/``unchecked`` are added only when non-empty, so a clean run's detail stays byte-identical.
     """
@@ -211,7 +211,7 @@ def check_apps_drift(ctx: CheckContext) -> CheckResult | None:
             f"{a} ({', '.join(k)})" for a, k in sorted(apps.items()))  # fmt: skip
     else:
         status, hint, summary = "ok", None, f"no app had drifted at the last check ({_ago(age)})"
-    if unchecked:  # a pre-baseline deployment is a note, never a warn (ADR-099)
+    if unchecked:  # a pre-baseline deployment is a note, never a warn
         summary += f"; file drift not checked yet (no baseline): {', '.join(sorted(unchecked))}"
     if failed:
         status, hint = "warn", f"cs schedule run {KIND}"
@@ -222,7 +222,7 @@ def check_apps_drift(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_apps_restarts(ctx: CheckContext) -> CheckResult | None:
-    """Doctor check ``apps.restarts``: a running or restarting managed container restarted 3+ times (WP-99).
+    """Doctor check ``apps.restarts``: a running or restarting managed container restarted 3+ times.
 
     The deploy health gate counts restarts only while it waits, so a loop that starts later (or behind a
     TCP probe that binds early) passes it; this reads ``RestartCount`` now, read-only.
@@ -273,7 +273,7 @@ def check_apps_definition_missing(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_apps_v1_image(ctx: CheckContext) -> CheckResult | None:
-    """Doctor check ``apps.v1_image``: apps still on the v1 image adopted at cutover, and its user (WP-116).
+    """Doctor check ``apps.v1_image``: apps still on the v1 image adopted at cutover, and its user.
 
     Informational (``ok``): such an app runs v1's repository or v1's own user until its first update; a v1-line
     image (``manifest.on_v1_line``) also defers its links until then.
@@ -308,12 +308,12 @@ HARDENING_HINT = ("1.8 renders hardening defaults (no-new-privileges, pids limit
 
 
 def check_apps_pending_redeploy(ctx: CheckContext) -> CheckResult | None:
-    """Doctor check ``apps.pending_redeploy``: installed apps that run something other than what Stackhull renders now (D49).
+    """Doctor check ``apps.pending_redeploy``: installed apps that run something other than what StackHull renders now.
 
-    A Stackhull update never redeploys an app (ADR-051: report, never fix), so a container or setting it adds only takes
+    A StackHull update never redeploys an app (report, never fix), so a container or setting it adds only takes
     effect on the app's next redeploy: a qBittorrent from before the update has no metrics exporter until then.
     ``options.has_pending`` decides (a new container with no image ref, or a render that differs from the running
-    deployment), in the generation the host runs (D32: a fresh Stalwart is ``app.g1.yml``). Names only, never an
+    deployment), in the generation the host runs (a fresh Stalwart is ``app.g1.yml``). Names only, never an
     option, a secret or a path. The built-in Traefik is not listed: the nightly ``edge.reconcile`` redeploys it
     itself. Nothing is reported when no app is pending (or the app set is unknown).
 
@@ -340,7 +340,7 @@ def check_apps_pending_redeploy(ctx: CheckContext) -> CheckResult | None:
         parts.append(f"not redeployed since their definition changed: {', '.join(definition)}")
     if domain:
         parts.append(f"{'' if definition else 'not redeployed '}since the edge domain was set: {', '.join(domain)}")
-    update_hint = ("a Stackhull update that adds a container or setting only takes effect on the app's next redeploy")
+    update_hint = ("a StackHull update that adds a container or setting only takes effect on the app's next redeploy")
     domain_hint = "an app deployed before the edge domain was set keeps its old URL until it is redeployed"
     if definition:
         hint = f"Redeploy them (cs redeploy <app>); {update_hint}; {HARDENING_HINT}" + (f"; {domain_hint}" if domain else "")

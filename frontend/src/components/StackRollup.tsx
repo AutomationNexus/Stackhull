@@ -1,4 +1,4 @@
-/* A stack's roll-up line (WP-255), built from `StackOut.rollup`:
+/* A stack's roll-up line, built from `StackOut.rollup`:
    "3 of 10 installed · 2 running · 1 needs attention · links 4 ok / 1 warn / 0 fail".
    The dots repeat the link tones of `links/linkStatus.ts` and are decorative: every figure has its word. */
 import type { Schemas } from '../api/client'

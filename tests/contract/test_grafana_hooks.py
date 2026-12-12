@@ -1,4 +1,4 @@
-"""WP-258: grafana's provisioned datasource per linked ``metrics-store`` / ``log-store`` provider, through the engine."""
+"""Grafana's provisioned datasource per linked ``metrics-store`` / ``log-store`` provider, through the engine."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_no_file_holds_a_secret_value(env):
     assert files and not [p for p in files if secret in p.read_text(encoding="utf-8")]
 
 
-# -- WP-260a: the alert-sink link provisions a contact point, never a policy ------------------------------------------
+# -- the alert-sink link provisions a contact point, never a policy ------------------------------------------
 
 CONTACT = "alerting/cs-ntfy.yml"
 

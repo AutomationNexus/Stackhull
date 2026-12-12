@@ -1,4 +1,4 @@
-"""Notification routes (ARCH sections 17 and 21): channels, their write-only secrets, test send, events."""
+"""Notification routes: channels, their write-only secrets, test send, events."""
 
 from __future__ import annotations
 

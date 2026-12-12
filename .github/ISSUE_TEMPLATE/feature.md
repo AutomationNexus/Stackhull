@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an app, capability or workflow Stackhull should support
+about: Suggest an app, capability or workflow StackHull should support
 labels: enhancement
 ---
 

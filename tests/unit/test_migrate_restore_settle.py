@@ -1,4 +1,4 @@
-"""A restored v1 container passes the restore probe only after a settle window (WP-118 scope 7c)."""
+"""A restored v1 container passes the restore probe only after a settle window."""
 
 from types import SimpleNamespace
 

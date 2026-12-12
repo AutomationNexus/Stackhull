@@ -1,4 +1,4 @@
-"""WP-220c: the group name (``desk``) and the temporary aliases of a switch group (D31)."""
+"""The group name (``desk``) and the temporary aliases of a switch group."""
 
 from __future__ import annotations
 

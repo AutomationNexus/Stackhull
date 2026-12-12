@@ -70,7 +70,7 @@ const FULL = report({
   },
 })
 
-test('WP-120: the report shows the edge mapping, removals, takeovers, ownership counts and the downtime estimate', async () => {
+test('the report shows the edge mapping, removals, takeovers, ownership counts and the downtime estimate', async () => {
   stubFetch(ok({ [LATEST]: res(FULL) }))
   open()
   const edge = within(await screen.findByRole('region', { name: 'Edge mapping' }))
@@ -97,7 +97,7 @@ test('WP-120: the report shows the edge mapping, removals, takeovers, ownership 
   expect(down.getByText('2 min')).toBeInTheDocument() // sonarr's health timeout
 })
 
-test('WP-120: a section whose collector failed says so instead of showing an empty table', async () => {
+test('a section whose collector failed says so instead of showing an empty table', async () => {
   stubFetch(ok({ [LATEST]: res(report({ sections: [{ n: 8, name: 'Ownership', status: 'error', error: 'PermissionError', warnings: [], data: {} }] })) }))
   open()
   const own = within(await screen.findByRole('region', { name: 'Ownership' }))
@@ -115,7 +115,7 @@ test('13a: a report older than 1 hour disables Apply and Run dry-run starts a jo
   expect(posts(f)).toEqual(['/api/migrate/dry-run'])
 })
 
-test('WP-123: after a rollback the run report disables Apply; a fresh report enables it', async () => {
+test('after a rollback the run report disables Apply; a fresh report enables it', async () => {
   stubFetch(ok({ [STATUS]: res(status({ state: 'rolled_back', report_id: 'r1' })) }))
   const { unmount } = open()
   expect(await screen.findByText(/used by the earlier run: run the dry-run again/)).toBeInTheDocument()

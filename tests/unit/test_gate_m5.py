@@ -1,4 +1,4 @@
-"""Static checks on the WP-41 M5 gate tooling: ``tests/gate/m5_rehearsal.sh`` and ``relabel_wheel.py``.
+"""Static checks on the gate rehearsal tooling: ``tests/gate/m5_rehearsal.sh`` and ``relabel_wheel.py``.
 
 Nothing here runs the gate. The wheel is synthetic and built in ``tmp_path``.
 """
@@ -160,7 +160,7 @@ def test_files_are_lf_and_script_never_traces() -> None:
     assert not re.search(r"^\s*set\s+-\w*x", TEXT, re.M)
 
 
-# --- WP-41b: baseline, bootstrap, dryrun and evidence ------------------------------------------------------
+# --- baseline, bootstrap, dryrun and evidence ------------------------------------------------------
 
 PART_B_CHECKS = (
     "base.v1_inventory base.apps_state base.edge boot.port_conflict boot.install boot.no_shadow boot.v1_untouched "
@@ -187,7 +187,7 @@ def test_part_b_checks_are_present_and_the_stubs_are_gone() -> None:
         assert re.search(rf"\b(?:ok|verdict|bad) {re.escape(check)}\b", TEXT), check
     for phase in ("baseline", "bootstrap", "dryrun", "evidence"):
         assert f"stub_phase {phase}" not in TEXT
-    assert "stub_phase" not in TEXT and "not_implemented" not in TEXT  # part c replaced the last stubs
+    assert "stub_phase" not in TEXT and "not_implemented" not in TEXT  # the last stubs are replaced
 
 
 def _report(**over: object) -> dict[str, object]:
@@ -278,7 +278,7 @@ def test_v1_stack_is_only_inspected() -> None:
     assert not re.search(r"\bsystemctl\s+(?:restart|stop|start|disable|enable|mask|reload)\b[^\n]*stackhull-", code)
 
 
-# --- WP-41c: apply, rollback, reapply, finalize, post-reboot and the V1-V24 battery -----------------------------
+# --- apply, rollback, reapply, finalize, post-reboot and the V1-V24 battery -----------------------------
 
 CODE = "\n".join(line for line in TEXT.splitlines() if not line.lstrip().startswith("#"))
 PART_C_PHASES = ("apply", "rollback", "reapply", "finalize", "post_reboot")
@@ -297,7 +297,7 @@ def test_the_gate_emits_its_checks_and_no_stub_phase_is_left() -> None:
     assert "stub_phase" not in TEXT
 
 
-def test_the_battery_is_written_once_with_v1_to_v24() -> None:
+def test_the_battery_is_written_once_with_24_distinct_names() -> None:
     m = re.search(r"^VNAMES=\(([^)]*)\)", TEXT, re.M)
     assert m
     names = m.group(1).split()
@@ -373,7 +373,7 @@ def test_links_helper() -> None:
         {"consumer": "plex", "provider": "q", "capability": "d", "mode": "manual", "status": "checklist", "error": "plex-signin"},
     ]
     out = _run("LNK_PY", "list", stdin=json.dumps(rows))
-    assert "BAD" not in out and "LINKS section 8" in out and "INFO links: 2" in out
+    assert "BAD" not in out and "a manual step" in out and "INFO links: 2" in out
     rows.append({"consumer": "a", "provider": "e", "capability": "f", "mode": "auto", "status": "pending"})
     assert "BAD link a->e f (auto) is pending" in _run("LNK_PY", "list", stdin=json.dumps(rows))
     sync = _run("LNK_PY", "sync", stdin=json.dumps({"links": rows[:2], "writes_total": 0}))
@@ -440,7 +440,7 @@ def test_doctor_probe_fails_without_the_ipv6_egress_proof() -> None:
     ]}  # fmt: skip
     out = _run("DOCFAIL_PY", "probe", stdin=json.dumps(ok))
     assert "BAD" not in out and "INFO warn cert.expiry" in out
-    # WP-126: v4 first is `ok` under v6_mode ula (probe_v6.classify, D20 addendum); V2 follows the product's verdict
+    # v4 first is `ok` under v6_mode ula (probe_v6.classify); V2 follows the product's verdict
     ok["checks"][1]["data"] = {"egress": True, "first_family": "v4"}  # type: ignore[index]
     out = _run("DOCFAIL_PY", "probe", stdin=json.dumps(ok))
     assert "BAD" not in out and "INFO ipv6.probe.glibc: v4 first" in out
@@ -453,7 +453,7 @@ def test_doctor_probe_fails_without_the_ipv6_egress_proof() -> None:
     assert "INFO" not in _run("DOCFAIL_PY", stdin=json.dumps({"checks": [{"id": "x", "status": "pass"}]}))
 
 
-def test_cv_layout_follows_s20() -> None:
+def test_clean_vm_layout_keeps_state_private() -> None:
     """Check 6: the state dir is private; /etc is root-owned and not group/other-writable (0755/0644 is by design)."""
     body = _function_body("phase_clean_vm")
     assert 'find "$STATE" -perm /077' in body and "= 700" in body
@@ -471,7 +471,7 @@ def test_doctor_parser_fails_short_when_there_is_no_json() -> None:
         assert "Traceback" not in proc.stderr
 
 
-# --- WP-110: host B run 1 follow-ups ------------------------------------------------------------------------
+# --- host B run 1 follow-ups ------------------------------------------------------------------------
 
 
 def test_qb_login_accepts_204_or_200_ok() -> None:
@@ -612,7 +612,7 @@ def test_run_state_consumers_read_the_states_file() -> None:
     assert 'v1_inspect | pyrun "$INV_PY" state' in _function_body("snap_inv")
 
 
-# --- WP-111: v1 sidecar containers (host B run 2: BetterDesk_server of app betterdesk) ------------------------
+# --- v1 sidecar containers (host B run 2: BetterDesk_server of app betterdesk) ------------------------
 
 
 def _sidecar_report(side_app: str = "betterdesk", listed: bool = True) -> dict[str, object]:
@@ -674,7 +674,7 @@ def test_app_cid_picks_the_main_container_not_a_sidecar() -> None:
 
 @pytest.mark.skipif(not shutil.which("bash"), reason="needs bash")
 def test_v24_compares_only_the_main_container_with_the_v1_digest() -> None:
-    # WP-40: only main is pinned to the replaced v1 container's digest; a sidecar uses its manifest image
+    # only main is pinned to the replaced v1 container's digest; a sidecar uses its manifest image
     stub = r"""W=""
 TMP="$(mktemp -d)"
 printf 'betterdesk\tbd@sha256:aaa\n' >"$TMP/images.tsv"
@@ -700,13 +700,13 @@ docker() {
 
     assert v24("bd@sha256:aaa", "srv@sha256:bbb") == "|"
     assert v24("bd@sha256:ccc", "srv@sha256:bbb") == "betterdesk: the digest differs from the replaced v1 container; |"
-    drift = "WARN betterdesk-server: runs an image no v1 sidecar of betterdesk ran (the manifest image, WP-40);"
+    drift = "WARN betterdesk-server: runs an image no v1 sidecar of betterdesk ran (the manifest image);"
     assert v24("bd@sha256:aaa", "srv:latest") == "betterdesk: the image is not pinned by digest; |" + drift
     # a sidecar on another image than BetterDesk_server ran is named, not failed (its data is what a rollback reads)
     assert v24("bd@sha256:aaa", "srv@sha256:ddd") == "|" + drift
 
 
-# --- WP-126: the battery follows the spec (V2, V4, V7, V14, V16, V21, V24) ----------------------------------------
+# --- the battery follows the spec ----------------------------------------
 
 
 def _heredoc(name: str) -> str:
@@ -775,7 +775,7 @@ def test_v7_skips_the_data_top_and_the_apps_not_running_as_911() -> None:
 
 
 def test_v7_reports_the_cs_managed_secret_files_without_counting_them() -> None:
-    # WP-74: a hook-written secret (hookctx Files.render secret=True) is root:<pgid> 0640 by design
+    # a hook-written secret (hookctx Files.render secret=True) is root:<pgid> 0640 by design
     from stackhull.lifecycle import hookctx
 
     src = Path(hookctx.__file__).read_text(encoding="utf-8")
@@ -794,7 +794,7 @@ def test_manifest_facts_helper_reads_runs_as_and_sso_from_the_manifests() -> Non
     lines = set(proc.stdout.splitlines())
     assert {"RUNAS adguard", "RUNAS snappymail", "RUNAS profilarr"} <= lines
     assert not any(ln.startswith("RUNAS") and ln.split()[1] in ("bazarr", "chrome", "plex", "sonarr") for ln in lines)
-    # WP-261i: an app with its own login defaults to ``app``; only an app without one defaults to Stackhull SSO
+    # an app with its own login defaults to ``app``; only an app without one defaults to StackHull SSO
     assert {"SSO chrome chrome"} <= lines
     assert "SSO adguard adguard" in lines  # the named exception: its default is the sign-in with the DNS client paths bypassed
     assert not any(ln.startswith(("SSO plex", "SSO snappymail")) for ln in lines)
@@ -874,7 +874,7 @@ docker() {
     assert v24(pin, "") == "traefik: the helper-image pin is unreadable; "
 
 
-# --- WP-131: host B run 4, the checks that judged the gate instead of the spec (V7, V10, check 82) ---------------
+# --- host B run 4, the checks that judged the gate instead of the spec (V7, V10, check 82) ---------------
 
 
 def _line(name: str) -> str:
@@ -900,7 +900,7 @@ def _v10(port: str, base: str, now: str, pfilt: str | None = None) -> str:
 @pytest.mark.skipif(not shutil.which("bash"), reason="needs bash")
 def test_v10_expects_the_panel_port_listener_on_any_address_and_flags_any_other() -> None:
     base = r"L tcp 0.0.0.0:8800\nL tcp 0.0.0.0:22\n"
-    # run 4: the manager's listener on v1's bridge gateway on a non-8800 panel port (WP-122)
+    # run 4: the manager's listener on v1's bridge gateway on a non-8800 panel port
     assert _v10("8810", base, r"L tcp 0.0.0.0:22\nL tcp 192.0.2.1:8810\n") == ""
     assert _v10("8810", base, r"L tcp 0.0.0.0:22\nL tcp [2001:db8::1]:8810\n") == ""
     assert _v10("8800", base, r"L tcp 0.0.0.0:22\nL tcp 192.0.2.1:8800\n") == ""
@@ -939,7 +939,7 @@ def test_rb_ownership_accepts_911_or_the_recorded_owner_and_fails_any_other(tmp_
         rows = [{"root": str(root), "path": p, "uid": uid, "gid": gid} for p in (".", "a.txt", "gone.txt")]
         return _run("RBOWN_PY", str(_ownership_list(tmp_path / "l.jsonl.gz", rows)), own, owned)
 
-    # still at the D19 owner (the test's own uid:gid stands in for 911:911)
+    # still at the app owner (the test's own uid:gid stands in for 911:911)
     out = check(me, 4343, 4343)
     assert "BAD" not in out
     assert out.endswith(f"INFO listed 3 (the apply changed 3): 2 at {me}, 0 back at the recorded owner, 1 gone\n")
@@ -1069,7 +1069,7 @@ def test_v7_skips_an_intermediate_v1_dir_but_fails_a_root_owned_file_inside_a_mo
 
 
 def test_rb_certs_served_holds_stalwarts_managed_keys_to_the_baseline_hash(tmp_path: Path) -> None:
-    """WP-138: MAILCFG_PY hashes the keys configure manages; a restored file hashes like v1's, Stackhull's does not."""
+    """MAILCFG_PY hashes the keys configure manages; a restored file hashes like v1's, StackHull's does not."""
     from test_migrate_stalwart_config import V1, V1_SECRET, cs_of
 
     from stackhull.migrate.stalwart_config import _render
@@ -1101,7 +1101,7 @@ def test_rb_certs_served_holds_stalwarts_managed_keys_to_the_baseline_hash(tmp_p
     ],
 )
 def test_pr_apps_healthy_waits_only_while_an_app_is_starting(states: str, polls: int, said: str) -> None:
-    """Run-5 gate timing (WP-138): apps_settle waits up to its bound while a container is running/starting."""
+    """Run-5 gate timing: apps_settle waits up to its bound while a container is running/starting."""
     stub = rf"""TMP="$(mktemp -d)"
 printf 'x\tvw\n' >"$TMP/map.tsv"
 printf '%s\n' {states} >"$TMP/seq"
@@ -1117,19 +1117,19 @@ app_states() {{ local l; l="$(head -n 1 "$TMP/seq")"; [ "$(wc -l <"$TMP/seq")" -
     assert 's="$(app_states "$id")"' in _function_body("v_apps_healthy")
 
 
-def test_prowlarr_indexer_proxies_are_in_the_arr_names_and_v21(tmp_path: Path) -> None:
-    """WP-139: the cf-solver takeover's rename is in the names lists, so an undo that misses it fails check 72."""
+def test_prowlarr_indexer_proxies_are_in_the_arr_names_list(tmp_path: Path) -> None:
+    """The cf-solver takeover's rename is in the names lists, so an undo that misses it fails check 72."""
     assert re.search(r'^\s*\[ "\$app" = prowlarr \] && kinds="\$kinds applications indexerProxy"', TEXT, re.M)
     base, new, tk = tmp_path / "b.tsv", tmp_path / "n.tsv", tmp_path / "t.tsv"
     base.write_text("prowlarr\tindexerProxy\tFlareSolverr\n", encoding="utf-8")
     tk.write_text("prowlarr\tindexer_proxies\tFlareSolverr\tFlareSolverr (CS)\n", encoding="utf-8")
     new.write_text("prowlarr\tindexerProxy\tFlareSolverr (CS)\n", encoding="utf-8")
-    assert _run("LNAMES_PY", str(base), str(new), str(tk)) == ""  # V21: renamed as listed
+    assert _run("LNAMES_PY", str(base), str(new), str(tk)) == ""  # renamed as listed
     new.write_text("prowlarr\tindexerProxy\tFlareSolverr\n", encoding="utf-8")
     assert "1 expected names are missing" in _run("LNAMES_PY", str(base), str(new), str(tk))
 
 
-# --- WP-186: host B run 12 follow-ups -----------------------------------------------------------------------
+# --- host B run 12 follow-ups -----------------------------------------------------------------------
 
 
 def test_qb_login_waits_out_a_webui_flood_but_not_a_refusal() -> None:

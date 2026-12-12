@@ -1,6 +1,6 @@
-/* System → Stats (WP-59a; history panel v1.5 M4): the host Meters and disks, the containers as a
+/* System → Stats (history panel): the host Meters and disks, the containers as a
    sortable Table, and the sampler's stored history as token-styled range charts. The live figures come
-   from WP-56's `useHostStats` — the one `/api/system/stats` poller — so this page adds no interval of
+   from the `useHostStats` — the one `/api/system/stats` poller — so this page adds no interval of
    its own; the history panel fetches once per range and on Refresh. A host the sampler cannot read is
    a status line, never a row of zeroes. */
 import { useState } from 'react'

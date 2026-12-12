@@ -1,4 +1,4 @@
-"""WP-340a: the narrow journal reader (``core/journal.py``)."""
+"""The narrow journal reader (``core/journal.py``)."""
 
 from __future__ import annotations
 

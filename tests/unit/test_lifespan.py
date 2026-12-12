@@ -1,4 +1,4 @@
-"""WP-11 part a: the lifespan starts and stops everything in the documented order."""
+"""The lifespan starts and stops everything in the documented order."""
 
 from __future__ import annotations
 

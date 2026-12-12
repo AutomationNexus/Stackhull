@@ -1,8 +1,8 @@
-"""The real-Docker suite's guard: why it must be skipped, or ``None`` when it may run (WP-296).
+"""The real-Docker suite's guard: why it must be skipped, or ``None`` when it may run.
 
 Kept free of pytest and of ``stackhull`` so the normal suite can load it by path and check that it skips.
 
-The suite creates and removes ``csrd-`` objects and sweeps every ``csrd-`` straggler, so it only ever runs against
+The suite creates and removes ``hullrd-`` objects and sweeps every ``hullrd-`` straggler, so it only ever runs against
 the LOCAL default daemon (``DOCKER_HOST`` unset or exactly ``unix:///var/run/docker.sock``, ``docker context show`` = ``default``) and only in
 one process: under pytest-xdist a worker's sweep would remove another worker's lab mid-test.
 """
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ENV = "DOCKER_REAL"
-MIN_ENGINE = (28, 0)  # gw_priority (D5), and the default-route facts the suite asserts
+MIN_ENGINE = (28, 0)  # gw_priority, and the default-route facts the suite asserts
 LOCAL_SOCKET = "unix:///var/run/docker.sock"
 MIN_COMPOSE = (2, 40)  # interface_name and gw_priority in the long network syntax, as measured
 

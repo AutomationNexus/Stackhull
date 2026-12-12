@@ -1,10 +1,10 @@
-"""The ``app.pcd_check`` job: judge profilarr's profile-database mirror by outcome (ADR-015, WP-27d).
+"""The ``app.pcd_check`` job: judge profilarr's profile-database mirror by outcome.
 
 The check is the app's own ``health`` hook, run in ``check`` mode. It runs after a profilarr
 ``links.sync``, after its ``update.apply`` and daily. A pass records the Arr profile ids and
 custom-format scores (``apps.options_json`` key ``pcd_state``, which no options route accepts); a score that
-fell to 0 since the last pass gets an activity row (R39). A failure writes an activity row,
-holds the app's available digests with WP-25's ``updates.held_digest`` (a manual update still applies
+fell to 0 since the last pass gets an activity row. A failure writes an activity row,
+holds the app's available digests with ``updates.held_digest`` (a manual update still applies
 them) and fails the job, so ``notify`` emits ``job_failed``. A later pass releases only what it held.
 """
 
@@ -69,7 +69,7 @@ def _check(ctx: Any, rt: Any, app: str) -> None:
         known = state.get("profiles") or {}  # the first recorded id stays: a changed id is a failure
         state["profiles"] = {arr: {**seen.get(arr, {}), **known.get(arr, {})} for arr in {*seen, *known}}
         _release(rt, app, held)
-        if "scores" in (res.value or {}):  # the snapshot is the last pass, so the next pass sees what a sync reset (R39)
+        if "scores" in (res.value or {}):  # the snapshot is the last pass, so the next pass sees what a sync reset
             state["scores"] = res.value["scores"]
         if lost := (res.value or {}).get("lost"):
             state["lost_scores"] = {"at": now_iso(), "formats": lost}

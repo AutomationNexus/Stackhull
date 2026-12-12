@@ -1,4 +1,4 @@
-"""WP-64: the bounded mount-table reader and the mount declaration/observation model."""
+"""The bounded mount-table reader and the mount declaration/observation model."""
 
 import os
 from pathlib import Path

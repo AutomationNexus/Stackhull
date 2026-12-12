@@ -1,4 +1,4 @@
-"""WP-38a: the manifest-level fixes from the M4 gate (runs_as, env, health)."""
+"""Manifest-level behaviour for runs_as, env and health."""
 
 from __future__ import annotations
 

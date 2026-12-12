@@ -5,7 +5,7 @@ manifest_version: 1
 containers:
   main:
     # Cleanuparr has its own publisher (not lsio/hotio); tags carry no v, the release notes do. Pinned: the hooks use the
-    # REST API of 2.11 (WP-266)
+    # REST API of 2.11
     image: ghcr.io/cleanuparr/cleanuparr
     tag: 2.11.3
     update:
@@ -15,22 +15,22 @@ containers:
       release_notes: https://github.com/Cleanuparr/Cleanuparr/releases/tag/v{version}
       notes:
         repo: Cleanuparr/Cleanuparr
-    # the image starts as root and drops to PUID/PGID, but it also runs rootless as any uid (WP-266 spike)
+    # the image starts as root and drops to PUID/PGID, but it also runs rootless as any uid
     runs_as: uid
     web_port: 11011
     mounts:
       - { kind: config, subpath: config, target: /config }
 # it removes downloads (stalled, failed, slow, blocked), so it is never offered on a LAN port: a hostname, or the
-# internal address. It has its own login, so that is the default (the hook makes the account at install, ADR-048); the
+# internal address. It has its own login, so that is the default (the hook makes the account at install); the
 # CS login stays allowed as the opt-in. The local-address auth bypass is never turned on: behind Traefik every request
 # comes from a private address
 exposure: { default: domain, allowed: [internal, domain] }
 auth: { default: app }
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
-# WP-273a (audit M1): /api/account answers 401 with or without an account, so it cannot say whether the first-run
+# /api/account answers 401 with or without an account, so it cannot say whether the first-run
 # setup is closed. The hook reads the unauthenticated /api/auth/status (setupCompleted): off while a first visitor
 # could still claim the setup, on once it is closed. The path is covered in hooks.py's login_check.
 login_check: hook

@@ -1,4 +1,4 @@
-"""WP-12: cookie attributes, the sso/admin split and CSRF."""
+"""Cookie attributes, the sso/admin split and CSRF."""
 
 from __future__ import annotations
 

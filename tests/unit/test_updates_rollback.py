@@ -1,4 +1,4 @@
-"""WP-25 part a: crash recovery of an interrupted update and the image refs cleanup must keep."""
+"""Crash recovery of an interrupted update and the image refs cleanup must keep."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_only_the_newest_superseded_is_protected(upd):
     assert {f"example.com/web@{NEW}", f"example.com/web@{OTHER}"} <= got
 
 
-# -- WP-25 part b: rollback to previous ----------------------------------------------------------
+# -- rollback to previous ----------------------------------------------------------
 
 import pytest  # noqa: E402
 from _update_helpers import tree_hash  # noqa: E402
@@ -90,7 +90,7 @@ def applied_update(upd):
 
 @pytest.mark.parametrize("upd", [{"snapshot": '{ exclude: ["transcode/**"], sqlite: [] }'}], indirect=True)
 def test_a_rollback_never_restores_the_excluded_transcode_dir(upd):
-    """WP-63: scratch data outside the snapshot is neither captured nor put back."""
+    """Scratch data outside the snapshot is neither captured nor put back."""
     scratch = upd.cfg / "transcode" / "session.ts"
     scratch.parent.mkdir()
     scratch.write_bytes(b"old" * 16)

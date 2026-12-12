@@ -1,4 +1,4 @@
-"""The stored dry-run reports: the newest 20, read by the API and by WP-40 (``latest_report``)."""
+"""The stored dry-run reports: the newest 20, read by the API and by the cutover (``latest_report``)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-11 part a: S1 - response models never carry a secret, and every route has one."""
+"""Response models never carry a secret, and every route has one."""
 
 from __future__ import annotations
 
@@ -19,19 +19,19 @@ FORBIDDEN_NAME = re.compile(r"password|passwd|token|api_key|private_key|secret_v
 NO_MODEL: set[tuple[str, str]] = {
     ("GET", "/api/jobs/{job_id}/events"),
     ("GET", "/api/apps/{app_id}/logs"),  # SSE
-    ("GET", "/api/system/logs"),  # SSE (WP-340a)
+    ("GET", "/api/system/logs"),  # SSE
     ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/password"),
     ("PUT", "/api/certs/cloudflare-token"),
-    ("DELETE", "/api/certs/{name}"),  # 204, no body (WP-62b)
-    ("PUT", "/api/certs/assignments/{app}"),  # 204, no body (WP-62b)
+    ("DELETE", "/api/certs/{name}"),  # 204, no body
+    ("PUT", "/api/certs/assignments/{app}"),  # 204, no body
     ("DELETE", "/api/notifications/channels/{channel_id}"),  # 204, no body
-    ("DELETE", "/api/edge/external-routes/{host}"),  # 204, no body (WP-187)
+    ("DELETE", "/api/edge/external-routes/{host}"),  # 204, no body
     ("DELETE", "/api/auth/totp"),  # 204, no body
     ("DELETE", "/api/registries/{host}"),  # 204, no body
     ("DELETE", "/api/custom-apps/{app_id}"),  # 204, no body
     ("DELETE", "/api/packs/{pack_id}"),  # 204, no body (Phase 2 app packs)
-    ("DELETE", "/api/dns/manual/{row_id}"),  # 204, no body (WP-199)
+    ("DELETE", "/api/dns/manual/{row_id}"),  # 204, no body
     ("GET", "/api/auth/verify"),
     ("GET", "/.well-known/acme-challenge/{token}"),  # text/plain
     ("GET", "/api/apps/{app_id}/icon"),  # image bytes
@@ -41,8 +41,8 @@ NO_MODEL: set[tuple[str, str]] = {
 NEEDS_SESSION = {"/api/auth/session", "/api/auth/verify"}  # no 200 for the local token
 # Routes that read a scheduler the app creates only in its lifespan, which make_api() does not run: they
 # answer 503 without one. Their body is still scanned for secrets below (no route may ever return one).
-NEEDS_SCHEDULER = {"/api/system/schedules", "/api/health/ready"}  # WP-327b: readiness reads the runtime
-# WP-214: a route that reads Cloudflare answers 409 dns_off while DNS is off (the default); its body is still scanned.
+NEEDS_SCHEDULER = {"/api/system/schedules", "/api/health/ready"}  # readiness reads the runtime
+# a route that reads Cloudflare answers 409 dns_off while DNS is off (the default); its body is still scanned.
 DNS_OFF = {"/api/dns/token/verify"}
 FLAGS = {"password_set"}  # a bool that says a password exists, never the value
 SECRET = "S3cr3t-Value-That-Must-Never-Leak-9f2c"
@@ -126,7 +126,7 @@ def test_the_secret_value_never_appears_in_any_get_route(leaky):
         if "GET" not in route.methods or "{" in route.path or route.path in NEEDS_SESSION:
             continue
         r = client.get(route.path)
-        # WP-16b2: "latest" is a 404 until a dry-run report has been stored; a scheduler route is a 503
+        # "latest" is a 404 until a dry-run report has been stored; a scheduler route is a 503
         # on an app built without its lifespan.
         assert r.status_code == (404 if route.path.endswith("/dry-run/latest")
                                  else 503 if route.path in NEEDS_SCHEDULER else 409 if route.path in DNS_OFF else 200), route.path  # fmt: skip

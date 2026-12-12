@@ -1,4 +1,4 @@
-"""WP-27a: whisparr's hooks against the in-process fakes (same Servarr shape as radarr, own category and key)."""
+"""Whisparr's hooks against the in-process fakes (same Servarr shape as radarr, own category and key)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-112: the migration's pinned backups through the real JobRunner and the real backup job.
+"""The migration's pinned backups through the real JobRunner and the real backup job.
 
 ``test_migrate_apply`` replaces ``run_backup`` with a fake, so the real submit never ran there: host B
 run 2 hit ``ValueError: invalid actor 'migration'`` at s0. These run ``backup_pinned`` (s0's

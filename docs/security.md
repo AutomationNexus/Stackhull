@@ -1,6 +1,6 @@
 # Security
 
-This page explains what Stackhull protects, how the login works, which actions ask for the
+This page explains what StackHull protects, how the login works, which actions ask for the
 password again, and the places where it knowingly does something a careful reader might not expect.
 
 ## The trust model in one paragraph
@@ -26,7 +26,7 @@ every log record, tracebacks included, through one redacting handler, so a regis
 masked even inside an exception message. A log call with a bad format string writes only a fixed
 line naming its logger and source location, never its arguments or a traceback.
 
-The stack-file drift baseline follows the same rule. At deploy completion Stackhull records a
+The stack-file drift baseline follows the same rule. At deploy completion StackHull records a
 sha256, the size and the permission bits for `compose.yml`, `.env` and every regular file under
 `files/` — never a file's contents and never a per-secret digest — and the nightly check reports
 changed relative paths only. A digest of a whole file is not a practical oracle for a secret inside
@@ -89,17 +89,17 @@ Each app has an **exposure**: `internal` (only other apps reach it), `lan` (a ho
 `domain` (`<app>.<domain>` through the built-in Traefik, with TLS). For a `domain` app you choose
 the **login mode**:
 
-- **Stackhull login on** (`sso`, or `sso+bypass` where the app declares `bypass_paths` such as `/api`;
+- **StackHull login on** (`sso`, or `sso+bypass` where the app declares `bypass_paths` such as `/api`;
   better-ccflare also has `sso+strict`, the sign-in on every path including its bypass paths):
   you must be logged in to the panel to reach the app; a bypass path skips the panel check so other
   apps and mobile clients can use them with the app's own key.
-- **Stackhull login off** (`app`, the "Require Stackhull login" switch): the panel check is removed; the app's own
+- **StackHull login off** (`app`, the "Require StackHull login" switch): the panel check is removed; the app's own
   login is the only gate.
 
-Stackhull allows "off" only while the app's own login is on, and a guard checks it every 15 minutes: if the
-app's own login turns out to be off, the Stackhull login is turned back on. The guard covers only apps that
-allow a Stackhull sign-in mode. An app whose manifest allows its own login only (plex, rustdesk, stalwart) has
-no sign-in to go back to, so the guard skips it and nothing turns a Stackhull sign-in on for it.
+StackHull allows "off" only while the app's own login is on, and a guard checks it every 15 minutes: if the
+app's own login turns out to be off, the StackHull login is turned back on. The guard covers only apps that
+allow a StackHull sign-in mode. An app whose manifest allows its own login only (plex, rustdesk, stalwart) has
+no sign-in to go back to, so the guard skips it and nothing turns a StackHull sign-in on for it.
 For those apps the signal is `cs doctor`: it warns about every app published on its own login only
 (`edge.app_login_only`) and fails when an app's own login is off (`edge.app_login_off`).
 
@@ -114,7 +114,7 @@ DNS-over-TLS port, say) cannot work at `internal`: move that app to `lan` or `do
 
 **Raw TCP routes.** An app can declare a raw TCP route that the edge serves on its own port (Plex: 32400). It is
 opt-in per host (`edge.raw_tcp`, off by default) and rendered only on the `domain` exposure, while the app's
-effective login mode is its own (`app`). There is no Stackhull sign-in on it and Stackhull never terminates its
+effective login mode is its own (`app`). There is no StackHull sign-in on it and StackHull never terminates its
 TLS: the app's own login is the only gate, so an app that declares one must have its own login. Every client looks
 like the Traefik container to the app, because nothing forwards the client address; treat the app's IP-based trust
 lists as meaningless for these connections. The ports must be forwarded at the router, and protection is whatever
@@ -135,70 +135,70 @@ published while its app is on the shared VPN.
 
 Every installable app is one of four login classes. The class comes from the app's own definition, not from you:
 
-- **Own login** — the app has its own login and the Stackhull sign-in is off from its first start.
-- **Stackhull sign-in, then own login** — a new install starts behind the Stackhull sign-in while Stackhull sets the app's login up, then moves to the app's own login once Stackhull has verified it works. AdGuard also starts there but stays there (see [AdGuard signs in twice](#adguard-signs-in-twice)).
-- **Stackhull sign-in only** — the app has no login of its own; the panel login protects it.
+- **Own login** — the app has its own login and the StackHull sign-in is off from its first start.
+- **StackHull sign-in, then own login** — a new install starts behind the StackHull sign-in while StackHull sets the app's login up, then moves to the app's own login once StackHull has verified it works. AdGuard also starts there but stays there (see [AdGuard signs in twice](#adguard-signs-in-twice)).
+- **StackHull sign-in only** — the app has no login of its own; the panel login protects it.
 - **No web login** — the app has no login of its own and stays on an internal network.
 
 | App | Stack | Own login | Default on install | After install | Bypass paths | How to change |
 |---|---|---|---|---|---|---|
-| Bazarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api | Login switch |
-| Jackett | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api, /dl | Login switch |
-| Lidarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
-| Maintainerr | Arr automation | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
-| Profilarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
-| Prowlarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
-| Radarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api | Login switch |
-| Seerr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once setup is finished | — | Login switch |
-| Sonarr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
-| Whisparr | Arr automation | Yes | Stackhull sign-in, then own login | Own login, once verified | /api | Login switch |
-| Audiobookshelf | Media servers | Yes | Stackhull sign-in, then own login | Own login, once verified | /api, /login, /logout, /auth/refresh, /status, /ping, /socket.io, /hls, /public/session | Login switch |
-| Jellyfin | Media servers | Yes | Stackhull sign-in, then own login | Own login, once verified | /System/Info/Public, /Users | Login switch |
+| Bazarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api | Login switch |
+| Jackett | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api, /dl | Login switch |
+| Lidarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
+| Maintainerr | Arr automation | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
+| Profilarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
+| Prowlarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
+| Radarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api | Login switch |
+| Seerr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once setup is finished | — | Login switch |
+| Sonarr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api, /ping | Login switch |
+| Whisparr | Arr automation | Yes | StackHull sign-in, then own login | Own login, once verified | /api | Login switch |
+| Audiobookshelf | Media servers | Yes | StackHull sign-in, then own login | Own login, once verified | /api, /login, /logout, /auth/refresh, /status, /ping, /socket.io, /hls, /public/session | Login switch |
+| Jellyfin | Media servers | Yes | StackHull sign-in, then own login | Own login, once verified | /System/Info/Public, /Users | Login switch |
 | Plex | Media servers | Yes | Own login | Own login | — | Locked to its own login |
-| Stash | Media servers | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
-| Tautulli | Media servers | Yes | Stackhull sign-in, then own login | Own login, once verified | /api | Login switch |
-| Threadfin | Media servers | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
-| Wizarr | Media servers | Yes | Stackhull sign-in, then own login | Own login, once setup is finished | — | Login switch |
-| Autobrr | Downloads | Yes | Stackhull sign-in, then own login | Own login, once setup is finished | — | Login switch |
+| Stash | Media servers | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
+| Tautulli | Media servers | Yes | StackHull sign-in, then own login | Own login, once verified | /api | Login switch |
+| Threadfin | Media servers | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
+| Wizarr | Media servers | Yes | StackHull sign-in, then own login | Own login, once setup is finished | — | Login switch |
+| Autobrr | Downloads | Yes | StackHull sign-in, then own login | Own login, once setup is finished | — | Login switch |
 | Byparr | Downloads | No | No web login | No web login | — | Locked (internal only) |
-| Cleanuparr | Downloads | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
+| Cleanuparr | Downloads | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
 | CrossSeed | Downloads | No | No web login | No web login | — | Locked (internal only) |
 | FlareSolverr | Downloads | No | No web login | No web login | — | Locked (internal only) |
 | Qbittorrent | Downloads | Yes | Own login | Own login | — | Login switch |
 | SABnzbd | Downloads | Yes | Own login | Own login | /api | Login switch |
 | Trawl | Downloads | No | No web login | No web login | — | Locked (internal only) |
-| SnappyMail | Mail | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
+| SnappyMail | Mail | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
 | Stalwart | Mail | Yes | Own login | Own login | — | Locked to its own login |
-| Immich | Files and documents | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
+| Immich | Files and documents | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
 | Paperless | Files and documents | Yes | Own login | Own login | — | Login switch |
 | SFTPGo | Files and documents | Yes | Own login | Own login | — | Login switch |
-| AdGuard | Network | Yes | Stackhull sign-in, then own login | Stackhull sign-in, then own login | /dns-query, /apple | Login switch |
-| Better-ccflare | Network | Yes | Stackhull sign-in, then own login | Own login, once verified | /v1, /health | Login switch |
+| AdGuard | Network | Yes | StackHull sign-in, then own login | StackHull sign-in, then own login | /dns-query, /apple | Login switch |
+| Better-ccflare | Network | Yes | StackHull sign-in, then own login | Own login, once verified | /v1, /health | Login switch |
 | WG-Easy | Network | Yes | Own login | Own login | — | Login switch |
 | BetterDesk | Remote access | Yes | Own login | Own login | — | Login switch |
-| Chrome | Remote access | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
+| Chrome | Remote access | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
 | CortenDesk | Remote access | Yes | Own login | Own login | — | Login switch |
-| Firefox | Remote access | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
+| Firefox | Remote access | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
 | RustDeskServer | Remote access | Yes | Own login | Own login | — | Locked to its own login |
 | Vaultwarden | Security | Yes | Own login | Own login | — | Login switch |
 | Code-Server | Management | Yes | Own login | Own login | — | Login switch |
-| Heimdall | Management | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
-| Homepage | Management | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
+| Heimdall | Management | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
+| Homepage | Management | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
 | Portainer | Management | Yes | Own login | Own login | — | Login switch |
-| Alloy | Observe | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
+| Alloy | Observe | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
 | Grafana | Observe | Yes | Own login | Own login | — | Login switch |
-| Loki | Observe | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
+| Loki | Observe | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
 | ntfy | Observe | Yes | Own login | Own login | — | Login switch |
-| Prometheus | Observe | No | Stackhull sign-in only | Stackhull sign-in only | — | Locked to Stackhull sign-in |
-| UptimeKuma | Observe | Yes | Stackhull sign-in, then own login | Own login, once verified | — | Login switch |
+| Prometheus | Observe | No | StackHull sign-in only | StackHull sign-in only | — | Locked to StackHull sign-in |
+| UptimeKuma | Observe | Yes | StackHull sign-in, then own login | Own login, once verified | — | Login switch |
 
-**Login switch** is the app's Settings → **Require Stackhull login** switch. Turning it off makes the app's own login the only gate; Stackhull allows that only while that login is on, and a guard checks every 15 minutes and turns the Stackhull sign-in back on if it is off. The guard covers only apps that allow a Stackhull sign-in mode; crossseed, plex, rustdesk and stalwart allow their own login only, so the guard skips them and the `edge.app_login_only` doctor warning is the signal for those. Changing the mode asks for re-auth. There is no `cs` verb for the login mode today: the panel switch calls `PUT /api/apps/<app>/auth-mode`, and the CLI has none. The other values are fixed by the app's definition — an app with no login of its own can never get one, and an app whose login exists only after its setup (Seerr, Wizarr, Autobrr) starts behind the Stackhull sign-in on a new install and then moves to its own login.
+**Login switch** is the app's Settings → **Require StackHull login** switch. Turning it off makes the app's own login the only gate; StackHull allows that only while that login is on, and a guard checks every 15 minutes and turns the StackHull sign-in back on if it is off. The guard covers only apps that allow a StackHull sign-in mode; crossseed, plex, rustdesk and stalwart allow their own login only, so the guard skips them and the `edge.app_login_only` doctor warning is the signal for those. Changing the mode asks for re-auth. There is no `cs` verb for the login mode today: the panel switch calls `PUT /api/apps/<app>/auth-mode`, and the CLI has none. The other values are fixed by the app's definition — an app with no login of its own can never get one, and an app whose login exists only after its setup (Seerr, Wizarr, Autobrr) starts behind the StackHull sign-in on a new install and then moves to its own login.
 
-Stackhull moves a "Stackhull sign-in, then own login" app to its own login once that login (or, for an app with no account until setup, its setup) checks out (retrying every 15 minutes until then). If Stackhull cannot confirm it, the Stackhull sign-in stays on and nothing is left open. An app already installed when this behaviour arrived keeps the mode it has. AdGuard is the exception: it starts behind the Stackhull sign-in and stays there (see below). See [apps.md](apps.md#login-domain-apps).
+StackHull moves a "StackHull sign-in, then own login" app to its own login once that login (or, for an app with no account until setup, its setup) checks out (retrying every 15 minutes until then). If StackHull cannot confirm it, the StackHull sign-in stays on and nothing is left open. An app already installed when this behaviour arrived keeps the mode it has. AdGuard is the exception: it starts behind the StackHull sign-in and stays there (see below). See [apps.md](apps.md#login-domain-apps).
 
-Better-ccflare starts on `sso+strict` on a new install: the Stackhull sign-in covers every path, its bypass paths (`/v1`, `/health`) included, so until the app's own login is verified `/v1` is not reachable. The policy moves it to its own login once a `btr-` API key exists (the app answers 401 on `/api/accounts`), after which `/v1` is guarded by that key. An upgrade does not restyle a stored mode: a host that stored `sso+bypass`, or a plain `sso` from an earlier release, keeps its bypass, and a stored `app` is unchanged. Only a policy row that is still `pending` or `unconfirmed` is moved to `app` once the key check passes; a settled row stays where it is until the operator changes it. `cs doctor` reports `apps.ccflare_api_keys` as a failure while the app is on the domain, has no active key and its mode leaves `/v1` open.
+Better-ccflare starts on `sso+strict` on a new install: the StackHull sign-in covers every path, its bypass paths (`/v1`, `/health`) included, so until the app's own login is verified `/v1` is not reachable. The policy moves it to its own login once a `btr-` API key exists (the app answers 401 on `/api/accounts`), after which `/v1` is guarded by that key. An upgrade does not restyle a stored mode: a host that stored `sso+bypass`, or a plain `sso` from an earlier release, keeps its bypass, and a stored `app` is unchanged. Only a policy row that is still `pending` or `unconfirmed` is moved to `app` once the key check passes; a settled row stays where it is until the operator changes it. `cs doctor` reports `apps.ccflare_api_keys` as a failure while the app is on the domain, has no active key and its mode leaves `/v1` open.
 
-`cs doctor` covers the result: `auth.login_policy` (an app still waiting for its own login), `edge.lan_without_login` (an app with no login of its own on a LAN port), `edge.app_login_only` (an app published on its own login only) and `edge.app_login_off` (an app's own login is off, so the Stackhull sign-in is forced back on).
+`cs doctor` covers the result: `auth.login_policy` (an app still waiting for its own login), `edge.lan_without_login` (an app with no login of its own on a LAN port), `edge.app_login_only` (an app published on its own login only) and `edge.app_login_off` (an app's own login is off, so the StackHull sign-in is forced back on).
 
 **Bypass paths differ between the Arr apps.** Sonarr, Lidarr and Prowlarr bypass `/api` and `/ping`; Radarr and Whisparr bypass `/api` only. Every one of them answers `/ping` without a login itself, so a monitor pointed at `https://<app>.<domain>/ping` gets the app's answer from Sonarr, Lidarr and Prowlarr but the StackHull sign-in redirect from Radarr and Whisparr while their StackHull login is on. StackHull's own health check reads `/ping` inside the container and is not affected; an external monitor of Radarr or Whisparr should call `/api/v3/system/status` with the app's API key instead.
 
@@ -219,7 +219,7 @@ The trade-offs:
 - The admin signs in twice: the StackHull sign-in, then AdGuard's own login.
 - A client that signs in to the AdGuard panel host with Basic auth (a mobile app, a script) no longer has the direct path:
   the StackHull sign-in answers it first.
-- Turning **Require Stackhull login** off puts AdGuard back on `app` mode (its own login only) and restores that direct
+- Turning **Require StackHull login** off puts AdGuard back on `app` mode (its own login only) and restores that direct
   path. It also brings the exposure above back, so failed sign-ins from anyone pause the admin's sign-in again.
 - Only a new install starts this way, unless a stored login setting survived from a previous install (a removed and
   reinstalled AdGuard keeps the login it had stored). An AdGuard that is already installed keeps the mode it has stored,
@@ -266,7 +266,7 @@ the namespace: turning the VPN on for apps in different stacks merges those memb
 `cs doctor` warns (`vpn.trust_zone`) while your members span stacks.
 
 What that means today, concretely. The members share one loopback and one set of ports, so a member
-can connect to `127.0.0.1:<port>` of every other member with no Traefik, no Stackhull sign-in and no stack
+can connect to `127.0.0.1:<port>` of every other member with no Traefik, no StackHull sign-in and no stack
 network in between. Example: with qBittorrent and Chrome both on the VPN, qBittorrent can open
 Chrome's web port on `127.0.0.1:3001`, which has no login of its own (derived from the code: Traefik
 reaches that port at the tunnel's bridge address, so Chrome binds all addresses, loopback included;
@@ -278,7 +278,7 @@ on, an app's helper containers (for example Paperless's Redis, Gotenberg and Tik
 tunnel joins, so every member reaches them too. Whether to go further was an operator decision, taken
 2026-12-06: today's behaviour is documented and accepted.
 
-**Container hardening.** Every container Stackhull renders is created without the ability to gain privileges and
+**Container hardening.** Every container StackHull renders is created without the ability to gain privileges and
 with a process limit: `security_opt: ["no-new-privileges:true"]` on the main container and on every hardened
 sidecar (a sidecar that needs its capabilities back sets `hardened: false` in its manifest, with the reason),
 and `pids_limit` on every container (1024; the Docker-API proxy 256, the shared gluetun 512, which only runs a
@@ -296,7 +296,7 @@ redeploy. After the 1.8 update `cs doctor` (`apps.pending_redeploy`) lists every
 says why; nothing is redeployed automatically. The check cannot tell which part of a definition
 changed, so a domain change and a render change read alike.
 
-**Suggested memory limits (not enforced).** Stackhull renders `mem_limit` only where a manifest asks for it; it does
+**Suggested memory limits (not enforced).** StackHull renders `mem_limit` only where a manifest asks for it; it does
 not impose one, because a too-low limit OOM-kills a healthy app. These are starting points for editing a
 manifest, not defaults:
 
@@ -318,7 +318,7 @@ revoke and expiry is written to the activity log with the apps and the network, 
 `cs doctor` reports active grants and fails on one that outlived its expiry.
 
 **The log and Docker-API exposure.** Alloy reads every app's logs
-through the GET-only socket proxy, and that exposure is accepted because it is behind Stackhull sign-in: logs
+through the GET-only socket proxy, and that exposure is accepted because it is behind StackHull sign-in: logs
 can hold secrets an app prints, so treat Loki as secret-bearing. The proxy sits on no network
 (`network_mode: none`, a unix socket in a volume mounted only by the proxy and Alloy's own container), so no container on any net can
 reach it. The `:ro` bind of the host Docker socket is **not** a write barrier; the proxy's GET allowlist
@@ -347,17 +347,17 @@ fails that app's backup.
 
 ## Documented exceptions
 
-These are deliberate. Each is a place where Stackhull does something with more privilege or wider access
+These are deliberate. Each is a place where StackHull does something with more privilege or wider access
 than its general rules, because the feature needs it.
 
 - **Portainer** gets the Docker socket. Installing it is the same as giving it root on the host.
-- **Alloy** (the Observe app stack's log shipper) reads the Docker API: it lists the Stackhull containers and follows their
+- **Alloy** (the Observe app stack's log shipper) reads the Docker API: it lists the StackHull containers and follows their
   logs. It never holds the socket: a sibling `cs-alloy-dockerapi` container holds it read-only, sits on no network,
   and answers `GET` on a short list of paths only. The `:ro` bind is not a write barrier; the GET allowlist
   is. Through it Alloy can still read every container's environment,
   where apps keep their secrets, so only a bundled, reviewed app can use it; a custom app cannot ask for it.
   Logs themselves can hold secrets an app prints: Loki keeps them for 14 days, and Grafana's admin can read them.
-  Loki, Prometheus and Alloy have no login of their own, so each defaults to the domain behind the Stackhull
+  Loki, Prometheus and Alloy have no login of their own, so each defaults to the domain behind the StackHull
   sign-in, or internal on request; never a LAN port. They sit on their own `cs-observe` network, so the other apps
   cannot reach them there ([networking.md](networking.md#the-observe-network)).
 - **Homepage** (the Manage stack's start page) also reads the Docker API, through its own
@@ -365,14 +365,14 @@ than its general rules, because the feature needs it.
   CPU and memory stats. It cannot inspect a container or read a log, so it cannot see any app's environment.
   For its tiles' widgets it keeps the keys of the apps you link to it in `config/services.yaml`, in plain text,
   readable by root and the media group (mode 0640), and inside the Homepage container; the qBittorrent entry is
-  its WebUI username and password. Those never go to the browser. Homepage has no login of its own: the Stackhull
+  its WebUI username and password. Those never go to the browser. Homepage has no login of its own: the StackHull
   sign-in covers it at the edge, and it is never offered on a LAN port. Another container in the Manage stack can
   still call its API port directly and make it ask a linked app for the numbers a widget shows (never a key),
   which is why the widget set stays small and read-only.
 - **The download-pipeline exporters** (Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd and qBittorrent each have one) sit on
   their app's stack network, where they reach the app, and on `cs-observe`, where Prometheus reaches them. Only those six
   listed sidecars may; a custom app cannot. An exporter publishes no port and has no web route. Its app's API key (or
-  qBittorrent's WebUI login) is an environment variable of the exporter container, like every Stackhull secret; it does not
+  qBittorrent's WebUI login) is an environment variable of the exporter container, like every StackHull secret; it does not
   read the app's config file. The qBittorrent exporter holds the WebUI login itself, which is admin-equivalent: an
   admin can set a `Run external program` command that runs as the media user. Any container on its app's stack network
   can read an exporter's `/metrics` without a login: it shows library counts, queue state and speeds. See
@@ -384,7 +384,7 @@ than its general rules, because the feature needs it.
   the network reach of the host, LAN included, so anyone signed in to StackHull can use that browser with its
   saved logins and its LAN reach. Neither is ever offered on a LAN port.
 - **A custom app may ask for privileges** (privileged mode, host networking, the Docker socket,
-  added capabilities, host paths outside Stackhull's directories). The custom-app form shows each one
+  added capabilities, host paths outside StackHull's directories). The custom-app form shows each one
   with its risk, and you must acknowledge it (`--acknowledge` on the CLI). Editing the definition
   voids the acknowledgement. An app behind the VPN may not be privileged or add a capability that
   could get around the tunnel.
@@ -395,11 +395,11 @@ than its general rules, because the feature needs it.
 - **The web shell** opens a shell in an app's container from the browser. It asks for re-auth every
   time.
 - **Traefik publishes ports 80 and 443** on the host when a domain is set, and any port of an app's raw TCP route
-  while `edge.raw_tcp` is on (Plex: 32400). Those raw ports are outside the Stackhull sign-in, by design: the
+  while `edge.raw_tcp` is on (Plex: 32400). Those raw ports are outside the StackHull sign-in, by design: the
   app's own login is the only gate, and the app sees every client as the Traefik container
   ([networking.md](networking.md#raw-tcp-routes)).
 - **SABnzbd keeps its UI password and API key in `sabnzbd.ini`** (plain text). It takes its login only from that
-  file, and the login must be there before the first start, or the first visitor can set it. Stackhull writes it before
+  file, and the login must be there before the first start, or the first visitor can set it. StackHull writes it before
   the container starts, so SABnzbd is never reachable without a login, and the file is 0660 owned by the app's own
   user, who rewrites it. qBittorrent's `qBittorrent.conf` holds only a password hash.
 - **Some files are readable by the media group** (mode 0640, owner root, group = the media group

@@ -1,4 +1,4 @@
-"""BetterDesk hooks: adoption only (WP-190).
+"""BetterDesk hooks: adoption only.
 
 The v1 BetterDesk keeps the admin login it had; the preseeded ``ADMIN_PASSWORD`` does nothing on an existing
 console data dir, so a generated value is not the app's login. No secret value is read or written.

@@ -1,8 +1,8 @@
-"""The backup encryption key (ADR-067, SECURITY S1/S17): ``secrets/backups.key``, 32 random bytes, mode 0600.
+"""The backup encryption key: ``secrets/backups.key``, 32 random bytes, mode 0600.
 
 The key is left out of every backup set, so it never reaches the target. The recovery key is the
 same 32 bytes in grouped base32; an operator saves it once and gives it back on a host that lost the key.
-Saving it is an activity row naming the key id (ADR-036), which the doctor check reads.
+Saving it is an activity row naming the key id, which the doctor check reads.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from stackhull.core.checks import CheckContext, CheckResult, register_check
 NAME = "backups.key"
 SIZE = 32
 MAX_FILE = 4096  # a recovery-key file is one short line
-ACK_ACTION = "backups.recovery_key_saved"  # ADR-036: the activity log is the state, no table
+ACK_ACTION = "backups.recovery_key_saved"  # the activity log is the state, no table
 CHECK_ID = "backups.recovery_key_unsaved"
 
 
@@ -43,7 +43,7 @@ def recovery_text(key: bytes) -> str:
 
 
 def register(key: bytes) -> None:
-    """Register every printable form of the key for log redaction (S1)."""
+    """Register every printable form of the key for log redaction."""
     text = recovery_text(key)
     for form in (text, text.replace("-", ""), key.hex()):
         redaction.register_secret_value(form)
@@ -135,7 +135,7 @@ def _no_admin(db: Any) -> bool:
 
 
 def check_recovery_key_unsaved(ctx: CheckContext) -> CheckResult | None:
-    """No entry while encryption is off; ``fail`` when the key file is missing or damaged, ``warn`` until the key id is acknowledged, ``ok`` after (ADR-067). Before the first admin exists the key is not made yet: ``warn``."""
+    """No entry while encryption is off; ``fail`` when the key file is missing or damaged, ``warn`` until the key id is acknowledged, ``ok`` after. Before the first admin exists the key is not made yet: ``warn``."""
     if not ctx.settings.backups.encrypt or ctx.paths is None or ctx.db is None:
         return None
     try:

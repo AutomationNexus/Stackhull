@@ -1,7 +1,7 @@
-"""The DNS plan (ADR-085, D24): desired set against the live zone, as items Stackhull may write, must review or only lists.
+"""The DNS plan: desired set against the live zone, as items StackHull may write, must review or only lists.
 
 ``build_plan`` is pure: no call, no database, no clock. Ownership follows the owner comment: a live record that
-carries it (``owner`` ``cs``) is Stackhull's, whatever its source (panel, app, route or a manual row); a live record
+carries it (``owner`` ``cs``) is StackHull's, whatever its source (panel, app, route or a manual row); a live record
 without it is ``foreign`` and is never written here. Reasons carry the type and a masked label only.
 """
 
@@ -19,24 +19,24 @@ from stackhull.dns.model import Record, comment_matches, key, normalize_content,
 AUTO, REVIEW, LISTED = "auto", "review", "listed"
 KEPT = "kept"  # the class of an in-sync record, listed only on request (``Plan.in_sync``; never in ``items``)
 CLASSES = (AUTO, REVIEW, LISTED)
-# create/update: a Stackhull record; delete: a Stackhull record no longer wanted; adopt: re-tag a foreign record that blocks a
+# create/update: a StackHull record; delete: a StackHull record no longer wanted; adopt: re-tag a foreign record that blocks a
 # desired one; foreign: a listed foreign record; blocked: a desired record that waits for an adopt or a delete
 ACTIONS = ("create", "update", "delete", "adopt", "foreign", "blocked")
 SAME_TYPE_EXCLUSIVE = ("A", "AAAA", "MX", "CAA", "SRV", "TLSA")
 TXT_POLICIES = ("v=spf1", "v=dmarc1", "v=stsv1", "v=tlsrptv1", "v=dkim1")
-DKIM_PREFIX = "mail:dkim:"  # WP-200: a Stackhull DKIM TXT that is no longer wanted is only listed, never queued
+DKIM_PREFIX = "mail:dkim:"  # a StackHull DKIM TXT that is no longer wanted is only listed, never queued
 DKIM_GONE = "DKIM selector {} is no longer served by Stalwart; remove it by hand after confirming"
-TLSA_PREFIX = "tlsa:"  # WP-201: tlsa:current and tlsa:next are one pool at the name, matched by content
+TLSA_PREFIX = "tlsa:"  # tlsa:current and tlsa:next are one pool at the name, matched by content
 TLSA_GONE = "delete {}: a TLSA pin no served key matches any more (the old key after a rollover)"
 RESTAMP_NOTE = "carries a previous owner's note"  # the reason prefix of an adopt that ``dns restamp`` takes
 
 
 HOST_POOL = "host"  # one plan group for the app, group and route sources of an address name
-HOST_SOURCES = ("app:", "group:", "route:")  # WP-242: a route taken over by an app (or given back) is one update
+HOST_SOURCES = ("app:", "group:", "route:")  # a route taken over by an app (or given back) is one update
 
 
 def _group(r: Record) -> tuple[str, str, str]:
-    """Return the plan group: ``key(r)``, except one pool for every Stackhull TLSA pin at the name.
+    """Return the plan group: ``key(r)``, except one pool for every StackHull TLSA pin at the name.
 
     A pin never changes in place: a hash that moves from ``tlsa:next`` to ``tlsa:current`` is only a comment
     update, and an old pin is a delete in review, so no pin is ever missing while a sender caches the set.
@@ -47,7 +47,7 @@ def _group(r: Record) -> tuple[str, str, str]:
     if r.source.startswith(TLSA_PREFIX):
         return (r.type, r.name, TLSA_PREFIX)
     if r.source.startswith(HOST_SOURCES):
-        return (r.type, r.name, HOST_POOL)  # a name that moves from ``app:x`` to ``group:y`` is one update (WP-220c)
+        return (r.type, r.name, HOST_POOL)  # a name that moves from ``app:x`` to ``group:y`` is one update
     return key(r)
 
 
@@ -73,12 +73,12 @@ class PlanItem:
 
 @dataclass
 class Plan:
-    """Every item, plus the Stackhull live counts per family (for the guard) and how many live Stackhull A were kept."""
+    """Every item, plus the StackHull live counts per family (for the guard) and how many live StackHull A were kept."""
 
     items: list[PlanItem] = field(default_factory=list)
     cs_counts: dict[str, int] = field(default_factory=dict)
     kept: int = 0
-    in_sync: list[PlanItem] = field(default_factory=list)  # live Stackhull records already as wanted (action ``keep``)
+    in_sync: list[PlanItem] = field(default_factory=list)  # live StackHull records already as wanted (action ``keep``)
 
     def counts(self) -> dict[str, Any]:
         """Return the counts by class and by type and class; no name, no content."""
@@ -194,12 +194,12 @@ def _kept(source: str, prefix: str) -> bool:
 
 
 def build_plan(desired: DesiredSet, live: list[LiveRecord], *, facts: Any = None, zone: str = "") -> Plan:
-    """Diff ``desired`` against ``live``; every item is classed ``auto``, ``review`` or ``listed`` (D24).
+    """Diff ``desired`` against ``live``; every item is classed ``auto``, ``review`` or ``listed``.
 
     Groups are ``(type, name, source)``. A 1:1 group whose content differs is one update (the id is kept);
     otherwise missing contents are creates and surplus live records are deletes. Every delete and every adopt
-    is review. At a name in ``desired.unknown_a`` no A is created, updated or deleted (a live Stackhull A is kept);
-    a group whose source starts with a ``desired.keep_sources`` prefix is left alone the same way (WP-200).
+    is review. At a name in ``desired.unknown_a`` no A is created, updated or deleted (a live StackHull A is kept);
+    a group whose source starts with a ``desired.keep_sources`` prefix is left alone the same way.
     ``facts`` is not read here: the guard (``dns.guard.apply``) uses it for the safety rails afterwards.
     """
     plan = Plan()
@@ -235,24 +235,24 @@ def build_plan(desired: DesiredSet, live: list[LiveRecord], *, facts: Any = None
             free = [f for f in blockers if f.id not in paired]
             free.sort(key=lambda f: (f.record.type != r.type, not same(r, f.record), f.id))
             for f in blockers:
-                flagged.setdefault(f.id, f"a foreign {f.record.type} blocks a Stackhull {label}")
+                flagged.setdefault(f.id, f"a foreign {f.record.type} blocks a StackHull {label}")
             if free:
                 f = free[0]
                 paired.add(f.id)
                 proxied = ("; it is proxied and keeps that setting" if f.record.proxied else "")
-                why = f"a foreign {f.record.type} blocks a Stackhull {label}: adopt it{proxied}"
+                why = f"a foreign {f.record.type} blocks a StackHull {label}: adopt it{proxied}"
                 note = previous_owner(f.comment)
                 restamp = note is not None and restamp_drift(r, f) is None  # still review, never auto
                 if restamp and note is not None:
                     why = f"{RESTAMP_NOTE} ({note[0]}): {why}"
                 add(REVIEW, "adopt", r, why, f, restamp)
             else:
-                add(LISTED, "blocked", r, f"Stackhull {label} waits for the adopt of a foreign record")
+                add(LISTED, "blocked", r, f"StackHull {label} waits for the adopt of a foreign record")
             return
         others = [lv for lv in mine if key(lv.record) != key(r) and lv.record.name == r.name
                   and "CNAME" in (r.type, lv.record.type)]  # fmt: skip
-        if others:  # CNAME exclusivity against another Stackhull source: its delete is in review, so this waits for it
-            add(REVIEW, "create", r, f"create {label} after the review of another Stackhull record there")
+        if others:  # CNAME exclusivity against another StackHull source: its delete is in review, so this waits for it
+            add(REVIEW, "create", r, f"create {label} after the review of another StackHull record there")
             return
         add(AUTO, "create", r, f"create {label}")
 
@@ -260,9 +260,9 @@ def build_plan(desired: DesiredSet, live: list[LiveRecord], *, facts: Any = None
         type_, name, _source = k
         wants, lives = want_groups.get(k, []), live_groups.get(k, [])
         if any(_kept(_source, p) for p in desired.keep_sources):
-            continue  # e.g. the DKIM read is unknown: a live Stackhull DKIM TXT is neither created nor deleted
+            continue  # e.g. the DKIM read is unknown: a live StackHull DKIM TXT is neither created nor deleted
         if type_ == "A" and name in desired.unknown_a and not _source.startswith("manual:"):
-            plan.kept += len(lives)  # the A proof is unknown: a live Stackhull A stays exactly as it is
+            plan.kept += len(lives)  # the A proof is unknown: a live StackHull A stays exactly as it is
             continue
         label = f"{type_} at {mask(name, zone)}"
         pool = _source == TLSA_PREFIX
@@ -296,7 +296,7 @@ def build_plan(desired: DesiredSet, live: list[LiveRecord], *, facts: Any = None
         if f.id in paired:
             continue
         why = flagged.get(f.id) or next(
-            (f"a foreign {f.record.type} shares {mask(f.record.name, zone)} with a Stackhull {r.type}"
+            (f"a foreign {f.record.type} shares {mask(f.record.name, zone)} with a StackHull {r.type}"
              for r in desired.records if conflicts(r, f.record)), None)  # fmt: skip
         add(LISTED, "foreign", f.record, why or f"foreign {f.record.type} at {mask(f.record.name, zone)}", f)
     return plan

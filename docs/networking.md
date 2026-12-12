@@ -2,7 +2,7 @@
 
 ## Networks at a glance
 
-Every network Stackhull creates, and what is on it. The detailed sections below explain each one.
+Every network StackHull creates, and what is on it. The detailed sections below explain each one.
 
 | Network | Who is on it | How it gets there | Addressing | IPv6 |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ Every network Stackhull creates, and what is on it. The detailed sections below 
 ## The core network
 
 There is a **core** dual-stack Docker bridge, `stackhull` by default (`network.name`),
-created at setup. It is the management and edge backbone: the built-in Traefik and Stackhull's own
+created at setup. It is the management and edge backbone: the built-in Traefik and StackHull's own
 helper containers sit on it, and an app stays on it until the per-stack networks arrive (below).
 Apps reach each other by name (`http://sonarr:8989`); nothing needs a host port for that.
 
@@ -42,7 +42,7 @@ Apps reach each other by name (`http://sonarr:8989`); nothing needs a host port 
 | `off` | IPv4 only. |
 
 The lower half of each subnet is Docker's dynamic pool; a pinned static address comes from the upper
-half. **The subnets are fixed once the network exists**: Stackhull never recreates a network that has
+half. **The subnets are fixed once the network exists**: StackHull never recreates a network that has
 containers on it. The one exception is the upgrade that introduces the stack networks, which stops
 `cs-observe`'s members, recreates that network (a Docker network's subnets cannot change in place) and
 starts them again — see [updates-and-backups.md](updates-and-backups.md#the-stack-network-migration).
@@ -63,7 +63,7 @@ stray core join is cleaned only by the stack-network migration (`cs net segment`
 
 Every stack net follows `network.v6_mode` except `routed`, which gives it no IPv6 at all: a random `/80`
 in `ula` and `nat66`, and none in `off`. `routed` is never given a `/80` per net — that mode needs an
-operator-supplied prefix for each one, and Stackhull does not invent one — so the upgrade migration is refused
+operator-supplied prefix for each one, and StackHull does not invent one — so the upgrade migration is refused
 outright while `v6_mode` is `routed` and an upgraded host stays on the legacy shared net until you switch
 to `ula` or `nat66`; a fresh install in `routed` still segments, with IPv4-only stack nets. The dual-stack
 and `ip_range` allocations shown above and here are a fresh host's; on a host upgraded from 1.6.1,
@@ -85,7 +85,7 @@ A fresh host has no `cs-observe` yet, so its stack nets start at the first free 
 the exact subnets are whatever the pool and the host's existing routes give, and the doctor prints them.
 
 These are Docker-internal ranges only. Each bridge gives the host one gateway address on its subnet
-and nothing more; Stackhull adds no interface, route or listener to the host. An existing host is moved onto
+and nothing more; StackHull adds no interface, route or listener to the host. An existing host is moved onto
 the stack networks by a one-time, health-gated job during the update that introduces them; see
 [updates-and-backups.md](updates-and-backups.md#the-stack-network-migration).
 
@@ -106,7 +106,7 @@ Every installable app belongs to exactly one stack, and its home network is that
 | Management | code-server, heimdall, homepage, portainer | `cs-manage` |
 | Observe | alloy, grafana, loki, ntfy, prometheus, uptime-kuma | `cs-observe` |
 
-The Observe stack's `cs-observe` also carries the six download-pipeline exporters (see [The Observe network](#the-observe-network)). An app's stack is fixed by its definition; a Stackhull update can move it, and the next redeploy puts it on the new network.
+The Observe stack's `cs-observe` also carries the six download-pipeline exporters (see [The Observe network](#the-observe-network)). An app's stack is fixed by its definition; a StackHull update can move it, and the next redeploy puts it on the new network.
 
 ## What the isolation covers
 
@@ -141,7 +141,7 @@ cs net revoke 3                        # or: cs net revoke firefox plex
 
 The panel's Networking, Networks & ports page offers the same under "Temporary access". A grant connects the tool's
 containers to the network with **no extra aliases** (it is a visitor: Docker still registers the
-container's own name there, but none of the app's Stackhull aliases), so the
+container's own name there, but none of the app's StackHull aliases), so the
 whole stack on that network becomes reachable in both directions, not just the app you named. It never
 changes compose, so a grant or revoke does not redeploy anything.
 
@@ -176,7 +176,7 @@ applied live: the join is added or dropped on a running container without re-ren
 | Set or clear a static address | no new net: the address is pinned on the app's home net | matters only to an `extra_hosts` entry that targets another app: that entry renders the target's static address, so the target must have one pinned | yes (an options change redeploys the app) |
 | Add an `extra_hosts` target | the named container statically joins the target's stack net in the compose file | the whole target stack, both ways | yes (it is in the compose file) |
 | Add a custom app | it joins `cs-custom`; it cannot declare links | `cs-custom` only | n/a (it is the install) |
-| A Stackhull update changes an app's stack | its home network becomes the new `cs-<stack>` at its next redeploy; until then `net.stack_networks` and `net.segmentation` report it | follows the new net | yes |
+| A StackHull update changes an app's stack | its home network becomes the new `cs-<stack>` at its next redeploy; until then `net.stack_networks` and `net.segmentation` report it | follows the new net | yes |
 | Roll back the stack-network migration | every app returns to the core network; the stack joins are removed | back to the flat core network | yes |
 
 `cs network show` lists the static addresses and host binds (`cs network ports` the latter); an app's
@@ -187,7 +187,7 @@ and `vpn.port_filter`.
 ## Static addresses
 
 Addresses are **dynamic by default**: Docker gives each container an address from its net's lower-half
-pool, and names (Docker DNS plus the Stackhull aliases) carry reach, so nothing depends on an address. A static
+pool, and names (Docker DNS plus the StackHull aliases) carry reach, so nothing depends on an address. A static
 address matters only when an `extra_hosts` entry targets another app: that entry is rendered from the
 target app's static address, so the target must have one pinned. An `extra_hosts` target is an app id or
 `gateway` (a literal IP is refused, and `gateway` needs no pin), and no shipped app declares one today, so
@@ -195,7 +195,7 @@ most hosts never set a static address.
 
 Pin one through the app option `network.static_v4`/`network.static_v6` (the CLI writes those), and
 clear it with `none`. A pinned address comes from the upper half of the net's subnet, and conflicts are
-refused. `auto` instead asks Stackhull to pick and keep a stable address for you; nothing moves it on a
+refused. `auto` instead asks StackHull to pick and keep a stable address for you; nothing moves it on a
 redeploy.
 
 ```
@@ -211,7 +211,7 @@ The panel offers the same in app detail, Network.
 An app that is published on the LAN (`lan` exposure) gets host ports. They are bound per family
 (`0.0.0.0` and/or `[::]`, or specific host addresses). The allocator checks recorded ports, live
 Docker and host listeners. A port is never changed behind your back, with one exception: when a **new**
-install's web port is already taken (two apps that both serve on 8080, say), Stackhull takes the next free
+install's web port is already taken (two apps that both serve on 8080, say), StackHull takes the next free
 port instead, records it as that app's bind and says so in the install log (D48). Only the web port moves:
 a port a manifest fixes (a torrent peer port, RustDesk's range) keeps failing with the hint. An installed app and
 any port you set yourself are never moved, and a retried first install picks again. A moved web port is published
@@ -242,7 +242,7 @@ DNS-over-TLS) stay on the wildcard, because the router forward targets them and 
 A-record proof read them. Rules:
 
 - A v6 publish address needs IPv6: with `v6_mode: off` the setting is refused, naming `publish_ip_v6`; clear the
-  address before turning IPv6 off. Stackhull does not check that the host holds the address (the settings load without a
+  address before turning IPv6 off. StackHull does not check that the host holds the address (the settings load without a
   host); only the deploy fails, when Docker cannot bind it (the redeploy or update of that app fails).
 - The first-install port pick (D48) probes the publish address for an app port without a router forward; a
   forward-declared web port probes the wildcard, because that is where it binds.
@@ -257,7 +257,7 @@ A `p2p` port (qBittorrent's 42069 is the shipped case) is never published on the
 shared VPN: peers reach it through the tunnel's forwarded port, not the host's real address. Provider port
 forwarding is opt-in: turn on `port_forwarding` in the shared VPN settings (`PUT /api/vpn`). It works only with
 gluetun's forwarding providers: Private Internet Access, ProtonVPN, PrivateVPN and Perfect Privacy; `custom`
-and every other provider are refused when you save. Stackhull then sets qBittorrent's listen port to the provider's
+and every other provider are refused when you save. StackHull then sets qBittorrent's listen port to the provider's
 forwarded port, follows it when the provider changes it (the VPN self-heal tick, about every two minutes, re-reads
 it) and `cs doctor` (`vpn.port_forward`) compares the actual listen port with the forwarded one. If you change
 qBittorrent's WebUI password, redeploy the tunnel afterwards: its `.env` keeps the old credentials until it
@@ -265,9 +265,9 @@ re-renders.
 
 ## Mail listeners (Stalwart)
 
-Stackhull manages six listeners on Stalwart, the same on both generations: 25 (SMTP), 465 (SMTPS), 587 (submission),
+StackHull manages six listeners on Stalwart, the same on both generations: 25 (SMTP), 465 (SMTPS), 587 (submission),
 143 (IMAP, STARTTLS), 993 (IMAPS) and 8080 (HTTP, management, bridge only). On generation 1 they are
-`x:NetworkListener` objects that Stackhull creates and reconciles over JMAP instead of `server.listener.*` keys in
+`x:NetworkListener` objects that StackHull creates and reconciles over JMAP instead of `server.listener.*` keys in
 `config.toml`; the PROXY-protocol trusted networks and the forwarded-for hops are set the same way. Forwards and
 the edge's TCP passthrough on 465 and 993 do not change with the generation.
 
@@ -284,7 +284,7 @@ What a raw route does and does not do:
 - Traefik listens on the route's **own entrypoint** and port (Plex: `plex-direct` on 32400) and forwards the
   raw bytes to the app's container port. One entrypoint per route: a catch-all TLS route cannot share a port
   with a route that is matched by name.
-- **No Stackhull sign-in.** The route carries no HTTP, so there is no forwardAuth and no panel check. The app's
+- **No StackHull sign-in.** The route carries no HTTP, so there is no forwardAuth and no panel check. The app's
   own login is the only gate, which is why an app that declares a raw route must have its own login
   (`own_login: true`).
 - **No TLS termination by us.** Traefik forwards the raw byte stream to the app, so Plex answers with its
@@ -310,7 +310,7 @@ Plex's Companion (8324), DLNA (32469), GDM discovery (32410-32414/udp), SSDP (19
 
 ## Port forwards
 
-A published non-web port (DoT/DoQ, SFTP, mail, a relay) needs a forward at your router. Stackhull checks each one
+A published non-web port (DoT/DoQ, SFTP, mail, a relay) needs a forward at your router. StackHull checks each one
 every 6 hours (`cs schedule run net.forward_check` runs it now) and shows a matrix per port:
 
 ```
@@ -323,9 +323,9 @@ adguard:853/udp  verified
 - `tunnel` sends from the VPN tunnel (the full path from the internet); `hairpin` sends from the host to its
   own public address (IPv4) or through the IPv6 gateway (IPv6), which proves the router's forward but not the
   ISP's edge.
-- `arrival` means Stackhull saw its own test packet arrive on the host's uplink, so a port whose app never answers
+- `arrival` means StackHull saw its own test packet arrive on the host's uplink, so a port whose app never answers
   can be proven too. This needs Linux and root (`CAP_NET_RAW`); without it the cell says why.
-- With no live sender, Stackhull checks the host itself: `config_ok` (listening on a public address, no firewall drop)
+- With no live sender, StackHull checks the host itself: `config_ok` (listening on a public address, no firewall drop)
   or `config_bad` with the reason. This is never `verified`. A `config_bad` port needs a fix on the host
   (the listener or the host firewall), not at the router.
 - A port is `verified` when every family it is published on has a verified cell. `cs forwards confirm <id>`
@@ -352,25 +352,25 @@ purpose.
 
 ## Subnet allocation
 
-Every subnet Stackhull picks (the default network at setup, the stack networks, a VPN app's sidecar network, `cs-observe`)
+Every subnet StackHull picks (the default network at setup, the stack networks, a VPN app's sidecar network, `cs-observe`)
 comes from one allocator, in the `10.89.0.0/16` to `10.99.0.0/16` pool for IPv4. It runs in one database
 transaction and avoids: the host's routes and interfaces, every Docker network, every stored stack and sidecar
 subnet, the default and extra networks, and `network.ipam_exclude`. A network that already exists is never moved.
 `cs doctor` (`net.stack_networks`) warns when two stored subnets overlap, when one sits inside an excluded range, or
 when a network's gateway or driver differs from its stored row.
 
-## Keeping Stackhull off a remote LAN
+## Keeping StackHull off a remote LAN
 
 The host only avoids ranges it can see: routes, interfaces and Docker networks. A LAN behind a VPN peer or a
-site-to-site link has no route on the host, so Stackhull could pick a subnet inside it. List such ranges in Networking,
-Networks & ports, "Keep Stackhull off these ranges" (one CIDR per line), or `network.ipam_exclude` in the settings. Rules: at most 32
+site-to-site link has no route on the host, so StackHull could pick a subnet inside it. List such ranges in Networking,
+Networks & ports, "Keep StackHull off these ranges" (one CIDR per line), or `network.ipam_exclude` in the settings. Rules: at most 32
 entries, no duplicates, no host bits set, and nothing wider than /8 (IPv4) or /32 (IPv6). It only steers new picks;
 a network that exists keeps its subnet. If the list leaves no free /24 the pick fails with a message naming it.
 
 ## The Observe network
 
 Loki, Prometheus and Alloy have no login of their own, so they must not sit where every app can reach them.
-Each defaults to the domain behind the Stackhull sign-in, or internal on request; they never take a LAN port.
+Each defaults to the domain behind the StackHull sign-in, or internal on request; they never take a LAN port.
 `cs-observe` is the Observe stack's own bridge under the per-stack model (created and addressed like every
 other stack net, following `network.v6_mode`):
 
@@ -381,7 +381,7 @@ other stack net, following `network.v6_mode`):
 | Traefik | every stack net, `cs-observe` included (Prometheus scrapes its metrics port 8082; only loopback, the core gateways and the `cs-observe` subnets may read `:8082`, a stack-net source is refused) |
 | `<app>-exporter` (Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd, qBittorrent) | its app's stack net + `cs-observe` |
 
-Stackhull keeps Traefik's subnets in qBittorrent's trusted reverse-proxy list on every configure (so its login ban hits
+StackHull keeps Traefik's subnets in qBittorrent's trusted reverse-proxy list on every configure (so its login ban hits
 the real client, not Traefik); entries the operator added are preserved.
 
 No app keeps a core-net attachment for Traefik's sake: Traefik joins `cs-observe` itself, so a
@@ -397,16 +397,16 @@ shared VPN's alias when the app is routed), and on `cs-observe` so Prometheus re
 app's VPN namespace, publishes no port and gets no route. It is attached the same way whether or not its app uses
 the VPN.
 
-- **Stackhull makes the network.** It is created on the first install or redeploy of an Observe app: a bridge following
+- **StackHull makes the network.** It is created on the first install or redeploy of an Observe app: a bridge following
   `network.v6_mode`, with the labels `io.stackhull.managed=true` and
   `io.stackhull.network=stack:observe`, its IPv4 `/24` from the same 10.89–10.99 pool as every stack net
   and, when the host has IPv6, one random `/80`, recorded with its subnets like the others. Nothing on it keeps
   a static address unless you pin one. It is
-  removed with the last Observe app, unless something Stackhull did not put there is still attached. Because a Docker
+  removed with the last Observe app, unless something StackHull did not put there is still attached. Because a Docker
   network's subnets cannot change in place, the upgrade that introduces stack networks recreates the existing
   IPv4-only `cs-observe`: its members are stopped, the network is removed and created again from its stored
   subnets, and the members are re-upped and health-gated. The rollback recreates it IPv4-only.
-- **A network of the same name that Stackhull did not make** stops the install, with a message: Stackhull never adopts or
+- **A network of the same name that StackHull did not make** stops the install, with a message: StackHull never adopts or
   removes it. Remove or rename it.
 - **What stays open.** Fourteen containers can still reach Loki, Prometheus and Alloy: the seven Observe apps,
   Traefik (Prometheus scrapes it) and the six exporters. The network is not `internal`, so a container on it keeps
@@ -416,9 +416,9 @@ the VPN.
   counts and health issues, SABnzbd's speed and queue length, and qBittorrent's transfer rates and torrent states.
   Reading `/metrics`
   needs no credential; the one an exporter holds stays in its own environment. See [security.md](security.md#documented-exceptions).
-- **The doctor** checks every stack net with `net.stack_networks`: it fails when a net is missing, is not Stackhull's,
+- **The doctor** checks every stack net with `net.stack_networks`: it fails when a net is missing, is not StackHull's,
   holds a container that is not a member, a member is not on it, or a consumer is on a provider net with no
-  active link; the hint is `cs redeploy <app>`. When the app has **not been redeployed since a Stackhull update** that
+  active link; the hint is `cs redeploy <app>`. When the app has **not been redeployed since a StackHull update** that
   changed its definition (`apps.pending_redeploy` lists it), the same problem is a warn, "not redeployed since
   the update", because the redeploy is the fix and an update never does it for you. It warns when a net is left
   with no member (`docker network rm cs-<stack>`). `net.segmentation` reports the migration itself (below).
@@ -442,7 +442,7 @@ adguard, betterdesk); the panel shows why.
   zone: they reach each other on localhost, and `cs doctor` warns (`vpn.trust_zone`) while your VPN
   members span stacks. Other apps reach only a filtered set of ports (below).
 
-- **Port filter.** gluetun itself accepts every port from every network it joins, so Stackhull writes
+- **Port filter.** gluetun itself accepts every port from every network it joins, so StackHull writes
   `stacks/vpn/files/post-rules.txt` and mounts it read-only at `/iptables/post-rules.txt`. The networks
   are the core network, every stack network a member joins, and each member's own internal sidecar
   network (`cs-<app>-vpn`, where its helpers such as paperless's gotenberg and tika live): on each one
@@ -465,18 +465,18 @@ adguard, betterdesk); the panel shows why.
 - An app's helper containers (paperless's gotenberg, tika and redis, trawl's redis) get no direct route
   to the internet or the host's DNS while it runs behind the tunnel. They sit on a
   per-app internal Docker network, `cs-<app>-vpn`, which has no gateway and no NAT; the app reaches
-  them by their usual names. Its subnets are picked from the same pool as the Stackhull network and kept.
+  them by their usual names. Its subnets are picked from the same pool as the StackHull network and kept.
   Remove the app, or turn its VPN off, and the network goes with it.
 - `/dev/net/tun` must exist on the host (`vpn.tun`).
 - After the tunnel is recreated, its apps are restarted so they join the new namespace; the doctor
   reports any left behind (`vpn.namespace_stale`).
 - A failed join fails closed. If joining the shared VPN fails and the app's old container was not in a
-  tunnel, Stackhull leaves it stopped (the log and activity say so) instead of starting it on the plain
+  tunnel, StackHull leaves it stopped (the log and activity say so) instead of starting it on the plain
   network; starting the app recreates it on the VPN. A start never reuses a VPN app's old plain
   container. The doctor fails while a VPN app runs outside a tunnel and warns while a failed join holds
   one stopped (`vpn.applied`); the panel marks the app "VPN not applied".
 - One namespace has one set of ports, 127.0.0.1 included. After an app joins, installs or updates on
-  the tunnel, Stackhull reads the namespace's live listeners; a port that two members hold, or that a
+  the tunnel, StackHull reads the namespace's live listeners; a port that two members hold, or that a
   member lost to another, fails the job (an update is rolled back), and the doctor reports it
   (`vpn.listeners`).
 - A provider that hands out an IPv6 address but drops IPv6 stalls apps that try IPv6 first; the
@@ -492,7 +492,7 @@ adguard, betterdesk); the panel shows why.
   not the saved settings; they use the saved settings only when the running tunnel cannot be read.
 - A new tunnel with an IPv6 address is checked for IPv6 before any app moves onto it: when you change
   the tunnel's settings (for example its WireGuard addresses to `192.0.2.2/32, 2001:db8::7/128`) or the
-  first app joins, Stackhull connects over both families through the new tunnel (up to 3 tries, about 20 s).
+  first app joins, StackHull connects over both families through the new tunnel (up to 3 tries, about 20 s).
   When IPv4 connects and IPv6 does not, the redeploy fails with "the new tunnel's IPv6 does not route:
   fix its IPv6 address or remove it, then redeploy. The previous tunnel keeps running." The previous
   settings run again, the new ones stay pending (`vpn.pending`), and no app was moved. A join to an
@@ -565,7 +565,7 @@ Older releases could give an app its own tunnel. That mode is gone. After the up
 ### After a reboot
 
 Apps on the VPN join `cs-vpn-gluetun` from another Compose project, so Compose cannot order them; Docker starts the
-tunnel first, and Stackhull puts the rest right. When the manager starts it queues the job `vpn.boot_check`
+tunnel first, and StackHull puts the rest right. When the manager starts it queues the job `vpn.boot_check`
 (in the background; the panel never waits for it). The job waits for `cs-vpn-gluetun` to be healthy
 (up to 5 minutes). If the tunnel is not healthy by then, it stops every running shared member and
 records `vpn.boot_tunnel_down`; the apps stay wanted-running; start them once the tunnel is healthy (`cs start <app>`). If it is
@@ -575,7 +575,7 @@ Either way one `vpn.boot_check` entry in the activity log says what it did.
 
 ### Self-heal between reboots
 
-Every two minutes Stackhull makes one inline check of the shared VPN, without a job of its own. When a
+Every two minutes StackHull makes one inline check of the shared VPN, without a job of its own. When a
 member that should be running is stopped while the tunnel runs, or sits in a namespace the tunnel no
 longer has (the gluetun container was recreated), the watch queues the same `vpn.boot_check` job that
 startup uses, as the system actor, and records a `vpn.self_heal` activity entry naming the stuck
@@ -614,14 +614,14 @@ Accepted caveats:
   member, whatever stack it is in (`cs doctor` warns with `vpn.trust_zone` while your members span stacks).
 - An operator `lan_subnets` entry skips the tunnel by design. IPv4 entries must be RFC 1918 (`/16` or longer);
   IPv6 entries must be RFC 4193 unique-local (`fd00::/8`, `/48` or longer), and a global IPv6 prefix is refused.
-  A **newly added** entry that contains the Stackhull network needs confirmation (the 409
+  A **newly added** entry that contains the StackHull network needs confirmation (the 409
   `guardrail_confirmation_required`, acknowledged as `vpn.lan_subnets`), while one that contains only the host's
   default gateway — IPv4 or IPv6 — is still a warning.
 - Portainer controls Docker: containers it starts are not on the VPN.
 
 ## External routes
 
-An external route publishes a backend that is not a Stackhull app (a router UI, a hypervisor UI, a NAS) on
+An external route publishes a backend that is not a StackHull app (a router UI, a hypervisor UI, a NAS) on
 `https://<host>.<domain>` through the built-in Traefik. It needs `edge.domain`; without it a route is kept
 but not served (`pending`).
 
@@ -638,7 +638,7 @@ sudo cs routes remove nas
 - The backend is `http(s)://host[:port]` with no path. Loopback, link-local, unspecified, multicast, broadcast
   and reserved addresses (also wrapped in NAT64 or 6to4), `localhost` names and numeric-looking names
   are refused. `--no-tls-verify` accepts an https backend's self-signed certificate.
-- A new route asks for the Stackhull login first (`--auth sso`, the default). `--auth none` publishes the backend
+- A new route asks for the StackHull login first (`--auth sso`, the default). `--auth none` publishes the backend
   to the internet with only its own login; it needs a recent re-auth in the panel, and `cs doctor` warns
   (`edge.external_routes`) while such a route is enabled.
 - The default certificate covers every enabled route's host that is served (no conflict, still valid).
@@ -668,7 +668,7 @@ after a redeploy, while a `provider` or `grant` membership is added to the runni
 
 ## Locks on live joins
 
-A live join or leave of an app's containers (`stack_net.reapply`) needs `app:<id>`; creating or removing a Stackhull network
+A live join or leave of an app's containers (`stack_net.reapply`) needs `app:<id>`; creating or removing a StackHull network
 needs `network`; a job that does both takes `network` first (canonical order: `network` before `app:*`). Where each
 caller stands:
 

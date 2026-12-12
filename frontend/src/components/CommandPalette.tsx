@@ -1,4 +1,4 @@
-/* The command palette (v1.5 M3): ⌘K / Ctrl+K jumps to a sidebar destination or an installed app. WP-255 adds
+/* The command palette: ⌘K / Ctrl+K jumps to a sidebar destination or an installed app. It also adds
    "Install <stack>" for each stack that is not complete; it opens the Store with that stack's dialog (`?stack=`).
    Navigation only — the requests are reads of `GET /api/apps` and `GET /api/stacks`, and no row ever sends a mutation. */
 import { useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from 'react'

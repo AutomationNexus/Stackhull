@@ -17,7 +17,7 @@ when the issue is severe and the upgrade path is not practical.
 
 ## Scope
 
-Stackhull runs with root access to the Docker daemon and therefore has the same
+StackHull runs with root access to the Docker daemon and therefore has the same
 power as root on the host. Reports about the trust boundary are welcome, especially:
 
 - privilege escalation outside the documented model;
@@ -27,4 +27,4 @@ power as root on the host. Reports about the trust boundary are welcome, especia
 - command injection through app manifests, hooks, or operator input.
 
 The Docker daemon itself, third-party container images, and the operator's host
-configuration are out of scope unless Stackhull's handling of them is the cause.
+configuration are out of scope unless StackHull's handling of them is the cause.

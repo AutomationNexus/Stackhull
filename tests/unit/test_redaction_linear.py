@@ -1,4 +1,4 @@
-"""WP-319b part G: the URL-userinfo and key=value patterns are linear in a client-controlled access-log path.
+"""The URL-userinfo and key=value patterns are linear in a client-controlled access-log path.
 
 The differential test locks the semantics against the pre-fix patterns; the timing test locks the cost.
 """

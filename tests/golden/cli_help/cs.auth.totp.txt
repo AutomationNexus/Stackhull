@@ -3,7 +3,7 @@ usage: cs auth totp [-h] {status,disable} ...
 positional arguments:
   {status,disable}
     status          whether a factor is enrolled and how many codes are left
-    disable         turn the factor off from the host (the recovery path, R50)
+    disable         turn the factor off from the host (the recovery path)
 
 options:
   -h, --help        show this help message and exit

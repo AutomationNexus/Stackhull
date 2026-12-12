@@ -13,11 +13,11 @@ containers:
       release_notes: https://github.com/germondai/trawl/releases/tag/v{version}
       notes:
         repo: germondai/trawl
-    # the image has no non-root user and a root-owned /opt/camoufox: as any uid Camoufox never launches (WP-99)
+    # the image has no non-root user and a root-owned /opt/camoufox: as any uid Camoufox never launches
     runs_as: image
     web_port: 8191
     # its intercepting proxy (MITM_ENABLED, MITM_HOST, MITM_PORT, MITM_CA_DIR) listens on 127.0.0.1:8192, counted
-    # by the VPN checks (WP-89); upstream renamed these from MITM_PROXY_* (WP-99)
+    # by the VPN checks; upstream renamed these from MITM_PROXY_*
     listens: [8192]
     shm_size: 2gb
     env:
@@ -29,7 +29,7 @@ containers:
       MITM_CA_DIR: /data/proxy-ca
     mounts:
       - { kind: config, subpath: proxy-ca, target: /data/proxy-ca }
-# the cache and queue are transient: no volume, nothing saved (D17)
+# the cache and queue are transient: no volume, nothing saved
 sidecars:
   redis:
     image: docker.io/library/redis

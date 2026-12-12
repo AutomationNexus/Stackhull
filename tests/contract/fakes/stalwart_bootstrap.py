@@ -1,4 +1,4 @@
-"""A fresh Stalwart 1.x for the WP-215d bootstrap tests: only the recovery admin exists, while the helper runs.
+"""A fresh Stalwart 1.x for the bootstrap tests: only the recovery admin exists, while the helper runs.
 
 While a ``*-bootstrap`` container exists in the fake Docker only the recovery login is accepted; afterwards only
 accounts created through JMAP can log in (``cs-admin@<zone>`` with the password it was created with).

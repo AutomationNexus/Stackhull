@@ -1,4 +1,4 @@
-/* WP-337(d): the dashboard's "By stack" view: reads /api/stacks only while chosen, hides stacks with nothing
+/* the dashboard's "By stack" view: reads /api/stacks only while chosen, hides stacks with nothing
    installed, and names each member's state in its dot. */
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

@@ -1,10 +1,10 @@
-"""Step 11, verify (MIGRATION section 5 step 11, WP-40 part d).
+"""Step 11, verify.
 
 Four checks over the migrated host: the musl and glibc IPv6 probes on the adopted network pass, every
 cut-over app is healthy, every link is ``ok``, ``checklist``, ``inactive`` or deferred (its consumer runs a
-v1-line image, WP-116) and every routed domain serves the imported cert. All checks run and are logged, then any failure stops the run at this step.
+v1-line image) and every routed domain serves the imported cert. All checks run and are logged, then any failure stops the run at this step.
 Nothing is rolled back on its own: the operator fixes and resumes, or rolls back. There is no undo; the
-driver stamps ``applied`` (and ``applied_at``) once this step is done. Names and classes only (S1).
+driver stamps ``applied`` (and ``applied_at``) once this step is done. Names and classes only.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ _sleep = time.sleep
 def _ready(env: Env, aid: str, since: float) -> bool:
     """Probe once; an app still starting (a step 8 link hook just restarted it) gets its health timeout.
 
-    The timeout counts from ``since``, the first app probe, so several starting apps share one wait (WP-135).
+    The timeout counts from ``since``, the first app probe, so several starting apps share one wait.
     """
     rt = env.rt
     m = rt.registry.get(aid)

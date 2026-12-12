@@ -1,4 +1,4 @@
-/* Settings, Domain & certs (WP-62c): only what the shared blocks in components.css do not already cover —
+/* Settings, Domain & certs: only what the shared blocks in components.css do not already cover —
    the certificate rows, their facts and errors, the add form's grid and the URL cell. Tokens only; no new
    colour or spacing values. See docs/design-system.md. */
 

@@ -1,7 +1,7 @@
-/* Setup checklist (WP-56): the two things an operator should do once, hidden one by one as they are
-   done, and gone when both are. 2FA comes from `/api/auth/session` (WP-53a); the recovery key from
-   `/api/backups/encryption` (WP-54a), where WP-54b's card is *placed* rather than re-implemented — the
-   card owns its own visibility rule (ADR-067), so an unencrypted host is not told to save a key that
+/* Setup checklist: the two things an operator should do once, hidden one by one as they are
+   done, and gone when both are. 2FA comes from `/api/auth/session`; the recovery key from
+   `/api/backups/encryption`, where the existing card is *placed* rather than re-implemented — the
+   card owns its own visibility rule, so an unencrypted host is not told to save a key that
    does not exist. Nothing renders until both answers are in: no flash of an item that is already done. */
 import { Link } from 'react-router'
 import type { Schemas } from '../../api/client'
@@ -9,7 +9,7 @@ import { useApi } from '../../api/useApi'
 import { RecoveryKeyCard } from '../../components/backups/RecoveryKeyCard'
 import { Panel } from '../../components/ui/Panel'
 
-/** Both reads refresh when the operator comes back to the dashboard (WP-328). */
+/** Both reads refresh when the operator comes back to the dashboard. */
 const REFRESH_ON_FOCUS = { focusRefresh: true } as const
 
 export function ChecklistPanel() {

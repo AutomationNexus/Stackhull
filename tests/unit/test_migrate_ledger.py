@@ -1,4 +1,4 @@
-"""WP-40 part a1: the migration ledger (run dir, atomic ledger.json, protected refs)."""
+"""The migration ledger (run dir, atomic ledger.json, protected refs)."""
 
 from __future__ import annotations
 

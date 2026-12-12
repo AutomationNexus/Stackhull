@@ -1,7 +1,7 @@
 """An in-process Servarr API (Sonarr ``/api/v3``, Prowlarr ``/api/v1``) for the contract tests.
 
-The schemas are modelled on the real apps (field names from LINKS section 5); they were NOT captured
-from the pinned images (a WP-26 gate item). Passwords and API keys read back masked, like the real
+The schemas are modelled on the real apps (field names from the apps' own APIs); they were NOT captured
+from the pinned images (a gate check). Passwords and API keys read back masked, like the real
 apps. ``writes`` counts every POST/PUT/DELETE; ``host_puts`` records each host-config PUT.
 """
 
@@ -30,7 +30,7 @@ QBIT_MOVIES_SCHEMA = [{
                field("username"), field("password", None, "password"), field("movieCategory", "radarr"),
                field("movieImportedCategory"), field("recentMoviePriority", 0)],
 }]
-QBIT_MUSIC_SCHEMA = [{  # Lidarr (captured from the pinned image, WP-264): the category field is musicCategory
+QBIT_MUSIC_SCHEMA = [{  # Lidarr (captured from the pinned image): the category field is musicCategory
     **QBIT_SCHEMA[0],
     "fields": [field("host", "localhost"), field("port", 8080), field("useSsl", False),
                field("username"), field("password", None, "password"), field("musicCategory", "lidarr"),
@@ -39,7 +39,7 @@ QBIT_MUSIC_SCHEMA = [{  # Lidarr (captured from the pinned image, WP-264): the c
 
 
 def _sab(category, *priorities):
-    """Sabnzbd's download client: the field names Sonarr 4.0.20 returned in the WP-265 smoke (the others are modelled)."""
+    """Sabnzbd's download client: the field names Sonarr 4.0.20 returned in a smoke run (the others are modelled)."""
     return [{
         "implementation": "Sabnzbd", "implementationName": "SABnzbd", "configContract": "SabnzbdSettings",
         "protocol": "usenet", "enable": True, "priority": 1,
@@ -77,7 +77,7 @@ class FakeServarr:
         self.api, self.key, self.resource = api, key, resource
         self.schema = json.loads(json.dumps(schema or (QBIT_SCHEMA if resource == "downloadclient" else APP_SCHEMA)))
         self.validate = validate  # (entry) -> error message or None
-        self.tester = None  # (entry) -> error message or None: ``POST <resource>/test`` (WP-140); None passes
+        self.tester = None  # (entry) -> error message or None: ``POST <resource>/test``; None passes
         self.tests: list[dict] = []
         self.items: dict[int, dict] = {}
         self.next_id, self.writes, self.requests, self.host_puts = 1, 0, [], []
@@ -192,14 +192,14 @@ class FakeServarr:
 
 
 class FakeProwlarr(FakeServarr):
-    """Prowlarr: ``applications`` plus the ``indexerProxy`` and ``tag`` resources of the solver link (WP-28)."""
+    """Prowlarr: ``applications`` plus the ``indexerProxy`` and ``tag`` resources of the solver link."""
 
     def __init__(self, key):
         super().__init__("/api/v1", key, "applications", APP_SCHEMA)
         self.proxy = FakeServarr("/api/v1", key, "indexerProxy", PROXY_SCHEMA)
         self.tags: dict[int, str] = {}
         self.tag_writes, self.tag_in_use, self.next_tag = 0, False, 1
-        self.indexers: list[dict] = []  # GET /api/v1/indexer (WP-28c: crossseed's torznab list)
+        self.indexers: list[dict] = []  # GET /api/v1/indexer (crossseed's torznab list)
 
     @property
     def total_writes(self):

@@ -17,9 +17,9 @@ containers:
     runs_as: lsio
     web_port: 3001
     # Selkies also serves plain HTTP on 3000, beside the 3001 HTTPS port: never published or routed, counted by the
-    # VPN checks (ADR-077). This pin's nginx also proxies /api to 127.0.0.1:8082 (CUSTOM_WS_PORT), a loopback-only
+    # VPN checks. This pin's nginx also proxies /api to 127.0.0.1:8082 (CUSTOM_WS_PORT), a loopback-only
     # listener in the same namespace: counted too, never on a network. Its X display is not fixed: Xwayland takes the
-    # first free one (ARCH section 18)
+    # first free one
     listens: [3000, 8082]
     shm_size: 1gb
     mem_limit: 2048m

@@ -1,4 +1,4 @@
-"""WP-266: the Cleanuparr bundled app (manifest, pin, compose, the safety defaults of a tool that removes downloads)."""
+"""The Cleanuparr bundled app (manifest, pin, compose, the safety defaults of a tool that removes downloads)."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def test_health_is_the_unauthenticated_endpoint_and_the_login_check_proves_the_s
     probe = manifest.health.probe()
     assert (probe.container, probe.port, probe.path, probe.expect) == ("main", 11011, "/health", (200,))
     assert manifest.health.timeout == 120
-    # WP-273a (audit M1): a status probe cannot tell a closed setup from an open one, so the hook reads
+    # a status probe cannot tell a closed setup from an open one, so the hook reads
     # /api/auth/status (setupCompleted) instead
     assert manifest.login_check == "hook"
 

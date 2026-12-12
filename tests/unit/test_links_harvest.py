@@ -1,4 +1,4 @@
-"""WP-21b: the harvest helpers (PBKDF2 hashes, the conf editor, secret generation, config.xml)."""
+"""The harvest helpers (PBKDF2 hashes, the conf editor, secret generation, config.xml)."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_ensure_secret_prefers_stored_then_existing_then_generates():
     assert re.fullmatch(r"[0-9a-f]{32}", key)
     pw = ensure_secret(c, "d", kind="password")
     assert re.fullmatch(r"[A-Za-z0-9_-]{24}", pw)
-    assert c.secrets.generated == ["c", "d"]  # WP-190: only made-up values are "generated"; "b" is the app's own
+    assert c.secrets.generated == ["c", "d"]  # only made-up values are "generated"; "b" is the app's own
 
 
 def test_config_xml_key_read_and_set():

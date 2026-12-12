@@ -1,8 +1,8 @@
-"""Profilarr's profile-database mirror: option parsing, the link body and the outcome check (ADR-015).
+"""Profilarr's profile-database mirror: option parsing, the link body and the outcome check.
 
 Pure functions on plain data; ``hooks.py`` does the I/O. The mirror is the operator's own private repo, so
 nothing about it lives here. The ``/api/v1/databases`` shapes and the on-disk ``data/databases/<uuid>/tweaks/``
-path are expected, not verified, until WP-38 runs them against the real image.
+path are expected, not verified, until they are run against the real image.
 """
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def profiles(by_arr: Mapping[str, list], o: Options, recorded: Mapping) -> dict[
 
 
 def scores(by_arr: Mapping[str, list], o: Options) -> dict[str, dict[str, dict[str, int]]]:
-    """Each expected profile's ``formatItems`` as ``{arr: {profile: {format name: score}}}`` (R39 snapshot)."""
+    """Each expected profile's ``formatItems`` as ``{arr: {profile: {format name: score}}}`` (snapshot)."""
     seen: dict[str, dict[str, dict[str, int]]] = {}
     for arr, plist in by_arr.items():
         for p in plist:
@@ -177,7 +177,7 @@ def scores(by_arr: Mapping[str, list], o: Options) -> dict[str, dict[str, dict[s
 def lost(recorded: Mapping, seen: Mapping) -> dict[str, dict[str, dict[str, int]]]:
     """Return the formats that scored non-zero in the snapshot and score 0 now: ``{arr: {profile: {format: old score}}}``.
 
-    Profilarr's sync replaces the whole profile, so this is how a format that only the Arr held shows up (R39).
+    Profilarr's sync replaces the whole profile, so this is how a format that only the Arr held shows up.
     A format the mirror itself now scores 0 looks the same; the report names it, it does not undo anything.
     """
     out: dict[str, dict[str, dict[str, int]]] = {}

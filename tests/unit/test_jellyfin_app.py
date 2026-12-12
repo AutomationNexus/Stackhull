@@ -1,4 +1,4 @@
-"""WP-269: Jellyfin, the media stack's second ``media-server`` provider, and the ``ProvideAuth.value`` it needs."""
+"""Jellyfin, the media stack's second ``media-server`` provider, and the ``ProvideAuth.value`` it needs."""
 
 from __future__ import annotations
 

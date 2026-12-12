@@ -1,4 +1,4 @@
-"""WP-244: one SSO mode per app (the panel's single Login switch) and stored modes resolved on read."""
+"""One SSO mode per app (the panel's single Login switch) and stored modes resolved on read."""
 
 from __future__ import annotations
 

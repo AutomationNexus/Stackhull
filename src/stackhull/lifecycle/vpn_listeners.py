@@ -1,10 +1,10 @@
-"""The shared VPN namespace's live listeners, per member (WP-144, RISKS R66).
+"""The shared VPN namespace's live listeners, per member.
 
 The clash check at save time (``vpn.clashes``) counts only declared ports. A listener an image opens
 without a manifest row (or adds in an update) is seen here instead: the namespace's socket table
 (``/proc/<pid>/net/{tcp,tcp6,udp,udp6}`` of a container's host pid, so no exec into an app image) is
 mapped to containers through each process's ``/proc/<pid>/fd`` socket inodes and its cgroup. One
-namespace has one loopback, so a port clashes whatever the address or family (WP-89). Linux and root
+namespace has one loopback, so a port clashes whatever the address or family. Linux and root
 only: anything unreadable reads as nothing.
 """
 
@@ -20,7 +20,7 @@ from stackhull.lifecycle.health import container_name, on_shared
 
 Key = tuple[str, int]  # (proto, port): the address never separates two listeners in one namespace
 EPHEMERAL = range(32768, 61000)  # Linux's default ip_local_port_range: port-0 binds, never a fixed listener
-SHARED_UDP = frozenset({1900, 5353, 6771})  # SSDP, mDNS, LSD: multicast binds share a port by reuse (WP-89)
+SHARED_UDP = frozenset({1900, 5353, 6771})  # SSDP, mDNS, LSD: multicast binds share a port by reuse
 _TABLES = ("tcp", "tcp6", "udp", "udp6")
 SHARED_MODE = {"vpn": {"enabled": True}}
 

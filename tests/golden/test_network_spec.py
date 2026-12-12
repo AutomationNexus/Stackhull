@@ -1,6 +1,6 @@
 """Goldens of ``network_spec()`` for every v6 mode (the R15 golden test).
 
-Regenerate with ``CS_UPDATE_GOLDEN=1`` and review the diff.
+Regenerate with ``HULL_UPDATE_GOLDENS=1`` and review the diff.
 """
 
 import ipaddress
@@ -35,7 +35,7 @@ def render(mode):
 @pytest.mark.parametrize("mode", list(V6))
 def test_golden(mode):
     path = GOLDEN / f"{mode}.json"
-    if os.environ.get("CS_UPDATE_GOLDEN") == "1":
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
         GOLDEN.mkdir(exist_ok=True)
         path.write_bytes(render(mode).encode("utf-8"))
     assert path.read_bytes().decode("utf-8").replace("\r\n", "\n") == render(mode)

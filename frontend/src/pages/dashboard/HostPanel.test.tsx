@@ -1,4 +1,4 @@
-/* WP-337(d): host figures from the page's poller and the system facts from the shell's one poller: a readable
+/* host figures from the page's poller and the system facts from the shell's one poller: a readable
    host is tiles and meters, an unreadable one is a status line (never a row of zeroes), and a failed poll keeps
    the last figures beside its alert. */
 import { render, screen, within } from '@testing-library/react'
@@ -23,7 +23,7 @@ test('a readable host is tiles, meters and the four facts an operator quotes', (
     stats={stats({ data: { age_seconds: 12, host } as unknown as Schemas['SystemStats'] })}
     info={info({
       version: '1.2.3', state_dir: '/var/lib/cs',
-      network: { exists: false, name: 'csnet' },
+      network: { exists: false, name: 'hullnet' },
       listeners: { loopback: '127.0.0.1:80', bridge: '172.30.0.1:80', bridge_up: false },
     })} />)
   const panel = screen.getByRole('region', { name: 'Host' })
@@ -39,7 +39,7 @@ test('a readable host is tiles, meters and the four facts an operator quotes', (
   const facts = screen.getByLabelText('System facts')
   expect(within(facts).getByText('1.2.3')).toBeInTheDocument()
   expect(within(facts).getByText('/var/lib/cs')).toBeInTheDocument()
-  expect(within(facts).getByText('csnet (missing)')).toBeInTheDocument()
+  expect(within(facts).getByText('hullnet (missing)')).toBeInTheDocument()
   expect(within(facts).getByText('127.0.0.1:80, 172.30.0.1:80 (down)')).toBeInTheDocument()
 })
 

@@ -1,4 +1,4 @@
-// WP-334: a page chunk that fails to load (a tab left open across a self-update asks for a hashed file the new
+// a page chunk that fails to load (a tab left open across a self-update asks for a hashed file the new
 // wheel no longer has). The two page modules below are mocked so that reading their export rejects the page's
 // `lazy()` load with the browser's own wording; App.test.tsx covers the pages that do load.
 import { render, screen, within } from '@testing-library/react'

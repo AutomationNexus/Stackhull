@@ -1,4 +1,4 @@
-// PageHeader (WP-51b): the one h1 of a route, a muted summary and the page actions on the right.
+// PageHeader: the one h1 of a route, a muted summary and the page actions on the right.
 import type { ReactNode } from 'react'
 
 export function PageHeader({ title, summary, actions }: { title: ReactNode; summary?: ReactNode; actions?: ReactNode }) {

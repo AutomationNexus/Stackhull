@@ -1,4 +1,4 @@
-"""WP-22a: which apps consume which certificate, membership changes and the install-time attach."""
+"""Which apps consume which certificate, membership changes and the install-time attach."""
 
 from __future__ import annotations
 
@@ -138,7 +138,7 @@ def test_the_manifest_block_is_validated(tmp_path):
 
 
 def test_validate_accepts_a_valid_version_whose_last_attempt_failed(rt):
-    """WP-189: a row a failed issue demoted still serves its valid version."""
+    """A row a failed issue demoted still serves its valid version."""
     first_version(rt)
     with rt.db.transaction() as conn:
         conn.execute("UPDATE certs SET status='failed', last_error='PreflightError: x'")
@@ -150,7 +150,7 @@ def test_validate_accepts_a_valid_version_whose_last_attempt_failed(rt):
 
 
 def test_validate_refuses_a_pending_row_even_with_a_valid_version(rt):
-    """WP-189 review: only a 'failed' row may count as serving; 'pending' never does."""
+    """Only a 'failed' row may count as serving; 'pending' never does."""
     first_version(rt)
     with rt.db.transaction() as conn:
         conn.execute("UPDATE certs SET status='pending'")

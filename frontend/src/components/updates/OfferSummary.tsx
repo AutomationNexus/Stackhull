@@ -10,8 +10,8 @@ type Row = Schemas['UpdateOut']
 
 /**
  * What one container's update offer means, shared by the Updates page and an app's Actions tab: the version move
- * and its bump, why it is blocked, a skip or hold, a notice, the app's own release notes read on request
- * (WP-250), and the upstream's own notes page as a link.
+ * and its bump, why it is blocked, a skip or hold, a notice, the app's own release notes read on request,,
+ * and the upstream's own notes page as a link.
  */
 export function OfferSummary({ r, label }: { r: Row; label?: string }) {
   const offer = r.available_tag
@@ -27,7 +27,7 @@ export function OfferSummary({ r, label }: { r: Row; label?: string }) {
           {r.bump === 'track_manual' && <Badge>manual only</Badge>}
         </p>
       )}
-      {/* WP-2: a digest-only move keeps the tag, so the move is the digest — the same diff, one line down. */}
+      {/* a digest-only move keeps the tag, so the move is the digest — the same diff, one line down. */}
       {!offer && r.available_digest && (
         <p className="nu-version">
           {label && <strong>{`${label}: `}</strong>}
@@ -43,13 +43,13 @@ export function OfferSummary({ r, label }: { r: Row; label?: string }) {
       )}
       {offer && r.bump === 'major' && <p className="nu-meta" role="note">{MAJOR_NOTE}</p>}
       {r.above_ceiling && r.ceiling && (
-        <p className="nu-meta muted">{`Running ${r.current_tag}; Stackhull has validated up to ${r.ceiling}.`}</p>
+        <p className="nu-meta muted">{`Running ${r.current_tag}; StackHull has validated up to ${r.ceiling}.`}</p>
       )}
       {r.untested_tag && (
         <p className="nu-meta nu-untested" role="note">
           {`Newer version ${r.untested_version ?? r.untested_tag}: `}
           <Badge tone="warn">{UNTESTED_BADGE}</Badge>
-          {' by Stackhull.'}
+          {' by StackHull.'}
         </p>
       )}
       {r.blocked_reason && (

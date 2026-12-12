@@ -1,4 +1,4 @@
-"""Self-update by venv swap, with rollback (ARCH section 20; WP-39 part b; SECURITY S16).
+"""Self-update by venv swap, with rollback.
 
 The ``system.self_update`` job resolves a target, builds ``venv-<new>`` (the package pinned to the
 sha256 PyPI publishes for its wheel, the dependencies by the hash-checked argv), runs ``cs selftest``
@@ -7,7 +7,7 @@ The finisher stops the unit, backs up ``cs.db``, swaps ``current``, starts the u
 ``/api/health`` to report the new version; otherwise it swaps back and restores the database.
 Its outcome is a result file that ``collect_results`` turns into an activity row and an event.
 
-WP-234 (D34) adds the manual rollback of the last update (``selfrollback``; its result files live in
+Also here: the manual rollback of the last update (``selfrollback``; its result files live in
 ``selfupdate/rollback/`` so a version without rollback support never reads them), the cached latest-release
 lookup the status and the scheduled auto-update share, the bump class, the release's upload time, the
 notified/seen record and the retention of the database backups (the newest three, plus the rollback point's).
@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from stackhull import __version__
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.atomic import atomic_write
 from stackhull.core.jobs import JobContext, register_kind
 from stackhull.core.locks import LockBusy, acquire
@@ -51,13 +51,14 @@ KIND = "system.self_update"
 LOCK = "self_update"
 HEALTH_WAIT = 120  # seconds the new (and, after a rollback, the old) version has to report healthy
 SETTLE = 3  # seconds the finisher lets the job and its stream finish before stopping the daemon
+FINISHER_WAIT = 300  # seconds a pending plan waits for its finisher's first line before it reads failed
 PYPI_URL = "https://pypi.org/pypi/stackhull/json"
 PYPI_RELEASE_URL = "https://pypi.org/pypi/stackhull/{version}/json"  # the index uv installs from
 PYPI_SIMPLE_URL = "https://pypi.org/simple/stackhull/"  # the file list uv installs from (PEP 691 JSON)
 _SIMPLE_JSON = "application/vnd.pypi.simple.v1+json"
 _WHEEL_VERSION = re.compile(r"stackhull-([^-]+)-[^/]*\.whl")
 TERMINAL = ("ok", "rolled_back", "failed")
-ROLLBACK_DIR = "rollback"  # selfupdate/rollback/<ts>.json: a rollback's result (WP-234)
+ROLLBACK_DIR = "rollback"  # selfupdate/rollback/<ts>.json: a rollback's result
 NOTICES = "notices.state"  # versions notified and notes seen (not *.json: never read as a result)
 KEEP_DB_BACKUPS = 3  # selfupdate/<ts>/ database backups kept, plus the rollback point's
 _TS = re.compile(r"\d{8}T\d{6}Z")
@@ -85,7 +86,7 @@ def migration_running(root: Path | None = None) -> bool:
 
 def install_root() -> Path:
     """``/opt/stackhull`` (prefixed by ``CS_INSTALL_ROOT`` in tests, as in ``install.sh``)."""
-    return Path(os.environ.get("CS_INSTALL_ROOT", "") + "/opt/stackhull")
+    return Path(os.environ.get(naming.env("INSTALL_ROOT"), "") + "/opt/stackhull")
 
 
 def version_key(version: str) -> tuple[Any, ...]:
@@ -149,7 +150,7 @@ def latest_version(timeout: float = 5.0) -> str:
 
 
 def release_hashes(version: str, timeout: float = 10.0) -> list[str]:
-    """Return the sha256 of every wheel PyPI publishes for ``stackhull==<version>`` (S16).
+    """Return the sha256 of every wheel PyPI publishes for ``stackhull==<version>``.
 
     The same index uv installs from (``pypi.org``, verified TLS, no proxy from the environment). Raises
     ``SelfUpdateError`` when the release cannot be read or publishes no wheel with a well-formed sha256.
@@ -179,7 +180,7 @@ class Plan:
     target: str
     wheel: str | None = None
     find_links: str | None = None
-    auto: bool = False  # queued by the scheduled auto-update (WP-234)
+    auto: bool = False  # queued by the scheduled auto-update
 
 
 def new_ts() -> str:
@@ -238,17 +239,17 @@ def _exec(run: Run, argv: list[str], env: dict[str, str], emit_log: Callable[[st
 # stops the resolve (requires-python, a yanked release, a hash) cannot be cured by waiting.
 _NOT_LISTED = "there is no version of stackhull=="
 _NOT_LAG = ("requires-python", "does not satisfy", "yanked", "hash")
-INDEX_WAITS = (20.0, 40.0)  # a release PyPI's JSON already shows can lag on its simple index (WP-168)
+INDEX_WAITS = (20.0, 40.0)  # a release PyPI's JSON already shows can lag on its simple index
 
 
 def _install_release(
     run: Run, argv: list[str], env: dict[str, str], emit_log: Callable[[str], None], what: str,
     sleep: Callable[[float], None], waits: tuple[float, ...] = INDEX_WAITS,
 ) -> None:  # fmt: skip
-    """Install the pinned release, waiting out an index that does not list it yet (WP-168).
+    """Install the pinned release, waiting out an index that does not list it yet.
 
     Only uv's "no such version" answer is retried, twice, with ``--refresh-package`` in ``argv`` so each
-    try reads the index again. A hash mismatch or any other failure is final at once (S16).
+    try reads the index again. A hash mismatch or any other failure is final at once.
     """
     for wait in (*waits, None):
         done = run(argv, env)
@@ -305,17 +306,28 @@ def save_rollback(paths: StatePaths, ts: str, **fields: Any) -> dict[str, Any]:
     return _merge(result_file(paths, ts, rollback=True), fields)
 
 
+def _never_started(doc: dict[str, Any], mtime: float) -> bool:
+    """Return True for a plan still ``pending`` whose finisher wrote no line within ``FINISHER_WAIT`` seconds."""
+    return doc.get("state") == "pending" and "finisher" not in doc and time.time() - mtime >= FINISHER_WAIT
+
+
 def results(paths: StatePaths, rollback: bool = False) -> list[dict[str, Any]]:
-    """Every update (or rollback) result file, oldest first, each with its ``ts`` and ``kind``."""
+    """Every update (or rollback) result file, oldest first, each with its ``ts`` and ``kind``.
+
+    A plan whose finisher never started reads ``failed`` (reason ``finisher_not_started``).
+    """
     base = paths.selfupdate / ROLLBACK_DIR if rollback else paths.selfupdate
     out = []
     for f in sorted(base.glob("*.json")) if base.is_dir() else []:
         try:
             doc = json.loads(f.read_text(encoding="utf-8"))
+            mtime = f.stat().st_mtime
         except (OSError, ValueError):
             log.warning("unreadable self-update result %s", f.name)
             continue
         if isinstance(doc, dict):
+            if _never_started(doc, mtime):
+                doc = {**doc, "state": "failed", "reason": "finisher_not_started"}
             out.append({**doc, "ts": f.stem, "kind": "rollback" if rollback else "update"})
     return out
 
@@ -330,7 +342,7 @@ def build_venv(
     python: str | None = None, hashes: Callable[[str], list[str]] = release_hashes,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:  # fmt: skip
-    """Build ``venv-<target>`` hash-checked, rename it into place and run ``cs selftest`` there (S16).
+    """Build ``venv-<target>`` hash-checked, rename it into place and run ``cs selftest`` there.
 
     From the index, the package is installed by a one-line requirement pinned to the wheel sha256s
     ``hashes`` returns, under ``--require-hashes``: a missing hash fails before anything is built, a
@@ -341,7 +353,7 @@ def build_venv(
 
     uv keeps its cache between updates, and it trusts a cached index page for as long as PyPI says it is
     fresh. So an online install revalidates it (``--refresh-package`` for the package, ``--refresh`` for
-    the lock), or an update run minutes after a release would not find it (WP-168). An offline
+    the lock), or an update run minutes after a release would not find it. An offline
     ``--find-links`` install never touches the index and is left as it is.
     """
     env = {**_BASE_ENV, "UV_NO_CONFIG": "1", "UV_PYTHON_INSTALL_DIR": str(opt / "python"),
@@ -380,7 +392,7 @@ def build_venv(
             raise SelfUpdateError(str(exc)) from None
         if "--require-hashes" not in argv or argv[-2] != "-r":
             raise SelfUpdateError("the install argv is not hash-checked")
-        if not p.find_links and argv[:2] == ["pip", "install"]:  # a pin published minutes ago (WP-168)
+        if not p.find_links and argv[:2] == ["pip", "install"]:  # a pin published minutes ago
             argv = [*argv[:2], "--refresh", *argv[2:]]
         _exec(run, [uv, "--no-config", *argv], env, emit_log, "installing the dependencies")
         for f in (tmp / "bin").glob("*"):  # entry-point scripts carry the build path in their shebang
@@ -392,7 +404,7 @@ def build_venv(
         if paths.db.is_file():
             selftest.copy_db(paths.db, copy)
         try:
-            _exec(run, [str(final / "bin" / "cs"), "selftest", *(["--db-copy", str(copy)] if copy.exists() else [])],
+            _exec(run, [str(final / "bin" / naming.INTERNAL_EXEC), "selftest", *(["--db-copy", str(copy)] if copy.exists() else [])],
                   env, emit_log, "selftest")  # fmt: skip
         finally:
             for suffix in ("", "-wal", "-shm"):
@@ -413,7 +425,8 @@ def start(p: Plan, opt: Path, paths: StatePaths, systemd: Systemd | None = None)
                           "had_db": paths.db.is_file(), "auto": p.auto})  # fmt: skip
     try:
         (systemd or Systemd()).run_transient(
-            f"cs-selfupdate-{p.ts}", [str(opt / f"venv-{p.current}" / "bin" / "cs"), "_selfupdate-finish", p.ts])
+            naming.selfupdate_unit(p.ts),
+            [str(opt / f"venv-{p.current}" / "bin" / naming.INTERNAL_EXEC), "_selfupdate-finish", p.ts])
     except SystemdError as exc:
         _save(paths, p.ts, state="failed", reason="finisher_not_started", collected=True)
         raise SelfUpdateError("could not start the finisher") from exc
@@ -497,9 +510,9 @@ def _restore_db(paths: StatePaths, ts: str, had_db: bool) -> None:
         with contextlib.suppress(FileNotFoundError):
             paths.db.unlink()
         return
-    tmp = paths.db.with_name("cs.db.restore")
+    tmp = paths.db.with_name(f"{naming.DB_FILE}.restore")
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600), "wb") as out:
-        with open(paths.selfupdate / ts / "cs.db", "rb") as src:
+        with open(paths.selfupdate / ts / naming.DB_FILE, "rb") as src:
             shutil.copyfileobj(src, out)
     os.replace(tmp, paths.db)
 
@@ -542,13 +555,29 @@ def finish(
 ) -> str:  # fmt: skip
     """Run the swap for the plan ``ts`` and return its final state: ``ok``, ``rolled_back`` or ``failed``.
 
-    A plan in ``selfupdate/rollback/`` is a manual rollback (WP-234): ``selfrollback.finish_rollback`` runs it.
+    A plan in ``selfupdate/rollback/`` is a manual rollback: ``selfrollback.finish_rollback`` runs it.
     """
     systemd = systemd or Systemd()
     rollback = result_file(paths, ts, rollback=True).is_file()
     save = save_rollback if rollback else _save
+    plan_file = result_file(paths, ts, rollback=rollback)
+    with contextlib.suppress(OSError, ValueError):  # an unreadable plan fails later, where it always did
+        doc = json.loads(plan_file.read_text(encoding="utf-8"))
+        state = doc.get("state") if isinstance(doc, dict) else None
+        if state in TERMINAL:
+            return str(state)  # already settled: touch nothing
+        if isinstance(doc, dict) and _never_started(doc, plan_file.stat().st_mtime):
+            return "failed"  # it already reads failed; starting this late would race what the daemon reported
+    save(paths, ts, finisher=time.time())  # the first line, before any work: the plan is no longer waiting
     try:
         with acquire(LOCK, timeout=lock_timeout, owner="selfupdate.finish", paths=paths):
+            # The daemon's collector may have marked the plan failed (finisher_not_started) between the check
+            # above and its first line; read it again now the lock is held, and never run a settled plan.
+            with contextlib.suppress(OSError, ValueError):
+                doc = json.loads(plan_file.read_text(encoding="utf-8"))
+                if isinstance(doc, dict) and doc.get("state") in TERMINAL:
+                    log.warning("self-update %s: the plan already reads %s; not run", ts, doc["state"])
+                    return str(doc["state"])
             if rollback:
                 from stackhull.updates import selfrollback  # selfrollback imports this module
 
@@ -569,11 +598,11 @@ def _finish(ts: str, paths: StatePaths, opt: Path, health: Health, systemd: Syst
         systemd.stop(UNIT_NAME)
         if had_db:
             ensure_dir(paths.selfupdate / ts)
-            dest = paths.selfupdate / ts / "cs.db"
+            dest = paths.selfupdate / ts / naming.DB_FILE
             os.close(os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
             selftest.copy_db(paths.db, dest)
             backed_up = True
-        _save(paths, ts, swapped=True)  # WP-234: from here a failure counts against this release (self_auto)
+        _save(paths, ts, swapped=True)  # from here a failure counts against this release (self_auto)
         _swap(opt, f"venv-{new}")
         systemd.start(UNIT_NAME)
         reason = _wait_healthy(new, health, systemd, sleep, clock, wait)
@@ -632,7 +661,7 @@ def undo(systemd: Systemd, put_back: Callable[[], Any], healthy: Callable[[], st
 
 
 def _job(ctx: JobContext, params: dict[str, Any]) -> None:
-    """Take ``_locks`` (resolved, acquired, verified: WP-350), then run; fail closed when the set will not settle."""
+    """Take ``_locks`` (resolved, acquired, verified), then run; fail closed when the set will not settle."""
     ok, _ = ctx.run_locked(lambda: _locks(params, ctx.runtime), lambda: _job_locked(ctx, params), label="self-update")
     if not ok:
         raise SelfUpdateError("the set of installed apps kept changing while the job waited for its locks; "
@@ -643,7 +672,7 @@ def _job_locked(ctx: JobContext, params: dict[str, Any]) -> None:
     rt, opt = ctx.runtime, install_root()
     if migration_running(rt.paths.root):
         raise SelfUpdateError("a migration is running")
-    if params.get("action") == "rollback":  # WP-234: the same kind and lock
+    if params.get("action") == "rollback":  # the same kind and lock
         from stackhull.updates import selfrollback  # selfrollback imports this module
 
         selfrollback.run_job(ctx, params, opt)
@@ -668,13 +697,14 @@ def _job_locked(ctx: JobContext, params: dict[str, Any]) -> None:
         raise SelfUpdateError(f"not installed: {self_auto.RECHECK[held]}")
     ctx.log("selftest passed; starting the finisher")
     start(p, opt, rt.paths)
-    ctx.log(f"the finisher cs-selfupdate-{p.ts} takes over; the service restarts shortly")
+    ctx.log(f"the finisher {naming.selfupdate_unit(p.ts)} takes over; the service restarts shortly")
 
 
 def in_progress(paths: StatePaths, stale: float = 900) -> bool:
     """Return True while a plan (an update or a rollback) is pending or running.
 
-    One untouched for 15 minutes is a dead finisher.
+    One untouched for 15 minutes is a dead finisher; a pending one whose finisher never wrote its first line
+    within ``FINISHER_WAIT`` seconds never started.
     """
     rb = paths.selfupdate / ROLLBACK_DIR
     files = [*paths.selfupdate.glob("*.json"), *rb.glob("*.json")] if paths.selfupdate.is_dir() else []
@@ -683,7 +713,10 @@ def in_progress(paths: StatePaths, stale: float = 900) -> bool:
             doc = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):  # unreadable, like results(): never block the page or a new update
             continue
-        if isinstance(doc, dict) and doc.get("state") not in TERMINAL and time.time() - f.stat().st_mtime < stale:
+        if not isinstance(doc, dict) or doc.get("state") in TERMINAL:
+            continue
+        mtime = f.stat().st_mtime
+        if time.time() - mtime < stale and not _never_started(doc, mtime):
             return True
     return False
 
@@ -698,7 +731,7 @@ def collect_results(rt: Any) -> int:
     for doc in results(rt.paths, rollback=True):
         if doc.get("state") not in TERMINAL or doc.get("collected"):
             continue
-        save_rollback(rt.paths, doc["ts"], collected=True)
+        save_rollback(rt.paths, doc["ts"], collected=True, **_settled(doc))
         activity.record(rt.db, actor="system", action="system.self_rollback", target=str(doc.get("to")),
                         detail=rollback_detail(doc))  # fmt: skip
         if doc["state"] != "ok":
@@ -710,7 +743,7 @@ def collect_results(rt: Any) -> int:
     for doc in results(rt.paths):
         if doc.get("state") not in TERMINAL or doc.get("collected"):
             continue
-        _save(rt.paths, doc["ts"], collected=True)  # first, so a crash never reports twice
+        _save(rt.paths, doc["ts"], collected=True, **_settled(doc))  # first, so a crash never reports twice
         detail = {"from": doc.get("from"), "to": doc.get("to"), "result": doc["state"], "reason": doc.get("reason"),
                   "auto": bool(doc.get("auto"))}  # fmt: skip
         activity.record(rt.db, actor="system", action="system.self_update", target=str(doc.get("to")), detail=detail)
@@ -725,6 +758,11 @@ def collect_results(rt: Any) -> int:
     if not in_progress(rt.paths):
         prune_backups(rt.paths)
     return n
+
+
+def _settled(doc: dict[str, Any]) -> dict[str, Any]:
+    """Return the fields that write down a state ``results`` only read (a finisher that never started)."""
+    return {"state": doc["state"], "reason": doc["reason"]} if doc.get("reason") == "finisher_not_started" else {}
 
 
 def rollback_detail(doc: dict[str, Any]) -> dict[str, Any]:
@@ -748,7 +786,7 @@ def start_collector(rt: Any) -> None:
         threading.Thread(target=watch, name="selfupdate-collector", daemon=True).start()
 
 
-# -- WP-234: the shared latest-release cache, the bump class, the release document, the notices
+# -- the shared latest-release cache, the bump class, the release document, the notices
 
 _LATEST: dict[str, Any] = {"at": 0.0, "version": None}
 LATEST_TTL = 3600.0  # seconds PyPI's answer is reused
@@ -902,7 +940,7 @@ def mark_notice(paths: StatePaths, key: str, version: str) -> bool:
 def _locks(params: dict[str, Any], rt: Any) -> list[str]:
     """``[LOCK]``; a rollback on a segmented host also takes ``network`` and every app, in the canonical order.
 
-    WP-292: the rollback reverts the stack networks (recreating every app), so it needs the locks the
+    the rollback reverts the stack networks (recreating every app), so it needs the locks the
     ``net.segment`` job holds. ``core/locks`` orders ``self_update`` < ``network`` < ``app:*``, the order they
     are taken in. The update path never runs with ``action == rollback``, so its lock list is unchanged.
     The app locks are exactly ``net.segment``'s (the shared tunnel's ``app:vpn`` included). A ledger that cannot be

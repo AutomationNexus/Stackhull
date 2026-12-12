@@ -1,4 +1,4 @@
-"""WP-33a2: routing, retries, dedup, the rate limit and the never-block rule (fake clock, stub senders)."""
+"""Routing, retries, dedup, the rate limit and the never-block rule (fake clock, stub senders)."""
 
 from __future__ import annotations
 

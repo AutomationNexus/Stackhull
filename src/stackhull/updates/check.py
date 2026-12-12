@@ -1,4 +1,4 @@
-"""The digest check (ARCH section 15): one registry ``HEAD`` per container, results in ``updates``.
+"""The digest check: one registry ``HEAD`` per container, results in ``updates``.
 
 Advisory only: the check writes ``updates`` rows and emits ``update_available``; it never pulls,
 renders or touches a stack. ``HEAD`` requests run without any lock; the rows of one app are
@@ -217,7 +217,7 @@ def check_app(rt: Any, app_id: str, *, client: Any = None, limited: set[str] | N
     if dep is not None and app is not None and app.installed:
         for key, ref in dep.image_refs.items():
             (repo, tag), pinned = update_source(rt, app_id, key, ref), ref["digest"]
-            if follows_release(f"{repo}:{tag}"):  # SECURITY S15: helper images are never requested
+            if follows_release(f"{repo}:{tag}"):  # helper images are never requested
                 continue
             results.append(head(client, app_id, key, repo, tag, pinned, limited))
         infos = _series_infos(rt, app_id, dep, tag_run or series.TagRun(client), limited)

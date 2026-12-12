@@ -3,8 +3,8 @@
 It reuses the real controller's guard, labels, result types and errors, reads
 and writes inspect dicts with real Docker capitalisation, and reproduces the
 behaviours that have hurt before: an unchanged ``compose_up`` does not restart
-anything (RISKS R10), ``down`` keeps external networks, and the fake refuses the
-v1 project exactly like the real controller (RISKS R14).  A later WP that needs
+anything, ``down`` keeps external networks, and the fake refuses the
+v1 project exactly like the real controller.  A later WP that needs
 another knob adds it here, never in production code.
 """
 
@@ -223,7 +223,7 @@ class FakeDocker:
         self.calls: list[Call] = []
         self.containers: dict[str, _Container] = {}
         self.networks: dict[str, dict[str, Any]] = {}
-        self.volumes: dict[str, dict[str, Any]] = {}  # named compose volumes by name (WP-261b); only their labels
+        self.volumes: dict[str, dict[str, Any]] = {}  # named compose volumes by name; only their labels
         self.images: dict[str, ImageSummary] = {}
         self._events: list[dict] = []
         self._fail: dict[str, list[Any]] = {}
@@ -258,7 +258,7 @@ class FakeDocker:
         self._info = dataclasses.replace(self._info, **fields)
 
     def drop_ipv6_next_network(self) -> None:
-        """Create the next network with ``EnableIPv6=false`` (the R15 regression)."""
+        """Create the next network with ``EnableIPv6=false``."""
         self._drop_ipv6 = True
 
     def script_oneshot(
@@ -314,7 +314,7 @@ class FakeDocker:
         self._execs.append((container, tuple(argv_prefix), result))
 
     def freeze_restart(self, name: str) -> None:
-        """Make restarts of ``name`` leave ``StartedAt`` unchanged (R10 path)."""
+        """Make restarts of ``name`` leave ``StartedAt`` unchanged."""
         self._frozen.add(name)
 
     def set_health(self, container: str, status: str) -> None:
@@ -660,7 +660,7 @@ class FakeDocker:
         return self._net_view(name)
 
     def network_subnets(self) -> list[str]:
-        """Every network's IPAM subnets, the Stackhull network included."""
+        """Every network's IPAM subnets, the StackHull network included."""
         if (f := self._enter("network_subnets")) is not None:
             return f
         return [p["Subnet"] for n in self.networks.values() for p in n["IPAM"]["Config"]]

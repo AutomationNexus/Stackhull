@@ -1,4 +1,4 @@
-"""``cs updates``: the version offers (WP-209): list them, skip or hold one, apply it (a major needs ``--allow-major``)."""
+"""``cs updates``: the version offers: list them, skip or hold one, apply it (a major needs ``--allow-major``)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
 from stackhull.cli.output import ask, say, say_json, warn
+from stackhull.core import naming
 
-FIX_HINT = "Update Stackhull; a release that handles this raises the tested version."
+FIX_HINT = "Update StackHull; a release that handles this raises the tested version."
 BUMP_NOTES = {"track": "joins the catalog's version track", "track_manual": "running version unknown; apply by hand"}
 
 
@@ -28,12 +29,12 @@ def _line(r: dict[str, Any]) -> str:
     extra = []
     if r["blocked_reason"]:
         extra.append(f"blocked: {r['blocked_reason']}. {FIX_HINT}")
-    if r.get("untested_tag"):  # WP-349: above the tested ceiling; offered, never applied automatically
-        tested = f"Stackhull has tested up to {r['ceiling']}" if r.get("ceiling") else "not tested"
+    if r.get("untested_tag"):  # above the tested ceiling; offered, never applied automatically
+        tested = f"StackHull has tested up to {r['ceiling']}" if r.get("ceiling") else "not tested"
         extra.append(f"untested: {r['untested_tag']} ({r.get('untested_bump') or '?'}) is not yet validated by "
-                     f"Stackhull ({tested})")  # fmt: skip
+                     f"StackHull ({tested})")  # fmt: skip
     if r.get("above_ceiling"):
-        extra.append(f"running {cur}; Stackhull has validated up to {r.get('ceiling')}")
+        extra.append(f"running {cur}; StackHull has validated up to {r.get('ceiling')}")
     if r["skipped_tag"]:
         extra.append(f"skipped {r['skipped_tag']}")
     if r["held_tag"]:
@@ -71,7 +72,7 @@ def _ls(client: LocalClient, a: Any) -> int:
 
 
 def gates(rows: list[dict[str, Any]], app: str) -> tuple[bool, bool, bool]:
-    """Return ``(major, unverified, untested)`` for ``app``'s rows (WP-205 R1, WP-349).
+    """Return ``(major, unverified, untested)`` for ``app``'s rows.
 
     ``major`` and ``unverified`` need ``--allow-major``. ``untested``: nothing validated is on offer but a release
     above the tested ceiling is (or the last apply was refused for it), so only ``--allow-untested`` moves it.
@@ -91,10 +92,10 @@ def refusal(app: str, major: bool, unverified: bool, untested: bool = False) -> 
     A move that is both untested and major names both flags, so running the hint verbatim asks for nothing more.
     """
     flags = (" --allow-major" if major or unverified else "") + (" --allow-untested" if untested else "")
-    cmd = f"cs updates apply {app}{flags}"
+    cmd = naming.cmd("updates", "apply", app) + flags
     if untested:
-        return (f"{app}: the newest version is not yet validated by Stackhull; to apply it anyway, run "
-                f"{cmd} (or update Stackhull first: a newer release may already validate it)")  # fmt: skip
+        return (f"{app}: the newest version is not yet validated by StackHull; to apply it anyway, run "
+                f"{cmd} (or update StackHull first: a newer release may already validate it)")  # fmt: skip
     if major:
         return f"{app} has a major update on offer: read the release notes, then run {cmd}"
     if unverified:
@@ -112,7 +113,7 @@ def _apply(client: LocalClient, a: Any) -> int:
         return 1
     what = "a major update" if major or not unverified else "a version that may be older than what runs now"
     if a.allow_untested:
-        what = "a version Stackhull has not validated" + (f" and {what}" if a.allow_major else "")
+        what = "a version StackHull has not validated" + (f" and {what}" if a.allow_major else "")
     if (a.allow_major or a.allow_untested) and not (
             a.yes or (_common.interactive() and ask(f"Apply {a.app} including {what}? [y/N] "))):
         warn("not done; confirm with --yes")
@@ -126,13 +127,13 @@ def _apply(client: LocalClient, a: Any) -> int:
 
 
 def _notes(client: LocalClient, a: Any) -> int:
-    """Read the app's own release notes for the offered move (WP-250): the bodies, oldest first, then the warning."""
+    """Read the app's own release notes for the offered move: the bodies, oldest first, then the warning."""
     q = f"/api/updates/{a.app}/notes?container={a.container}" + ("&refresh=true" if a.refresh else "")
     out = client.get(q)
     if a.json:
         say_json(out)
         return 0 if out["state"] in ("ready", "none", "no_offer") else 1
-    if out.get("stale"):  # older notes kept over a failed re-read (WP-252), in ready and none alike
+    if out.get("stale"):  # older notes kept over a failed re-read, in ready and none alike
         warn(f"{a.app}: the newer read from GitHub failed ({out['stale']}); "
              f"this is from the notes read {out.get('read_at') or 'earlier'}")  # fmt: skip
     if out["state"] == "none":
@@ -192,7 +193,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     ap.add_argument("app")
     ap.add_argument("--allow-major", action="store_true", help="allow a major version (read the release notes first)")
     ap.add_argument("--allow-untested", action="store_true",
-                    help="allow a version Stackhull has not yet validated (never automatic; recorded)")
+                    help="allow a version StackHull has not yet validated (never automatic; recorded)")
     ap.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     ap.add_argument("--no-wait", action="store_true", help="print the job id and return")
 

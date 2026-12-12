@@ -1,4 +1,4 @@
-"""WP-309: a link joins only the consumer's main to the provider's stack network, never a sidecar (least privilege).
+"""A link joins only the consumer's main to the provider's stack network, never a sidecar (least privilege).
 
 The VM gate on 1.7.1 found ``cs-sonarr-exporter`` on ``cs-media`` (alias ``sonarr-exporter``) because ``reapply``
 joined every container on the consumer's home net. Here: only main joins, a stray sidecar join is removed by the next
@@ -21,7 +21,7 @@ EXPORTER = "cs-qbx-exporter"
 
 
 def reapply(rt, app_id):
-    """``stack_net.reapply`` under the app lock a job would hold (WP-321 asserts it)."""
+    """``stack_net.reapply`` under the app lock a job would hold (the lock-order tests assert it)."""
     with hold(rt, f"app:{app_id}"):
         return stack_net.reapply(rt, rt.registry.get(app_id))
 

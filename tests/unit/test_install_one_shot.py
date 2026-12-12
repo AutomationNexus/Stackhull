@@ -1,4 +1,4 @@
-"""WP-27b: a one-shot secret (the Plex claim) is required up front, used once and never kept (R18)."""
+"""A one-shot secret (the Plex claim) is required up front, used once and never kept."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def test_a_failed_install_spends_the_value_too(life, monkeypatch):
 
 
 def test_the_baseline_records_the_env_after_the_one_shot_is_spent(life, server):
-    """WP-353: the harvest runs after the spent value is cleared, so the baseline matches what is on disk."""
+    """The harvest runs after the spent value is cleared, so the baseline matches what is on disk."""
     rt = life.build(web={"port": server.port, "secrets": SPEC})
     put(rt)
     install_app(StubCtx(rt), "web")

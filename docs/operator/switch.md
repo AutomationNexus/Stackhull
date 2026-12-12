@@ -1,6 +1,6 @@
 # Switching apps
 
-Some apps do the same job and cannot run side by side. Stackhull groups them, and `cs switch` (or the panel) replaces
+Some apps do the same job and cannot run side by side. StackHull groups them, and `cs switch` (or the panel) replaces
 one with another and keeps the old one parked so you can go back.
 
 ## Groups
@@ -77,5 +77,5 @@ so configured clients keep working. Remove it when no client uses it:
 cs switch alias rm remote-desktop betterdesk
 ```
 
-The route goes at once. Stackhull deletes no DNS record by itself: the delete waits in the DNS review (Settings, DNS)
+The route goes at once. StackHull deletes no DNS record by itself: the delete waits in the DNS review (Settings, DNS)
 until you apply it (see [dns.md](dns.md)). With DNS off, delete the record at your DNS provider.

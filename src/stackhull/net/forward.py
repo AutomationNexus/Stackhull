@@ -1,4 +1,4 @@
-"""Port-forward notices: which bound app ports need a router forward, and does it work (WP-172, ADR-082).
+"""Port-forward notices: which bound app ports need a router forward, and does it work.
 
 A **target** is one manifest port (or Traefik entrypoint of a ``routes.tcp``) with ``forward`` set, bound in
 the ``ports`` table on a wildcard or global host IP, of an installed app whose exposure is not internal, while
@@ -14,7 +14,7 @@ can prove a failure; anything else is inconclusive and never opens or reopens a 
 the tunnel, its sysctls or the router, and no third-party service is ever asked. Logs, activity detail, doctor
 data and API output carry app ids, ports, protocols, families and counts only: never an address or a name.
 
-**The matrix (WP-211).** Every target is probed on every (family x vantage) cell: ``v4_tunnel``,
+**The matrix.** Every target is probed on every (family x vantage) cell: ``v4_tunnel``,
 ``v6_tunnel``, ``v4_hairpin``, ``v6_hairpin`` (only the families it publishes). Each cell climbs a ladder:
 the token probe above (stronger: the app answered), else a nonce **arrival** (``net/arrival.py``: our own
 packet seen on the uplink, so silent UDP is provable too), else, when no live sender exists for the family,
@@ -158,7 +158,7 @@ class Target:
 
     @property
     def verifiable(self) -> bool:
-        """Whether a probe can clear it (other UDP is hand-ticked, ADR-082 d)."""
+        """Whether a probe can clear it (other UDP is hand-ticked)."""
         return self.probe != "none"
 
 
@@ -205,7 +205,7 @@ def targets(rt: Any) -> list[Target]:
     for app_id in records.installed_apps(rt.db):
         rec = records.get_app(rt.db, app_id)
         if rec is None or rec.exposure == "internal" or _on_vpn(rt, app_id):
-            continue  # a VPN member's replies leave through the tunnel, so a forward cannot work (ADR-077 6)
+            continue  # a VPN member's replies leave through the tunnel, so a forward cannot work
         try:
             m = rt.registry.get(app_id)
         except RegistryError:
@@ -263,7 +263,7 @@ def reason(t: Target, st: str, seen: dict[str, Any] | None = None,
     (the port is not broken: it was never verified). ``untested``: anything else (no run yet, or the
     vantage exists and has not said).
 
-    With the WP-211 ``cells`` (the matrix of the last run): ``config_bad`` when a cell found the host itself
+    With the ``cells`` (the matrix of the last run): ``config_bad`` when a cell found the host itself
     misconfigured (its reason says how); otherwise only the families without a verified cell are judged:
     ``unreachable`` when one of their cells failed or a nonce was sent and never arrived, ``no_vantage`` when
     none of them had a live sender (every cell ``no_vantage`` / ``config_ok``), else ``untested``. Without
@@ -362,7 +362,7 @@ def host_ips(host: Any) -> set[str]:
 
 
 def expected_leaves(rt: Any) -> set[str]:
-    """Return the SHA-256 of the leaf of every active Stackhull certificate (the identity proof)."""
+    """Return the SHA-256 of the leaf of every active StackHull certificate (the identity proof)."""
     from stackhull.certs.store import CertStore
 
     out = set()
@@ -773,7 +773,7 @@ def check(rt: Any, prober: Prober | None = None, log_line: Callable[[str], None]
             if t.id in _FAILS and _FAILS[t.id][0] != since[t.app]:
                 del _FAILS[t.id]
     broke_now: set[str] = set()
-    probe = [t for t in found if states[t.id] != "done"]  # arrival makes every target probeable (WP-211)
+    probe = [t for t in found if states[t.id] != "done"]  # arrival makes every target probeable
     if probe:
         mine = host_ips(prober.host)
         addrs = {t.fqdn: _addresses(prober.resolver, t.fqdn, t.families) for t in probe}
@@ -886,7 +886,7 @@ def check_forwards(ctx: CheckContext) -> CheckResult | None:
                     "a router forward alone does not help.")
     if shown:
         why = "for more than 7 days" if arrival_ran else "(no VPN tunnel, no router hairpin)"
-        summary.append(f"{len(shown)} port(s) not confirmed: Stackhull cannot test them from outside on this host "
+        summary.append(f"{len(shown)} port(s) not confirmed: StackHull cannot test them from outside on this host "
                        f"{why}: {', '.join(shown)}.")
         hint.append("Check the forwards at your router, then mark them confirmed "
                     "(`cs forwards confirm --all` or the panel).")

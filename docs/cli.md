@@ -34,7 +34,8 @@ A secret is never taken as a command-line value. Where a verb takes `--secret NA
 | `cs serve [--port PORT]` | Run the API and the panel (the systemd unit runs this) |
 | `cs doctor [--json] [--preflight]` | Run the host and network checks ([troubleshooting.md](troubleshooting.md)) |
 | `cs doctor --fix ipv6.accept_ra [--yes]` | Apply the IPv6 `accept_ra` fix |
-| `cs doctor --fix install.cli_link` | Link `/usr/local/bin/stackhull` to `cs` (root; never replaces another `stackhull`) |
+| `cs doctor --fix install.cli_link` | Link `/usr/local/bin/stackhull` to the installed command, and re-point links an earlier install made (root; never replaces another `stackhull`) |
+| `cs doctor --fix install.unit_exec` | Point the unit's `ExecStart` at the installed command and reload systemd (root; never restarts the service, the change takes effect at its next restart; a customised `ExecStart` is left alone) |
 | `cs auth totp status [--json]` | Show the second factor's state and the recovery codes left |
 | `cs auth totp disable [--yes]` | Turn the second factor off (lost device and codes) |
 | `cs selftest [--db-copy FILE]` | Check the install: imports, app definitions, database migrations on a copy, settings |
@@ -59,7 +60,7 @@ A secret is never taken as a command-line value. Where a verb takes `--secret NA
 | `cs credentials rotate <app> <name> [--yes]` | Generate a new value and restart the app with it |
 | `cs credentials verify [app] [--json] [--no-wait]` | Check that each stored login still works against the running app (every installed app with a check when none is named) |
 | `cs credentials reharvest <app> <name>` | Read a value the app generated back from the running app |
-| `cs credentials set <app> <name> (--current\|--reset) [--yes]` | Store a value read from stdin: `--current` is the value the app already uses, `--reset` makes the app use it |
+| `cs credentials set <app> <name> (--current\|--reset) [--yes] [--no-wait]` | Store a value read from stdin: `--current` is the value the app already uses, `--reset` makes the app use it. For an app with a check, `--current` waits for the check it starts and prints the verdict (a rejection exits 1 and the value stays stored; `not checked; run cs credentials verify <app>` when the check could not run); `--no-wait` prints its job id instead |
 | `cs custom list`, `cs custom show <id>` | List or show custom apps (secret values are never shown) |
 | `cs custom preview --file DEF [--json]` | Render a definition's compose and its guardrail warnings; writes nothing |
 | `cs custom add --file DEF [--acknowledge ID]` | Add a custom app; each triggered guardrail must be acknowledged |
@@ -100,7 +101,7 @@ Only `auto` links count: a `manual` or `off` link never changes the exit code.
 | `cs network grant <tool> <app> [--for DUR]`, `cs network grants`, `cs network revoke` | The same grants under the `network` verb |
 | `cs app close-ports <app> [--no-wait]` | Close the host ports an app still publishes from an earlier layout |
 | `cs app legacy-ports [--json]` | List the apps that still publish host ports from an earlier layout |
-| `cs forwards list [--json]`, `cs forwards confirm [ID ...] [--all] [--undo]` | List the port forwards Stackhull checks, or confirm (or undo the confirmation of) one |
+| `cs forwards list [--json]`, `cs forwards confirm [ID ...] [--all] [--undo]` | List the port forwards StackHull checks, or confirm (or undo the confirmation of) one |
 | `cs network show [--json]` | The static addresses and host binds of every app |
 | `cs network ports [--check PORT/PROTO] [--family v4\|v6\|both] [--host-ip IP] [--json]` | Every host bind; `--check` tests one port and suggests a free one |
 | `cs network set-ip <app> [--container C] [--v4 auto\|ADDR\|none] [--v6 auto\|ADDR\|none]` | Set or clear a container's static address on the bridge |
@@ -111,7 +112,7 @@ Only `auto` links count: a `manual` or `off` link never changes the exit code.
 | `cs network extra add <name> --driver macvlan\|ipvlan\|bridge [--parent IF] [--ipvlan-mode l2\|l3] [--v4-subnet ...] [--v6-subnet ...]` | Create an extra network |
 | `cs network extra rm <name> [--detach]` | Remove an extra network (`--detach` detaches its apps first) |
 | `cs app takeover-undo <app> [--yes]` | Undo an install's external route takeover (7 days): remove the app, keep its data, restore the route |
-| `cs routes list [--json]` | The external routes (edge routes to backends that are not Stackhull apps) |
+| `cs routes list [--json]` | The external routes (edge routes to backends that are not StackHull apps) |
 | `cs routes add <host> <backend-url> [--no-tls-verify] [--auth sso\|none]` | Publish a backend on `<host>.<domain>` (SSO by default) |
 | `cs routes set <host> [--enable\|--disable] [--auth sso\|none] [--backend URL] [--tls-verify\|--no-tls-verify]` | Change an external route |
 | `cs routes remove <host>` | Remove an external route |
@@ -241,7 +242,7 @@ migration guide, [migration-from-v1.md](migration-from-v1.md).
 | `cs adopt --purge-old [--confirm PHRASE]` | Remove the predecessor unit and `/opt` tree after a verified adoption (phrase `purge the old install`) |
 
 `--yes` is refused by `cs adopt --apply/--rollback/--purge-old`: the phrase is always typed.
-Install Stackhull with `install.sh --no-start` first. The full procedure is in the adoption
+Install StackHull with `install.sh --no-start` first. The full procedure is in the adoption
 guide, [adopting-from-cognitivesystems.md](adopting-from-cognitivesystems.md).
 
 Two hidden verbs, `_install-unit` and `_selfupdate-finish`, are used by `install.sh` and the

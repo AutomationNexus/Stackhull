@@ -10,6 +10,7 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
+from stackhull.core import naming
 from stackhull.core.redaction import register_secret_value
 
 
@@ -23,7 +24,7 @@ def cert(client: LocalClient, a: Any) -> int:
     if a.action == "rm":
         if not a.yes:
             if not _common.interactive():
-                warn("cs cert rm needs --yes when not run from a terminal")
+                warn(f"{naming.cmd('cert', 'rm')} needs --yes when not run from a terminal")
                 return 2
             if not ask(f"Remove certificate {a.name}? [y/N] "):
                 say("aborted; nothing was changed")
@@ -89,7 +90,7 @@ def cert(client: LocalClient, a: Any) -> int:
                        "issuer": None, "needs_issue": True}]:  # fmt: skip
         say(f"{r['name']:<10} {r['status']:<8} staging={r['staging']} not_after={r['not_after']} "
             f"needs_issue={r['needs_issue']} issuer={r['issuer']}")
-        if r.get("last_error"):  # WP-189: an active certificate can carry the last failed attempt
+        if r.get("last_error"):  # an active certificate can carry the last failed attempt
             say(f"{'':<10} last_error: {r['last_error']}")
     return 0
 

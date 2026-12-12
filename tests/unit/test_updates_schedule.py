@@ -1,4 +1,4 @@
-"""WP-25 part a: quarantine after a scheduled failure, on a fake clock."""
+"""Quarantine after a scheduled failure, on a fake clock."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def test_a_rolled_back_scheduled_update_counts_too(upd):
     assert row(upd)["fail_count"] == 1
 
 
-# -- WP-25 part b: the window, apply-all and the auto-apply tick -------------------------------
+# -- the window, apply-all and the auto-apply tick -------------------------------
 
 from datetime import datetime  # noqa: E402
 

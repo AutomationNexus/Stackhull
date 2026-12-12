@@ -2,10 +2,10 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect } from './fixtures'
 
-// WP-61: the whole panel at three widths in both themes, against the fake backend only (@fake-only).
+// the whole panel at three widths in both themes, against the fake backend only (@fake-only).
 // Per case: a full-page screenshot attached to the HTML report (no pixel assertion, no baseline), no
 // horizontal scroll at 390 px, no clipped text, a visible focus ring on the first five Tab stops. Per route,
-// theme and width: axe-core WCAG 2.1 AA with zero violations and no rule disabled (WP-337b: the design-system contract
+// theme and width: axe-core WCAG 2.1 AA with zero violations and no rule disabled (the design-system contract
 // requires all three widths, not only 1440).
 // The spec is split across visual.spec.ts (the ROUTES table), visual-states.spec.ts (the states the routes
 // do not reach) and visual-setup.spec.ts (login and wizard), so the Playwright project can run the files on
@@ -31,13 +31,13 @@ export async function settle(page: Page) {
  * is on screen, so the invariants and axe scan a populated page and not the empty one the first paint shows.
  */
 export const STREAMED: Record<string, (page: Page) => Promise<void>> = {
-  // WP-340b: the daemon journal is an EventSource; the fake's first line is in tests/e2e/server.py (fake_journal).
+  // the daemon journal is an EventSource; the fake's first line is in tests/e2e/server.py (fake_journal).
   logs: async (page) => {
     await expect(page.getByRole('log', { name: 'Log of daemon' })).toContainText('stackhull daemon started', { timeout: 15_000 })
   },
 }
 
-/** The WP-52 switch where the shell shows it; outside the shell (login, wizard, not found) the root attribute. */
+/** The theme switch where the shell shows it; outside the shell (login, wizard, not found) the root attribute. */
 export async function setTheme(page: Page, theme: Theme) {
   const current = () => page.evaluate(() => document.documentElement.dataset.theme ?? 'dark')
   if ((await current()) === theme) return
@@ -84,7 +84,7 @@ export async function invariants(page: Page, width: number): Promise<string[]> {
   // The first five Tab stops from the top of the document, each with a visible ring.
   await page.evaluate(() => {
     const start = document.createElement('span')
-    start.id = 'wp61-focus-start'
+    start.id = 'focus-start'
     start.tabIndex = -1
     document.body.prepend(start)
     start.focus()
@@ -93,7 +93,7 @@ export async function invariants(page: Page, width: number): Promise<string[]> {
     await page.keyboard.press('Tab')
     const ring = await page.evaluate(() => {
       const el = document.activeElement
-      if (!el || el === document.body || el.id === 'wp61-focus-start') return null
+      if (!el || el === document.body || el.id === 'focus-start') return null
       const cs = getComputedStyle(el)
       // The focus box-shadow token, resolved the way the browser serialises it (the build may minify the colour).
       const probe = document.createElement('i')
@@ -110,7 +110,7 @@ export async function invariants(page: Page, width: number): Promise<string[]> {
     if (!ring.ok) out.push(`no visible focus ring on Tab stop ${i + 1}: ${ring.label}`)
   }
   await page.evaluate(() => {
-    document.getElementById('wp61-focus-start')?.remove()
+    document.getElementById('focus-start')?.remove()
     ;(document.activeElement as HTMLElement | null)?.blur()
   })
   return out
@@ -123,8 +123,8 @@ export async function axe(page: Page): Promise<string[]> {
 }
 
 /**
- * Any failure at any width or theme fails the case. WP-337's one known-issue escape hatch (a non-focusable
- * `.table-wrap`) was closed product-side by WP-351 (`tabIndex={0}` and a name on the wrapper), so there is
+ * Any failure at any width or theme fails the case. The one known-issue escape hatch (a non-focusable
+ * `.table-wrap`) was closed product-side (`tabIndex={0}` and a name on the wrapper), so there is
  * no fixme or annotation path left: the whole suite proves zero axe violations with no known issues.
  */
 export function expectNoFailures(failures: string[]) {
@@ -132,7 +132,7 @@ export function expectNoFailures(failures: string[]) {
 }
 
 /**
- * Every case of the current screen: both themes × three widths, axe at every width in each theme (WP-337b; the
+ * Every case of the current screen: both themes × three widths, axe at every width in each theme (the
  * org design-system contract). `open` shows a modal
  * dialog after each theme switch (the switch is behind a modal, so it is closed with Escape before the next one).
  */

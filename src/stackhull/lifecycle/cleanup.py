@@ -1,4 +1,4 @@
-"""Image cleanup: preview, then apply under every app lock (WP-36e, ARCH section 15, D11).
+"""Image cleanup: preview, then apply under every app lock.
 
 Cleanup only ever removes images, one at a time and never forced. When eligibility is unclear the
 image is kept. Volumes, networks, containers and build cache are never touched.
@@ -59,7 +59,7 @@ class PreviewStore:
 
 
 def app_locks(params: dict[str, Any], rt: Any) -> list[str]:
-    """Every app's lock, sorted (ARCH section 9): known apps too, as an install locks before it installs."""
+    """Every app's lock, sorted: known apps too, as an install locks before it installs."""
     ids = {m.id for m in rt.registry.all()} | set(records.installed_apps(rt.db))
     return [f"app:{a}" for a in sorted(ids)]
 
@@ -136,7 +136,7 @@ def _classify(rt: Any) -> tuple[dict[str, dict[str, Any]], int]:
         tag = next((t for _, t, _ in refs if t), "")
         digest = next((d for _, _, d in refs if d), img.id)
         candidates[img.id] = {"repo": repo, "tag": tag, "digest": digest, "size": img.size,
-                              "reason": "dangling" if dangling else "old image of a Stackhull repository"}  # fmt: skip
+                              "reason": "dangling" if dangling else "old image of a StackHull repository"}  # fmt: skip
     return candidates, left_alone
 
 

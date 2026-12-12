@@ -1,4 +1,4 @@
-"""WP-11 part a: the in-process scheduler."""
+"""The in-process scheduler."""
 
 from __future__ import annotations
 

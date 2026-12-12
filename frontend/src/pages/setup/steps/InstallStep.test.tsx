@@ -89,7 +89,7 @@ test('a second tab that loses the start race follows the plan instead of reporti
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-test('a refused start (a missing kernel module, WP-73) shows the server message and no progress view', async () => {
+test('a refused start (a missing kernel module) shows the server message and no progress view', async () => {
   const message = 'kernel modules are not loaded (wg-easy: wireguard): load them with `modprobe wireguard` and add them to `/etc/modules-load.d/`'
   stubFetch({
     'GET /api/system/setup/install': () => res(plan([], null)),
@@ -102,7 +102,7 @@ test('a refused start (a missing kernel module, WP-73) shows the server message 
   expect(screen.queryByRole('list', { name: 'Install plan' })).toBeNull()
 })
 
-// WP-87: a refused start stays retryable from the same page; each start answers from a list, last one repeating
+// a refused start stays retryable from the same page; each start answers from a list, last one repeating
 function refusedThen(answers: Array<[unknown, number]>, after: unknown[] = []) {
   let starts = 0
   let reads = 0
@@ -240,7 +240,7 @@ test('the plan shows as a progress list: each app in order with its status', asy
   expect(screen.getByRole('heading', { name: 'Installing radarr (2 of 3)' })).toBeInTheDocument()
 })
 
-// -- WP-261c: the start carries the acknowledgement the Apps step collected ------------------------------------
+// -- the start carries the acknowledgement the Apps step collected ------------------------------------
 
 test('the start carries the apps whose LAN warning the Apps step showed, and no acknowledge when there are none', async () => {
   let reads = 0
@@ -259,7 +259,7 @@ test('the start carries the apps whose LAN warning the Apps step showed, and no 
 })
 
 test('a start the server refuses for a missing acknowledgement shows its message and Try again sends the same acknowledgement', async () => {
-  const message = 'Acknowledge the risk first. Stash has no login of its own, and a LAN port skips the Stackhull sign-in.'
+  const message = 'Acknowledge the risk first. Stash has no login of its own, and a LAN port skips the StackHull sign-in.'
   const { starts } = refusedThen([refusal(message)])
   const p = stepProps()
   p.shared.order = ['stash']

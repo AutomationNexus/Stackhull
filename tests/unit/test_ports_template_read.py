@@ -1,4 +1,4 @@
-"""WP-323a: a template reads a host port that may not be published, so the port map says so instead of guessing.
+"""A template reads a host port that may not be published, so the port map says so instead of guessing.
 
 ``PortMap`` is the ``ports`` a template sees. ``ports.get(key)`` is the read for a port that an exposure may leave
 unpublished (it answers ``None``); ``ports[key]`` on such a port is a render error that names the app, the port and

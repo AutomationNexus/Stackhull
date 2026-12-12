@@ -1,4 +1,4 @@
-"""WP-69: the v1 dry-run reads a drifted live host faithfully (RISKS R62).
+"""The v1 dry-run reads a drifted live host faithfully.
 
 The drift fixture (``build_v1(drift=True)``) differs from what v1 would render: watchtower labels,
 a labels-less certdumper, an htpasswd with another salt, a Vaultwarden ``ADMIN_TOKEN`` hash that
@@ -94,13 +94,13 @@ def test_snapshot_holds_byte_identical_compose_and_env_copies(fx, tmp_path):
     index = json.loads((root / "index.json").read_text("utf-8"))
     assert index["env_files"] == idx.env_files and idx.env_files
     wdirs = {e["compose_working_dir"] for a in plan["apps"] for e in (a, *a["sidecars"])}
-    wdirs |= {r["compose_working_dir"] for r in plan["removals"]["containers"]}  # rollback recreates them (WP-127)
+    wdirs |= {r["compose_working_dir"] for r in plan["removals"]["containers"]}  # rollback recreates them
     assert set(idx.env_files) == wdirs
     for wdir, name in idx.env_files.items():
         assert (root / "compose" / name).read_bytes() == Path(wdir, ".env").read_bytes()
     vw = next(a for a in plan["apps"] if a["app_id"] == "vaultwarden")
     assert b"ADMIN_TOKEN=" in (root / "compose" / idx.env_files[vw["compose_working_dir"]]).read_bytes()
-    assert set(idx.compose_sources) == set(idx.compose)  # each copy names its v1 file (WP-127)
+    assert set(idx.compose_sources) == set(idx.compose)  # each copy names its v1 file
     for name in idx.compose:
         src = Path(idx.compose_sources[name])
         assert src.name == name.split("-", 1)[1] and (root / "compose" / name).read_bytes() == src.read_bytes()

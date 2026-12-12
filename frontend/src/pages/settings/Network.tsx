@@ -15,7 +15,7 @@ type Net = Schemas['NetworkSettingsResponse']
 type Mode = Net['values']['v6_mode']
 
 /**
- * Networking → Networks & ports (WP-331; formerly Settings → Network, WP-58a): the default network with its save bar, the static addresses and host
+ * Networking → Networks & ports (formerly Settings → Network): the default network with its save bar, the static addresses and host
  * ports in use, the extra networks and the doctor's network checks, each in its own Panel.
  */
 export function Network() {
@@ -98,7 +98,7 @@ function Basics({ net, onSaved }: { net: Net; onSaved: () => void }) {
           help={`The host address LAN and Domain ports bind to over IPv6. Empty binds every address; a set address needs an IPv6 mode other than off. ${PUBLISH_SCOPE}`}
           onChange={(x) => set('publish_ip_v6', x)} />
         <div className="setting-row">
-          <Field label="Keep Stackhull off these ranges" id={exId} error={bad('ipam_exclude')}
+          <Field label="Keep StackHull off these ranges" id={exId} error={bad('ipam_exclude')}
             help="One CIDR per line, for a remote LAN the host has no route to. New networks never pick inside them.">
             <textarea id={exId} rows={3} value={ex} onChange={(e) => { setSaved(false); setEx(e.target.value) }}
               aria-invalid={bad('ipam_exclude') ? true : undefined}

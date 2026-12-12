@@ -1,4 +1,4 @@
-"""WP-55a: ``cs start``, ``cs stop`` and ``cs redeploy`` through the local API (ADR-068)."""
+"""``cs start``, ``cs stop`` and ``cs redeploy`` through the local API."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-11 part b: the ``apps`` routes."""
+"""The ``apps`` routes."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def test_list_apps_and_the_installed_filter(api):
     assert set(body["apps"][0]) == {"id", "name", "group", "installed", "state", "unhealthy", "url", "lan_port",
                                    "update_available", "update_manual_only", "source", "has_icon", "switch",
                                    "install_exposure", "needs_domain", "lan_risks", "lan_risk_messages", "domain_risk_messages",
-                                   "publish_legacy", "capabilities", "install_note"}  # WP-323a, Phase 5 badges
+                                   "publish_legacy", "capabilities", "install_note"}  # the badges
     install_rows(api, "base")
     assert [a["id"] for a in c.get("/api/apps?installed=true").json()["apps"]] == ["base"]
     assert [a["id"] for a in c.get("/api/apps?installed=false").json()["apps"]] == ["solo", "web"]
@@ -155,7 +155,7 @@ def test_list_apps_links_a_lan_app_has_a_port_and_no_url(api):
     assert (rows["solo"]["url"], rows["solo"]["lan_port"]) == (None, None)  # not installed
 
 
-# -- WP-315: stop/restart preview the dependents and need a confirm --------------------------------------------
+# -- stop/restart preview the dependents and need a confirm --------------------------------------------
 
 
 def put_link(api, consumer, provider):

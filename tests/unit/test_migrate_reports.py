@@ -1,4 +1,4 @@
-"""WP-16 part b2: the stored dry-run reports (newest 20, latest, get)."""
+"""The stored dry-run reports (newest 20, latest, get)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-215f Stalwart 0.15.5 -> 1.1.1 upgrade gate, run as root on the DISPOSABLE sandbox VM only (never production).
+# Stalwart 0.15.5 -> 1.1.1 upgrade gate, run as root on the DISPOSABLE test VM only (never production).
 # It drives `cs stalwart upgrade` and checks, in order:
 #   1 refusal-free preflight (the upgrade is always offered to a 0.15.5 host, no setting)
 #   2 seed mail on 0.15.5 (two accounts, a message each, the IMAP UIDVALIDITY/UID recorded)
@@ -9,7 +9,7 @@
 #   7 round trip 587 -> 143 and 25 -> 993   8 the seeded UID is unchanged (the same UIDVALIDITY and UID)
 #   9 SnappyMail answers and the seeded account logs in over IMAP
 # Environment (no defaults for a host or a secret; nothing secret is passed on argv):
-#   CS_GATE_SANDBOX=1       required: confirms this is the sandbox VM
+#   CS_GATE_SANDBOX=1       required: confirms this is the test VM
 #   CS_GATE_DOMAIN          the mail domain, e.g. example.com
 #   CS_GATE_MAIL_HOST       the address Traefik answers the mail ports on (25/465/993), e.g. 127.0.0.1 on the host
 #                           itself; 587/143 go to the stalwart bridge address
@@ -215,6 +215,6 @@ login="$(mailx uids 143 "${ACCT_A}@${DOMAIN}" "$TMP/${ACCT_A}.pw" | wc -l)"
 verdict 9 "SnappyMail answers and the account logs in over IMAP" \
     "$({ [ "$code" = 200 ] && [ "$login" -ge 1 ]; } || echo "http ${code:-none}, imap lines ${login}")"
 
-# The seed accounts are left to the sandbox VM's revert: the gate never touches production data.
+# The seed accounts are left to the test VM's revert: the gate never touches production data.
 echo "${PASSED}/${TOTAL} passed"
 [ "$FAILED" = 0 ]

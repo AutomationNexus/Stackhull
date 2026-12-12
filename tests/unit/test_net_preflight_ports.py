@@ -1,4 +1,4 @@
-"""``net.privileged_ports`` (WP-18a)."""
+"""``net.privileged_ports``."""
 
 import dataclasses
 from types import SimpleNamespace

@@ -4,7 +4,7 @@ group: manage
 manifest_version: 1
 containers:
   main:
-    # the start page of the Manage stack, fed by a CS-written configuration (WP-272)
+    # the start page of the Manage stack, fed by a CS-written configuration
     image: ghcr.io/gethomepage/homepage
     tag: v2.9.1
     update:
@@ -14,21 +14,21 @@ containers:
       release_notes: https://github.com/gethomepage/homepage/releases/tag/{tag}
       notes:
         repo: gethomepage/homepage
-    # the entrypoint drops to PUID/PGID; CS runs it as the media uid directly (proved in the WP-272 smoke)
+    # the entrypoint drops to PUID/PGID; CS runs it as the media uid directly (proved in a smoke test)
     runs_as: uid
-    # ADR-093: the metrics widget reads Prometheus, which sits only on cs-observe; every other widget's provider is
+    # the metrics widget reads Prometheus, which sits only on cs-observe; every other widget's provider is
     # on the CS network, where Homepage is anyway
     link_networks: [observe]
     web_port: 3000
-    # the second app that reads the Docker API (ADR-091), through the GET-only socket proxy CS renders beside it:
-    # the container list and one container's stats only, never the host socket (see the ADR-091 amendment)
+    # the second app that reads the Docker API, through the GET-only socket proxy CS renders beside it:
+    # the container list and one container's stats only, never the host socket
     docker_api: read
     env:
       PUID: "{{ media.puid }}"
       PGID: "{{ media.pgid }}"
       # any other Host gets a 400: the route host (app.fqdn follows the certificate's base domain, as the edge's rule
       # does) with the https port, which Traefik forwards as sent, and CS's own probe; with no domain only the probe,
-      # and no LAN host:port (its exposure never allows a LAN port, WP-261i)
+      # and no LAN host:port (its exposure never allows a LAN port)
       HOMEPAGE_ALLOWED_HOSTS: "{{ (app.fqdn ~ ',' ~ app.fqdn ~ ':' ~ edge.https_port ~ ',') if app.fqdn else '' }}homepage:3000"
     mounts:
       - { kind: config, subpath: config, target: /app/config }

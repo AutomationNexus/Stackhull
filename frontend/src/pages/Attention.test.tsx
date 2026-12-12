@@ -1,4 +1,4 @@
-/* The /attention page (WP-333): the same list as the dashboard panel, grouped by severity, read from the one
+/* The /attention page: the same list as the dashboard panel, grouped by severity, read from the one
    shell-wide answer. It sends no request of its own, so each test states the shared answer. */
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -118,7 +118,7 @@ test('a failed refresh keeps the groups and warns above them, with the error id'
   expect(screen.getByText('Data disk is almost full')).toBeInTheDocument()
 })
 
-// N3: a failed refresh after an EMPTY answer is a failed refresh, not a failed first load.
+// a failed refresh after an EMPTY answer is a failed refresh, not a failed first load.
 test('a failed refresh after an empty answer keeps the empty state and warns, it is not a first-load failure', async () => {
   let n = 0
   stubFetch({ [URL]: () => (n++ === 0 ? res(QUIET_ATTENTION) : res(FAILURE, 500)) })
@@ -131,7 +131,7 @@ test('a failed refresh after an empty answer keeps the empty state and warns, it
   expect(screen.getByText(/^Nothing needs attention\. Checked/)).toBeInTheDocument() // the header keeps the last answer
 })
 
-// N4: the retry of a failed first load is a request in flight like any other.
+// the retry of a failed first load is a request in flight like any other.
 test('Refresh after a first-load failure is disabled while the retry is open, then the answer lands', async () => {
   let n = 0
   let release: (() => void) | undefined

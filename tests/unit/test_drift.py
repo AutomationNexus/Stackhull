@@ -1,4 +1,4 @@
-"""WP-36 part f: the nightly drift check, its job, schedule and doctor check (with the Docker fake)."""
+"""The nightly drift check, its job, schedule and doctor check (with the Docker fake)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ READS = {"list_containers", "inspect_container", "inspect_image", "list_images",
 
 
 def deploy(rt, app="a", keys=("main",), rev=1, *, env=ENV, files=None):
-    """Install ``app`` with a clean baseline (WP-353 harvest) so file drift starts from a known state."""
+    """Install ``app`` with a clean baseline (a harvest) so file drift starts from a known state."""
     records.upsert_app(rt.db, app, options={}, exposure="lan", auth_mode="app")
     records.mark_installed(rt.db, app, 1)
     refs = {k: {"repo": REPO, "tag": "1", "digest": DIGEST} for k in keys}

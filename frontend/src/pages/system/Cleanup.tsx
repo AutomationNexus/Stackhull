@@ -1,5 +1,5 @@
-/* System → Cleanup (WP-59a): Preview, then the three groups — will be removed (with sizes and a total),
-   kept for rollback, not managed by Stackhull — and Apply, which runs the existing job against that preview id. */
+/* System → Cleanup: Preview, then the three groups — will be removed (with sizes and a total),
+   kept for rollback, not managed by StackHull — and Apply, which runs the existing job against that preview id. */
 import { useState } from 'react'
 import { post, type Schemas } from '../../api/client'
 import { useAction } from '../../api/useAction'
@@ -77,9 +77,9 @@ export function Cleanup() {
             <Panel title="Kept for rollback">
               <Table columns={KEPT} rows={preview.kept_rollback} rowKey={(k) => k.app} empty="No app has a rollback image yet." />
             </Panel>
-            <Panel title="Not managed by Stackhull">
+            <Panel title="Not managed by StackHull">
               <p className="cleanup-count">{`${preview.left_alone} image${preview.left_alone === 1 ? '' : 's'}`}</p>
-              <p className="muted">Left alone: an image of a repository Stackhull does not manage is never removed.</p>
+              <p className="muted">Left alone: an image of a repository StackHull does not manage is never removed.</p>
             </Panel>
           </div>
         </>

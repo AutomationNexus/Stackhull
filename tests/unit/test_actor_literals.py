@@ -1,4 +1,4 @@
-"""WP-112: every literal job/activity actor in the package is one ``core.jobs.ACTORS`` accepts.
+"""Every literal job/activity actor in the package is one ``core.jobs.ACTORS`` accepts.
 
 ``jobs.actor`` and ``activity.actor`` are a closed set (``ACTORS`` and the tables' CHECK constraints);
 a literal outside it only fails when that call really runs, which a seam-replaced unit test never

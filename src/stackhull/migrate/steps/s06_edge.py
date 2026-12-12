@@ -1,4 +1,4 @@
-"""Step 6, the edge cutover (MIGRATION section 5 step 6; the work is in ``migrate.edge``).
+"""Step 6, the edge cutover (the work is in ``migrate.edge``).
 
 Runs after every app is cut over: v1's Traefik and cert dumper stop, the built-in Traefik takes the
 ports, each routed app must answer with the imported cert, then the cert consumers restart. A failure

@@ -1,4 +1,4 @@
-"""Behaviour of the in-memory FakeDocker (WP-04 part b)."""
+"""Behaviour of the in-memory FakeDocker."""
 
 import pytest
 import yaml
@@ -84,7 +84,7 @@ def test_down_keeps_external_networks_and_removes_project_networks(fake, tmp_pat
 
 
 def test_a_declared_volume_is_made_by_up_and_kept_by_down_until_it_is_removed_by_name(fake, tmp_path):
-    """WP-261b: the one named volume Stackhull declares (the socket proxy's) outlives ``compose down``, as with Docker."""
+    """The one named volume StackHull declares (the socket proxy's) outlives ``compose down``, as with Docker."""
     write_stack(tmp_path, external=())
     doc = yaml.safe_load((tmp_path / "compose.yml").read_text())
     doc["volumes"] = {"dockerapi": {"name": "cs-demo-dockerapi"}, "ext": {"external": True, "name": "elsewhere"}}

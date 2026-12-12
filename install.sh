@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stackhull bootstrap (ARCHITECTURE.md section 20).
+# StackHull bootstrap (ARCHITECTURE.md section 20).
 #
 #   sudo bash install.sh [--version X.Y.Z | --wheel FILE [--wheel-sha256 HEX]] [--port N]
 #                        [--offline --find-links DIR --uv ARCHIVE --python PATH]
@@ -32,7 +32,8 @@ PYTHON_VERSION="3.12"
 PYTHON_FLOOR="3.12.11"
 HEALTH_WAIT=60
 SERVICE="stackhull.service"
-TARGET="/opt/stackhull/current/bin/cs"
+TARGET="/opt/stackhull/current/bin/stackhull"
+OLD_TARGET="/opt/stackhull/current/bin/cs" # what an earlier install linked to: still ours, re-pointed at TARGET
 
 ROOT="${CS_INSTALL_ROOT:-}"
 OPT="${ROOT}/opt/stackhull"
@@ -77,8 +78,16 @@ check_docker_version() {
     local v
     v="$(numver "$2")"
     if [ -z "$v" ]; then warn "could not read the $1 version ('$2')"; elif ! ver_ge "$v" "$3"; then
-        bad "$1 $2 is too old; Stackhull needs $1 $3 or newer."
+        bad "$1 $2 is too old; StackHull needs $1 $3 or newer."
     fi
+}
+# has_install_marker <dir>: some .*-root file in <dir> says "stackhull" (a marker written under another name).
+has_install_marker() {
+    local f
+    for f in "$1"/.*-root; do
+        if [ -f "$f" ] && [ ! -L "$f" ] && [ "$(head -c 64 -- "$f" 2>/dev/null)" = "stackhull" ]; then return 0; fi
+    done
+    return 1
 }
 cleanup() {
     [ -z "$TMP" ] || rm -rf -- "$TMP"
@@ -128,7 +137,7 @@ main() {
     [ "$(id -u)" = "0" ] || die "Run as root (sudo)."
 
     # --- step 3: preflight, before anything is written ---------------------------------------
-    [ -d "${ROOT}/run/systemd/system" ] || bad "systemd is required (no /run/systemd/system); Stackhull runs as a systemd service."
+    [ -d "${ROOT}/run/systemd/system" ] || bad "systemd is required (no /run/systemd/system); StackHull runs as a systemd service."
     local machine UV_SHA256="" UV_TRIPLE=""
     machine="$(uname -m)"
     case "$machine" in
@@ -153,7 +162,7 @@ main() {
         bad "port $port on 127.0.0.1 is in use (a v1 install holds 8800); pass a free one with --port."
     fi
     for dir in "$OPT" "$STATE" "$ETC"; do
-        if [ -e "$dir" ] && [ ! -f "$dir/.cs-root" ]; then
+        if [ -e "$dir" ] && [ ! -f "$dir/.cs-root" ] && ! has_install_marker "$dir"; then
             bad "install_root_occupied: $dir exists but was not created by this installer; move it, or add an empty .cs-root file to adopt it."
         fi
     done
@@ -196,7 +205,7 @@ main() {
         else
             args+=(--version "$VERSION")
         fi
-        exec "$OPT/current/bin/cs" self-update "${args[@]}"
+        exec "$OPT/current/bin/stackhull" self-update "${args[@]}"
     fi
 
     [ -e "$OPT" ] || FRESH_OPT=1
@@ -207,9 +216,9 @@ main() {
     TMP="$(mktemp -d "$OPT/.staging/install.XXXXXX")"
     local VENV="$OPT/venv-${VERSION}" UV="$OPT/bin/uv" CS BUILT=0
 
-    if [ -x "$VENV/bin/cs" ] && [ "$installed" = "$VERSION" ] && py_floor_ok "$(py_version "$VENV/bin/python")" \
-        && "$VENV/bin/cs" selftest >/dev/null 2>&1; then
-        CS="$VENV/bin/cs" # a healthy install of this version on a Python at the floor: keep the venv
+    if [ -x "$VENV/bin/stackhull" ] && [ "$installed" = "$VERSION" ] && py_floor_ok "$(py_version "$VENV/bin/python")" \
+        && "$VENV/bin/stackhull" selftest >/dev/null 2>&1; then
+        CS="$VENV/bin/stackhull" # a healthy install of this version on a Python at the floor: keep the venv
     else
         # --- step 4: the pinned uv ----------------------------------------------------------
         if [ "$("$UV" --version 2>/dev/null | cut -d' ' -f2)" != "$UV_VERSION" ]; then
@@ -259,7 +268,7 @@ main() {
         out="$("$NEW/bin/python" -I -m stackhull.updates.install_argv "${lockargs[@]}")"
         mapfile -t lockargs <<<"$out"
         "$UV" --no-config "${lockargs[@]}"
-        CS="$NEW/bin/cs"
+        CS="$NEW/bin/stackhull"
         BUILT=1
     fi
 
@@ -274,7 +283,7 @@ main() {
     # --- step 8: commit the venv ---------------------------------------------------------------
     if [ "$BUILT" = 1 ]; then
         # Entry-point scripts carry the build path in their shebang. Repoint them only now: step 7 ran
-        # "$NEW/bin/cs", and the final venv path does not exist until the mv below.
+        # "$NEW/bin/stackhull", and the final venv path does not exist until the mv below.
         for f in "$NEW"/bin/*; do
             if [ -f "$f" ] && [ ! -L "$f" ] && [ "$(head -c 2 "$f")" = "#!" ]; then sed -i "1s|${NEW}|${VENV}|" "$f"; fi
         done
@@ -287,7 +296,7 @@ main() {
 
     # --- step 9: unit, cs.toml, state tree, local token ------------------------------------------
     local changed
-    changed="$("$OPT/current/bin/cs" _install-unit ${PORT_FLAG:+--port "$PORT_FLAG"})"
+    changed="$("$OPT/current/bin/stackhull" _install-unit ${PORT_FLAG:+--port "$PORT_FLAG"})"
     port="${PORT_FLAG:-$(cfg_port)}"
     port="${port:-8800}"
 
@@ -298,15 +307,18 @@ main() {
     other="$(command -v stackhull || true)"
     if [ -L "$BIN_DIR/stackhull" ] && [ "$(readlink -- "$BIN_DIR/stackhull" || true)" = "$TARGET" ]; then
         :  # already our own link
+    elif [ -L "$BIN_DIR/stackhull" ] && [ "$(readlink -- "$BIN_DIR/stackhull" || true)" = "$OLD_TARGET" ]; then
+        swap_link "$TARGET" "$BIN_DIR/stackhull" # our own link from an earlier install
     elif [ -e "$BIN_DIR/stackhull" ] || [ -L "$BIN_DIR/stackhull" ]; then
         echo "Left $BIN_DIR/stackhull alone: something else is there." >&2
-    elif [ -z "$other" ] || [ "$(readlink -- "$other" || true)" = "$TARGET" ]; then
+    elif [ -z "$other" ] || [ "$(readlink -- "$other" || true)" = "$TARGET" ] \
+        || [ "$(readlink -- "$other" || true)" = "$OLD_TARGET" ]; then
         swap_link "$TARGET" "$BIN_DIR/stackhull"
     fi
 
     # --- step 11: start and wait for health -------------------------------------------------------
     if [ "$NO_START" = 1 ]; then
-        echo "Installed Stackhull ${VERSION}; the service was not started (--no-start)."
+        echo "Installed StackHull ${VERSION}; the service was not started (--no-start)."
         echo "Next step: sudo cs adopt --dry-run, then sudo cs adopt --apply."
         return 0
     fi
@@ -331,8 +343,8 @@ main() {
     fi
 
     # --- step 12: the setup token (terminal only) -------------------------------------------
-    echo "Installed Stackhull ${VERSION}."
-    if ! "$OPT/current/bin/cs" setup --issue-token; then
+    echo "Installed StackHull ${VERSION}."
+    if ! "$OPT/current/bin/stackhull" setup --issue-token; then
         echo "Panel: http://127.0.0.1:${port}/  (from another machine: ssh -L ${port}:127.0.0.1:${port} <host>)"
     fi
     echo "Next step: run  cs setup"

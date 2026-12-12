@@ -1,4 +1,4 @@
-"""A fake-daemon world for the WP-40 part c tests: the v1 edge, leftovers and out-of-set containers.
+"""A fake-daemon world for the edge tests: the v1 edge, leftovers and out-of-set containers.
 
 Synthetic names only (example.com, RFC 1918, 2001:db8). Builds on ``_cutover_helpers.build_world``.
 """

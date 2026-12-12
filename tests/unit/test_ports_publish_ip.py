@@ -1,4 +1,4 @@
-"""WP-323c (D52, ADR-098): ``network.publish_ip_v4`` / ``publish_ip_v6`` are the host IP of a bind that names none."""
+"""``network.publish_ip_v4`` / ``publish_ip_v6`` are the host IP of a bind that names none."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_the_settings_reject_a_publish_address_of_the_wrong_family():
         NetworkSettings(publish_ip_v6=PUB4)
 
 
-# -- the D48 pick probes the address that will really be bound
+# -- the pick probes the address that will really be bound
 
 
 class FakeDocker:
@@ -130,7 +130,7 @@ def test_a_listener_on_the_hosts_own_address_is_accepted_by_the_forward_config_c
     assert chk.listener("tcp", 2222, 4, {"192.168.1.77"}) == "lan_only"
 
 
-# -- the edge and router-forwarded ports are exempt from the publish address (fix round 1, B1)
+# -- the edge and router-forwarded ports are exempt from the publish address (fix round 1)
 
 TRAEFIK, SFTP = Registry.load().get("traefik"), Registry.load().get("sftpgo")
 

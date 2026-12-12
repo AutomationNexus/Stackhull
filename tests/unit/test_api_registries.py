@@ -1,4 +1,4 @@
-"""WP-34f0: the ``/api/registries`` routes (write-only password, the Docker config kept in step)."""
+"""The ``/api/registries`` routes (write-only password, the Docker config kept in step)."""
 
 from __future__ import annotations
 

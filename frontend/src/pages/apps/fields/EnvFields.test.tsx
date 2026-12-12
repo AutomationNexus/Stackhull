@@ -1,4 +1,4 @@
-/* WP-337(d): the manifest-settings generator and the extra-variable rows: each control reports its own key, a reset
+/* the manifest-settings generator and the extra-variable rows: each control reports its own key, a reset
    is null (back to the default), and a secret's value is a write-only input. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'

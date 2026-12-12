@@ -1,4 +1,4 @@
-"""WP-288: the shared tunnel joins its members' stack networks (nets, aliases, firewall list, redeploy, doctor)."""
+"""The shared tunnel joins its members' stack networks (nets, aliases, firewall list, redeploy, doctor)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""A synthetic v0.1.5 install, built at test time (WP-16). No real host, path, key or app data.
+"""A synthetic v0.1.5 install, built at test time. No real host, path, key or app data.
 
 Every secret-bearing place holds a distinct ``CANARY-<n>-<uuid4>`` so a test can prove it never leaks.
 """
@@ -87,7 +87,7 @@ def add_app(fx: V1Fixture, name: str, *, ip: str | None = None, port: int | None
             workdir: Path | None = None) -> None:  # fmt: skip
     """Add one v1-shaped container (and its image) to the fixture's fake daemon.
 
-    In the v1 project it also writes the ``.env`` and the compose file its labels point at (WP-69):
+    In the v1 project it also writes the ``.env`` and the compose file its labels point at:
     ``dotenv`` appends lines to the ``.env``, ``service`` merges keys into the compose service, ``env``
     is the container's inspect env and ``workdir`` replaces ``<root>/install/<name>``.
     """
@@ -288,7 +288,7 @@ def _arr_db(path: Path, qbit_pw: str) -> None:
 
 
 def add_extras(fx: V1Fixture) -> None:
-    """Add the apps whose config files hold a LINKS section 3 key, each key a canary."""
+    """Add the apps whose config files hold a key, each key a canary."""
     c, can = fx.config_root, fx.canaries
     fx.pw = can()  # the qbit password: also the plaintext candidate in crossseed and sonarr
     names = ("sonarr", "radarr", "prowlarr", "bazarr", "jackett", "tautulli", "crossseed",
@@ -332,7 +332,7 @@ _FAST_ARGON2 = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)  # a te
 
 
 def add_drift(fx: V1Fixture) -> None:
-    """Make the live install differ from what v1 would render (WP-69); every value is a canary.
+    """Make the live install differ from what v1 would render; every value is a canary.
 
     Watchtower labels and ``AUTO_UPDATE_MODE`` on several apps, a certdumper with ``labels: []``,
     a Traefik htpasswd with another salt, a Vaultwarden whose live ``.env`` and inspect env carry an
@@ -386,7 +386,7 @@ MOUNTINFO_ROOT = "22 1 0:20 / / ext4 rw shared:1 - ext4 rootfs rw\n"
 
 
 def add_mountinfo(fx: V1Fixture, *mounts: tuple[str, str, str]) -> str:
-    """Write a synthetic ``proc/self/mountinfo`` (WP-70): ``/`` on ext4 plus ``(mount_point, fstype, source)`` rows."""
+    """Write a synthetic ``proc/self/mountinfo``: ``/`` on ext4 plus ``(mount_point, fstype, source)`` rows."""
     rows = "".join(f"{40 + i} 22 0:{50 + i} / {mp} rw shared:{3 + i} - {fs} {src} rw\n"
                    for i, (mp, fs, src) in enumerate(mounts))  # fmt: skip
     path = fx.root / "proc" / "self" / "mountinfo"
@@ -396,6 +396,6 @@ def add_mountinfo(fx: V1Fixture, *mounts: tuple[str, str, str]) -> str:
 
 
 def set_guards(fx: V1Fixture, guards: dict[str, str]) -> None:
-    """Fake foreign guard units' ``ActiveState`` (WP-70): name -> state."""
+    """Fake foreign guard units' ``ActiveState``: name -> state."""
     for name, state in guards.items():
         fx.outputs[f"systemctl show {name} --property=ActiveState"] = (0, f"ActiveState={state}\n")

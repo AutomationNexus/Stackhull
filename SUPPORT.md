@@ -7,5 +7,5 @@
   Docker/Compose versions, and the output of `stackhull doctor`.
 - **Security problems:** follow `SECURITY.md`; do not open a public issue.
 
-Stackhull is maintained on a best-effort basis. There is no commercial support or
+StackHull is maintained on a best-effort basis. There is no commercial support or
 service-level agreement.

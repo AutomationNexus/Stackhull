@@ -1,4 +1,4 @@
-"""WP-30 part b: code-server's ``adopt`` hook flags a v1 workspace that Stackhull does not mount (OQ-3)."""
+"""Code-server's ``adopt`` hook flags a v1 workspace that StackHull does not mount (OQ-3)."""
 
 from __future__ import annotations
 

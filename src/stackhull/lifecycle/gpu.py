@@ -1,4 +1,4 @@
-"""The ``gpu`` app option at lifecycle time: host facts for the renderer and the refusal guard (WP-32)."""
+"""The ``gpu`` app option at lifecycle time: host facts for the renderer and the refusal guard."""
 
 from __future__ import annotations
 

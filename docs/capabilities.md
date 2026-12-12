@@ -1,6 +1,6 @@
-# What Stackhull manages
+# What StackHull manages
 
-Stackhull is not a bundle of pre-wired containers. It is a **manager** for all the
+StackHull is not a bundle of pre-wired containers. It is a **manager** for all the
 apps on one host: you install an app, and it is rendered, started, health-checked,
 wired to the other installed apps, published on a domain, given a certificate, sampled, backed up
 and kept up to date. This page is the end-to-end view of what is automatic and what is not. The
@@ -31,7 +31,7 @@ install and every redeploy runs the same pipeline:
 9. **Pre-install hook** — anything the app needs before its first start (config preseeds).
 10. **Pull and up** — images by digest, then the containers.
 11. **Placement** — network namespace and sidecar placement are fixed after start.
-12. **Health gate** — Stackhull waits for the app's own health probe. Nothing else proceeds until it is
+12. **Health gate** — StackHull waits for the app's own health probe. Nothing else proceeds until it is
     green: no link is applied, no certificate is attached, to an unhealthy app.
 13. **Harvest** — keys the app generated itself are read back and stored (§4).
 14. **Post-install and configure** — first-run setup, the admin login seed, the arr root folder,
@@ -49,10 +49,10 @@ A step that fails fails the job with a reason, and the app does not become healt
 
 Fifty app manifests ship inside the package — forty-nine installable apps plus Traefik,
 which is the built-in edge and is never installed or removed by hand. A new app or a changed
-manifest arrives with a Stackhull release; an operator-defined app is added through the
+manifest arrives with a StackHull release; an operator-defined app is added through the
 `custom` overlay (`cs custom`).
 
-Every installable app belongs to one of ten **app stacks**: a set of apps that Stackhull links to each
+Every installable app belongs to one of ten **app stacks**: a set of apps that StackHull links to each
 other (see [apps.md](apps.md)). They are listed here in the order the panel shows them. Traefik
 is the built-in edge and sits outside every stack.
 
@@ -115,14 +115,14 @@ Traefik, the built-in edge, provides `metrics` itself: its own Prometheus endpoi
 `http://traefik:8082/metrics`, with no key. It sits on an internal port that is never published on the
 host, and Traefik answers it only to loopback, the core network's gateways (the host's own health probe) and the `cs-observe` subnets (Prometheus), so an app on a stack net cannot read it. Uptime Kuma provides `metrics` with a key: Prometheus sends it as the
 password of a basic login, from a credential file, never from the scrape file. Sonarr, Radarr, Lidarr, Prowlarr,
-SABnzbd and qBittorrent provide `metrics` through a small `exporter` sidecar (`<app>-exporter`): it sits on the Stackhull
+SABnzbd and qBittorrent provide `metrics` through a small `exporter` sidecar (`<app>-exporter`): it sits on the StackHull
 network, where it reaches the app by `<app>:<web port>` (through the VPN's alias when the app is routed), and on
 `cs-observe`, where Prometheus reaches it, but never in the app's VPN namespace. It publishes no port and gets no
 route (see [apps.md](apps.md#observe-metrics-logs-and-dashboards)).
 
 ### The map
 
-Arrows point from the **consumer** to the **provider**, and the label is what Stackhull writes inside the
+Arrows point from the **consumer** to the **provider**, and the label is what StackHull writes inside the
 consumer. A solid arrow is an `auto` link; a dashed arrow waits on a checklist step (§11).
 
 ```mermaid
@@ -262,18 +262,18 @@ restart the consumer, undoing the stop. Its links are re-checked when it starts 
 
 ### When something is missing
 
-| Situation | What Stackhull does |
+| Situation | What StackHull does |
 |---|---|
 | The provider is not installed | No link exists. The consumer runs unconfigured; nothing to undo. Installing the provider later creates and applies the link automatically. If the provider is removed (or switched away) while the consumer's unlink fails, the row is kept as "error" saying which entries stay in the consumer. A sync never clears it, and it joins the consumer to no provider network and never wins the provider slot: set the link to off (this retries the unlink and clears the error) or to manual |
 | The provider is installed after the consumer | The link is created on that install and applied straight away |
-| A managed entry was deleted inside the app | Re-created on the next sync, with an activity row saying it was deleted outside Stackhull |
-| The operator already made an equivalent entry by hand | Status "exists unmanaged"; Stackhull offers **Take over**, never a duplicate |
+| A managed entry was deleted inside the app | Re-created on the next sync, with an activity row saying it was deleted outside StackHull |
+| The operator already made an equivalent entry by hand | Status "exists unmanaged"; StackHull offers **Take over**, never a duplicate |
 | A single-slot consumer points at something else | Status "conflict"; nothing is overwritten until the operator chooses |
 | Several providers of a single-slot capability are installed | The stored choice is kept, else the manifest's `prefer:` order, else the lowest id; the operator can change it in the Connections tab |
 | The provider (or the consumer) is unhealthy | Status "error" naming the app and the HTTP status; retried on the next sync, and a notification after three consecutive failures |
 | A link needs a manual step first | Status "checklist", with the step shown on the app's page; not a failure |
 | A `need: required` provider is not installed | No link row exists and the consumer installs unlinked; `required` only affects start ordering — when the provider is installed, it starts before the consumer |
-| The link is set to `manual` or `off` | Nothing is synced (manual keeps what exists); `off` deletes exactly the entries Stackhull created |
+| The link is set to `manual` or `off` | Nothing is synced (manual keeps what exists); `off` deletes exactly the entries StackHull created |
 
 The panel's Connections tab and `cs links list` show every row with its mode, status and last
 error; `cs links sync [<app>]` reconciles now. `cs links sync` exits non-zero only when a link
@@ -286,14 +286,14 @@ a `pending` deferral or one not attempted yet, `inactive`) does not fail it.
 Every secret the apps need is generated or harvested, stored once and handed to the apps that
 need it.
 
-- **Preseed** — Stackhull writes the value before the app's first start where the app supports it (the
+- **Preseed** — StackHull writes the value before the app's first start where the app supports it (the
   Servarr API keys, qBittorrent's WebUI credentials, crossseed's key, Profilarr's key, SABnzbd's
   API key and web login). SABnzbd owns its API key: a key the operator makes in its own Config
   page is adopted by the store at the next configure, and the next sync pushes it to the linked
   arrs: the arrs show a key masked, and the recorded rotation makes that sync force the secret
   fields.
 - **Read back** — where the app generates its own (Bazarr, Jackett, Tautulli, Plex, Seerr,
-  autobrr), Stackhull starts it once and reads the value back read-only.
+  autobrr), StackHull starts it once and reads the value back read-only.
 - **Adopt** — on migration, existing v1 keys are read from the app's own config and kept, so
   integrations the operator already had keep working.
 - **Configure** — logins the app has no usable env var for are set through its own API or config
@@ -339,15 +339,15 @@ hardlink import into a full copy.
   so URLs the operator typed by hand keep resolving.
 - **The Observe network.** Loki, Prometheus and Alloy, which have no login, share a private
   `cs-observe` network with Grafana, ntfy, Uptime Kuma, Traefik and Homepage instead of sitting on the
-  bridge every app shares. Each defaults to the domain behind the Stackhull sign-in, or internal on request.
+  bridge every app shares. Each defaults to the domain behind the StackHull sign-in, or internal on request.
   A manifest says so with `link_networks: [observe]` and
   `on_default_network: false` on its main container, for a fixed list of bundled apps only; a
   `domain` exposure always keeps an app on the bridge, so Traefik reaches it. The six
   download-pipeline `exporter` sidecars (Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd, qBittorrent) are
-  members too: each sits on `cs-observe` (where Prometheus scrapes it) and on the Stackhull network (where
-  it reaches its app), and only that listed pair of app and sidecar may do so. Stackhull creates and
+  members too: each sits on `cs-observe` (where Prometheus scrapes it) and on the StackHull network (where
+  it reaches its app), and only that listed pair of app and sidecar may do so. StackHull creates and
   removes the network, and `cs doctor` checks it (see [networking.md](networking.md#the-observe-network)).
-- **DNS.** Stackhull reconciles a Cloudflare zone every six hours: the desired records are derived from
+- **DNS.** StackHull reconciles a Cloudflare zone every six hours: the desired records are derived from
   the apps actually installed and the port forwards actually proven. Changes go through a plan the
   operator can review, and drift is reported by `cs doctor` and `cs dns status`. Manual records the
   operator owns are kept and recorded.
@@ -356,14 +356,14 @@ hardlink import into a full copy.
   the new certificate and restarted only when it changed. Named certificates and per-app
   assignments are supported.
 - **Edge.** Traefik is built in. An installed app gets a route on the domain with a login gate by
-  default; the login mode (Stackhull single sign-on, the app's own login, or open) is per app. External
-  routes publish a non-Stackhull service under the domain without a container, and can be imported and
+  default; the login mode (StackHull single sign-on, the app's own login, or open) is per app. External
+  routes publish a non-StackHull service under the domain without a container, and can be imported and
   undone. With no domain yet, a new install of an app that allows a LAN port gets one instead,
   and an app that needs a domain is refused (see [apps.md](apps.md#no-domain-yet)).
-- **Port forwards.** Stackhull checks that the ports an app needs actually arrive from outside, through a
+- **Port forwards.** StackHull checks that the ports an app needs actually arrive from outside, through a
   probe, and decides DNS `AAAA`/`A` publication on the proof. The check re-runs every six hours and
   after installs and redeploys; a hand-ticked "done" is never trusted without a probe.
-- **VPN.** Apps can join a shared tunnel instead of running their own. Stackhull reconciles the members
+- **VPN.** Apps can join a shared tunnel instead of running their own. StackHull reconciles the members
   onto it, checks for leaks and stale namespaces, watches for an IPv6 drop, and `cs vpn verify`
   tests the path from inside.
 
@@ -388,7 +388,7 @@ half-applied when a set is incomplete.
 - **Generations** — an app that needs a change no ordinary update can make (a storage format that
   only moves forward) ships a second generation. Upgrading is one-way, explicit, and recorded per
   host.
-- **Stackhull itself** — `cs self-update` installs a release into a new venv and swaps it
+- **StackHull itself** — `cs self-update` installs a release into a new venv and swaps it
   in, rolling back if the new version fails its self-test. `--check`, `--notes`, `--rollback` and
   an optional automatic patch/minor mode are available. The panel updates itself the same way.
 - Database migrations are forward-only and additive; a rollback of the program never needs a
@@ -404,7 +404,7 @@ half-applied when a set is incomplete.
   minute into a bounded history (7 days host, 24 hours per container) and charted in the panel.
 - **Observe app stack** — for what runs inside the apps, it adds Prometheus (metrics),
   Grafana (dashboards and alerts), Loki and Alloy (container logs) and ntfy (push notifications);
-  Uptime Kuma (uptime checks) is an optional extra. They are ordinary apps, and Stackhull links them to
+  Uptime Kuma (uptime checks) is an optional extra. They are ordinary apps, and StackHull links them to
   each other (§3): a new app that exposes metrics shows up in Prometheus, and Grafana is
   provisioned with the datasources and a starter dashboard. See [apps.md](apps.md).
 - **Audit log** — every install, link, DNS plan, certificate issue, backup, update and login is an
@@ -413,7 +413,7 @@ half-applied when a set is incomplete.
 - **Notifications** — ntfy, Discord, Telegram or SMTP, for events such as a failed update, a
   certificate problem, a backup failure, a health failure, a link error, a lockout, a VPN or
   forward drop, a switch expiry and a self-update.
-  With the bundled ntfy installed on a domain, Stackhull adds a channel `ntfy-local` for it by itself (see
+  With the bundled ntfy installed on a domain, StackHull adds a channel `ntfy-local` for it by itself (see
   [apps](apps.md)).
 
 Built-in schedules (the update-check interval and the backup time are editable in settings; `cs schedule list` shows the rest):
@@ -472,7 +472,7 @@ with a deep link and a Done tick; ticking one re-syncs that app's links.
 - Jackett's Torznab feeds, when used alongside Prowlarr.
 - Bazarr's media-server settings, and Maintainerr's Seerr settings (its Tautulli settings are the `media-stats` link).
 - Paperless mail accounts.
-- Uptime Kuma: its admin account, its metrics API key (saved in Stackhull so Prometheus can scrape it) and its
+- Uptime Kuma: its admin account, its metrics API key (saved in StackHull so Prometheus can scrape it) and its
   monitors.
 - Grafana: the default contact point, set to ntfy once, so alerts reach it.
 - The second factor, and the recovery key for encrypted backups.

@@ -1,4 +1,4 @@
-"""WP-34a1: the login guard job, its post-install listener and the ``edge.app_login_off`` check."""
+"""The login guard job, its post-install listener and the ``edge.app_login_off`` check."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ def staged_row(world, state="switched"):
 
 
 def test_a_staged_app_installed_before_its_policy_row_is_left_alone(world, monkeypatch):
-    """D1 keeps installed hosts inert: only the switch's own row may move an app back behind the sign-in."""
+    """Staged sign-in keeps installed hosts inert: only the switch's own row may move an app back behind the sign-in."""
     install(world.rt, "staged", auth_mode="app")
     calls = []
     monkeypatch.setattr(login_guard, "setup_state", lambda *a, **k: calls.append(1) or "off")
@@ -140,7 +140,7 @@ def test_a_switched_staged_app_whose_setup_reopened_goes_back_behind_the_sign_in
 
 
 def test_a_login_policy_app_keeps_its_old_guard_path(world, monkeypatch):
-    """D1 only gates apps with ``install_auth``; the older ``login_policy`` path is unchanged."""
+    """Staged sign-in only gates apps with ``install_auth``; the older ``login_policy`` path is unchanged."""
     install(world.rt, "policy", auth_mode="app")
     monkeypatch.setattr(login_guard, "login_state", lambda ctx, app_id, *, record=True: "off")
     world.guard()
@@ -208,7 +208,7 @@ def test_doctor_check_fails_on_off_warns_on_unknown(world):
 
 
 def test_the_login_check_sends_the_manifests_host_header(monkeypatch):
-    """WP-281: a manifest's ``login_check.host`` reaches ``http_get`` (Paperless refuses any other Host)."""
+    """A manifest's ``login_check.host`` reaches ``http_get`` (Paperless refuses any other Host)."""
     seen = []
 
     def fake_get(rt, name, port, path, host=None):
@@ -225,7 +225,7 @@ def test_the_login_check_sends_the_manifests_host_header(monkeypatch):
 
 
 def test_the_security_doc_names_exactly_the_apps_the_guard_cannot_cover():
-    """The apps whose manifest allows no Stackhull sign-in mode are the ones the guard skips (and the doc lists)."""
+    """The apps whose manifest allows no StackHull sign-in mode are the ones the guard skips (and the doc lists)."""
     import re
     from pathlib import Path
 

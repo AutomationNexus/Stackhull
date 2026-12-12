@@ -1,4 +1,4 @@
-"""Whisparr hooks: key harvest, Forms login (ADR-009) and the qBittorrent download client (LINKS section 5)."""
+"""Whisparr hooks: key harvest, Forms login and the qBittorrent download client."""
 
 from __future__ import annotations
 
@@ -49,5 +49,5 @@ def unlink_usenet_client(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """One login with the stored key and UI password against the running app (WP-192)."""
+    """One login with the stored key and UI password against the running app."""
     return _verify(ctx, API)

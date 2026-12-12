@@ -1,4 +1,4 @@
-"""WP-128: the apps that read v1's dumped certificates become ``certs.consumers`` in step 4, and rollback undoes it.
+"""The apps that read v1's dumped certificates become ``certs.consumers`` in step 4, and rollback undoes it.
 
 Synthetic names only (example.com, RFC 1918, 2001:db8).
 """

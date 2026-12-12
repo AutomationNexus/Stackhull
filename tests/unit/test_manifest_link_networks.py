@@ -1,4 +1,4 @@
-"""WP-261d: the ``link_networks`` and ``on_default_network`` manifest fields and their validation (ADR-093)."""
+"""The ``link_networks`` and ``on_default_network`` manifest fields and their validation."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def test_a_sidecar_never_leaves_the_cs_network():
 
 
 def test_a_sidecar_may_join_a_link_network_but_publishes_no_port():
-    # WP-267: parse allows the field; the registry's ``(app, sidecar)`` allowlist decides which pair may use it
+    # parse allows the field; the registry's ``(app, sidecar)`` allowlist decides which pair may use it
     base = 'sidecars:\n  cache:\n    image: example.com/cache\n    tag: "1"\n    runs_as: image\n'
     parsed = parse(sidecars=base + "    link_networks: [observe]")
     assert parsed.sidecars["cache"].link_networks == ("observe",)

@@ -1,4 +1,4 @@
-"""WP-353 (ADR-099): per-file stack baselines recorded at deploy completion and compared report-only."""
+"""Per-file stack baselines recorded at deploy completion and compared report-only."""
 
 from __future__ import annotations
 

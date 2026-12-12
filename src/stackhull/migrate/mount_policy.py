@@ -1,4 +1,4 @@
-"""A migrated host keeps its mount contract (ADR-073, WP-70, RISKS R63).
+"""A migrated host keeps its mount contract.
 
 The dry-run *proposes* a declaration for each v1 root and each app config bind the mount table shows
 on a dedicated mount (identity: fstype and source). Only what the operator confirms in the ``--mounts``
@@ -157,11 +157,11 @@ def section(ctx: Any, s: Any, plan: Any, answers: dict[str, Any] | None, sources
     plan.mounts = {"declarations": confirmed, "foreign_guards": list(states)}
     if table.available and table.truncated:
         s.warnings.append(TRUNCATED_WARNING)
-    elif table.available:  # WP-169: what step 0 re-checks first, before it measures or writes anything
+    elif table.available:  # what step 0 re-checks first, before it measures or writes anything
         plan.mounts["roots"] = observed_roots(ctx, s, table, lambda: _table(ctx.env.proc))
 
 
-# -- WP-169: the v1 roots' covering mounts, recorded by the dry-run and re-checked first by step 0
+# -- the v1 roots' covering mounts, recorded by the dry-run and re-checked first by step 0
 
 ROOT_KEYS = ("config_root", "data_root")
 AUTOFS = "autofs"
@@ -210,7 +210,7 @@ def probe_dir(path: str) -> tuple[str, str]:
 
 
 def observed_roots(ctx: Any, s: Any, table: MountTable, reread: Any) -> dict[str, dict[str, Any]]:
-    """Record the mount covering each set v1 root, the root filesystem included (WP-169).
+    """Record the mount covering each set v1 root, the root filesystem included.
 
     Per root: resolve and stat it (:func:`probe_dir`), then look its resolved path up in the table; on
     ``autofs`` the stat has just triggered the automount, so the table is read again first. A root that
@@ -243,7 +243,7 @@ def declarations(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _where(rec: Any) -> str:
-    """Name a mount by point and type only: a source can carry a host name, never options (WP-169)."""
+    """Name a mount by point and type only: a source can carry a host name, never options."""
     return f"{rec.mount_point} ({rec.fstype})" if rec is not None else "no mount"
 
 
@@ -274,7 +274,7 @@ def _differs(seen: dict[str, Any], live: Any) -> bool:
 
 
 def require_roots_unchanged(env: Any) -> None:
-    """Refuse step 0 when a v1 root is no longer on the mount the dry-run saw (WP-169).
+    """Refuse step 0 when a v1 root is no longer on the mount the dry-run saw.
 
     Step 0 calls this first, before it measures, probes, backs up or snapshots anything: an export
     that dropped after the dry-run would otherwise leave the write probes and the ownership pass
@@ -343,7 +343,7 @@ def require_roots_unchanged(env: Any) -> None:
 
 
 def require_guards_off(env: Any) -> None:
-    """Refuse the first new container while a named foreign guard is active (ADR-073 iv); never touches it."""
+    """Refuse the first new container while a named foreign guard is active; never touches it."""
     from stackhull.migrate.apply import StepError  # lazy: apply's step modules import cutover
 
     units = (env.plan.get("mounts") or {}).get("foreign_guards") or []

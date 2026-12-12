@@ -1,6 +1,6 @@
-"""The mail record set Stackhull publishes while Stalwart is installed (WP-200, ADR-085).
+"""The mail record set StackHull publishes while Stalwart is installed.
 
-``mail_records`` is pure. ``read_dkim`` is the one call (generation 1 reads the domain zone file over JMAP, WP-215c):
+``mail_records`` is pure. ``read_dkim`` is the one call (generation 1 reads the domain zone file over JMAP):
 Stalwart's own recommended records
 (``GET /api/dns/records/<zone>``, Stalwart v0.15.5 ``crates/http/src/management/dns.rs``), read through the
 stalwart ``dkim_records`` hook (``ctx.http`` on the bridge, Basic as the managed fallback admin), of which
@@ -29,21 +29,21 @@ log = logging.getLogger(__name__)
 
 APP = "stalwart"
 PHASE = "dkim_records"
-MAIL_ALIASES = ("autodiscover", "autoconfig", "mta-sts")  # CNAMEs to ``mail``; WP-197 gives them no A/AAAA
+MAIL_ALIASES = ("autodiscover", "autoconfig", "mta-sts")  # CNAMEs to ``mail``; they get no A/AAAA
 SOURCE, DKIM_SOURCE, SRV_SOURCE, CNAME_SOURCE = "mail", "mail:dkim:", "mail:srv", "mail:cname"
 SRV = (("_submissions._tcp", 465), ("_imaps._tcp", 993), ("_jmap._tcp", 443))  # priority 0, weight 1
 SRV_G1 = (("_autodiscover._tcp", 443),)  # generation 1 (Stalwart 1.2+) serves Exchange autodiscover on 443
 _SELECTOR = re.compile(r"[a-z0-9_](?:[a-z0-9_.-]*[a-z0-9_])?")
 _DKIM_VALUE = re.compile(r"v=dkim1;[ -~]*", re.I)  # printable ASCII only, no quote (checked apart)
 _REPORT = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+")
-DKIM_STATE = "dkim_read"  # dns_state: the last reconcile's DKIM read, {"status", "reason", "at"} (WP-203)
+DKIM_STATE = "dkim_read"  # dns_state: the last reconcile's DKIM read, {"status", "reason", "at"}
 DKIM_REFUSED = ("no admin stored", "http 401", "http 403", "request failed", "hook failed", "hook timeout",
                 "fallback admin not managed", "config unreadable")  # a refusal: cached until the next run
 STS_ROW = "hook.stalwart.mta_sts"  # activity: the mode Stalwart's configure rendered (apps/stalwart/hooks.py)
 STS_SEEN = "mta_sts_row"  # dns_state: the id of the last STS_ROW taken into STS_SERVED
-STS_SERVED = "mta_sts_served"  # dns_state: the MTA-STS mode Stalwart's configure last wrote (WP-203)
+STS_SERVED = "mta_sts_served"  # dns_state: the MTA-STS mode Stalwart's configure last wrote
 STS_RETRY = "mta_sts_retry"  # dns_state: the redeploy DNS queued to serve a mode, {want, attempt, job, state, at}
-STS_RETRY_MAX = 3  # retries of a failed MTA-STS redeploy before DNS gives up (WP-214)
+STS_RETRY_MAX = 3  # retries of a failed MTA-STS redeploy before DNS gives up
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ def report_address(rt: Any, zone: str, notes: list[str] | None = None) -> str:
 
 
 def mta_sts_id(zone: str, mode: str | None = None) -> str:
-    """Return the first 16 hex chars of a SHA-256 over the policy Stackhull keeps in Stalwart (mode included)."""
+    """Return the first 16 hex chars of a SHA-256 over the policy StackHull keeps in Stalwart (mode included)."""
     return hashlib.sha256(mta_sts_policy(zone, mode).encode()).hexdigest()[:16]
 
 
@@ -84,7 +84,7 @@ def mail_records(rt: Any, zone: str, mail_host_fqdn: str, *, dkim: DkimRead,
     """Return the mail set of ``zone``: MX, SPF, DMARC, TLS-RPT, MTA-STS, SRV, the CNAMEs and DKIM.
 
     ``sts_mode`` is the MTA-STS mode Stalwart serves (``served_mode``); ``None`` uses the setting. The id
-    then never names a policy Stalwart does not serve yet (WP-203).
+    then never names a policy Stalwart does not serve yet.
     """
     ttl, mx, rep = rt.settings.dns.ttl, mail_host_fqdn, report_address(rt, zone, notes)
     sts = mta_sts_id(zone, sts_mode or rt.settings.dns.mta_sts_mode)
@@ -139,7 +139,7 @@ def parse_dkim_zonefile(text: str, zone: str) -> DkimRead:
     A line is ``<owner> [<ttl>] [IN] TXT "<part>" ["<part>"...]``; comments (``;``) and lines that do not
     mention ``_domainkey`` are skipped. A ``_domainkey`` line that does not read as a TXT record is ``unknown``,
     and the entries then go through ``parse_dkim`` (the same selector and value checks as generation 0).
-    The text format is unverified on the pinned image (STALWART-SPEC U1, proven in WP-215g).
+    The text format is unverified on the pinned image.
     """
     if not isinstance(text, str):
         return unknown("unexpected shape")
@@ -201,7 +201,7 @@ def served_mode(rt: Any) -> str | None:
 
 
 def served_recorded(rt: Any) -> bool:
-    """Say whether a served mode was ever recorded; a value a stopped restore cleared counts (WP-214 R4b).
+    """Say whether a served mode was ever recorded; a value a stopped restore cleared counts.
 
     A corrupt value (neither a mode nor cleared) counts as not recorded, so startup seeds it again.
     """
@@ -237,7 +237,7 @@ def mark_served(rt: Any, mode: str | None) -> None:
 
 
 def forget_served(rt: Any) -> None:
-    """Drop the recorded MTA-STS mode: a restore put back a policy no configure rendered (WP-205 R4b).
+    """Drop the recorded MTA-STS mode: a restore put back a policy no configure rendered.
 
     Until the next configure records one, a DNS run names the setting's policy (``served_mode`` is ``None``).
     """

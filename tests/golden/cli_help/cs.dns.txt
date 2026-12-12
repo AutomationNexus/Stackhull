@@ -11,7 +11,7 @@ positional arguments:
     import              read the zone: queue exact-match adopts, suggest manual rows (no write)
     accept              create manual rows from import suggestions
     backups             the zone backups
-    restore             restore the Stackhull records of a backup
+    restore             restore the StackHull records of a backup
     run                 queue a reconcile now
     verify              check the Cloudflare token and the zone
     old-zone            list the records the previous zone still holds (writes nothing to Cloudflare)

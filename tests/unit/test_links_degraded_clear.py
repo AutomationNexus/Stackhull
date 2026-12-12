@@ -1,4 +1,4 @@
-"""WP-321b: which ``sync`` scopes end a parked switch's ``degraded`` flag, and which never do."""
+"""Which ``sync`` scopes end a parked switch's ``degraded`` flag, and which never do."""
 
 from __future__ import annotations
 

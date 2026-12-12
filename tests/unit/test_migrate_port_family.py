@@ -1,4 +1,4 @@
-"""WP-124: a v1 port published without a host IP keeps both families through the migration."""
+"""A v1 port published without a host IP keeps both families through the migration."""
 
 from __future__ import annotations
 

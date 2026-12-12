@@ -1,7 +1,7 @@
-"""Step 7b, the final ownership pass (D19, RISKS R8).
+"""Step 7b, the final ownership pass.
 
 After the edge cutover everything v1 wrote as root is caught: ``data_root`` and every configured app's
-config dir, ``mount_sources`` paths and config top dir (itself, WP-125) are chowned to 911:911 again, and each entry that changed is
+config dir, ``mount_sources`` paths and config top dir (itself) are chowned to 911:911 again, and each entry that changed is
 appended to the same change list as 7a. There is no undo: 911:911 files work under v1's root containers.
 """
 
