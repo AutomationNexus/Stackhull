@@ -231,7 +231,7 @@ def _memberships(rt: Any, m: Any, rec: Any, core: str, home: str, member: bool,
     for key in m.all_containers:
         for name in linknet.container_networks(m, key, rec.exposure):
             net = linknet.docker_name(name)
-            if name != linknet.CS and net != home:  # StackHull marker = home; an observe app's link net IS its home
+            if name != linknet.CORE and net != home:  # Stackhull marker = home; an observe app's link net IS its home
                 out.append(_membership(net, "link_net"))
     for name in stack_net.extra_host_nets(rt, m):
         out.append(_membership(name, "extra_hosts"))

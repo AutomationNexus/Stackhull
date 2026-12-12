@@ -2,7 +2,7 @@
 
 One golden per page (the top level, every verb and every sub-verb, hidden verbs included), named
 ``cs.<verb>.<sub-verb>.txt``. ``pages.txt`` records the walk order, which pins the order of the
-verbs argparse lists in an "invalid choice" error. ``CS_UPDATE_GOLDENS=1`` rewrites them (refused
+verbs argparse lists in an "invalid choice" error. ``HULL_UPDATE_GOLDENS=1`` rewrites them (refused
 when CI is set). Colour is off and the width is pinned wide enough that argparse never wraps:
 Python 3.12 and 3.13 wrap a long usage line differently, so narrower goldens could not match on both.
 """
@@ -45,9 +45,9 @@ def plain_terminal(monkeypatch):
 
 
 def _updating():
-    if os.environ.get("CS_UPDATE_GOLDENS") != "1":
+    if os.environ.get("HULL_UPDATE_GOLDENS") != "1":
         return False
-    assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
     GOLDENS.mkdir(parents=True, exist_ok=True)
     return True
 

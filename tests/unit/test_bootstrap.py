@@ -100,7 +100,7 @@ def test_install_unit_writes_files_state_tree_and_token(tmp_path):
     state = tmp_path / "var/state"
     toml.parent.mkdir()
     toml.write_text(f'state_dir = "{state.as_posix()}"\n')
-    changed = install_unit(9123, unit_path=unit, cs_toml=toml, systemd=Systemd(run=rec))
+    changed = install_unit(9123, unit_path=unit, config_path=toml, systemd=Systemd(run=rec))
     assert str(unit) in changed
     if os.name == "posix":
         assert stat.S_IMODE(state.stat().st_mode) == 0o700
@@ -116,14 +116,14 @@ def test_install_unit_is_idempotent_and_keeps_config(tmp_path):
     toml.parent.mkdir()
     body = f'# mine\nport = 9123\nstate_dir = "{(tmp_path / "st").as_posix()}"\n'
     toml.write_text(body)
-    install_unit(None, unit_path=unit, cs_toml=toml, systemd=Systemd(run=rec))
+    install_unit(None, unit_path=unit, config_path=toml, systemd=Systemd(run=rec))
     assert toml.read_text() == body
     rec.calls.clear()
-    assert install_unit(None, unit_path=unit, cs_toml=toml, systemd=Systemd(run=rec)) == []
+    assert install_unit(None, unit_path=unit, config_path=toml, systemd=Systemd(run=rec)) == []
     assert rec.calls == []
 
 
-def test_default_cs_toml_has_only_port_and_state_dir(tmp_path, monkeypatch):
+def test_default_config_has_only_port_and_state_dir(tmp_path, monkeypatch):
     monkeypatch.delenv("CS_STATE_DIR", raising=False)
     toml = tmp_path / "cs.toml"
     # state tree creation is exercised above; here only the text the installer writes first
@@ -131,5 +131,5 @@ def test_default_cs_toml_has_only_port_and_state_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(unit_mod, "ensure_state_tree", lambda root: SimpleNamespace(root=tmp_path / "s"))
     monkeypatch.setattr(unit_mod, "ensure_local_token", lambda paths: None)
     (tmp_path / "s").mkdir()
-    install_unit(None, unit_path=tmp_path / "u", cs_toml=toml, systemd=Systemd(run=Recorder()))
+    install_unit(None, unit_path=tmp_path / "u", config_path=toml, systemd=Systemd(run=Recorder()))
     assert toml.read_text() == 'port = 8800\nstate_dir = "/var/lib/stackhull"\n'

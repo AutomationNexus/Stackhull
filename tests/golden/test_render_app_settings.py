@@ -38,8 +38,8 @@ CASES = {
 def test_app_settings_golden(name):
     actual = render(CASES[name]).compose_yaml
     target = EXPECTED / f"{name}.compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         EXPECTED.mkdir(exist_ok=True)
         target.write_bytes(actual)
         return

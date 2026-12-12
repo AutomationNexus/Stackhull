@@ -23,7 +23,7 @@ from stackhull.core import totp as _totp  # noqa: F401  (registers auth.totp_off
 from stackhull.core.db import Database
 from stackhull.core.gpu import detect_gpu_facts
 from stackhull.core.jobs import JobRunner
-from stackhull.core.paths import DEFAULT_CS_TOML, StatePaths, ensure_state_tree, state_dir
+from stackhull.core.paths import DEFAULT_CONFIG, StatePaths, ensure_state_tree, state_dir
 from stackhull.core.secrets import SecretStore
 from stackhull.core.settings import Settings, SettingsStore
 from stackhull.docker.controller import Docker
@@ -91,7 +91,7 @@ class BootstrapConfig:
 
 
 def load_bootstrap_config(
-    path: Path = DEFAULT_CS_TOML, env: dict[str, str] | None = None
+    path: Path = DEFAULT_CONFIG, env: dict[str, str] | None = None
 ) -> BootstrapConfig:
     """Read ``port`` and the state dir; a missing file means the defaults."""
     try:

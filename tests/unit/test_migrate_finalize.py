@@ -54,7 +54,7 @@ def fin(x, rc=0, **kw):
     kw.setdefault("run", lambda argv: x.argv.append(argv) or rc)
     return finalize.run_finalize(
         x.rt, x.ctx, systemd=x.env.systemd, host=x.env.host, seams=x.seams, report=x.env.report,
-        unit_dir=x.units, link_dir=x.links, cs_toml=x.toml, **kw)
+        unit_dir=x.units, link_dir=x.links, config_path=x.toml, **kw)
 
 
 def test_only_the_recorded_v1_units_go_never_the_managers(x):

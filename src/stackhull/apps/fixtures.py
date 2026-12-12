@@ -77,7 +77,7 @@ def _app(sub: Path) -> tuple[AppManifest | None, str | None]:
 
 
 def load_fixtures(
-    cs_toml: Path | None, raw: dict[str, Any], bundled_ids: set[str], *, root_uid: int = 0,
+    config_path: Path | None, raw: dict[str, Any], bundled_ids: set[str], *, root_uid: int = 0,
     top: Path | None = None,
 ) -> FixtureState:  # fmt: skip
     """Validate the configured dir; unsafe means nothing loads and one problem names the path."""
@@ -88,7 +88,7 @@ def load_fixtures(
     if not isinstance(value, str) or not os.path.isabs(value):
         return FixtureState(str(value), problems=("[dev] fixture_apps_dir must be an absolute path",))
     base = Path(value)
-    for what in (cs_toml, base):
+    for what in (config_path, base):
         why = _chain(what, root_uid, top) if what is not None else None
         if why:
             return FixtureState(value, problems=(f"{base}: refused, {why}",))

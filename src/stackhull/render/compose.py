@@ -590,7 +590,7 @@ def _below_home(manifest: AppManifest, key: str, ctx: RenderContext) -> set[str]
     if not ctx.stack_net:
         return set()
     wanted = linknet.container_networks(manifest, key, ctx.exposure)
-    nets = {linknet.docker_name(n) for n in wanted - {linknet.CS}}
+    nets = {linknet.docker_name(n) for n in wanted - {linknet.CORE}}
     nets |= set(ctx.extra_nets.get(key, ()))
     nets.discard(ctx.stack_net)
     return nets
@@ -615,7 +615,7 @@ def _networks(manifest: AppManifest, key: str, aliases: list[str], ctx: RenderCo
     wanted = linknet.container_networks(manifest, key, ctx.exposure)
     own = _own(manifest, key, ctx)
     below_home = _below_home(manifest, key, ctx)
-    out: dict[str, Any] = {own: _attachment(key, aliases, ctx)} if linknet.CS in wanted and own else {}
+    out: dict[str, Any] = {own: _attachment(key, aliases, ctx)} if linknet.CORE in wanted and own else {}
     if out and ctx.stack_nets:  # the edge reaches every stack net; the core gateway stays its default route
         core = ctx.settings.network.name
         if own == core:
@@ -625,7 +625,7 @@ def _networks(manifest: AppManifest, key: str, aliases: list[str], ctx: RenderCo
         for n in ctx.stack_nets:
             if n != own:
                 out[n] = {"aliases": list(aliases)}
-    for name in sorted(wanted - {linknet.CS}):
+    for name in sorted(wanted - {linknet.CORE}):
         docker = linknet.docker_name(name)
         if docker == own:
             continue  # an observe app's link net IS its home stack net: keep the home attachment, statics included
@@ -910,7 +910,7 @@ def render_app(
     keys = manifest.all_containers
     on_cs = any(linknet.on_cs(manifest, k, ctx.exposure) for k in keys)  # loki: only cs-observe
     links = sorted({linknet.docker_name(n) for k in keys for n in linknet.container_networks(manifest, k, ctx.exposure)
-                    if n != linknet.CS})  # fmt: skip
+                    if n != linknet.CORE})  # fmt: skip
     used_cs = sorted({n for sv in services.values() for n in (sv.get("networks") or {})
                       if n == net or n == ctx.stack_net or n in ctx.stack_nets})  # fmt: skip
     joined = sorted({n for v in ctx.extra_nets.values() for n in v} & {n for sv in services.values() for n in (sv.get("networks") or {})})

@@ -52,8 +52,8 @@ def actual() -> dict[str, bytes]:
 
 def test_stalwart_golden():
     got = actual()
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         HERE.mkdir(exist_ok=True)
         for name, data in got.items():
             (HERE / name).write_bytes(data)
@@ -99,8 +99,8 @@ def compose_g1() -> bytes:
 def test_stalwart_generation_1_golden():
     got = compose_g1()
     want_file = HERE_G1 / "compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         HERE_G1.mkdir(parents=True, exist_ok=True)
         want_file.write_bytes(got)
         return

@@ -43,8 +43,8 @@ def render(app_id, settings=None):
 def test_media_golden(app_id):
     actual = render(app_id).compose_yaml
     target = HERE / app_id / "compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         target.parent.mkdir(exist_ok=True)
         target.write_bytes(actual)
         return

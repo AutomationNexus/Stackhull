@@ -239,7 +239,7 @@ def test_provider_matches_the_golden(env):
     files = external_routes.provider(env)
     assert list(files) == ["dynamic/_external.yml"]
     got = files["dynamic/_external.yml"]
-    if os.environ.get("CS_UPDATE_GOLDENS"):
+    if os.environ.get("HULL_UPDATE_GOLDENS"):
         GOLDEN.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN.write_bytes(got)
     assert got == GOLDEN.read_bytes()

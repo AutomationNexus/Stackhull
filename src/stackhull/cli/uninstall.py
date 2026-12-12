@@ -17,7 +17,7 @@ from stackhull.cli.commands._common import DECLINED
 from stackhull.cli.output import say, warn
 from stackhull.core import naming
 from stackhull.core.db import Database
-from stackhull.core.paths import DEFAULT_CS_TOML, StatePaths
+from stackhull.core.paths import DEFAULT_CONFIG, StatePaths
 from stackhull.core.runtime import load_bootstrap_config
 from stackhull.core.settings import PathsSettings, Settings, SettingsStore
 from stackhull.core.systemd import Systemd, SystemdError
@@ -40,7 +40,7 @@ class Layout:
     opt: Path = Path("/opt/stackhull")
     unit: Path = UNIT_PATH
     links: tuple[Path, ...] = (Path("/usr/local/bin/cs"), Path("/usr/local/bin/stackhull"))
-    cs_toml: Path = DEFAULT_CS_TOML
+    config_path: Path = DEFAULT_CONFIG
 
 
 def _typed(a: Any, key: str, tty: bool, prompt: Callable[[str], str]) -> bool:
@@ -100,7 +100,7 @@ def run(
     systemd: Systemd | None = None, prompt: Callable[[str], str] = input,
 ) -> int:  # fmt: skip
     """``cs uninstall [--purge-state] [--purge-apps] [--confirm PHRASE] [--yes]``."""
-    state, etc = load_bootstrap_config(layout.cs_toml).state_dir, layout.cs_toml.parent
+    state, etc = load_bootstrap_config(layout.config_path).state_dir, layout.config_path.parent
     if a.purge_state:
         say(f"--purge-state removes {state} and {etc}: secrets, certificates and local backups live there.")
         say(f"Copy a backup off this host first ({naming.cmd('backup', 'run')}, with an external target).")

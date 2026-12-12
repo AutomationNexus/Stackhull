@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# M3 gate, run as root on the remote test VM from a snapshot `base` after the setup wizard
-# Two modes:
+# The M3 gate, run as root on the remote sandbox VM from a snapshot `base` after the setup wizard
+# (see the M3 gate notes). Two modes:
 #   m3_gate.sh            checks 1-34 plus H1 (the human attests the LAN reach at a prompt on /dev/tty).
 #   m3_gate.sh --cleanup  undoes everything the gate set up; idempotent.
 # Inputs (environment): CS_GATE_DOMAIN (the test domain), CS_GATE_MACVLAN_PARENT, CS_GATE_MACVLAN_SUBNET,
@@ -49,7 +49,7 @@ MANIFEST_ACCEPT="application/vnd.oci.image.index.v1+json, application/vnd.oci.im
 
 EXPECTED=35
 PY3="python3"
-CSPY=""
+HULLPY=""
 TMP=""
 TOKH=""
 PORT=8800
@@ -410,7 +410,7 @@ if miss:
     print("BAD the set lacks installed apps: " + ",".join(miss))
 PYEOF
 
-# argv: set | qc, set dir [, out file]. `set`: index.json hashes, size, archive contents.
+# argv: set | qc, set dir [, out file]. `set`: index.json hashes, size, archive contents (S17).
 # `qc`: extract tls-echo's app.db (to the out file) and run PRAGMA quick_check.
 read -r -d '' SET_PY <<'PYEOF' || true
 import hashlib
@@ -669,7 +669,7 @@ find_python() {
     PY3="$(command -v python3 2>/dev/null || true)"
     cs_bin="$(readlink -f "$(command -v "$CS" 2>/dev/null)" 2>/dev/null || true)"
     if [ -n "$cs_bin" ] && [ -x "$(dirname "$cs_bin")/python" ]; then
-        CSPY="$(dirname "$cs_bin")/python"
+        HULLPY="$(dirname "$cs_bin")/python"
     fi
     if [ -z "$PY3" ]; then
         echo "FAIL 1 prerequisites: python3 not found" >&2
@@ -678,8 +678,8 @@ find_python() {
 }
 
 # cs with a timeout: stdout -> $TMP/out, stderr -> $TMP/err, exit status in RC.
-csx() {
-    timeout "${CSX_TIMEOUT:-1800}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null
+hullx() {
+    timeout "${HULLX_TIMEOUT:-1800}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null
     RC=$?
 }
 
@@ -871,8 +871,8 @@ check_1() {
         reason="${reason}the fixture Dockerfile FROM is not the pinned base; "
     if [ -n "$reason" ]; then bad 1 "$n" "$reason"; return; fi
     v="$("$CS" --version 2>&1 | head -n 1)"
-    if [ -n "$CSPY" ]; then
-        want="$("$CSPY" -I -c 'from importlib.metadata import version; print(version("stackhull"))' 2>/dev/null)"
+    if [ -n "$HULLPY" ]; then
+        want="$("$HULLPY" -I -c 'from importlib.metadata import version; print(version("stackhull"))' 2>/dev/null)"
         case "$v" in *"$want"*) ;; *) reason="${reason}cs --version '${v}' lacks the installed package version '${want}'; " ;; esac
     fi
     info "cs: ${v}; docker $(docker version --format '{{.Server.Version}}' 2>/dev/null); compose $(docker compose version --short 2>/dev/null)"
@@ -917,7 +917,7 @@ check_1() {
     # heimdall
     if ! "$CS" list --json 2>/dev/null | pyrun 'import json,sys
 sys.exit(0 if any(a["id"]=="heimdall" and a["installed"] for a in json.load(sys.stdin)["apps"]) else 1)'; then
-        csx install heimdall --yes
+        hullx install heimdall --yes
         [ "$RC" = 0 ] || { bad 1 "$n" "cs install heimdall failed: $(tail -n 2 "$TMP/err")"; return; }
     fi
     ok 1 "$n"
@@ -944,7 +944,7 @@ check_2() {
     src="$(printf '%s' "$apps" | pyrun 'import json,sys
 print(next((a.get("source") for a in json.load(sys.stdin)["apps"] if a["id"]=="tls-echo"), "absent"))')"
     [ "$src" = fixture ] || reason="tls-echo source is '${src}', want fixture; "
-    csx doctor --json
+    hullx doctor --json
     doc="$(pyrun "$DOC_PY" doctor want <"$TMP/out" 2>&1)"
     reason="${reason}$(reason_of "$doc")"
     act="$(cs_api GET '/api/activity?limit=200' | pyrun "$ACT_PY" dev.fixture_apps_loaded)"
@@ -956,7 +956,7 @@ check_3() {
     local n="trio installs" reason="" app
     blocked 3 "$n" 1 && return
     for app in qbittorrent sonarr prowlarr; do
-        csx install "$app" --yes
+        hullx install "$app" --yes
         [ "$RC" = 0 ] || reason="${reason}${app} exit ${RC}: $(tail -n 1 "$TMP/err" | cut -c1-120); "
         allout | grep -q 'health gate passed' || reason="${reason}${app}: no 'health gate passed' in the job log; "
     done
@@ -1002,7 +1002,7 @@ check_6() {
 check_7() {
     local n="zero-write second sync" reason="" h
     blocked 7 "$n" 5 && return
-    csx links sync --json
+    hullx links sync --json
     [ "$RC" = 0 ] || reason="cs links sync exit ${RC}; "
     reason="${reason}$(reason_of "$(pyrun "$DOC_PY" links <"$TMP/out" 2>&1 | grep -v '^TOTAL 0$')")"
     servarr sonarr GET /downloadclient | pyrun "$SERVARR_PY" hash >"$TMP/h1" 2>/dev/null
@@ -1019,7 +1019,7 @@ check_8() {
     id="$(servarr sonarr GET /downloadclient | pyrun "$SERVARR_PY" id 'Qbittorrent (CS)')"
     [ -n "$id" ] || { bad 8 "$n" "no Qbittorrent (CS) entry to delete"; return; }
     servarr sonarr DELETE "/downloadclient/${id}" >/dev/null || { bad 8 "$n" "DELETE of the entry failed"; return; }
-    csx links sync sonarr --json
+    hullx links sync sonarr --json
     [ "$RC" = 0 ] || reason="first sync exit ${RC}; "
     case "$(pyrun "$DOC_PY" links <"$TMP/out" 2>&1 | sed -n 's/^TOTAL //p')" in
         '' | 0 | None) reason="${reason}the first sync wrote 0, want at least 1; " ;;
@@ -1028,7 +1028,7 @@ check_8() {
     [ -n "$(cat "$TMP/id.new")" ] || reason="${reason}the entry was not re-created; "
     after="$(cs_api GET '/api/activity?limit=200' | pyrun "$ACT_PY" link.recreated - 'Qbittorrent (CS)')"
     [ "${after:-0}" -gt "${before:-0}" ] 2>/dev/null || reason="${reason}no link.recreated activity row; "
-    csx links sync sonarr --json
+    hullx links sync sonarr --json
     [ "$(pyrun "$DOC_PY" links <"$TMP/out" 2>&1 | sed -n 's/^TOTAL //p')" = 0 ] || reason="${reason}the second sync did not write 0; "
     verdict 8 "$n" "$reason"
 }
@@ -1038,7 +1038,7 @@ check_8() {
 check_9() {
     local n="static v4 and v6" reason="" out a
     blocked 9 "$n" 1 && return
-    csx network set-ip heimdall --v4 auto --v6 auto --yes
+    hullx network set-ip heimdall --v4 auto --v6 auto --yes
     [ "$RC" = 0 ] || { bad 9 "$n" "set-ip exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' ')"; return; }
     HEI_NET="$(home_net heimdall)"
     docker network inspect "$HEI_NET" >"$TMP/net.json" 2>/dev/null
@@ -1060,7 +1060,7 @@ check_9() {
 check_10() {
     local n="static survives restart, redeploy, manager restart" reason="" a id st
     blocked 10 "$n" 9 && return
-    csx restart heimdall
+    hullx restart heimdall
     [ "$RC" = 0 ] || reason="restart exit ${RC}; "
     a="$(hei_addrs)"; [ "$a" = "${HEI_V4} ${HEI_V6}" ] || reason="${reason}addresses after restart: '${a}'; "
     id="$(cs_api POST /api/apps/heimdall/redeploy | jget job_id)"
@@ -1085,7 +1085,7 @@ check_11() {
     # a conflict is per home network (the addresses table is keyed by it): sonarr is prowlarr's stack peer
     son_net="$(home_net sonarr)"
     # both families: ADDR_PY asserts the dual-stack allocation on the home net (same pair check 9 sees for heimdall)
-    csx network set-ip sonarr --v4 auto --v6 auto --yes
+    hullx network set-ip sonarr --v4 auto --v6 auto --yes
     [ "$RC" = 0 ] || reason="sonarr set-ip exit ${RC}; "
     docker network inspect "$son_net" >"$TMP/net.son.json" 2>/dev/null
     out="$(cs_api GET /api/network/addresses | pyrun "$ADDR_PY" sonarr "$TMP/net.son.json" "$son_net" 2>&1)"
@@ -1094,7 +1094,7 @@ check_11() {
     [ -n "$son_v4" ] || { bad 11 "$n" "${reason}no sonarr v4 address on ${son_net}"; return; }
     s0="$(sha_of "$STATE_DIR/stacks/prowlarr/compose.yml")"
     t0="$(started prowlarr)"
-    csx network set-ip prowlarr --v4 "$son_v4" --yes
+    hullx network set-ip prowlarr --v4 "$son_v4" --yes
     [ "$RC" != 0 ] || reason="${reason}the conflicting set-ip exited 0; "
     allout | grep -qi sonarr || reason="${reason}the output does not name sonarr; "
     s1="$(sha_of "$STATE_DIR/stacks/prowlarr/compose.yml")"
@@ -1122,31 +1122,31 @@ check_12() {
     # a legal non-p2p declared port pair: adguard declares 53/tcp and 53/udp (both opt-in, default_host null)
     if ! cs_api GET /api/apps 2>/dev/null | pyrun 'import json,sys
 sys.exit(0 if any(a["id"] == "adguard" and a["installed"] for a in json.load(sys.stdin)["apps"]) else 1)'; then
-        csx install adguard --yes
+        hullx install adguard --yes
         [ "$RC" = 0 ] || reason="adguard install exit ${RC}: $(tail -n 1 "$TMP/err" | cut -c1-120); "
         # --cleanup removes adguard only when this run installed it (marker read by cleanup_run)
         [ "$RC" = 0 ] && mkdir -p "$GATE_HOME" && : >"$GATE_HOME/adguard-gate-install"
     fi
-    csx network bind adguard "${cport}/tcp" --host-port "$hport" --family v4 --yes
+    hullx network bind adguard "${cport}/tcp" --host-port "$hport" --family v4 --yes
     [ "$RC" = 0 ] || reason="${reason}bind v4 exit ${RC}; "
     r="$(bind_wait_conn "$hport" v4)" || reason="${reason}v4 only: listeners '$(ss_fams tcp "$hport")' ${r}; "
-    csx network bind adguard "${cport}/tcp" --host-port "$hport" --family both --yes
+    hullx network bind adguard "${cport}/tcp" --host-port "$hport" --family both --yes
     [ "$RC" = 0 ] || reason="${reason}bind both exit ${RC}; "
     r="$(bind_wait_conn "$hport" both)" || reason="${reason}both: listeners '$(ss_fams tcp "$hport")' ${r}; "
-    csx network bind adguard "${cport}/tcp" --remove --yes
+    hullx network bind adguard "${cport}/tcp" --remove --yes
     [ "$RC" = 0 ] || reason="${reason}bind --remove exit ${RC}; "
     # the same per-family host bind for UDP (no connect probe exists for UDP; the listener families are asserted)
-    csx network bind adguard "${cport}/udp" --host-port "$hport" --family v4 --yes
+    hullx network bind adguard "${cport}/udp" --host-port "$hport" --family v4 --yes
     [ "$RC" = 0 ] || reason="${reason}udp bind v4 exit ${RC}; "
     wait_fams udp "$hport" v4 || reason="${reason}udp v4 only: listeners '$(ss_fams udp "$hport")', want v4; "
-    csx network bind adguard "${cport}/udp" --host-port "$hport" --family both --yes
+    hullx network bind adguard "${cport}/udp" --host-port "$hport" --family both --yes
     [ "$RC" = 0 ] || reason="${reason}udp bind both exit ${RC}; "
     wait_fams udp "$hport" "v4 v6" || reason="${reason}udp both: listeners '$(ss_fams udp "$hport")', want v4 and v6; "
-    csx network bind adguard "${cport}/udp" --remove --yes
+    hullx network bind adguard "${cport}/udp" --remove --yes
     [ "$RC" = 0 ] || reason="${reason}udp bind --remove exit ${RC}; "
     # the p2p rule: a torrent port rides the VPN's forwarded port, never a host bind
     q0="$(sha_of "$STATE_DIR/stacks/qbittorrent/compose.yml")"
-    csx network bind qbittorrent 42069/tcp --host-port 42071 --family v4 --yes
+    hullx network bind qbittorrent 42069/tcp --host-port 42071 --family v4 --yes
     [ "$RC" != 0 ] || reason="${reason}the p2p bind exited 0; "
     allout | grep -qi 'p2p' || reason="${reason}the refusal does not name the p2p rule; "
     q1="$(sha_of "$STATE_DIR/stacks/qbittorrent/compose.yml")"
@@ -1165,10 +1165,10 @@ check_13() {
     done
     ss_fams tcp "$LISTEN_PORT" | grep -q v4 || reason="the throwaway listener did not start; "
     s0="$(sha_of "$STATE_DIR/stacks/adguard/compose.yml")"
-    csx network ports --check "${LISTEN_PORT}/tcp" --family v4
+    hullx network ports --check "${LISTEN_PORT}/tcp" --family v4
     [ "$RC" != 0 ] || reason="${reason}ports --check exited 0; "
     allout | grep -qi 'held by' || reason="${reason}the check output does not name the host listener; "
-    csx network bind adguard 53/tcp --host-port "$LISTEN_PORT" --family v4 --yes
+    hullx network bind adguard 53/tcp --host-port "$LISTEN_PORT" --family v4 --yes
     [ "$RC" != 0 ] || reason="${reason}the conflicting bind exited 0; "
     s1="$(sha_of "$STATE_DIR/stacks/adguard/compose.yml")"
     [ "$s0" = "$s1" ] || reason="${reason}adguard's compose.yml changed; "
@@ -1202,7 +1202,7 @@ check_14() {
     blocked 14 "$n" 1 && return
     m="$(mac_inputs)"
     [ -z "$m" ] || { bad 14 "$n" "unset: ${m}"; return; }
-    csx network extra add "$LAN_NET" --driver macvlan --parent "$MAC_PARENT" --v4-subnet "$MAC_SUBNET" \
+    hullx network extra add "$LAN_NET" --driver macvlan --parent "$MAC_PARENT" --v4-subnet "$MAC_SUBNET" \
         --v4-gateway "$MAC_GW" --yes
     [ "$RC" = 0 ] || { bad 14 "$n" "extra add exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' ')"; return; }
     reason="$(reason_of "$(docker network inspect "$LAN_NET" 2>&1 | pyrun "$MACNET_PY" "$MAC_PARENT" "$MAC_SUBNET" 2>&1)")"
@@ -1212,7 +1212,7 @@ check_14() {
 check_15() {
     local n="gw_priority route" reason out
     blocked 15 "$n" 9 14 && return
-    csx network attach heimdall "$LAN_NET" --gw-priority 1 --v4 "$MAC_IP" --yes
+    hullx network attach heimdall "$LAN_NET" --gw-priority 1 --v4 "$MAC_IP" --yes
     [ "$RC" = 0 ] || { bad 15 "$n" "attach exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' ')"; return; }
     reason="$(reason_of "$(dinspect heimdall '{{json .NetworkSettings.Networks}}' | pyrun "$ATTACH_PY" "$LAN_NET" "$HEI_NET" "$MAC_IP" "$HEI_V4" 2>&1)")"
     out="$(route_check "$MAC_GW" "$MAC_IP")"
@@ -1252,9 +1252,9 @@ check_16() {
 check_17() {
     local n="priority flip" reason="" gw nets
     blocked 17 "$n" 15 && return
-    csx network detach heimdall "$LAN_NET" --yes
+    hullx network detach heimdall "$LAN_NET" --yes
     [ "$RC" = 0 ] || reason="detach exit ${RC}; "
-    csx network attach heimdall "$LAN_NET" --gw-priority -1 --v4 "$MAC_IP" --yes
+    hullx network attach heimdall "$LAN_NET" --gw-priority -1 --v4 "$MAC_IP" --yes
     [ "$RC" = 0 ] || reason="${reason}attach exit ${RC}; "
     gw="$(docker network inspect "$HEI_NET" 2>/dev/null | pyrun "$GW_PY" "$HEI_V4")"
     [ -n "$gw" ] || { bad 17 "$n" "${reason}no gateway found for ${HEI_V4} on ${HEI_NET}"; return; }
@@ -1273,7 +1273,7 @@ check_18() {
     cs_api PUT /api/settings/certs "$body" >/dev/null || { bad 18 "$n" "PUT /api/settings/certs failed"; return; }
     # the fixture lands on its manifest default `internal`, so the install needs the risk acknowledged
     # (an internal landing publishes no host ports) and the consumer is probed on its stack address
-    csx install tls-echo --yes --yes-risk
+    hullx install tls-echo --yes --yes-risk
     [ "$RC" = 0 ] || reason="install exit ${RC}; "
     allout | grep -q 'health gate passed' || reason="${reason}no 'health gate passed'; "
     img="$(dinspect tls-echo '{{.Config.Image}}')"
@@ -1298,7 +1298,7 @@ check_19() {
     OLD_STARTED="$(started tls-echo)"
     OLD_COMPOSE="$(sha_of "$STATE_DIR/stacks/tls-echo/compose.yml")"
     case "$OLD_VER" in '' | *[!0-9]*) bad 19 "$n" "cannot read the current version link"; return ;; esac
-    csx cert renew "$CERT_NAME" --force
+    hullx cert renew "$CERT_NAME" --force
     [ "$RC" = 0 ] || reason="cert renew exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
     v="$(readlink "$CERTS/current" 2>/dev/null)"; v="${v%/}"
     [ "$v" = "v$((OLD_VER + 1))" ] || reason="${reason}current is '${v}', want v$((OLD_VER + 1)); "
@@ -1361,7 +1361,7 @@ check_23() {
     blocked 23 "$n" 18 && return
     push_variant bad || { bad 23 "$n" "docker push of bad failed"; return; }
     DBAD="$(reg_digest)"
-    csx update --check tls-echo --json
+    hullx update --check tls-echo --json
     avail="$(pyrun 'import json,sys
 print(next((r["available_digest"] for r in json.load(sys.stdin) if r["app"]=="tls-echo" and r["container"]=="main"), ""))' <"$TMP/out" 2>&1)"
     if [ -n "$DBAD" ] && [ "$avail" = "$DBAD" ]; then ok 23 "$n"; else bad 23 "$n" "available_digest '${avail}', want the bad digest '${DBAD}'"; fi
@@ -1371,7 +1371,7 @@ check_24() {
     local n="injected failure rolls back" reason="" h0 s0 h1 s1 jid log img
     blocked 24 "$n" 23 21 && return
     h0="$(config_hash)"; s0="$(tree_hash "$STATE_DIR/stacks/tls-echo")"
-    csx update tls-echo --yes   # WP-25b names (reconciled, #311)
+    hullx update tls-echo --yes   # the tls-echo fixture app
     [ "$RC" != 0 ] || reason="cs update exited 0 for the failing version; "
     img="$(dinspect tls-echo '{{.Config.Image}}')"
     [ "$img" = "${IMG}@${D1}" ] || reason="${reason}tls-echo runs '${img}', want D1; "
@@ -1422,7 +1422,7 @@ check_26() {
     push_variant good2 || { bad 26 "$n" "docker push of good2 failed"; return; }
     D2="$(reg_digest)"
     st0="$(started tls-echo)"
-    csx update tls-echo --yes   # WP-25b names (reconciled, #311)
+    hullx update tls-echo --yes   # the tls-echo fixture app
     [ "$RC" = 0 ] || reason="cs update exit ${RC}; "
     img="$(dinspect tls-echo '{{.Config.Image}}')"
     [ "$img" = "${IMG}@${D2}" ] || reason="${reason}tls-echo runs '${img}', want D2; "
@@ -1443,13 +1443,13 @@ check_27() {
     local n="rollback to previous" reason="" st0 short
     blocked 27 "$n" 26 && return
     st0="$(started tls-echo)"
-    csx update tls-echo --rollback --dry-run   # WP-25b names (reconciled, #311)
+    hullx update tls-echo --rollback --dry-run   # the tls-echo fixture app
     [ "$RC" = 0 ] || reason="dry-run exit ${RC}; "
     short="${D1#sha256:}"; short="${short:0:12}"
     allout | grep -q "$short" || reason="${reason}the dry-run does not name D1; "
     allout | grep -qi snapshot || reason="${reason}the dry-run does not name the snapshot; "
     [ "$(started tls-echo)" = "$st0" ] || reason="${reason}the dry-run restarted tls-echo; "
-    csx update tls-echo --rollback --yes   # WP-25b names (reconciled, #311)
+    hullx update tls-echo --rollback --yes   # the tls-echo fixture app
     [ "$RC" = 0 ] || reason="${reason}rollback exit ${RC}; "
     [ "$(dinspect tls-echo '{{.Config.Image}}')" = "${IMG}@${D1}" ] || reason="${reason}tls-echo does not run D1; "
     [ "$(cat "$CONFIG_ROOT/TlsEcho/version" 2>/dev/null)" = 1 ] || reason="${reason}/config/version is not 1; "
@@ -1470,15 +1470,15 @@ check_28() {
     [ -d "$DATA_ROOT/torrents" ] || { bad 28 "$n" "${DATA_ROOT}/torrents does not exist (not creating it)"; return; }
     head -c "$SENTINEL_BYTES" /dev/urandom >"$DATA_ROOT/torrents/$SENTINEL_NAME" || { bad 28 "$n" "cannot write the sentinel"; return; }
     BK_STARTED="$(started tls-echo)"
-    # checks 29-30 open the set's archives directly, so the set is produced with encryption off
-    csx backup encryption off
+    # checks 29-30 open the set's archives directly (S17), so the set is produced with encryption off
+    hullx backup encryption off
     [ "$RC" = 0 ] || reason="backup encryption off exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
-    csx backup run
+    hullx backup run
     [ "$RC" = 0 ] || reason="backup run exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
     # a builtin (traefik) has no config dir: the set has no apps/ part for it, its files ride in the manager part
     ids="$(cs_api GET /api/apps | pyrun 'import json,sys
 print(",".join(a["id"] for a in json.load(sys.stdin)["apps"] if a["installed"] and a["group"] != "builtin"))')"
-    csx backup list --json
+    hullx backup list --json
     out="$(pyrun "$BK_PY" "$ids" <"$TMP/out" 2>&1)"
     SET_ID="$(printf '%s\n' "$out" | awk '/^SET /{print $2}')"
     SET_PATH="$(printf '%s\n' "$out" | awk '/^SET /{print $3}')"
@@ -1514,10 +1514,10 @@ check_31() {
     marker="$cfg/cs-gate-marker"
     printf 'post-backup\n' >"$marker" || { bad 31 "$n" "cannot write the marker"; return; }
     st0="$(started sonarr)"
-    csx backup restore "$SET_ID" --app sonarr --dry-run
+    hullx backup restore "$SET_ID" --app sonarr --dry-run
     [ "$RC" = 0 ] || reason="dry-run exit ${RC}; "
     { [ -e "$marker" ] && [ "$(started sonarr)" = "$st0" ]; } || reason="${reason}the dry-run changed sonarr; "
-    csx backup restore "$SET_ID" --app sonarr --yes
+    hullx backup restore "$SET_ID" --app sonarr --yes
     [ "$RC" = 0 ] || reason="${reason}restore exit ${RC}; "
     allout | grep -q 'health gate passed' || reason="${reason}no 'health gate passed'; "
     [ ! -e "$marker" ] || reason="${reason}the post-backup marker survived the restore; "
@@ -1527,7 +1527,7 @@ print(c.execute("PRAGMA integrity_check").fetchone()[0])' "$cfg/config/sonarr.db
     [ "$chk" = ok ] || reason="${reason}sonarr.db integrity_check: ${chk}; "
     bad_own="$(find "$cfg" \( ! -user 911 -o ! -group 911 \) -print 2>/dev/null | head -n 3 | tr '\n' ' ')"
     [ -z "$bad_own" ] || reason="${reason}not owned by 911:911: ${bad_own}; "
-    csx links sync sonarr --json
+    hullx links sync sonarr --json
     [ "$RC" = 0 ] || reason="${reason}links sync exit ${RC}; "
     reason="${reason}$(reason_of "$(pyrun "$DOC_PY" links <"$TMP/out" 2>&1 | grep -v '^TOTAL 0$')")"
     verdict 31 "$n" "$reason"
@@ -1541,12 +1541,12 @@ check_32() {
     apps0="$(pyrun "$DB_PY" "$STATE_DIR" apps)"
     tok0="$(sha_of "$STATE_DIR/local-token")"
     cs_api PUT /api/updates/policy/heimdall "{\"auto_update\": ${flip}}" >/dev/null || { bad 32 "$n" "flipping the toggle failed"; return; }
-    csx backup restore "$SET_ID" --manager --dry-run
+    hullx backup restore "$SET_ID" --manager --dry-run
     [ "$RC" = 0 ] || reason="dry-run exit ${RC}; "
     allout | grep -qi 'integrity ok' || reason="${reason}the dry-run shows no 'integrity ok'; "
     now="$(pyrun "$DB_PY" "$STATE_DIR" autoupd heimdall)"
     [ "$now" != "$v0" ] || reason="${reason}the dry-run changed the toggle; "
-    csx backup restore "$SET_ID" --manager --yes
+    hullx backup restore "$SET_ID" --manager --yes
     [ "$RC" = 0 ] || reason="${reason}restore exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
     wait_health || reason="${reason}/api/health does not answer; "
     now="$(pyrun "$DB_PY" "$STATE_DIR" autoupd heimdall)"
@@ -1567,7 +1567,7 @@ check_32() {
         esac
     done <<<"$drift"
     [ "$(sha_of "$STATE_DIR/local-token")" = "$tok0" ] || reason="${reason}local-token changed; "
-    csx doctor --json
+    hullx doctor --json
     doc="$(pyrun "$DOC_PY" doctor <"$TMP/out" 2>&1)"
     reason="${reason}$(reason_of "$doc")"
     verdict 32 "$n" "$reason"
@@ -1601,13 +1601,13 @@ check_34() {
         -o -path "$STATE_DIR/snapshots/*/*/stack/files" -o -path "$p/certs" -o -path "$p/acme/webroot" -o -path "$p/stacks/*/files" \
         -o -path "$p/snapshots/*/*/stack/files" \) -prune -o ! -type l -perm /077 -print 2>&1 | head -n 5 | tr '\n' ' ')"
     [ -z "$found" ] || reason="state entries open to group or other: ${found}; "
-    # the exceptions pruned above, each held to its own rule
+    # the S2 exceptions pruned above, each held to its own rule (SECURITY S2)
     for f in "$STATE_DIR/acme/webroot" "$STATE_DIR"/.pre-restore-*/acme/webroot; do
         [ -d "$f" ] || continue
         found="$(find "$f" -type d \( ! -perm 755 -o ! -user 65534 \) -print 2>&1 | head -n 5 | tr '\n' ' ')"
         [ -z "$found" ] || reason="${reason}acme/webroot dirs not 0755 owner 65534: ${found}; "
     done
-    # an update snapshot copies stacks/<app>/ verbatim, files/ included
+    # an update snapshot copies stacks/<app>/ verbatim, files/ included (SECURITY S2)
     for f in "$STATE_DIR"/stacks/*/files "$STATE_DIR"/snapshots/*/*/stack/files "$STATE_DIR"/.pre-restore-*/stacks/*/files \
         "$STATE_DIR"/.pre-restore-*/snapshots/*/*/stack/files; do
         [ -d "$f" ] || continue
@@ -1617,7 +1617,7 @@ check_34() {
     done
     # the target dir is created by the first backup run (backups/run.py _probe), never assume it pre-exists
     if [ ! -d "$BACKUP_TARGET" ]; then
-        csx backup run
+        hullx backup run
         [ "$RC" = 0 ] || reason="${reason}backup run exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
     fi
     if [ -d "$BACKUP_TARGET" ]; then

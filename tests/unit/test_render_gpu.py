@@ -49,8 +49,8 @@ def test_gpu_golden(case):
     app_id, mode, gids = CASES[case]
     actual = render(app_id, mode, gids).compose_yaml
     target = GOLDEN / case / "compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         target.parent.mkdir(exist_ok=True)
         target.write_bytes(actual)
         return

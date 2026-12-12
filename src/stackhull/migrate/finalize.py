@@ -18,7 +18,7 @@ from typing import Any
 
 from stackhull.core.atomic import atomic_write
 from stackhull.core.jobs import JobContext, register_kind
-from stackhull.core.paths import DEFAULT_CS_TOML
+from stackhull.core.paths import DEFAULT_CONFIG
 from stackhull.core.systemd import Systemd
 from stackhull.core.unit import UNIT_NAME
 from stackhull.backups.run import space_need
@@ -91,19 +91,19 @@ def _link(env: Env, link_dir: Path) -> bool:
     return True
 
 
-def _port(cs_toml: Path) -> None:
+def _port(config_path: Path) -> None:
     """Set the top-level ``port`` (the one ``load_bootstrap_config`` reads); a table's own ``port`` stays."""
-    text = cs_toml.read_text("utf-8")
+    text = config_path.read_text("utf-8")
     head, table, rest = text.partition("\n[") if not text.startswith("[") else ("", "", text)
     head, n = re.subn(r"(?m)^port\s*=.*$", f"port = {PANEL_PORT}", head)
     text = head + table + rest if n else f"port = {PANEL_PORT}\n{text}"
-    atomic_write(cs_toml, text.encode("utf-8"), 0o644)
+    atomic_write(config_path, text.encode("utf-8"), 0o644)
 
 
-def _panel_port(rt: Any, cs_toml: Path) -> int | None:
+def _panel_port(rt: Any, config_path: Path) -> int | None:
     """Return the top-level ``port`` of ``cs.toml`` (what ``_port`` writes), else the running manager's."""
     try:
-        text = cs_toml.read_text("utf-8")
+        text = config_path.read_text("utf-8")
         head = "" if text.startswith("[") else text.partition("\n[")[0]
         if found := re.search(r"(?m)^port\s*=\s*(\d+)\s*$", head):
             return int(found.group(1))
@@ -129,7 +129,7 @@ def _space(env: Env) -> None:
 def run_finalize(
     rt: Any, ctx: Any, *, systemd: Systemd | None = None, host: HostEnv | None = None, seams: Seams | None = None,
     report: dict[str, Any] | None = None, move_panel_port: bool = False, run: Callable[[list[str]], int] = _run, unit_dir: Path = UNIT_DIR,
-    link_dir: Path = LINK_DIR, cs_toml: Path = DEFAULT_CS_TOML,
+    link_dir: Path = LINK_DIR, config_path: Path = DEFAULT_CONFIG,
 ) -> Ledger:  # fmt: skip
     """Finalize the newest run; v1's state root is kept."""
     led = Ledger.newest(rt.paths.root)
@@ -150,11 +150,11 @@ def run_finalize(
         ctx.log(f"v1 state root kept (holds v1 secrets; delete it by hand when you are sure): {state_root or 'none'}")
         linked = _link(env, link_dir)
         if move_panel_port:
-            _port(cs_toml)
+            _port(config_path)
             ctx.log(f"cs.toml now has port = {PANEL_PORT}: restart the manager to use it")
-        elif (port := _panel_port(rt, cs_toml)) not in (None, PANEL_PORT):  # finalize cannot run twice
+        elif (port := _panel_port(rt, config_path)) not in (None, PANEL_PORT):  # finalize cannot run twice
             ctx.log(f"the panel still listens on port {port}; to move it to {PANEL_PORT} (v1's dashboard port, "
-                    f"free now that v1 is gone), set port = {PANEL_PORT} in {cs_toml} and restart the manager "
+                    f"free now that v1 is gone), set port = {PANEL_PORT} in {config_path} and restart the manager "
                     f"(systemctl restart {UNIT_NAME})")  # fmt: skip
         led.note("finalize", {"units": units, "install": note, "state_root": state_root, "linked": linked,
                               "panel_port_moved": move_panel_port})  # fmt: skip

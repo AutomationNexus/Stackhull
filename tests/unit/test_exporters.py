@@ -208,9 +208,9 @@ def test_a_sidecar_link_network_is_allowlisted_per_app_and_sidecar():
 
 def test_linknet_counts_a_sidecars_networks_as_declared_and_as_a_member():
     m = manifest("sonarr")
-    assert linknet.declared(m) == ("observe",)  # link networks only; the StackHull network is implicit
-    assert linknet.container_networks(m, "exporter", "internal") == {linknet.CS, "observe"}
-    assert linknet.container_networks(m, "main", "internal") == {linknet.CS}
+    assert linknet.declared(m) == ("observe",)  # link networks only; the Stackhull network is implicit
+    assert linknet.container_networks(m, "exporter", "internal") == {linknet.CORE, "observe"}
+    assert linknet.container_networks(m, "main", "internal") == {linknet.CORE}
 
 
 def test_the_reach_check_judges_the_provide_container_not_main():

@@ -297,7 +297,7 @@ async def _log_events(
         except Exception:  # the source went away or answered badly; the cause is not sent
             put(("error", error_message))
 
-    worker = threading.Thread(target=work, name="cs-logs", daemon=True)
+    worker = threading.Thread(target=work, name="hull-logs", daemon=True)
     try:
         worker.start()
         while True:
@@ -319,4 +319,4 @@ async def _log_events(
     finally:
         stop.set()
         # closing and joining can block (a daemon that answers late, the SDK feeders): never on the event loop
-        threading.Thread(target=_reap, args=(box, worker, release), name="cs-logs-reap", daemon=True).start()
+        threading.Thread(target=_reap, args=(box, worker, release), name="hull-logs-reap", daemon=True).start()
