@@ -75,7 +75,7 @@ DERIVED = frozenset({
     "cs1",
     "nocs",
 })
-LONG = re.compile(r"cognitive[ _.-]?systems")
+LONG = re.compile(r"cognitive[\s_./-]*systems")
 CATEGORIES = ("long", "short", "derived")
 _ALNUM = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
 _HEX = frozenset("0123456789abcdef")
@@ -158,10 +158,10 @@ def skipped(rel: str) -> bool:
 
 
 def read_text(path: Path) -> str | None:
-    """Return the file as text, or ``None`` when it is missing or binary."""
+    """Return the file as text, ``None`` when it is missing or binary; an unreadable file raises."""
     try:
         raw = path.read_bytes()
-    except OSError:
+    except FileNotFoundError:
         return None
     if b"\0" in raw[:8192]:
         return None
@@ -245,12 +245,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--top", type=int, default=15, help="how many files to list (default 15)")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root (default: this checkout)")
     args = parser.parse_args(argv)
+    if args.write_baseline and args.root.resolve() != ROOT.resolve():
+        parser.error("--write-baseline writes this checkout's baseline; drop --root")
     result = scan(args.root)
     if args.write_baseline:
         BASELINE.write_text(dump(baseline_doc(result)), encoding="utf-8", newline="\n")
         print(f"wrote {BASELINE}")
     print(report(result, args.top))
-    return 0
+    grown = content_regressions(result, load_baseline()) + path_regressions(result, load_baseline())
+    for line in grown:
+        print(line)
+    return 1 if grown else 0
 
 
 if __name__ == "__main__":
