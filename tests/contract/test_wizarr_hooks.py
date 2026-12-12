@@ -20,7 +20,7 @@ def test_manifest_shape():
     m = load_manifest(BUNDLED / "wizarr" / "app.yml")
     assert m.own_login and m.auth.allowed == ("app",) and [c.id for c in m.checklist] == ["plex-setup"]
     assert [mount.subpath for mount in m.containers.main.mounts] == ["database"]
-    assert m.snapshot.sqlite == ("database/database.db",)
+    assert m.snapshot.sqlite == ("database/database.db", "database/wizarr_cache.sqlite")
     (media,) = m.consumes  # the setup wizard is given Plex when both media servers exist
     assert str(media.capability) == "media-server" and media.prefer == ("plex",)
     assert "Jellyfin" in m.checklist[0].title  # the operator's manual path to Jellyfin is in the wording

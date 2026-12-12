@@ -39,6 +39,6 @@ consumes:
   - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only
 checklist:
   - { id: plex-setup, title: "Wizarr: connect Plex in the setup wizard straight after install; with Jellyfin as the server, add its address and API key by hand there" }
-snapshot: { sqlite: [database/database.db] }  # relative to the app config root
+snapshot: { sqlite: [database/database.db, database/wizarr_cache.sqlite] }  # relative to the app config root
 auto_update: { default: true }
 v1: { container_names: [Wizarr] }

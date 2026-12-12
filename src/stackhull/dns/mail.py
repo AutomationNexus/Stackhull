@@ -133,20 +133,81 @@ def parse_dkim(data: Any, zone: str) -> DkimRead:
 _ZONE_LINE = re.compile(r"(\S+)\s+(?:\d+\s+)?(?:IN\s+)?TXT\s+(.+)", re.I)
 
 
-def parse_dkim_zonefile(text: str, zone: str) -> DkimRead:
-    """Take the DKIM TXT lines of a Stalwart 1.x domain zone file (``Domain.dnsZoneFile``); anything odd is ``unknown``.
+def _zone_records(text: str) -> tuple[list[str], bool]:
+    """Join a zone file's physical lines into records; the flag says whether one record was left open.
 
-    A line is ``<owner> [<ttl>] [IN] TXT "<part>" ["<part>"...]``; comments (``;``) and lines that do not
-    mention ``_domainkey`` are skipped. A ``_domainkey`` line that does not read as a TXT record is ``unknown``,
-    and the entries then go through ``parse_dkim`` (the same selector and value checks as generation 0).
-    The text format is unverified on the pinned image.
+    Stalwart wraps a long TXT record in ``(`` ... ``)`` across lines (the RSA ``_domainkey`` entry), so a
+    record ends at a newline once no parenthesis is open and no quoted string waits for its end; a ``(`` that
+    opens on the next line, or a line that stops right after ``TXT``, keeps the record going. Text after a
+    ``;`` that starts a word (at a line start, after whitespace or after a closing quote) is a comment and
+    is dropped wherever it appears, and the parentheses of a wrapped record go with it; a ``;`` inside a
+    word, a comment or a parenthesis inside a quoted value, is an ordinary character. A record left open
+    at the end of the file is reported instead of parsed, so a truncated value is never taken as a key.
+    """
+    out: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    in_quote = False
+    escape = False
+
+    def flush() -> None:
+        record = "".join(buf).strip()
+        if record:
+            out.append(record)
+        buf.clear()
+
+    for raw in text.splitlines():
+        prev = " "  # a line starts a word, so a leading ``;`` comments out the line
+        for ch in raw:
+            if in_quote:
+                buf.append(ch)
+                if escape:
+                    escape = False
+                elif ch == "\\":
+                    escape = True
+                elif ch == '"':
+                    in_quote = False
+                prev = ch
+                continue
+            if ch == ";" and (prev.isspace() or prev == '"'):
+                break
+            if ch == '"':
+                in_quote = True
+            elif ch == "(":
+                depth += 1
+                prev = ch
+                continue
+            elif ch == ")":
+                depth = max(depth - 1, 0)
+                prev = ch
+                continue
+            buf.append(ch)
+            prev = ch
+        tokens = "".join(buf).split()
+        if in_quote or depth > 0 or (tokens and tokens[-1].upper() == "TXT"):
+            buf.append(" ")
+        else:
+            flush()
+    return out, bool("".join(buf).strip())
+
+
+def parse_dkim_zonefile(text: str, zone: str) -> DkimRead:
+    """Take the DKIM TXT records of a Stalwart 1.x domain zone file (``Domain.dnsZoneFile``); anything odd is ``unknown``.
+
+    A record is ``<owner> [<ttl>] [IN] TXT "<part>" ["<part>"...]``, wrapped in ``(`` ... ``)`` when it is
+    long; comments (``;``) and records that do not mention ``_domainkey`` are skipped. A ``_domainkey`` record
+    that does not read as a TXT record is ``unknown``, a record still open at the end of the file is
+    ``unterminated record``, and the entries then go through ``parse_dkim`` (the same selector and value
+    checks as generation 0).
     """
     if not isinstance(text, str):
         return unknown("unexpected shape")
+    lines, left_open = _zone_records(text)
+    if left_open:
+        return unknown("unterminated record")
     data = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith(";") or "_domainkey" not in line.split(None, 1)[0].lower():
+    for line in lines:
+        if "_domainkey" not in line.split(None, 1)[0].lower():
             continue
         m = _ZONE_LINE.fullmatch(line)
         if m is None:
