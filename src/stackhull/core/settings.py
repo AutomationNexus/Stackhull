@@ -257,7 +257,7 @@ class CertsSettings(_Group):
         return self
 
 
-# the upper bounds of the session policy (AUD-1): a stored value above one is clamped on read
+# the upper bounds of the session policy: a stored value above one is clamped on read
 AUTH_CAPS = {"session_ttl": 90 * 86400, "session_idle": 7 * 86400, "reauth_window": 3600}
 
 

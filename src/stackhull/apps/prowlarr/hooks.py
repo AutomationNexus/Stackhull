@@ -1,4 +1,4 @@
-"""Prowlarr hooks: key harvest, Forms login and the Sonarr application (LINKS section 5)."""
+"""Prowlarr hooks: key harvest, Forms login and the Sonarr application."""
 
 from __future__ import annotations
 

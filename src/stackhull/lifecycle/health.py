@@ -15,6 +15,7 @@ from typing import Any
 from stackhull.apps import linknet, vpn
 from stackhull.apps.manifest import V1_LABEL, AppManifest, DockerProbe, RunningProbe, TcpProbe
 from stackhull.docker.controller import label_value
+from stackhull.core import naming
 from stackhull.core.redaction import redact_summary_line
 from stackhull.lifecycle import records
 
@@ -48,7 +49,7 @@ class ProbeResult:
 
 def container_name(app_id: str, key: str) -> str:
     """Return ``cs-<id>`` for ``main`` and ``cs-<id>-<key>`` for a sidecar."""
-    return f"cs-{app_id}" if key == "main" else f"cs-{app_id}-{key}"
+    return naming.container(app_id, key)
 
 
 def on_v1_image(rt: Any, m: Any) -> bool:
@@ -92,7 +93,7 @@ def old_gluetun(rt: Any, app_id: str) -> dict[str, Any] | None:
     if info is None:
         return None
     project = ((info.get("Config") or {}).get("Labels") or {}).get(PROJECT_LABEL)
-    return info if project == f"cs-{app_id}" else None
+    return info if project == naming.project(app_id) else None
 
 
 def on_old_gluetun(rt: Any, app_id: str) -> bool:
@@ -137,7 +138,7 @@ def on_shared(rt: Any, app_id: str) -> bool:
 def pending_join(rt: Any, app_id: str) -> bool:
     """Say whether the stored group chooses the shared tunnel but the last ``cs-vpn`` render did not carry the app.
 
-    Such an app has no tunnel to start in: only a join (its redeploy) creates the namespace it must run in..
+    Such an app has no tunnel to start in: only a join (its redeploy) creates the namespace it must run in.
     Never true for the ``vpn`` record itself.
     """
     return app_id != vpn.SHARED_ID and vpn.is_shared(vpn_group(rt, app_id)) and not on_shared(rt, app_id)
@@ -249,7 +250,8 @@ def _home_net(rt: Any, project: str, core: str) -> str:
     from stackhull.lifecycle import stack_net  # stack_net imports this module
 
     try:
-        return stack_net.home(rt.db, rt.registry.get(project[3:]), core) if project.startswith("cs-") else core
+        app = naming.app_of(project)
+        return stack_net.home(rt.db, rt.registry.get(app), core) if app is not None else core
     except Exception:  # an unknown app or a bare test runtime is legacy: core
         return core
 
@@ -275,8 +277,9 @@ def _address(rt: Any, name: str, info: dict | None) -> str | None:
     ip = None
     for n in (home, *others, core):
         ip = ip or (nets.get(n) or {}).get("IPAddress")
-    if not ip and project.startswith("cs-"):
-        ip = nets.get(vpn.sidecar_network(project[3:]), {}).get("IPAddress")
+    app = naming.app_of(project)
+    if not ip and app is not None:
+        ip = nets.get(vpn.sidecar_network(app), {}).get("IPAddress")
     if ip or name.endswith(f"-{vpn.GLUETUN}") or nets:
         return ip or None
     mode = str(((info or {}).get("HostConfig") or {}).get("NetworkMode") or "")
@@ -370,7 +373,7 @@ def nonessential(app: Any) -> frozenset[str]:
 
 def _project(rt: Any, app_id: str, skip: frozenset[str] = frozenset()) -> ProbeResult | None:
     """Check the whole project: every container running, and healthy if it has a check; ``skip`` is not judged."""
-    for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}):
+    for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}):
         if c.name in skip:
             continue
         info = rt.docker.inspect_container(c.name) or {"State": {}}

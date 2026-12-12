@@ -17,6 +17,7 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.commands import app_upgrade
 from stackhull.cli.commands._common import _show_job
 from stackhull.cli.output import say
+from stackhull.core import naming
 
 LOST = "mail received on Stalwart 1.x since the cutover is lost (the 0.15 snapshot is restored)"
 PATHS = app_upgrade.Paths("/api/stalwart/upgrade/preflight", "/api/stalwart/upgrade", "/api/stalwart/upgrade/rollback")
@@ -52,11 +53,11 @@ def _exchange(client: LocalClient, a: Any) -> int:
             say("stalwart: not installed")
             return 1
         if not d.get("applicable", True):
-            say("exchange: needs Stalwart 1.2 (run `cs update stalwart` first)")
+            say(f"exchange: needs Stalwart 1.2 (run `{naming.cmd('update', 'stalwart')}` first)")
             return 0
         on = {True: "on", False: "off", None: "unknown"}[d["enabled"]]
         say(f"exchange: {on}")
-        say(f"role permissions: {'current' if d['roles_current'] else 'NOT current (run `cs redeploy stalwart`)'}")
+        say(f"role permissions: {'current' if d['roles_current'] else f'NOT current (run `{naming.cmd('redeploy', 'stalwart')}`)'}")
         return 0
     job = client.post("/api/stalwart/exchange", {"enabled": a.exchange_action == "enable"})
     return _show_job(client, job, "stalwart.exchange", a)

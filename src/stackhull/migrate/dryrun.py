@@ -1,4 +1,4 @@
-"""The v1 migration dry-run: report model, plan and sections (MIGRATION.md section 3).
+"""The v1 migration dry-run: report model, plan and sections.
 
 Notes
 -----

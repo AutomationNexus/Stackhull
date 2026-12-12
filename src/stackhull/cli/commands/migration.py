@@ -15,6 +15,7 @@ from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
 from stackhull.apps.registry import Registry
+from stackhull.core import naming
 from stackhull.core.db import Database
 from stackhull.core.paths import StatePaths
 from stackhull.lifecycle import external_routes
@@ -81,7 +82,7 @@ def migrate(a: Any) -> int:
     # An explicit --v1-state is deliberate and stays allowed: the apply guard still refuses a second migration.
     found = None if a.v1_state else _common.detect_v1(_common.ReadOnlyDocker(_common.make_docker()), env)
     if found is not None and _common.retired_v1(found, env) is not None:
-        warn("the v1 install was already migrated; only its leftover state directory remains (cs doctor --preflight names it)")
+        warn(f"the v1 install was already migrated; only its leftover state directory remains ({naming.cmd('doctor', '--preflight')} names it)")
         return 1
     try:  # the operator's confirmed mount declarations and named foreign guards
         answers = mount_policy.load_answers(a.mounts) if getattr(a, "mounts", None) else None

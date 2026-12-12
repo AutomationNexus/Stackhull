@@ -706,7 +706,7 @@ docker() {
     assert v24("bd@sha256:aaa", "srv@sha256:ddd") == "|" + drift
 
 
-# --- the battery follows the spec (V2, V4, V7, V14, V16, V21, V24) ----------------------------------------
+# --- the battery follows the spec ----------------------------------------
 
 
 def _heredoc(name: str) -> str:

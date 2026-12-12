@@ -15,13 +15,14 @@ from typing import Any
 from stackhull.cli.client import LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.output import ask, say, say_json, warn
+from stackhull.core import naming
 from stackhull.dns import old_zone as _old_zone
 from stackhull.dns.model import fqdn
 from stackhull.dns.plan import RESTAMP_NOTE, mask
 
 _P = "/api/dns"
 EXIT_TIMEOUT = 3  # the call outlived the client's wait; the server may still be working
-_EXIT3 = "exit 3: no answer in time; the server may still be applying (check `cs dns status`)"
+_EXIT3 = f"exit 3: no answer in time; the server may still be applying (check `{naming.cmd('dns', 'status')}`)"
 _RESTORE_TIMEOUT = 300.0
 _READS = ("status", "plan", "pending", "backups", "verify", "import")
 
@@ -74,7 +75,7 @@ def _plan(r: dict[str, Any]) -> None:
     for i in r["items"]:
         say(f"  {i['class']:<7} {i['action']:<8} {_rec(i['record'], i.get('proxied'))}  ({i['reason']})")
     if not r["items"]:
-        say("  no items" + ("" if r["fresh"] else " (run `cs dns plan --fresh` for a new plan)"))
+        say("  no items" + ("" if r["fresh"] else f" (run `{naming.cmd('dns', 'plan', '--fresh')}` for a new plan)"))
     for n in r.get("notes") or []:
         say(f"  note: {n}")
 
@@ -85,7 +86,7 @@ def _import(r: dict[str, Any]) -> None:
     for i in r["adopt"]:
         say(f"  adopt {_rec(i['record'])}")
     if r["suggestions"]:
-        say("suggested manual rows (accept with `cs dns accept <id...>`):")
+        say(f"suggested manual rows (accept with `{naming.cmd('dns', 'accept', '<id...>')}`):")
     for s in r["suggestions"]:
         if s["kind"] == "host":
             v4 = s["v4_fixed"] if s["v4_mode"] == "fixed" else s["v4_mode"]
@@ -148,7 +149,7 @@ def _long_call(client: LocalClient, path: str, body: dict[str, Any], timeout: fl
     try:
         return client.post(path, body, timeout=timeout)
     except TimeoutError:
-        warn(f"no answer within {timeout:.0f}s; the server may still be applying; run `cs dns status`")
+        warn(f"no answer within {timeout:.0f}s; the server may still be applying; run `{naming.cmd('dns', 'status')}`")
         try:
             last = client.get(f"{_P}/status")["last_run"]
         except Exception:  # best effort: the status read must not mask the timeout
@@ -177,7 +178,7 @@ def _restamp(client: LocalClient, a: Any) -> int:
     rows = [p for p in client.get(f"{_P}/pending") if p["action"] == "adopt" and p.get("item")
             and str(p.get("reason") or "").startswith(RESTAMP_NOTE)]  # fmt: skip
     if not rows:
-        say("no queued record carries a previous owner's note (run `cs dns run` to refresh the queue)")
+        say(f"no queued record carries a previous owner's note (run `{naming.cmd('dns', 'run')}` to refresh the queue)")
         return 0
     types = Counter((p.get("record") or {}).get("type", "?") for p in rows)
     say(f"{len(rows)} record(s) carry a previous owner's note and match what StackHull wants "
@@ -188,7 +189,7 @@ def _restamp(client: LocalClient, a: Any) -> int:
         label[p["item"]] = f"{rec.get('type', '?'):<6} {mask(fqdn(rec.get('name') or ''), zone)}"
         say(f"  {p['id']:>4} {label[p['item']]}")
     if not a.apply:
-        say("nothing written; run `cs dns restamp --apply` to re-stamp them")
+        say(f"nothing written; run `{naming.cmd('dns', 'restamp', '--apply')}` to re-stamp them")
         return 0
     if not a.yes:
         if not _common.interactive():
@@ -248,7 +249,7 @@ def dns(client: LocalClient, a: Any) -> int:
     if act == "apply":
         ids = list(a.ids) if not a.all else [p["id"] for p in client.get(f"{_P}/pending")]
         if not ids:
-            warn("nothing to approve: give queue ids (see `cs dns pending`) or --all")
+            warn(f"nothing to approve: give queue ids (see `{naming.cmd('dns', 'pending')}`) or --all")
             return 2
         r = _long_call(client, f"{_P}/pending/apply", {"ids": ids}, min(600, 30 + 3 * len(ids)))
         if r is None:
@@ -266,7 +267,7 @@ def dns(client: LocalClient, a: Any) -> int:
         if rows:
             say("the next run queues the adopt of the matching record for review")
         else:
-            warn("no suggestion matched (run `cs dns import` again)")
+            warn(f"no suggestion matched (run `{naming.cmd('dns', 'import')}` again)")
         return 0
     if act == "restore":
         r = _long_call(client, f"{_P}/backups/{int(a.id)}/restore", {"force": a.force}, _RESTORE_TIMEOUT)
@@ -310,7 +311,7 @@ def dns_old_zone(rt: Any, a: Any) -> int:
         _old_zone.forget(rt)
         say("forgot the previous zone")
     elif got["masked"]:
-        say("remove what you no longer want in Cloudflare; then run `cs dns old-zone --forget`")
+        say(f"remove what you no longer want in Cloudflare; then run `{naming.cmd('dns', 'old-zone', '--forget')}`")
     return 0
 
 

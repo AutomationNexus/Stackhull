@@ -16,7 +16,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from stackhull.core import activity, locks
+from stackhull.core import activity, locks, naming
 from stackhull.core.db import now_iso
 from stackhull.core.jobs import register_kind
 from stackhull.lifecycle import records
@@ -158,7 +158,7 @@ def _guards(rt: Any, tool: str, app_id: str, minutes: int) -> tuple[Any, str]:
     if app_id == TRAEFIK:
         raise GrantRefused("the edge (traefik) is not grantable")
     if stacknet.stack_of(m_app) == "observe":
-        raise GrantRefused(f"{app_id} is on cs-observe, which is not grantable")
+        raise GrantRefused(f"{app_id} is on {naming.link_network('observe')}, which is not grantable")
     home = stack_net.app_network(rt.db, m_app)
     if home is None:
         raise GrantRefused(f"{app_id} is still on the core network (segmentation not complete): grants need "

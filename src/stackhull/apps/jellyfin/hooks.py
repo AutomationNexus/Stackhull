@@ -27,6 +27,7 @@ Verified on a throwaway 12.4 container (smoke test):
 
 from __future__ import annotations
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import LinkFailed
 from stackhull.links.formats import poll_until
 from stackhull.links.harvest import ensure_secret
@@ -34,7 +35,7 @@ from stackhull.links.markers import CURRENT, NAMES
 
 USER = "admin"
 KEY_NAME = CURRENT  # the AppName of the key StackHull makes (written under the current spelling), and finds again
-CLIENT = 'MediaBrowser Client="Stackhull", Device="cs", DeviceId="stackhull", Version="1"'
+CLIENT = f'MediaBrowser Client="Stackhull", Device="{naming.TAG}", DeviceId="stackhull", Version="1"'
 DATA = "/homeserver/data"  # the ``data`` mount of the container
 READY_WAIT_S = 300.0  # the manifest's health timeout: the main app takes over ~45-60 s after start on a cold host
 # media.libraries name -> (title, collectionType); a fresh Jellyfin has no libraries

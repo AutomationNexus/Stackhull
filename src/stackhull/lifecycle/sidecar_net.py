@@ -11,6 +11,7 @@ import ipaddress
 from typing import Any
 
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.lifecycle.health import container_name, on_shared
 
 
@@ -32,7 +33,7 @@ def users(rt: Any, app_id: str, net: dict[str, Any] | None) -> list[str]:
         names |= {container_name(app_id, k) for k in (rt.registry.get(app_id).vpn_sidecars or {})}
     except Exception:  # an app without a manifest: its project's containers still count
         pass
-    for project in (f"cs-{app_id}", f"cs-{vpn.SHARED_ID}"):
+    for project in (naming.project(app_id), naming.VPN_PROJECT):
         names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": project}, all=True)}
     for c in sorted(names - found):
         info = rt.docker.inspect_container(c) or {}

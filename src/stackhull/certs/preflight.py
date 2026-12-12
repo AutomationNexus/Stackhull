@@ -16,6 +16,7 @@ from typing import Any
 
 from stackhull.certs.lego import acme_dirs
 from stackhull.core.checks import CheckResult
+from stackhull.core import naming
 
 TOKEN_SECRET = "cloudflare.dns_token"  # noqa: S105 - the secret's name, not a value
 PROBE_TIMEOUT = 5
@@ -99,7 +100,7 @@ def dns_preflight(
         fail("certs.token", "No Cloudflare API token is stored.", "Store a token with Zone:Read and DNS:Edit on the zone.")
     if not s.certs.email:
         fail("certs.email", "No account email is set.", "Set certs.email.")
-    probe_names = [f"cs-probe-{secrets.token_hex(3)}.{n[2:]}" if n.startswith("*.") else n for n in names]
+    probe_names = [f"{naming.CERT_PROBE_PREFIX}{secrets.token_hex(3)}.{n[2:]}" if n.startswith("*.") else n for n in names]
     mine = (interfaces or (lambda: host_addresses(rt.host)))()
     for name in dict.fromkeys(probe_names):
         found = resolver(name)

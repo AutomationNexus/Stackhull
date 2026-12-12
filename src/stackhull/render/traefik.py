@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 from stackhull.apps.manifest import AppManifest
 from stackhull.core.settings import PING_PORT, TRAEFIK_DASHBOARD_HOST, Settings
 from stackhull.net.network import trusted_cidrs
+from stackhull.core import naming
 
 __all__ = [
     "DASHBOARD_FILE",
@@ -44,16 +45,18 @@ STATIC_FILE = "static.yml"
 # own defaults (60 s read, 180 s idle) end a large upload that outlasts a minute (a video sent to Immich) with a 499.
 RESPONDING_TIMEOUTS = {"readTimeout": "600s", "idleTimeout": "600s"}
 MIDDLEWARES_FILE = "_middlewares.yml"
-HSTS_NAME = "cs-hsts"
+HSTS_NAME = naming.EDGE_HSTS
 HSTS_SECONDS = 31536000  # Traefik adds the header on TLS requests only, so the plain-http entrypoint never carries it
-_HSTS = f"{HSTS_NAME}@file"
-PING_ALLOW = "cs-ping-allow@file"  # the ``ping`` entrypoint's source filter
+_HSTS = naming.file_ref(HSTS_NAME)
+_SSO_REF = naming.file_ref(naming.EDGE_SSO)
+_STRIP_REF = naming.file_ref(naming.EDGE_STRIP)
+PING_ALLOW = naming.file_ref(naming.EDGE_PING_ALLOW)
 _LOOPBACK = ("127.0.0.1/32", "::1/128")
 EDGE_FILE = "_edge.yml"
 TCP_FILE = "_tcp.yml"
 EXTERNAL_FILE = "_external.yml"
 DASHBOARD_FILE = "_dashboard.yml"  # rendered only while edge.traefik_dashboard is on
-DASHBOARD_ROUTER = "cs-traefik-dashboard"
+DASHBOARD_ROUTER = naming.EDGE_TRAEFIK_DASHBOARD
 HTTP_ENTRYPOINTS = ("web", "websecure")
 _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _BAD_PATH = re.compile(r"[`\"'\\\s\x00-\x1f\x7f]")
@@ -363,9 +366,9 @@ def _middlewares(settings: Settings, manager: tuple[str, int], ping_sources: Seq
     return DynamicFile(
         http=Http(
             middlewares={
-                "cs-sso": auth(base),
-                "cs-strip": auth(base + "?mode=strip"),
-                "cs-https-redirect": Middleware(redirectScheme=redirect),
+                naming.EDGE_SSO: auth(base),
+                naming.EDGE_STRIP: auth(base + "?mode=strip"),
+                naming.EDGE_HTTPS_REDIRECT: Middleware(redirectScheme=redirect),
                 HSTS_NAME: Middleware(headers=Headers(stsSeconds=HSTS_SECONDS)),
                 PING_ALLOW.partition("@")[0]: Middleware(
                     ipAllowList=IPAllowList(sourceRange=tuple(sorted({*_LOOPBACK, *ping_sources})))
@@ -380,20 +383,20 @@ def _edge(settings: Settings, manager: tuple[str, int]) -> DynamicFile:
     return DynamicFile(
         http=Http(
             routers={
-                "cs-redirect": Router(
+                naming.EDGE_REDIRECT: Router(
                     entryPoints=("web",), rule="PathPrefix(`/`)", priority=1,
-                    middlewares=("cs-https-redirect@file",), service="noop@internal",
+                    middlewares=(naming.file_ref(naming.EDGE_HTTPS_REDIRECT),), service="noop@internal",
                 ),
-                "cs-acme": Router(
+                naming.EDGE_ACME: Router(
                     entryPoints=("web",), rule=f"PathPrefix(`{_ACME_PREFIX}`)",
-                    priority=10000, service="cs-manager@file",
+                    priority=10000, service=naming.file_ref(naming.EDGE_MANAGER),
                 ),
-                "cs-panel": Router(
+                naming.EDGE_PANEL: Router(
                     entryPoints=("websecure",), rule=f"Host(`{panel}.{_domain(settings)}`)",
-                    service="cs-manager@file", tls={}, middlewares=(_HSTS,),
+                    service=naming.file_ref(naming.EDGE_MANAGER), tls={}, middlewares=(_HSTS,),
                 ),
             },
-            services={"cs-manager": _service(f"http://{manager[0]}:{manager[1]}")},
+            services={naming.EDGE_MANAGER: _service(f"http://{manager[0]}:{manager[1]}")},
         )
     )
 
@@ -405,7 +408,7 @@ def _dashboard(settings: Settings) -> DynamicFile:
             routers={
                 DASHBOARD_ROUTER: Router(
                     entryPoints=("websecure",), rule=f"Host(`{TRAEFIK_DASHBOARD_HOST}.{_domain(settings)}`)",
-                    priority=100, tls={}, middlewares=(_HSTS, "cs-sso@file"), service="api@internal",
+                    priority=100, tls={}, middlewares=(_HSTS, _SSO_REF), service="api@internal",
                 ),
             }
         )
@@ -446,7 +449,7 @@ def _app_file(app: AppEdge, domain: str) -> DynamicFile:
         f"Host(`{_label(h, f'{m.id}: routes.http.host')}.{domain}`)" for h in [*app_hosts(m), *app.extra_hosts]
     )
     name = f"app-{m.id}"
-    guard = "cs-strip@file" if mode == "app" else "cs-sso@file"
+    guard = _STRIP_REF if mode == "app" else _SSO_REF
     routers = {
         name: Router(
             entryPoints=("websecure",), rule=hosts, priority=100, tls={},
@@ -456,7 +459,7 @@ def _app_file(app: AppEdge, domain: str) -> DynamicFile:
     if mode == "sso+bypass" and m.auth.bypass_paths:
         routers[f"{name}-bypass"] = Router(
             entryPoints=("websecure",), rule=_bypass_rule(app, hosts), priority=200, tls={},
-            middlewares=(_HSTS, "cs-strip@file"), service=f"{name}@file",
+            middlewares=(_HSTS, _STRIP_REF), service=f"{name}@file",
         )
     return DynamicFile(
         http=Http(
@@ -614,7 +617,7 @@ def render_external(settings: Settings, routes: Sequence[ExternalEdge]) -> bytes
         name = f"ext-{_label(r.host, 'external route')}"
         http.routers[name] = Router(
             entryPoints=("websecure",), rule=f"Host(`{r.host}.{domain}`)", priority=100, tls={},
-            middlewares=(_HSTS, "cs-sso@file" if r.sso else "cs-strip@file"), service=f"{name}@file",
+            middlewares=(_HSTS, _SSO_REF if r.sso else _STRIP_REF), service=f"{name}@file",
         )  # fmt: skip
         transport = f"{name}@file" if r.insecure else None
         http.services[name] = _service(r.backend_url, transport)

@@ -40,7 +40,7 @@ from typing import Any
 
 from stackhull.apps import switch as groups
 from stackhull.backups import run as backup_run
-from stackhull.core import activity, locks
+from stackhull.core import activity, locks, naming
 from stackhull.core.jobs import JobCancelled, JobConflict, JobContext, register_kind
 from stackhull.lifecycle import (
     exposure_default,
@@ -126,7 +126,7 @@ def _roots(rt: Any, from_id: str, to_id: str) -> tuple[Path, Path]:
 
 
 def _running(rt: Any, app_id: str) -> list[str]:
-    return sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}) if c.state == "running")
+    return sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}) if c.state == "running")
 
 
 def _probe(path: Path) -> Path:
@@ -385,7 +385,7 @@ def _restore_from(ctx: JobContext, run: _Run) -> list[str]:
     ctx.step(f"switch: restore {run.from_id}")
     try:
         rec = records.get_app(rt.db, run.to_id)
-        if (rec and rec.installed) or rt.docker.list_containers({PROJECT_LABEL: f"cs-{run.to_id}"}) \
+        if (rec and rec.installed) or rt.docker.list_containers({PROJECT_LABEL: naming.project(run.to_id)}) \
                 or (rt.paths.stacks / run.to_id).exists():  # fmt: skip
             remove_app(ctx, run.to_id)
     except Exception as exc:
@@ -794,7 +794,7 @@ def _park_to(ctx: JobContext, back: _Back) -> None:
     rt = ctx.runtime
     sw = back.sw
     to_live = records.get_app(rt.db, sw.to_app)
-    if not ((to_live and to_live.installed) or rt.docker.list_containers({PROJECT_LABEL: f"cs-{sw.to_app}"})):
+    if not ((to_live and to_live.installed) or rt.docker.list_containers({PROJECT_LABEL: naming.project(sw.to_app)})):
         ctx.log(f"{sw.to_app} is not installed: nothing to park")
         return
     _back_phase(ctx, back, "stop")

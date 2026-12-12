@@ -13,7 +13,7 @@ from stackhull.api.errors import ApiError, ErrorCode, field_errors, lan_risk_err
 from stackhull.api.routers.apps import AckList, JobAccepted, _not_migrating, accepted, require_no_update
 from stackhull.apps import checklist, vpn
 from stackhull.apps.generations import manifest_for
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.lifecycle import exposure_default, exposure_move, gpu, login_guard, options, records
 from stackhull.links import reconcile
 
@@ -211,7 +211,7 @@ class ExposureOptionOut(BaseModel):
     refusal: str | None = None  # why the app cannot go here, whatever is acknowledged (a sentence the panel shows as it is)
     refusal_code: Literal["not_allowed", "needs_domain", "lan_no_login"] | None = None
     auth_mode: str  # the mode the app has there
-    signin: Literal["cs", "own", "none"]  # StackHull sign-in / the app's own login / none to speak of
+    signin: Literal[naming.SIGNIN_PRODUCT, "own", "none"]  # StackHull sign-in / the app's own login / none to speak of
     risks: list[exposure_default.LanRisk] = []  # to acknowledge before the move
     messages: dict[str, str] = {}  # the sentence of each risk
     url: str | None = None  # https address on a domain

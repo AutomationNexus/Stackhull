@@ -21,6 +21,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator
 
+from stackhull.core import naming
+
 log = logging.getLogger(__name__)
 
 GLUETUN = "gluetun"
@@ -43,7 +45,7 @@ DNS_PORT = 53
 # the one shared tunnel: a system app with no manifest, project cs-vpn; its credentials are vpn.<field>
 SHARED_ID = "vpn"
 SHARED_SERVICE = f"{SHARED_ID}-{GLUETUN}"
-SHARED_CONTAINER = f"cs-{SHARED_SERVICE}"
+SHARED_CONTAINER = naming.container(SHARED_ID, GLUETUN)
 GLUETUN_PIDS_LIMIT = 512  # gluetun runs a few dozen processes
 # provider port forwarding: gluetun writes the forwarded port to PORT_FILE and runs the UP command, which
 # sets qBittorrent's listen port from inside the namespace. The credentials reach it as env vars of the tunnel's
@@ -124,7 +126,7 @@ SIDECAR_NET_CONTAINER = "vpn-net"  # the ``addresses`` rows that hold its subnet
 
 def sidecar_network(app_id: str) -> str:
     """Return the name of the app's internal sidecar network (named, so cs-vpn can join it as external)."""
-    return f"cs-{app_id}-vpn"
+    return naming.vpn_network(app_id)
 
 # write-only credentials of the shared tunnel, kept in the SecretStore as vpn.<field> (shared_vpn.secret_name).
 # An app's own <app>.vpn_<field> ones are leftovers of the removed own mode: kept, never read, and

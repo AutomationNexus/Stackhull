@@ -181,7 +181,7 @@ def run_setup(rt: Any, values: SetupValues, *, log: Callable[[str], None]) -> Se
     """Run the setup steps in order; a failing setup-phase check stops before any write.
 
     A root declared ``required_external`` must be present and identity-matching before anything is
-    persisted or created (R58): the ``storage.mountpoint`` check fails first, and the
+    persisted or created: the ``storage.mountpoint`` check fails first, and the
     explicit gate below repeats the mount-table test so a race cannot reach the store or the tree.
     """
     plan = plan_setup(rt, values)

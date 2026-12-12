@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from stackhull.core import naming
 from stackhull.core.safecopy import low_mode
 from stackhull.lifecycle.ownership import owner_rule
 from stackhull.lifecycle.redeploy import LifecycleError
@@ -197,12 +198,12 @@ class _Dir:
 
 
 def _short_name() -> str:
-    return f".cs-tx-{secrets.token_hex(8)}"
+    return f".{naming.TAG}-tx-{secrets.token_hex(8)}"
 
 
 def _temp_name(dname: str) -> str:
     """Return a fresh temp name beside ``dname``; a fixed-length one when the long form would not fit."""
-    name = f".{dname}.cs-transfer-{secrets.token_hex(4)}"
+    name = f".{dname}.{naming.TAG}-transfer-{secrets.token_hex(4)}"
     return name if len(name.encode()) <= _NAME_MAX else _short_name()
 
 

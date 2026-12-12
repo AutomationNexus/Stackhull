@@ -1,4 +1,4 @@
-"""Step 8, link takeover (MIGRATION section 5 step 8).
+"""Step 8, link takeover.
 
 Before any write the v1 link entries the plan marks ``takeover`` or ``remove`` are read live from each
 arr app and saved to ``<run>/v1/links/<app>.json`` (0600, the one place entry bodies are kept; the
@@ -308,7 +308,7 @@ def restore_config_js(env: Env) -> bool:
     The source is this step's saved copy, else step 0's archive, so a rollback that never reached step 8 still
     undoes step 5's split. Nothing is written when neither exists or the live file already holds those bytes and
     is not StackHull's. The file StackHull's split and link edits left (a ``0:<pgid>`` 0640 managed secret, which the ownership
-    passes skip) ends 911:911 with v1's archived mode (MIGRATION section 6); any other keeps its owner and mode.
+    passes skip) ends 911:911 with v1's archived mode; any other keeps its owner and mode.
     """
     saved, dest = _dir(env) / "crossseed-config.js", _config_js(env)
     if dest is None:

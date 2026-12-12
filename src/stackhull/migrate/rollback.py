@@ -1,4 +1,4 @@
-"""Rollback: put v1 back until finalize (MIGRATION section 6).
+"""Rollback: put v1 back until finalize.
 
 The ledger is walked backwards over every step that started (``done``, ``failed`` or left ``running``)
 and each undo runs. Step 5 goes app by app in reverse: ``compose down`` of ``cs-<id>`` (never ``-v``), the
@@ -6,12 +6,12 @@ v1 containers started or recreated with ``--pull never`` and re-probed (``cutove
 that was unhealthy in v1 before the migration is held to its step 1 baseline). Step 6's
 undo recreates v1's edge from the snapshot even when step 10 removed it. Before v1's Plex starts, its
 ``customCertificate*`` prefs go back to step 0's values (``plex_prefs``). Step 2 has no undo of its own, so
-the settings it changed are reset here from ``facts.prior_settings``. Ownership, the network (R14),
+the settings it changed are reset here from ``facts.prior_settings``. Ownership, the network,
 imported secrets and certs, the backup and the snapshot stay. An undo that fails is logged and the walk
 goes on; the run is then left as it was so the rollback can be run again. Names and counts only.
 Before v1's Stalwart starts, the keys step 5's ``configure`` set in its ``config.toml`` go back to step 0's
 values (``stalwart_config``). After the walk, v1's cert dumper output dir goes back to step 0's copy once the
-recreated dumper has settled, and the cert consumers restart onto it (``cert_output``, RISKS R71); a failure
+recreated dumper has settled, and the cert consumers restart onto it (``cert_output``); a failure
 there is reported like a failed undo (``cert_output``) and the rollback can be run again.
 """
 

@@ -27,6 +27,7 @@ from stackhull.dns import facts as F
 from stackhull.dns import guard, lan, mail, store
 from stackhull.dns.cloudflare import TOKEN_SECRET, CloudflareClient, CloudflareError, LiveRecord
 from stackhull.dns.model import Record, comment_for, fqdn, normalize_content
+from stackhull.core import naming
 from stackhull.dns.plan import (AUTO, DKIM_GONE, DKIM_PREFIX, REVIEW, Plan, PlanItem, build_plan, mask,
                                       record_dict, restamp_drift)  # fmt: skip
 
@@ -447,7 +448,7 @@ def _write(client: CloudflareClient, zid: str, action: str, rec: Record, live_id
     elif action == "adopt" and restamp:
         if (why := restamp_drift(rec, live)) is not None or live is None:
             raise WriteRefused(why or "the live record is unknown")
-        ours = replace(live.record, owner="cs", source=rec.source, proxied=None)
+        ours = replace(live.record, owner=naming.DNS_OWNER, source=rec.source, proxied=None)
         client.set_comment(zid, str(live_id), comment_for(ours))
     elif action in ("update", "adopt"):  # adopt: the owner comment and the desired content
         client.update(zid, str(live_id), rec, proxied=None if live is None else live.record.proxied)

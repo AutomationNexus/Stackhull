@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from stackhull.apps.registry import Registry
+from stackhull.core import naming
 from stackhull.render.files import load_templates, render_files
 
 PROVIDER = "dashboards/cs.yml"
@@ -19,6 +20,27 @@ DASHBOARD = "dashboards/cs/cs-overview.json"
 VARIABLES = {"ds_prom": ("prometheus", "${ds_prom}"), "ds_loki": ("loki", "${ds_loki}")}
 # Grafana's named colours, and the one neutral grey of the "Scrape targets" base step (an empty panel must not look red)
 COLOURS = {"green", "red", "yellow", "blue", "orange", "#6E7681"}
+# Metrics the exporters, Prometheus and Loki provide; the command tag is not part of their names.
+NON_TAG_METRICS = frozenset({
+    "up", "monitor_status",
+    "traefik_service_requests_total", "traefik_service_request_duration_seconds_bucket",
+    "prometheus_tsdb_head_series",
+    "loki_distributor_bytes_received_total", "loki_write_dropped_entries_total", "loki_write_batch_retries_total",
+    "sonarr_episode_missing_total", "radarr_movie_missing_total", "lidarr_albums_missing_total",
+    "sonarr_episode_cutoff_unmet_total", "radarr_movie_cutoff_unmet_total",
+    "sonarr_system_health_issues", "radarr_system_health_issues", "lidarr_system_health_issues",
+    "prowlarr_system_health_issues",
+    "sabnzbd_speed_bps", "sabnzbd_queue_length", "qbittorrent_global_download_speed_bytes",
+    "prowlarr_history_total", "sonarr_history_total", "radarr_history_total", "lidarr_history_total",
+})  # fmt: skip
+# The metrics Stackhull exposes itself: each name is one ``naming.metric(...)`` builds.
+TAG_METRICS = frozenset(naming.metric(name) for name in (
+    "db_connections", "jobs", "jobs_oldest_queued_seconds", "process_open_fds", "scheduler_lag_seconds"))
+# The words inside a PromQL expression that are not metric selectors: keywords, functions and label names.
+NOT_A_METRIC = frozenset({
+    "by", "code", "histogram_quantile", "label_replace", "le", "min", "or", "rate", "reason", "service", "status",
+    "sum", naming.METRIC_APP_LABEL})  # fmt: skip
+_WORD = re.compile(r"(?<![0-9A-Za-z_:])[A-Za-z_:][A-Za-z0-9_:]*")
 
 
 @pytest.fixture(scope="module")
@@ -188,3 +210,35 @@ def test_the_daemon_row_queries_the_cs_daemon_job_with_the_real_metric_names(das
     names = {"cs_db_connections", "cs_process_open_fds", "cs_jobs", "cs_jobs_oldest_queued_seconds",
              "cs_scheduler_lag_seconds"}
     assert {n for n in names if any(n + "{" in e for e in exprs)} == names
+
+
+def _prometheus_expressions(dash: dict[str, Any]) -> list[str]:
+    """Every expression of a panel whose target reads the Prometheus data source."""
+    return [t["expr"] for panel in _panels(dash) for t in panel.get("targets", [])
+            if (t.get("datasource") or {}).get("type") == "prometheus"]  # fmt: skip
+
+
+def _words(expr: str) -> list[str]:
+    """The identifiers of a PromQL expression: matcher strings and durations are not names."""
+    return _WORD.findall(re.sub(r'"(?:[^"\\]|\\.)*"', " ", expr))
+
+
+def test_every_referenced_metric_is_a_naming_metric_or_a_known_non_tag_metric(dash):
+    expressions = _prometheus_expressions(dash)
+    assert expressions
+    names = {word for expr in expressions for word in _words(expr)} - NOT_A_METRIC
+    assert names <= NON_TAG_METRICS | TAG_METRICS
+    assert TAG_METRICS <= names
+
+
+def test_the_dashboard_names_its_label_job_datasources_and_files_through_naming(dash):
+    expressions = _prometheus_expressions(dash)
+    assert {label for expr in expressions for label in re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*_app\b", expr)} == {
+        naming.METRIC_APP_LABEL}
+    assert {job for expr in expressions for job in re.findall(r'"([A-Za-z0-9-]+-daemon)"', expr)} == {
+        naming.SCRAPE_JOB}
+    assert dash["uid"] == naming.GRAFANA_DASHBOARD_UID
+    assert {v["current"]["value"] for v in dash["templating"]["list"][:2]} == {
+        naming.grafana_uid("prometheus"), naming.grafana_uid("loki")}
+    assert PROVIDER == posixpath.join(posixpath.dirname(naming.GRAFANA_DIR), naming.GRAFANA_PROVIDER_FILE)
+    assert DASHBOARD == posixpath.join(naming.GRAFANA_DIR, f"{naming.GRAFANA_DASHBOARD_UID}.json")

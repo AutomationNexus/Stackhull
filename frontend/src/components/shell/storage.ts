@@ -2,10 +2,12 @@
    matchMedia. Every browser access sits in its own try/catch, so a blocked or throwing store (private
    mode, an embedded webview, a policy) still renders the defaults — nothing here can break a render. */
 
+import { STORAGE } from '../../lib/naming'
+
 export type Theme = 'dark' | 'light'
 
-const THEME_KEY = 'cs.theme'
-const RAIL_KEY = 'cs.nav'
+const THEME_KEY = STORAGE.theme
+const RAIL_KEY = STORAGE.nav
 
 /** The stored theme; dark is the default and the fallback when storage is unavailable. */
 export function readTheme(): Theme {
