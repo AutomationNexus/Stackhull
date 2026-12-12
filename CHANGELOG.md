@@ -11,6 +11,29 @@ All notable changes to StackHull are documented here. The format follows
 - The authenticator issuer stays `Stackhull`; an authenticator enrolled before a display rename of the
   product keeps its label, with no re-enrolment needed.
 
+## [1.1.1] - 2026-12-12
+
+A follow-up to 1.1.0: the mail DNS plan reads every key a Stalwart 1.x host publishes, the Wizarr
+backup no longer stops the app, and the CI workflows are green again. No migrations or schema
+changes; an installed host needs nothing beyond the update itself.
+
+### Fixed
+
+- The mail DNS plan reads the wrapped DKIM records a Stalwart 1.x host writes. A key whose value
+  spans several lines (the RSA key) was reported as an unexpected entry, so its DNS record was
+  skipped. Parentheses inside a quoted value or a comment no longer merge two records or cut one
+  short, a record whose parenthesis opens on the following line reads in full, and a record still
+  open at the end of the file is refused with its own reason instead of being taken as a malformed
+  entry.
+- Wizarr declares its cache database in the manifest, so its backup takes a hot snapshot instead of
+  stopping the app and copying files.
+
+### Changed
+
+- The two CodeQL steps run the same version again (they had drifted apart, which failed the job for
+  a pull request that bumped only one of them), and the panel shell tests wait for the tab title
+  instead of reading it before the route has settled.
+
 ## [1.1.0] - 2026-12-13
 
 A hardening and truthfulness release: backups, certificates, the edge and background jobs survive a
@@ -459,7 +482,8 @@ Polish found by the 1.0.0 fresh-install smoke test. No migrations, no pin change
   wheel or version): it no longer waits out the full result-poll timeout for a result
   file that a pre-swap refusal never writes.
 
-[Unreleased]: https://github.com/AutomationNexus/StackHull/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/AutomationNexus/StackHull/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/AutomationNexus/StackHull/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/AutomationNexus/StackHull/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/AutomationNexus/StackHull/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/AutomationNexus/StackHull/compare/v1.0.0...v1.0.1

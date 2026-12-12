@@ -4,6 +4,17 @@ The panel and `cs self-update` show the sections between the version you updated
 run. One `## X.Y.Z` heading per release, newest first. The full notes are in the project changelog
 (`CHANGELOG.md`).
 
+## 1.1.1
+
+- Fixed: the mail DNS plan reads the DKIM keys a Stalwart 1.x host publishes when a key's value spans
+  several lines (the RSA key). Parentheses inside a quoted value or a comment no longer merge two
+  records or cut one short, and a record still open at the end of the zone file is refused with its
+  own reason. No action needed; the next DNS reconcile publishes the records the host already holds.
+- Fixed: the Wizarr backup takes a hot snapshot again instead of stopping the app, now that the
+  manifest declares the cache database.
+- Changed: both CodeQL steps run the same version again, and the panel shell tests wait for the tab
+  title.
+
 ## 1.1.0
 
 - Upgrade: one additive migration (a new `runtime_state` table). `cs self-update` rollback restores the database
