@@ -139,10 +139,10 @@ def _zone_records(text: str) -> tuple[list[str], bool]:
     Stalwart wraps a long TXT record in ``(`` ... ``)`` across lines (the RSA ``_domainkey`` entry), so a
     record ends at a newline once no parenthesis is open and no quoted string waits for its end; a ``(`` that
     opens on the next line, or a line that stops right after ``TXT``, keeps the record going. Text after a
-    ``;`` that starts a word is a comment and is dropped wherever it appears, and the parentheses of a
-    wrapped record go with it; a ``;`` inside a word, a comment or a parenthesis inside a quoted value, is
-    an ordinary character. A record left open at the end of the file is reported instead of parsed, so a
-    truncated value is never taken as a key.
+    ``;`` that starts a word (at a line start, after whitespace or after a closing quote) is a comment and
+    is dropped wherever it appears, and the parentheses of a wrapped record go with it; a ``;`` inside a
+    word, a comment or a parenthesis inside a quoted value, is an ordinary character. A record left open
+    at the end of the file is reported instead of parsed, so a truncated value is never taken as a key.
     """
     out: list[str] = []
     buf: list[str] = []
@@ -169,7 +169,7 @@ def _zone_records(text: str) -> tuple[list[str], bool]:
                     in_quote = False
                 prev = ch
                 continue
-            if ch == ";" and prev.isspace():
+            if ch == ";" and (prev.isspace() or prev == '"'):
                 break
             if ch == '"':
                 in_quote = True

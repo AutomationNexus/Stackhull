@@ -311,9 +311,9 @@ def test_zonefile_record_left_open_is_unknown():
 
 
 def test_zonefile_parentheses_inside_a_value_do_not_merge_records():
-    # '(' and ')' between the quotes of one value must not decide where the next record starts
+    # an unmatched '(' between the quotes of one value must not decide where the next record starts
     text = zone_file(
-        f'_dmarc.{Z}. IN TXT "v=DMARC1; p=none (relaxed)"',
+        f'_dmarc.{Z}. IN TXT "v=DMARC1; p=none (relaxed"',
         f's1._domainkey.{Z}. IN TXT "{K1}"',
     )
     assert mail.parse_dkim_zonefile(text, Z) == ok(("s1", K1))
@@ -328,6 +328,17 @@ def test_zonefile_comment_inside_a_wrapped_record_keeps_the_key_whole():
         ")",
     )
     assert mail.parse_dkim_zonefile(text, Z) == ok(("202405r", "v=DKIM1; k=rsa; h=sha256; p=" + "A" * 60))
+
+
+def test_zonefile_comment_glued_to_a_closing_quote_keeps_the_key_whole():
+    # a ';' right after a closing quote starts a comment too, so the ')' inside it never closes the record
+    text = zone_file(
+        f"202405r._domainkey.{Z}. IN TXT (",
+        '  "v=DKIM1; k=rsa; h=sha256; "; note ) here',
+        f'  "p={"A" * 40}"',
+        ")",
+    )
+    assert mail.parse_dkim_zonefile(text, Z) == ok(("202405r", "v=DKIM1; k=rsa; h=sha256; p=" + "A" * 40))
 
 
 def test_zonefile_reads_a_record_whose_parenthesis_opens_on_the_next_line():
