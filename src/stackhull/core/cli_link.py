@@ -16,17 +16,18 @@ import shutil
 import sys
 from pathlib import Path
 
+from stackhull.core import naming
 from stackhull.core.checks import CheckContext, CheckResult, register_check
 
 CHECK = "install.cli_link"
 _OPT = "/opt/stackhull"
-_LINK = "/usr/local/bin/stackhull"
-_TARGET = "/opt/stackhull/current/bin/cs"
+_LINK = f"/usr/local/bin/{naming.LONG_CLI}"
+_TARGET = naming.INSTALL_TARGET
 _STD_DIRS = ("/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin")
 
 
 def _root() -> str:
-    return os.environ.get("CS_INSTALL_ROOT", "")
+    return os.environ.get(naming.env("INSTALL_ROOT"), "")
 
 
 def is_opt_install() -> bool:
@@ -65,7 +66,7 @@ def _provider() -> tuple[str, Path | None]:
     if link.exists() or link.is_symlink():
         return ("ok", link) if _usable(link) else ("broken", link)
     dirs = [root + d for d in _STD_DIRS] + os.environ.get("PATH", "").split(os.pathsep)
-    found = shutil.which("stackhull", path=os.pathsep.join(d for d in dirs if d))
+    found = shutil.which(naming.LONG_CLI, path=os.pathsep.join(d for d in dirs if d))
     return ("ok", Path(found)) if found else ("none", None)
 
 
@@ -79,9 +80,9 @@ def check_cli_link(ctx: CheckContext) -> CheckResult | None:
     if kind == "broken":
         return CheckResult(CHECK, "warn", f"{found} exists but is not a working command (a dangling link, a directory "
                            "or a file that cannot run)",
-                           f"remove {found} by hand, then run: cs doctor --fix {CHECK}")  # fmt: skip
+                           f"remove {found} by hand, then run: {naming.cmd('doctor', '--fix', CHECK)}")  # fmt: skip
     return CheckResult(CHECK, "warn", "no stackhull command is on this host's PATH",
-                       f"cs doctor --fix {CHECK}")  # fmt: skip
+                       naming.cmd("doctor", "--fix", CHECK))  # fmt: skip
 
 
 def fix_cli_link(*, euid: int) -> str:
@@ -99,7 +100,7 @@ def fix_cli_link(*, euid: int) -> str:
     if link.is_symlink() and os.readlink(link) == _TARGET:
         return "already linked"
     if link.exists() or link.is_symlink():
-        raise RuntimeError(f"{_LINK} exists and is not Stackhull's link; it was left alone")
+        raise RuntimeError(f"{_LINK} exists and is not StackHull's link; it was left alone")
     kind, other = _provider()
     if kind == "ok":
         raise RuntimeError(f"{other} already provides stackhull; it was left alone")

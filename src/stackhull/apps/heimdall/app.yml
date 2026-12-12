@@ -16,7 +16,7 @@ containers:
     runs_as: lsio
     web_port: 80
     # the LinuxServer nginx base also serves HTTPS on 443, and php-fpm listens on 127.0.0.1:9000 (nginx's
-    # fastcgi_pass). Both are set in files, not env, so they cannot move: one loopback per namespace (WP-89)
+    # fastcgi_pass). Both are set in files, not env, so they cannot move: one loopback per namespace
     listens: [443, 9000]
     mounts:
       - { kind: config, subpath: config, target: /config }

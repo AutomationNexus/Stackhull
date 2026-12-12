@@ -1,8 +1,8 @@
-"""The certificate swap, the consumer restart fan-out, attach and the safety net (ARCH section 14).
+"""The certificate swap, the consumer restart fan-out, attach and the safety net.
 
 A renewal is only done when the new leaf is *served*: Traefik is pointed at the new version and
 handshaken, ``current`` flips, then every consumer gets its ``on_cert_renew`` hook or a real
-``restart_container`` (RISKS R10: a ``compose up`` with an unchanged file restarts nothing), the
+``restart_container`` (a ``compose up`` with an unchanged file restarts nothing), the
 health gate and a handshake on each of its ``verify_ports``.
 """
 
@@ -104,7 +104,7 @@ def validate_consumers(rt: Any, ids: Any) -> None:
             raise ValueError(f"{app_id}: unknown app") from None
         if "certs" not in m.capabilities:
             raise ValueError(f"{app_id} does not use certificates")
-    # WP-189: a row a failed issue left 'failed' still serves its valid production version ('pending' never does)
+    # a row a failed issue left 'failed' still serves its valid production version ('pending' never does)
     if ids and not any(r["status"] == "active" or (r["status"] == "failed" and serving(r)) for r in cert_rows(rt)):
         raise ValueError("issue a certificate first: no certificate is active")
 
@@ -184,8 +184,8 @@ def _running(rt: Any, m: AppManifest) -> bool:
 def _bridge_ip(rt: Any, m: AppManifest, port: int) -> tuple[str, int]:
     """Return the bridge address and port that serve ``port`` as the app runs now.
 
-    A VPN member has no bridge address: it listens on its gluetun's, as the health probe finds it (ADR-074),
-    and on ``cs-vpn`` a main port may have moved (ADR-077).
+    A VPN member has no bridge address: it listens on its gluetun's, as the health probe finds it,
+    and on ``cs-vpn`` a main port may have moved.
     """
     for key in _mount_keys(m):
         c = m.all_containers[key]
@@ -203,7 +203,7 @@ def _bridge_ip(rt: Any, m: AppManifest, port: int) -> tuple[str, int]:
 
 
 def _passthrough(rt: Any, m: AppManifest, port: int) -> Any:
-    """Return the ``tls: passthrough`` + PROXY v2 route to ``port``, or None (WP-22b)."""
+    """Return the ``tls: passthrough`` + PROXY v2 route to ``port``, or None."""
     named = rt.settings.edge.tcp_entrypoints
     return next((r for r in m.routes.tcp if r.port == port and r.tls == "passthrough"
                  and r.proxy_protocol == 2 and r.entrypoint in named), None)  # fmt: skip
@@ -223,7 +223,7 @@ def _endpoint(rt: Any, m: AppManifest, port: int) -> tuple[str, int, str]:
 
 
 def _emit(ctx: Any, event: str, **fields: Any) -> None:
-    """Record and send an event through the notify seam (WP-33 call-site form)."""
+    """Record and send an event through the notify seam."""
     ctx.emitted.add(event)
     try:
         emit(event, job_id=ctx.job_id, **fields)
@@ -289,7 +289,7 @@ def _renew_step(ctx: Any, name: str, m: AppManifest, info: CertInfo, mode: str) 
 
 
 def _unlocked(ctx: Any, app_id: str, enabled: bool) -> bool:
-    """Say whether ``app_id`` is a consumer this swap does not hold ``app:<id>`` for (WP-350).
+    """Say whether ``app_id`` is a consumer this swap does not hold ``app:<id>`` for.
 
     An install takes ``network`` and its own app lock but not ``edge``, so it can attach a consumer after the swap
     resolved its lock set. That app is skipped (the install's own attach covers it) rather than restarted mid-install.
@@ -365,9 +365,9 @@ def locks(rt: Any) -> list[str]:
 
 @contextmanager
 def locked(ctx: Any, extra: tuple[str, ...] = ()) -> Iterator[None]:
-    """Take the edge and every consumer in one cancellable wait that is released on failure (WP-02 orders them).
+    """Take the edge and every consumer in one cancellable wait that is released on failure.
 
-    WP-350: the consumer set is read before the wait and an install (which does not take ``edge``) can add one
+    the consumer set is read before the wait and an install (which does not take ``edge``) can add one
     meanwhile, so it is re-read under the locks; a consumer that appeared releases everything and retries, at most
     ``LOCK_ATTEMPTS`` rounds, then the swap is refused (nothing is touched).
     """
@@ -388,7 +388,7 @@ def run(ctx: Any, name: str, fullchain: bytes, key: bytes, names: tuple[str, ...
     from stackhull.certs import tlsa_keys
 
     store = CertStore(ctx.runtime)
-    try:  # WP-201: never a key that no published TLSA pins into Stalwart
+    try:  # never a key that no published TLSA pins into Stalwart
         tlsa_keys.check_swap(ctx.runtime, name, key)
     except tlsa_keys.TlsaHold as hold:
         raise SwapError(str(hold)) from None
@@ -616,7 +616,7 @@ def register_schedule(scheduler: Any) -> None:
 
 
 def _safety_net_job(ctx: Any, params: dict[str, Any] | None = None) -> None:
-    """``safety_net`` under the swap's locks, the consumer set verified once they are held (WP-350)."""
+    """``safety_net`` under the swap's locks, the consumer set verified once they are held."""
     ok, _ = ctx.run_locked(lambda: locks(ctx.runtime), lambda: safety_net(ctx, params), label="cert safety net")
     if not ok:
         raise SwapError("the certificate consumers kept changing; nothing was repaired, the next run retries")

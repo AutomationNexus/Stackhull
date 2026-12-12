@@ -1,4 +1,4 @@
-"""WP-08b: redeploy, a real restart verified by StartedAt, start and stop."""
+"""Redeploy, a real restart verified by StartedAt, start and stop."""
 
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ def test_unchanged_redeploy_does_nothing(rt):
 
 
 def test_an_unchanged_redeploy_seeds_a_missing_baseline_without_restarting(rt):
-    """WP-353: the no-op branch restores a deleted baseline and still logs "no changes"."""
+    """The no-op branch restores a deleted baseline and still logs "no changes"."""
     dep = records.active_deployment(rt.db, "web")
     with rt.db.transaction() as conn:
         conn.execute("DELETE FROM deployment_files WHERE deployment_id = ?", (dep.id,))

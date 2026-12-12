@@ -1,4 +1,4 @@
-"""WP-08b: the storage.ownership job kind and the app-dirs provider binding."""
+"""The storage.ownership job kind and the app-dirs provider binding."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def test_register_providers_binds_installed_puid_apps(life, monkeypatch):
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="needs Linux dir_fd")
 def test_the_job_never_chowns_a_managed_secret_render(rt, tmp_path, monkeypatch):
-    """WP-74: the real walk under the job skips a 0:<pgid> 0640 render and fixes its siblings."""
+    """The real walk under the job skips a 0:<pgid> 0640 render and fixes its siblings."""
     root = tmp_path / "CrossSeed"
     (root / "config").mkdir(parents=True)
     js = root / "config" / "config.js"

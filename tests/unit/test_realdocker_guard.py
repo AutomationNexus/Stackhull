@@ -1,4 +1,4 @@
-"""The real-Docker suite's guard skips cleanly when ``DOCKER_REAL`` is not set (WP-296).
+"""The real-Docker suite's guard skips cleanly when ``DOCKER_REAL`` is not set.
 
 The suite itself lives in ``tests/realdocker/`` and needs a daemon; the normal gate must keep collecting it but
 never run it. This test loads the guard by path (it must stay importable without pytest or the package) and

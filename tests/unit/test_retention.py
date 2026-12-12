@@ -1,6 +1,6 @@
-"""Retention (WP-341): every table classified, the nightly prune, the orphan sweep and the WAL bound.
+"""Retention: every table classified, the nightly prune, the orphan sweep and the WAL bound.
 
-These tests are written to fail on the code before WP-341: there is no registry, no ``retention.run``,
+These tests are written to fail on the code before retention existed: there is no registry, no ``retention.run``,
 no orphan sweep and no checkpoint.
 """
 

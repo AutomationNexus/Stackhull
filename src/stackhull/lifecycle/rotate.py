@@ -1,4 +1,4 @@
-"""Rotate or re-harvest one app secret (WP-34a2, LINKS section 3).
+"""Rotate or re-harvest one app secret.
 
 A rotation never stores the new value before the app proves healthy with it: the hook gets it as a
 pending value and the stack is written from an overlay of the store. On a failed gate the old value
@@ -124,10 +124,10 @@ def has_rotate_hook(rt: Any, app_id: str) -> bool:
 
 
 def rotatable(spec: Any, hook: bool = False) -> bool:
-    """Say whether Stackhull can rotate ``spec`` itself (a generated, non-derived, non-install-input secret).
+    """Say whether StackHull can rotate ``spec`` itself (a generated, non-derived, non-install-input secret).
 
     ``hook``: the app ships a ``rotate`` hook (``has_rotate_hook``). A ``harvest: none`` secret is then rotatable
-    only when its manifest entry says ``rotatable: true`` *explicitly* (#31): Stackhull never places that value in
+    only when its manifest entry says ``rotatable: true`` *explicitly* (#31): StackHull never places that value in
     the app's own copy (an ``env`` mapping does not show the app reads a changed value after its first start), so
     only the hook carries it there, and one that handles only some names must not make every unset default look
     rotatable.
@@ -171,7 +171,7 @@ def _rendered(m: Any, name: str, result: RenderResult) -> tuple[bool, bool]:
 
     A ``derived`` secret made from ``name`` (a hash) carries it too: the render re-derives it from the new value.
     Read from the render, not from what its write changed: the rotation's render may also rewrite ``.env`` or a
-    file for reasons of its own (a newer Stackhull renders differently), which the restore's render then finds done.
+    file for reasons of its own (a newer StackHull renders differently), which the restore's render then finds done.
     A template whose file a hook owns (``.hook-files``) is rendered but never written; it still counts, the safe side:
     at worst a value the file no longer holds is kept, unconfirmed, and checked again.
     """

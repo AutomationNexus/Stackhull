@@ -1,4 +1,4 @@
-"""Builders for the WP-25 update tests: an installed fixture app, a fake registry, a scripted health gate."""
+"""Builders for the update tests: an installed fixture app, a fake registry, a scripted health gate."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class FakeRegistry:
 
     def __init__(self):
         self.answers = {"example.com/web:1": NEW, "example.com/db:1": SIDE_OLD}
-        self.tags: dict[str, list[str]] = {}  # repo -> the tag listing (the version check, WP-207)
+        self.tags: dict[str, list[str]] = {}  # repo -> the tag listing (the version check)
 
     def head_manifest(self, ref):
         if isinstance(answer := self.answers[ref], Exception):
@@ -80,7 +80,7 @@ def upd(request, life, tmp_path, monkeypatch):
 
     Parametrize indirectly to change the manifest: ``True`` adds the sidecar, or a dict with
     ``sidecar``/``snapshot`` keys (``snapshot`` is appended as the manifest's ``snapshot:`` block).
-    An ``update`` key (WP-208) pins main to ``1.2.3`` with that ``update:`` block; ``tags`` is the listing
+    An ``update`` key pins main to ``1.2.3`` with that ``update:`` block; ``tags`` is the listing
     the first check sees (default ``1.2.3``, ``1.2.4``).
     """
     server, port = serve()
@@ -106,7 +106,7 @@ def upd(request, life, tmp_path, monkeypatch):
         new = '    tag: "1.2.3"\n    update: ' + block + '\n'
         app_yml.write_text(text.replace('    tag: "1"\n', new, 1), encoding="utf-8")
         rt.registry = Registry.load(tmp_path / "apps")
-    if followers := opts.get("follows"):  # WP-271: sidecars that run the server's release (``True`` = ``ml``)
+    if followers := opts.get("follows"):  # sidecars that run the server's release (``True`` = ``ml``)
         base = {"scheme": "semver", "series": r"^\d+\.\d+\.\d+$"}
         sides = {name: {"image": f"example.com/{name}", "tag": "1.2.3", "runs_as": "image", "follows": "main",
                         "update": {**base, **(opts.get("follow_update") or {})}}  # fmt: skip

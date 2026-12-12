@@ -1,4 +1,4 @@
-"""WP-349b: the ``updates.ceiling`` doctor check."""
+"""The ``updates.ceiling`` doctor check."""
 
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -66,8 +66,8 @@ def test_ok_with_an_untested_offer_and_the_days_it_has_waited(db):
     put(db, **untested(10))
     r = cc.check_updates_ceiling(ctx(db))
     assert r.status == "ok"
-    assert "grafana: 13.4.0 is not yet validated by Stackhull, waiting 10 days" in r.summary
-    assert "update Stackhull first" in r.summary
+    assert "grafana: 13.4.0 is not yet validated by StackHull, waiting 10 days" in r.summary
+    assert "update StackHull first" in r.summary
 
 
 def test_ok_when_the_running_release_is_above_the_ceiling(db):

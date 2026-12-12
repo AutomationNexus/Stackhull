@@ -1,4 +1,4 @@
-"""WP-259: alloy's pipeline per linked ``log-store`` provider (LINKS section 2), through the real link engine.
+"""Alloy's pipeline per linked ``log-store`` provider, through the real link engine.
 
 The relabel rules are not only matched as text: ``_relabel`` applies them to made-up Docker targets with the
 semantics Prometheus documents (the regex is anchored, ``drop`` removes the target, ``labelkeep`` keeps the labels
@@ -114,7 +114,7 @@ def target(app, service, name=None):
 
 
 def legacy_target(app, service, name=None):
-    """The same target on a container the predecessor rendered (adoption, WP-3): its labels are immutable."""
+    """The same target on a container the predecessor rendered (adoption): its labels are immutable."""
     t = target(app, service, name)
     return {k.replace("label_io_stackhull_", "label_io_cognitivesystems_", 1) if k.startswith(
         "__meta_docker_container_label_io_stackhull_") else k: v for k, v in t.items()}  # fmt: skip
@@ -174,7 +174,7 @@ def test_the_pipeline_reads_only_cs_containers_through_the_proxy(env):
     link(env)
     text = env.text()
     discovery = re.search(r'discovery\.docker "cs" \{\n(.*?)\n\}\n', text, re.S).group(1)
-    assert re.search(r'name\s+=\s+"label"', discovery) is None  # one label filter cannot accept two namespaces (WP-3)
+    assert re.search(r'name\s+=\s+"label"', discovery) is None  # one label filter cannot accept two namespaces
     assert shipped(text, target("sonarr", "sonarr")) is not None
     unlabelled = {k: v for k, v in target("sonarr", "sonarr").items() if "managed" not in k}
     assert shipped(text, unlabelled) is None  # a container neither namespace marks is never read
@@ -182,7 +182,7 @@ def test_the_pipeline_reads_only_cs_containers_through_the_proxy(env):
 
 
 def test_a_container_still_carrying_the_predecessors_labels_is_read_the_same(env):
-    """WP-3: adopted containers keep the old labels until a redeploy, so both namespaces must ship a line."""
+    """Adopted containers keep the old labels until a redeploy, so both namespaces must ship a line."""
     link(env)
     labels = shipped(env.text(), legacy_target("sonarr", "sonarr"))
     assert labels == {"container": "cs-sonarr", "app": "sonarr", "service": "sonarr", "stream": "stdout"}
@@ -225,7 +225,7 @@ def test_loki_is_never_read_so_its_own_lines_cannot_feed_it(env):
 
 
 def test_a_legacy_loki_or_docker_api_proxy_is_never_read_either(env):
-    """WP-3: the drops read both namespaces, so an adopted Loki or proxy cannot feed the panel."""
+    """The drops read both namespaces, so an adopted Loki or proxy cannot feed the panel."""
     link(env)
     assert shipped(env.text(), legacy_target("loki", "loki")) is None
     assert shipped(env.text(), legacy_target("loki", "loki-sidecar")) is None

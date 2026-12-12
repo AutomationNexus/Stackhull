@@ -1,4 +1,4 @@
-// EmptyState (WP-51b): a heading, one explanation line and an optional action.
+// EmptyState: a heading, one explanation line and an optional action.
 import type { ReactNode } from 'react'
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {

@@ -1,20 +1,20 @@
 # DNS management (Cloudflare)
 
-Stackhull can keep your Cloudflare zone in step with the host: the records for the panel, the apps you
+StackHull can keep your Cloudflare zone in step with the host: the records for the panel, the apps you
 publish, the mail server and a few extras. It is **off by default**. This page uses `example.com`, the
 documentation prefix `2001:db8::/32` and RFC 1918 addresses such as `192.168.1.10` as examples.
 
-## What Stackhull manages, and what it never touches
+## What StackHull manages, and what it never touches
 
-Stackhull manages only records it **owns**. Ownership is a tag in the record's Cloudflare comment
+StackHull manages only records it **owns**. Ownership is a tag in the record's Cloudflare comment
 (`managed by Stackhull [<source>]`). A record without that tag is **foreign**:
 
-- Stackhull never edits, re-tags or deletes a foreign record on its own. A foreign record that blocks a wanted one
+- StackHull never edits, re-tags or deletes a foreign record on its own. A foreign record that blocks a wanted one
   (for example a different A at the same name) is listed, and *adopting* it is a review item you approve.
-- Stackhull never turns proxying on: it creates a record DNS-only (orange cloud off) and, when it updates a
+- StackHull never turns proxying on: it creates a record DNS-only (orange cloud off) and, when it updates a
   record you already proxied, it keeps the live proxying setting as it is rather than switching it off. It never
   touches NS, SOA or the zone's settings, and never deletes a record it does not own.
-- A record Stackhull owns that is no longer wanted is a **delete in review**, never automatic. A DKIM key is only
+- A record StackHull owns that is no longer wanted is a **delete in review**, never automatic. A DKIM key is only
   listed (remove it by hand after checking).
 - The sources: the panel and each published app (A/AAAA), manual rows, the mail set, CAA and TLSA.
 
@@ -27,21 +27,21 @@ The tag is read with the product name spelled either `Stackhull` or `StackHull` 
 - **AAAA** comes from the host's global IPv6 (for example `2001:db8::10`). Docker bridges are ignored.
 - **A** is published only when the *inside forward check* proved that the NAT forwards the port to this host.
   The public IPv4 is learned from outside; it is cached and marked stale when the last fetch failed. With no
-  proof, a live Stackhull A is kept as it is and nothing is created or deleted. `cs dns status` and Settings, DNS show
+  proof, a live StackHull A is kept as it is and nothing is created or deleted. `cs dns status` and Settings, DNS show
   the proof per port: `ok`, `no` or `unknown`.
 - A stale or wrong IPv4 is guarded: an A is never moved to an address the proof does not support
   (doctor `dns.v4_unproven`).
 
 ## Modes
 
-| Mode | What Stackhull does |
+| Mode | What StackHull does |
 |---|---|
 | `off` | No Cloudflare call at all: no scheduled or triggered run, no write and no read. `cs dns verify`, `cs dns plan --fresh` and `cs dns import` (and the page's token check, preview and import) answer "DNS management is off: switch it to review first"; the doctor's `dns.token_scope` says the token is not checked. `cs dns plan` still shows the last stored plan. |
 | `review` | Plans on a schedule and queues every change for you. Writes nothing. |
 | `auto` | Applies the automatic changes (create, update of its own records). Deletes, adopts and anything touching a foreign record still wait for review. |
 
 Every apply is guarded: a write cap per run (`dns.write_cap`, default 20; a restore past the cap needs
-`--force`), a backup of the Stackhull records before each apply, and no apply while the plan is unsafe. Applying
+`--force`), a backup of the StackHull records before each apply, and no apply while the plan is unsafe. Applying
 queued review items takes a backup first, checks each item against the live record and skips it if the record
 changed since review; nothing in the queue applies without an explicit approval.
 
@@ -77,7 +77,7 @@ Doctor `dns.token_scope` verifies it and reports a 403 on a write (DNS:Edit miss
 ## First enable: review, import, accept, approve, auto
 
 1. Set the domain (Settings, Domain) and store the token.
-2. Set the mode to **review** (while it is `off`, Stackhull makes no Cloudflare call, so `cs dns verify` and the
+2. Set the mode to **review** (while it is `off`, StackHull makes no Cloudflare call, so `cs dns verify` and the
    import refuse), check the token with `cs dns verify`, then `cs dns run`. Read the plan (`cs dns plan`, or Settings, DNS, Records;
    "Show records already in sync" lists what already matches).
 3. **Import**: `cs dns import` reads the zone and suggests manual rows for records you already have (a NAS, a
@@ -91,7 +91,7 @@ Doctor `dns.token_scope` verifies it and reports a 403 on a write (DNS:Edit miss
 A manual row (`cs dns manual add`, or Settings, DNS, Manual) is named relative to the zone (`nas`, or `@` for
 the apex):
 
-- **host**: an IPv6 *suffix* such as `::20`. Stackhull joins it to the host's current /64, so a prefix change moves
+- **host**: an IPv6 *suffix* such as `::20`. StackHull joins it to the host's current /64, so a prefix change moves
   the record with it. The A is `nat` (the public IPv4, only while proven), `none`, or a fixed IPv4. An optional
   **LAN address** (for example `192.168.1.20`) feeds the LAN rewrites below.
 - **cname, txt, mx, srv, caa**: a fixed value (`srv`: `<weight> <port> <target>` plus a priority; `caa`:
@@ -100,7 +100,7 @@ the apex):
 
 ## The review queue
 
-Everything Stackhull will not do by itself waits in the queue (Settings, DNS, Review; `cs dns pending`): deletes,
+Everything StackHull will not do by itself waits in the queue (Settings, DNS, Review; `cs dns pending`): deletes,
 adopts and changes that touch a foreign record. A queued item is tied to the exact live record, so an approval
 never moves to a record that changed since. Approving in the panel needs a recent re-auth; the CLI on the host does not ask for one. Doctor `dns.pending_review`
 counts the waiting items.
@@ -141,38 +141,38 @@ Run `--apply` only when you mean it: it writes your zone.
 
 ## Backups and restore
 
-Before each apply Stackhull stores a snapshot of its own records (the newest 20 are kept). List them with
+Before each apply StackHull stores a snapshot of its own records (the newest 20 are kept). List them with
 `cs dns backups`; restore with `cs dns restore <id>` (re-auth; past the write cap it needs `--force`). A
-restore puts back Stackhull-owned records only, and it never deletes a DKIM record or a TLSA pin that an approval could
+restore puts back StackHull-owned records only, and it never deletes a DKIM record or a TLSA pin that an approval could
 not delete either (those are skipped, with the reason in the log).
 
 ## Mail: DKIM, MTA-STS, PTR
 
-With Stalwart installed, Stackhull publishes the mail set on `mail.<zone>`: MX, SPF, DMARC, TLS-RPT, the MTA-STS TXT
+With Stalwart installed, StackHull publishes the mail set on `mail.<zone>`: MX, SPF, DMARC, TLS-RPT, the MTA-STS TXT
 and the DKIM selectors, plus the SRV and autoconfig CNAMEs.
 
 - **DKIM** keys are read from Stalwart. While the read is unknown, DKIM records are neither created nor
   deleted. A selector Stalwart no longer serves is only listed.
-  On Stalwart 1.x there is no `config.toml` to read: Stackhull takes the DKIM TXT records from the domain's
+  On Stalwart 1.x there is no `config.toml` to read: StackHull takes the DKIM TXT records from the domain's
   generated DNS zone file (JMAP `dnsZoneFile`), keeping the same selectors across the upgrade, so the
   published records stay valid.
 - **MTA-STS** starts in `testing` (`dns.mta_sts_mode`); switch to `enforce` once the reports look clean.
 - **While `mail.<zone>` has no address** in a run, the whole `mail` family is kept as it is.
 - **PTR** (reverse DNS) is set at your hosting provider, not in Cloudflare. It must name `mail.<zone>`; doctor
-  `dns.ptr` warns when it does not. Stackhull cannot set it.
+  `dns.ptr` warns when it does not. StackHull cannot set it.
 
 ## CAA, DNSSEC and TLSA
 
 - **CAA** (`dns.caa`, on by default) allows only Let's Encrypt to issue for the zone, with an `iodef` report
   address (`dns.report_address`).
-- **DNSSEC** is turned on in Cloudflare (Zone, DNSSEC); you then add the DS record at your registrar. Stackhull never
+- **DNSSEC** is turned on in Cloudflare (Zone, DNSSEC); you then add the DS record at your registrar. StackHull never
   changes it. The DNS page shows the state Cloudflare reports; doctor `dns.dnssec` validates it **live** by asking
   a public validating resolver to check the chain from your registrar's DS down to the zone's DNSKEY (the AD bit).
   A zone signed in Cloudflare whose DS is missing or stale at the registrar therefore fails even though Cloudflare
   shows it signed. When the probe cannot reach a resolver (no outbound UDP/TCP 53), doctor falls back to the cached
   Cloudflare fact.
 - **TLSA / DANE** for SMTP (`dns.tlsa`, off by default) publishes `3 1 1` pins at `_25._tcp.mail.<zone>`. It
-  is published only while DNSSEC is `active` and Stalwart serves a Stackhull certificate. While the DNSSEC state is
+  is published only while DNSSEC is `active` and Stalwart serves a StackHull certificate. While the DNSSEC state is
   unknown, the live pins are kept as they are. Doctor `dns.tlsa` asks the public resolvers what the zone actually
   serves, independently of Cloudflare, and requires a pin for the served mail key **and** the published
   next-rotation pin; a pin set that only the manager believes in is not enough.
@@ -186,11 +186,11 @@ and the DKIM selectors, plus the SRV and autoconfig CNAMEs.
 ## LAN rewrites
 
 `dns.lan_rewrites` is **off by default** (Settings, DNS, "LAN rewrites"). With AdGuard Home installed and the
-setting on, Stackhull makes LAN clients reach a name at its LAN address (for example `192.168.1.10`) without a hairpin
+setting on, StackHull makes LAN clients reach a name at its LAN address (for example `192.168.1.10`) without a hairpin
 through the router.
 
 A plain AdGuard DNS rewrite answers every client, including remote DoT, DoQ and DoH users, who would be handed
-a private address they cannot reach. So Stackhull writes AdGuard **user rules** scoped to the host's LAN instead:
+a private address they cannot reach. So StackHull writes AdGuard **user rules** scoped to the host's LAN instead:
 
 ```
 |app.example.com^$dnsrewrite=NOERROR;A;192.168.1.10,client=192.168.1.0/24
@@ -203,16 +203,16 @@ rule for the apex would answer the whole zone.
 The `client` modifier lists the host's LAN IPv4 network (from its default-route interface) and, when the host
 has one, its ULA IPv6 network, separated by `|`. A remote client keeps the public answer. The `AAAA` rule is
 needed: a `$dnsrewrite` for `A` alone makes AdGuard answer `AAAA` empty for the name. If the host's LAN subnet is
-unknown Stackhull writes nothing (doctor `dns.lan_rewrites` warns).
+unknown StackHull writes nothing (doctor `dns.lan_rewrites` warns).
 
-Stackhull keeps its rules between the comment lines `! Stackhull-BEGIN lan-rewrites ...` and `! Stackhull-END lan-rewrites`. It reads
+StackHull keeps its rules between the comment lines `! Stackhull-BEGIN lan-rewrites ...` and `! Stackhull-END lan-rewrites`. It reads
 your user rules, swaps only that block and writes the rest back unchanged; do not edit inside the markers and keep
-both lines (a missing marker makes Stackhull refuse to write). A plain rewrite of your own at the same name is a
+both lines (a missing marker makes StackHull refuse to write). A plain rewrite of your own at the same name is a
 conflict (AdGuard applies plain rewrites first) and is not changed. The wildcard `*.example.com` is never
 rewritten.
 
 Upgrading: a stored `dns.lan_rewrites: true` stays on (the settings store cannot tell a stored default from a
-choice), but the first run deletes the plain rewrites older versions created (only those Stackhull owns) and writes the
+choice), but the first run deletes the plain rewrites older versions created (only those StackHull owns) and writes the
 scoped rules instead. Turning the setting off, or the mode to `off`, removes the block on the next run. No
 Cloudflare call is made for this.
 
@@ -228,7 +228,7 @@ Cloudflare call is made for this.
 | `dns.ptr` | The reverse DNS of the mail host is not `mail.<zone>`. Set it at your provider. |
 | `dns.dnssec` | Live probe: the zone does not validate (no AD bit; usually the DS at the registrar is missing or stale), validation fails outright (fail), or the zone is unsigned while TLSA is on (warn; TLSA stays unpublished). Falls back to the cached Cloudflare fact when no resolver answers. |
 | `dns.tlsa` | Live probe of `_25._tcp.mail.<zone>`: no served pin matches the served mail key (fail), the record is absent or invalid (fail), the next rotation pin is not published (warn), or a key change is held (warn). See the rollover above. |
-| `dns.lan_rewrites` | Unscoped legacy rewrites from Stackhull still exist (the next run removes them), the LAN subnet is unknown, the rules are not in sync, or a foreign rewrite conflicts. |
+| `dns.lan_rewrites` | Unscoped legacy rewrites from StackHull still exist (the next run removes them), the LAN subnet is unknown, the rules are not in sync, or a foreign rewrite conflicts. |
 | `dns.mail` | A mail record does not follow Stalwart (a DKIM read failed, MTA-STS not served). |
 | `dns.old_zone` | A domain change left a zone behind that may still hold StackHull records (warn; silent while DNS is `off`). List them with `cs dns old-zone`, remove what you no longer want in Cloudflare, then `cs dns old-zone --forget`. |
 

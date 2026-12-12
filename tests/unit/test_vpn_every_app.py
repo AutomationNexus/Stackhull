@@ -1,8 +1,8 @@
-"""WP-84a: a VPN for every app that can take one (ADR-077).
+"""A VPN for every app that can take one.
 
 Fixed alternate ports on the shared VPN, gluetun's listeners moved off a member's reserved port,
-the refusal reasons, custom apps, the WP-18 binds of a moved member and Plex's remote-access preferences.
-The shared tunnel is the only VPN mode (D22): an old per-app ("own") group renders as a member.
+the refusal reasons, custom apps, the binds of a moved member and Plex's remote-access preferences.
+The shared tunnel is the only VPN mode: an old per-app ("own") group renders as a member.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ EXCLUDED = {
     "rustdesk": "Remote RustDesk clients connect straight to its ports 21115-21117; behind a VPN its replies would leave through the tunnel.",
 }
 LISTENERS = ("HTTP_CONTROL_SERVER_ADDRESS", "HEALTH_SERVER_ADDRESS")
-INNER = ("10.98.7.0/24", "fd00:1:2:3::/80")  # the stored subnets of a sidecar network (ADR-079); documentation-style
+INNER = ("10.98.7.0/24", "fd00:1:2:3::/80")  # the stored subnets of a sidecar network; documentation-style
 
 
 def manifest(app_id):
@@ -85,7 +85,7 @@ def tunnel(*members):
 
 @pytest.mark.parametrize("app_id", ENABLED)
 def test_a_newly_enabled_app_joins_the_shared_tunnel(app_id):
-    for group in (SHARED, WG):  # WG: an old own group, coerced on read (D22)
+    for group in (SHARED, WG):  # WG: an old own group, coerced on read
         svcs = services(render(app_id, group, exposure=exposure_of(app_id)))
         assert svcs[app_id]["network_mode"] == f"container:{vpn.SHARED_CONTAINER}"
         assert f"{app_id}-{vpn.GLUETUN}" not in svcs
@@ -121,7 +121,7 @@ def test_a_manifest_cannot_both_take_a_vpn_and_give_a_reason(tmp_path):
 def test_the_alternate_port_applies_whenever_the_vpn_is_on():
     m = manifest("vaultwarden")
     assert vpn.moves(m, {}) == {} and vpn.moves(m, {"vpn": {"enabled": False}}) == {} and vpn.effective(m, {}) is m
-    assert vpn.moves(m, {"vpn": WG}) == {8080: 8090}  # an old own group is on the shared tunnel too (D22)
+    assert vpn.moves(m, {"vpn": WG}) == {8080: 8090}  # an old own group is on the shared tunnel too
     off = services(render("vaultwarden", {"enabled": False}, exposure="domain"))["vaultwarden"]
     assert off["environment"]["ROCKET_PORT"] == "8080"
     shared = services(render("vaultwarden", SHARED, exposure="domain"))["vaultwarden"]
@@ -164,7 +164,7 @@ def test_the_shared_member_set_has_no_clash():
     gluetun = vpn.MOVED_PORTS | {vpn.DNS_PORT}
     assert all(not (ports & gluetun) for ports in members.values()), members  # 53 and the moved listeners
     pairs = [(a, b, members[a] & members[b]) for a, b in combinations(sorted(members), 2) if members[a] & members[b]]
-    # WP-86: firefox moves off chrome's Selkies ports and display, paperless off portainer's 8000. WP-89: portainer
+    # firefox moves off chrome's Selkies ports and display, paperless off portainer's 8000. Portainer
     # moves off 9000, but heimdall's and snappymail's php-fpm both hold it and neither can move, so that pair clashes
     assert pairs == [("heimdall", "snappymail", {9000})], pairs
     assert not vpn.MOVED_PORTS & vpn.RESERVED_PORTS and vpn.DNS_PORT not in vpn.MOVED_PORTS
@@ -191,7 +191,7 @@ def test_a_reserved_port_member_moves_gluetuns_listeners(app_id, moved):
     m = manifest(app_id)
     assert vpn.moves_listeners(vpn.main_ports(m, shared=False))  # both hold 8000 or 9999 off the VPN
     env = tunnel(member(app_id))["services"][vpn.SHARED_SERVICE]["environment"]
-    # paperless has moved to 8010 on cs-vpn (WP-86) and moves nothing; stash keeps 9999 and moves them
+    # paperless has moved to 8010 on cs-vpn and moves nothing; stash keeps 9999 and moves them
     assert ({k: env.get(k) for k in LISTENERS} == vpn.MOVED_LISTENERS) is moved
 
 
@@ -225,7 +225,7 @@ def test_a_port_on_a_moved_listener_or_53_is_refused(tmp_path):
 def test_todays_vpn_apps_render_unchanged(app_id):
     shared = render(app_id, SHARED, exposure=exposure_of(app_id)).compose_yaml
     compare(f"{app_id}-vpn-shared-unchanged", shared)
-    assert render(app_id, WG, exposure=exposure_of(app_id)).compose_yaml == shared  # D22: own renders as shared
+    assert render(app_id, WG, exposure=exposure_of(app_id)).compose_yaml == shared  # own renders as shared
 
 
 def test_todays_shared_tunnel_renders_unchanged():
@@ -236,21 +236,21 @@ def test_todays_shared_tunnel_renders_unchanged():
 
 def test_the_new_goldens():
     compare("firefox-vpn-shared", render("firefox", SHARED, exposure="domain").compose_yaml)
-    compare("paperless-vpn-shared", render("paperless", SHARED, exposure="domain").compose_yaml)  # WP-86
-    compare("trawl-vpn-shared", render("trawl", SHARED, exposure=exposure_of("trawl")).compose_yaml)  # WP-150
+    compare("paperless-vpn-shared", render("paperless", SHARED, exposure="domain").compose_yaml)
+    compare("trawl-vpn-shared", render("trawl", SHARED, exposure=exposure_of("trawl")).compose_yaml)
     members = [member("qbittorrent"), member("vaultwarden"), member("paperless")]
     compare("vpn-shared-moved", render_shared_vpn(TUNNEL, members, Settings.model_validate(SETTINGS), KEY).compose_yaml)
 
 
-# --- WP-18 binds on a member -------------------------------------------------------------------------------
+# --- binds on a member -------------------------------------------------------------------------------
 
 
 def test_a_bind_on_a_member_is_published_on_the_tunnel_and_follows_the_moved_port():
     binds = {"network": {"binds": [{"container_port": 8080, "proto": "tcp", "host_port": 18080, "family": "v4"}]}}
-    for where, legacy in (("lan", False), ("internal", True)):  # a grandfathered internal member keeps it (D49)
+    for where, legacy in (("lan", False), ("internal", True)):  # a grandfathered internal member keeps it
         g = tunnel(member("vaultwarden", binds, where, legacy=legacy))["services"][vpn.SHARED_SERVICE]
         assert [(p["target"], p["published"]) for p in g["ports"]] == [(8090, "18080")]
-    # WP-323a (D52): an internal member publishes nothing on the tunnel
+    # an internal member publishes nothing on the tunnel
     assert "ports" not in tunnel(member("vaultwarden", binds, "internal"))["services"][vpn.SHARED_SERVICE]
     lan = tunnel(member("vaultwarden", None, "lan"))["services"][vpn.SHARED_SERVICE]
     assert {(p["target"], p["published"]) for p in lan["ports"]} == {(8090, "8080")}  # the lan port keeps its number
@@ -358,9 +358,9 @@ def test_render_app_uses_the_moved_ports():
     assert env["PORT"] == "8196"
 
 
-# --- WP-150: sidecars of a VPN app get no direct egress (ADR-079) ---------------------------------------------
+# --- sidecars of a VPN app get no direct egress ---------------------------------------------
 
-# WP-267: the exporters are sidecars too, but they never join the app's VPN sidecar network, so these WP-150
+# the exporters are sidecars too, but they never join the app's VPN sidecar network, so these
 # rules are scoped to the sidecars that do (paperless, trawl).
 WITH_SIDECARS = sorted(m.id for m in Registry.load().all() if "vpn" in m.capabilities and m.vpn_sidecars)
 
@@ -383,12 +383,12 @@ def test_no_sidecar_has_a_gateway_network_or_a_published_port(app_id, group):
     internal = {n for n, d in doc["networks"].items() if d.get("internal")}
     assert all(set(sc["networks"]) <= internal for k, sc in doc["services"].items()
                if k.startswith(f"{app_id}-") and k.removeprefix(f"{app_id}-") in manifest(app_id).sidecars)  # fmt: skip
-    assert f"{app_id}-{vpn.GLUETUN}" not in doc["services"]  # cs-vpn-gluetun joins the network instead (D22)
+    assert f"{app_id}-{vpn.GLUETUN}" not in doc["services"]  # cs-vpn-gluetun joins the network instead
 
 
 @pytest.mark.parametrize("app_id", WITH_SIDECARS)
 def test_no_sidecar_subnet_is_a_gluetun_outbound_route(app_id):
-    # WP-154: gluetun routes every outbound subnet via its default interface; a subnet connected on another
+    # gluetun routes every outbound subnet via its default interface; a subnet connected on another
     # interface failed its start on a real daemon (IPv6) or hijacked the connected route (IPv4). Its firewall
     # already accepts output to each interface's own subnet, so gluetun only has to be on the network.
     t = tunnel(member(app_id), member("qbittorrent"))

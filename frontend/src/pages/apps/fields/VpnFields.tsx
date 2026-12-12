@@ -18,13 +18,13 @@ const LABELS: Record<string, string> = {
 const TYPES = [{ value: '', label: 'choose' }, { value: 'wireguard', label: 'wireguard' }, { value: 'openvpn', label: 'openvpn' }]
 const FAMILIES = [{ value: 'auto', label: 'auto (IPv4 first)' }, { value: 'ipv4', label: 'IPv4' }, { value: 'ipv6', label: 'IPv6' }]
 
-/** The read-only row of an app that cannot use a VPN: `vpn_unsupported` on AppDetail/InstallPreview (ADR-077). */
+/** The read-only row of an app that cannot use a VPN: `vpn_unsupported` on AppDetail/InstallPreview. */
 export function VpnUnsupported({ reason }: { reason: string }) {
   return <p className="muted" data-testid="vpn-unsupported">{`VPN — Can't run behind a VPN: ${reason}`}</p>
 }
 
 /**
- * The per-app VPN (D22): an on/off toggle and the state of the one shared tunnel. The tunnel itself is set up
+ * The per-app VPN: an on/off toggle and the state of the one shared tunnel. The tunnel itself is set up
  * on the Shared VPN screen (`PUT /api/vpn`), never per app.
  */
 export function VpnFields({ value, stored, errors, onChange, tunnel = false, notes = [], lanRef }: {
@@ -34,7 +34,7 @@ export function VpnFields({ value, stored, errors, onChange, tunnel = false, not
   onChange: (v: VpnDraft) => void
   tunnel?: boolean
   notes?: readonly string[] // `vpnNotes`: shown under the toggle while the VPN is on
-  lanRef?: Ref<HTMLInputElement> // the LAN subnets input, for the form that returns focus to it (WP-345b)
+  lanRef?: Ref<HTMLInputElement> // the LAN subnets input, for the form that returns focus to it
 }) {
   return tunnel
     ? <TunnelFields value={value} stored={stored} errors={errors} onChange={onChange} lanRef={lanRef} />
@@ -116,7 +116,7 @@ function TunnelFields({ value, stored, errors, onChange, lanRef }: {
             <Toggle label="Ask the VPN provider to forward a port" checked={value.port_forwarding}
               aria-describedby={forwardHelp} onChange={(e) => onChange({ ...value, port_forwarding: e.target.checked })} />
             <p className="field-help" id={forwardHelp}>
-              {"Only some providers forward ports (Private Internet Access, ProtonVPN, PrivateVPN, Perfect Privacy); any other is refused when you save. Stackhull sets qBittorrent's listen port to the forwarded port."}
+              {"Only some providers forward ports (Private Internet Access, ProtonVPN, PrivateVPN, Perfect Privacy); any other is refused when you save. StackHull sets qBittorrent's listen port to the forwarded port."}
             </p>
             <Errs errors={errors} at="vpn.port_forwarding" />
           </div>

@@ -1,4 +1,4 @@
-"""WP-224: the cf-solver switch (FlareSolverr <-> Byparr): bundled recipes, preview, job relink, rollback relink."""
+"""The cf-solver switch (FlareSolverr <-> Byparr): bundled recipes, preview, job relink, rollback relink."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def test_the_bundled_recipes_are_symmetric_and_carry_nothing(bundled):
     assert list(by.from_) == ["flaresolverr"] and list(fl.from_) == ["byparr"]
     for recipe in (*by.from_.values(), *fl.from_.values()):
         assert not recipe.files and not recipe.carries and not recipe.drops
-    assert groups.GROUPS["cf-solver"].name is None  # no group DNS name (D27)
+    assert groups.GROUPS["cf-solver"].name is None  # no group DNS name
 
 
 def test_the_preview_carries_no_files_and_shows_the_prowlarr_relink(bundled, tmp_path, monkeypatch):

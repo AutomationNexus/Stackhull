@@ -1,4 +1,4 @@
-"""WP-22a: ``cs cert renew`` and ``cs cert verify``."""
+"""``cs cert renew`` and ``cs cert verify``."""
 
 from __future__ import annotations
 

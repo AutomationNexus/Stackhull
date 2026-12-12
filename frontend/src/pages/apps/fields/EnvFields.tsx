@@ -33,7 +33,7 @@ function SettingField({ spec, value, errors, onChange }: { spec: Spec; value: st
   )
 }
 
-/** The manifest's editable settings, generated from its schema (WP-238). */
+/** The manifest's editable settings, generated from its schema. */
 export function SettingsFields({ specs, draft, errors, onChange }: {
   specs: Spec[]; draft: Draft; errors: Errors; onChange: (key: string, v: string | boolean | null) => void
 }) {

@@ -1,8 +1,8 @@
-"""Which generation of an app's manifest a host runs (D32, migration 2050).
+"""Which generation of an app's manifest a host runs (migration 2050).
 
 An app may ship ``app.g<N>.yml`` next to ``app.yml`` (generation 0). A host with no ``app_generations`` row runs
 generation 0, so an installed host never moves on its own; a later generation is chosen by a job that writes the
-row, or by a fresh install, which always takes the newest shipped generation (D32 amended 2026-11-22, every app).
+row, or by a fresh install, which always takes the newest shipped generation (amended 2026-11-22, every app).
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def clear_generation(db: Database, app_id: str) -> None:
 
 
 def pin_fresh_generation(rt: Any, app_id: str) -> bool:
-    """Record the generation a fresh install takes (D32), once: a later change of the setting never moves it.
+    """Record the generation a fresh install takes, once: a later change of the setting never moves it.
 
     Nothing is written for an app that ships one generation, for an installed app, when a row exists already, or
     when generation 0 is chosen. Returns True only when this call wrote the row (a failed install may clear it).

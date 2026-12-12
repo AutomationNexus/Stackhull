@@ -1,4 +1,4 @@
-"""WP-24 part a: the digest check, its rows, events, schedule and settings validation."""
+"""The digest check, its rows, events, schedule and settings validation."""
 
 from __future__ import annotations
 

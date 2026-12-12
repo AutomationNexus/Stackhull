@@ -52,7 +52,7 @@ _redact_leaves = reports.redact_leaves
 
 
 def _cs_hosts(state_dir: Any, registry: Any) -> dict[str, str]:
-    """Return the hosts the apps Stackhull already runs serve, from ``cs.db`` when it exists (WP-187); never created."""
+    """Return the hosts the apps StackHull already runs serve, from ``cs.db`` when it exists; never created."""
     path = StatePaths(Path(state_dir)).db
     if not path.is_file():
         return {}
@@ -83,7 +83,7 @@ def migrate(a: Any) -> int:
     if found is not None and _common.retired_v1(found, env) is not None:
         warn("the v1 install was already migrated; only its leftover state directory remains (cs doctor --preflight names it)")
         return 1
-    try:  # WP-70: the operator's confirmed mount declarations and named foreign guards
+    try:  # the operator's confirmed mount declarations and named foreign guards
         answers = mount_policy.load_answers(a.mounts) if getattr(a, "mounts", None) else None
     except mount_policy.AnswersError as exc:
         warn(str(exc))

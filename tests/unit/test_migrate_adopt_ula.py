@@ -1,8 +1,8 @@
-"""WP-68: a v1 host whose network was renumbered to a ULA ``/80`` before migration is adopted as ``ula``.
+"""A v1 host whose network was renumbered to a ULA ``/80`` before migration is adopted as ``ula``.
 
-The v1 state is the WP-16 synthetic install with its network edited the way the operator renumbers v1 by
+The v1 state is the synthetic install with its network edited the way the operator renumbers v1 by
 hand: v1's ``edit_network`` writes ``site.network.subnet_v6``/``gateway_v6``, and ``trusted_proxy_cidrs`` (no
-v1 setter) is rewritten in state by script as a comma string. Synthetic prefixes only (D20 addendum, R61).
+v1 setter) is rewritten in state by script as a comma string. Synthetic prefixes only .
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def renumber(docker) -> None:
 
 
 def build_ula_v1(tmp_path, *, stalwart=True, **kw):
-    """The WP-16 v1 install after the operator's renumbering, with a static v6 on Sonarr and a v1 Stalwart."""
+    """The synthetic v1 install after the operator's renumbering, with a static v6 on Sonarr and a v1 Stalwart."""
     fx = build_v1(tmp_path, **kw)
     fx.state["site"]["network"] = {
         "subnet_v4": ULA_V4, "subnet_v6": ULA_V6, "gateway_v6": ULA_GW6, "enable_ipv6": True,
@@ -62,7 +62,7 @@ def build_ula_v1(tmp_path, *, stalwart=True, **kw):
     fx.rewrite_state()
     renumber(fx.docker)
     fx.docker.containers["Sonarr"].networks[V1_NET]["IPAMConfig"] = {"IPv4Address": SONARR_V4, "IPv6Address": SONARR_V6}
-    if stalwart:  # v1 trusted only the IPv6 /80 on its PROXY listeners (MIGRATION section 1)
+    if stalwart:  # v1 trusted only the IPv6 /80 on its PROXY listeners
         cfg = fx.config_root / "Stalwart"
         (cfg / "etc").mkdir(parents=True)
         rows = "".join(f'server.listener.{n}.proxy.trusted-networks = ["{ULA_V6}"]\n' for n in S9.LISTENERS)

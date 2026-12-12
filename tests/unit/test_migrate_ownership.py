@@ -1,4 +1,4 @@
-"""WP-40 part b: step 7a, the change list and the ``on_change`` hook (RISKS R8, R23, D19)."""
+"""Step 7a, the change list and the ``on_change`` hook."""
 
 from __future__ import annotations
 

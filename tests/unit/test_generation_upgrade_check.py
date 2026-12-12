@@ -1,4 +1,4 @@
-"""WP-232: the ``apps.generation_upgrade`` doctor check."""
+"""The ``apps.generation_upgrade`` doctor check."""
 
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace

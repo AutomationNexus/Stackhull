@@ -1,4 +1,4 @@
-"""The real-Docker suite's guard: why it must be skipped, or ``None`` when it may run (WP-296).
+"""The real-Docker suite's guard: why it must be skipped, or ``None`` when it may run.
 
 Kept free of pytest and of ``stackhull`` so the normal suite can load it by path and check that it skips.
 
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 ENV = "DOCKER_REAL"
-MIN_ENGINE = (28, 0)  # gw_priority (D5), and the default-route facts the suite asserts
+MIN_ENGINE = (28, 0)  # gw_priority, and the default-route facts the suite asserts
 LOCAL_SOCKET = "unix:///var/run/docker.sock"
 MIN_COMPOSE = (2, 40)  # interface_name and gw_priority in the long network syntax, as measured
 

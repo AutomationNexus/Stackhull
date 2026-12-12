@@ -1,4 +1,4 @@
-/* What a job's log says it is doing (WP-2): `JobContext.step` logs one `-- <name>` line per named step, and the
+/* What a job's log says it is doing: `JobContext.step` logs one `-- <name>` line per named step, and the
    health gate logs its own waiting/probe/pass/fail lines. Pure over the line list, so the job view never parses
    anything itself and a test pins the shapes (`src/stackhull/core/jobs.py`, `lifecycle/health.py`). */
 

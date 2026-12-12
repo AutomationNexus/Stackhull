@@ -1,4 +1,4 @@
-"""The narrow reader for this host's journal of the daemon unit (WP-340a).
+"""The narrow reader for this host's journal of the daemon unit.
 
 One fixed unit, one fixed absolute binary, an argv list (no shell): the only values a caller can
 change are the two integers the route has already bounded. Nothing from a request reaches argv.

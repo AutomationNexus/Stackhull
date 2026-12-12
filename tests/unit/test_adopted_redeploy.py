@@ -1,4 +1,4 @@
-"""WP-119: an adopted app keeps its v1 name aliases on every later deploy; the v1-line overrides end at the update."""
+"""An adopted app keeps its v1 name aliases on every later deploy; the v1-line overrides end at the update."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def adopted_web(upd, tmp_path):
 @pytest.mark.parametrize(("refs", "want"), [
     ({"main": {"digest": "d"}}, False),
     ({"main": {"digest": "d", "adopted": True}}, True),
-    ({"main": {"digest": "d"}, "side": {"digest": "e", "v1": True}}, True),  # a pre-WP-119 cutover row
+    ({"main": {"digest": "d"}, "side": {"digest": "e", "v1": True}}, True),  # an older cutover row
 ])  # fmt: skip
 def test_adopted_comes_from_the_deployment_row(refs, want):
     assert adopted(refs) is want

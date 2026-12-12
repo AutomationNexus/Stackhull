@@ -1,7 +1,7 @@
-"""The ``migrate.dryrun`` job (WP-16 part b2): the dry-run in the daemon, stored with source ``job``.
+"""The ``migrate.dryrun`` job: the dry-run in the daemon, stored with source ``job``.
 
 It takes no lock because it changes nothing in v1; the only write is the report row. The log holds
-section names, statuses and counts, never a section's lines or data (S1).
+section names, statuses and counts, never a section's lines or data.
 """
 
 from __future__ import annotations

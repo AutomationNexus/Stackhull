@@ -1,5 +1,5 @@
-"""WP-62a: named certificates — the store, the per-cert jobs, the multi-cert ``_tls.yml`` and the
-host rule that follows an assignment (ARCH sections 4, 9, 14; ADR-069)."""
+"""Named certificates — the store, the per-cert jobs, the multi-cert ``_tls.yml`` and the
+host rule that follows an assignment."""
 
 from __future__ import annotations
 

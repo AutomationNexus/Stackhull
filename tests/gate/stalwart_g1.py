@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stalwart 1.x management reads/writes over JMAP for the gate scripts (WP-215f): standalone, stdlib only.
+"""Stalwart 1.x management reads/writes over JMAP for the gate scripts: standalone, stdlib only.
 
 The generation-1 equivalent of the 0.15 ``/api/principal`` and ``config.toml`` reads in ``m4_gate.sh``. The admin
 password is read from a 0600 file (never argv, never printed); every answer is a short line without a secret.

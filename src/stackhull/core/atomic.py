@@ -1,4 +1,4 @@
-"""The one atomic file writer (S2): unique 0600 temp, fsync, replace."""
+"""The one atomic file writer: unique 0600 temp, fsync, replace."""
 
 from __future__ import annotations
 

@@ -31,7 +31,7 @@ test('a loaded pack shows its version, hash, apps and trust badge', async () => 
   expect(document.body).toHaveTextContent('trusted')
   expect(document.body).toHaveTextContent('Apps: web-tools, web-tools-proxy')
   expect(document.body).toHaveTextContent(sha)
-  expect(document.body).toHaveTextContent('needs Stackhull 1.0.0+')
+  expect(document.body).toHaveTextContent('needs StackHull 1.0.0+')
 })
 
 test('packs the service refused to load are listed as problems', async () => {

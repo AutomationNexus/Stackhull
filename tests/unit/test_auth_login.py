@@ -1,4 +1,4 @@
-"""WP-12: login, the shared rate limiter (S8) and forwarded-header trust."""
+"""Login, the shared rate limiter and forwarded-header trust."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def api(cli):
 
 
 def _lan(api, n=1):
-    """A LAN client as the edge serves it today: Traefik (a trusted peer) forwards its address (WP-326)."""
+    """A LAN client as the edge serves it today: Traefik (a trusted peer) forwards its address."""
     return Browser(api, base=BRIDGE, peer=PROXY,
                    headers={"host": "cs.example.com", "x-forwarded-for": f"198.51.100.{n}"})
 
@@ -101,7 +101,7 @@ def test_a_successful_sign_in_clears_the_global_lock_for_everyone(api, monkeypat
 
 
 def test_an_untrusted_bridge_peer_cannot_reach_login_whatever_it_claims(api):
-    """WP-326 (HARD-2): ``172.30.0.11`` on the bridge listener is a container; login is refused before the limiter."""
+    """``172.30.0.11`` on the bridge listener is a container; login is refused before the limiter."""
     for i in range(5):
         r = Browser(api, base=BRIDGE, peer=CONTAINER).request(
             "POST", "/api/auth/login", json={"username": USER, "password": BAD},

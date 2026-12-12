@@ -1,4 +1,4 @@
-/* The app store (WP-57c, restructured in M3, stacks in WP-255): one Panel per stack, each an app grid of cards.
+/* The app store: one Panel per stack, each an app grid of cards.
    The stacks (title, blurb, order) come from `/api/stacks`; a card's stack is its manifest group, and a group
    the stack list does not know (or a failed read) shows under its id, so the store never blanks.
    A filter Toolbar holds the search field, a stack picker, the result count and a Clear filters button

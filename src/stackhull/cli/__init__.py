@@ -72,7 +72,7 @@ def main(
             warn("Run as root (sudo).")
             return 1
         try:
-            if (refused := commands.v1_guard(raw)) is not None:  # v1's venv upgraded to Stackhull (R26)
+            if (refused := commands.v1_guard(raw)) is not None:  # v1's venv upgraded to StackHull
                 return refused
             if args.command == "_install-unit":
                 return commands.install_unit(args)

@@ -1,9 +1,9 @@
-"""Data-tree names an app needs (WP-264): the one place a ``media.categories``/``media.libraries`` change is applied.
+"""Data-tree names an app needs: the one place a ``media.categories``/``media.libraries`` change is applied.
 
 ``PUT /api/settings/media`` and an install of an app whose manifest has a ``media`` block both end here. A change
 creates the missing ``torrents/<category>/`` and ``media/<library>/`` folders (``storage.layout.create_layout``, the same
 ownership code as the layout job) and queues a ``links.sync`` for the ``torrent-client`` capability, so every
-torrent-client consumer gets the new category. Nothing is ever deleted (ADR-035).
+torrent-client consumer gets the new category. Nothing is ever deleted.
 
 An install only appends: a name the operator already has stays where it is, and one the operator removed on purpose
 comes back only for an app that asks for it again. A host that installed Lidarr before it joined the defaults

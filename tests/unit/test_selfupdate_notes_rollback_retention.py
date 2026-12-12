@@ -666,7 +666,7 @@ def test_a_healthy_rollback_restores_the_pre_update_database_and_records_activit
 
 
 def test_a_rollback_to_a_daemon_without_ready_still_reports_ok(host):
-    """WP-327b: the rollback path gets ``http_health`` too, and an old daemon without ``/ready`` still passes."""
+    """The rollback path gets ``http_health`` too, and an old daemon without ``/ready`` still passes."""
     migrate_live(host)
     stub = Stub({"/api/health": [(200, b'{"status":"ok","version":"1.0.0"}')]})  # /ready is a 404
     try:
@@ -936,7 +936,7 @@ def test_a_major_is_announced_but_never_auto_applied(auto, seen, monkeypatch):
 
 
 def test_conformance_the_scheduled_tick_never_submits_a_generation_upgrade(auto, monkeypatch):
-    """D34 / invariant 1: whatever the tick sees, it submits nothing but ``system.self_update``."""
+    """Invariant 1: whatever the tick sees, it submits nothing but ``system.self_update``."""
     for latest in ("1.0.1", "1.1.0", "2.0.0", None):
         monkeypatch.setattr(su, "latest_version", lambda timeout=5.0, v=latest: v)
         su._LATEST["at"] = 0.0
@@ -965,7 +965,7 @@ def test_the_status_never_asks_pypi(auto, monkeypatch):
     assert self_auto.status(auto, "1.0.1", running="1.0.0")["blocked"] is None and asked == [True]
 
 
-# --- WP-237: the housekeeping every update restart runs must not refuse a restoring rollback ---------------------
+# --- the housekeeping every update restart runs must not refuse a restoring rollback ---------------------
 
 
 def ran(host, *kinds, **rows):
@@ -1065,7 +1065,7 @@ def test_cert_issue_backup_and_update_apply_still_refuse_with_the_housekeeping_a
 
 
 def test_a_login_policy_run_at_the_update_restart_does_not_refuse_the_rollback(host):
-    """WP-307 (NETSEG gate): the daemon-start and 15-minute ``auth.login_policy`` run is housekeeping, as WP-237."""
+    """The daemon-start and 15-minute ``auth.login_policy`` run is housekeeping, like the other periodic runs."""
     migrate_live(host)
     ran(host, "auth.login_policy", "auth.login_policy")
     assert preview(host).available
@@ -1090,7 +1090,7 @@ def test_an_operators_manual_auth_switch_does_not_refuse_the_rollback(host):
     {"from": "sso", "to": "app"},  # an older row with no reason at all
 ])
 def test_a_staged_install_switch_that_finished_setup_is_risky_like_a_verified_login(host, detail):
-    """D1: the policy's staged switch changed the edge, so a restore must refuse as it does for a verified login."""
+    """The policy's staged switch changed the edge, so a restore must refuse as it does for a verified login."""
     migrate_live(host)
     ran(host, "auth.login_policy", app__auth_mode=[detail])
     p = preview(host)

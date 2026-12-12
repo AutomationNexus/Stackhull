@@ -1,4 +1,4 @@
-"""WP-215e: the ``stalwart.upgrade`` job against the fake controller: the happy path, a fault in every phase,
+"""The ``stalwart.upgrade`` job against the fake controller: the happy path, a fault in every phase,
 the exact rollback before the cutover (the 0.15 dir hash tree is unchanged) and the restore after it."""
 
 from __future__ import annotations
@@ -310,8 +310,8 @@ def test_the_happy_path_runs_every_phase_in_order_and_records_the_row(env):
     row = su.latest(env.rt.db)
     assert row["state"] == "done" and row["snapshot_id"] == SNAP and row["counts"] == {"accounts": 2, "dkim": 2}
     assert "2 account(s)" in row["verdict"] and "2 DKIM" in row["verdict"]
-    assert "alice" not in json.dumps(row) and "rsa-2026" not in json.dumps(row)  # N9: counts, not names
-    assert row["images"]["main"]["tag"] == "v0.15.5"  # B1: the refs the rollback pins
+    assert "alice" not in json.dumps(row) and "rsa-2026" not in json.dumps(row)  # counts, not names
+    assert row["images"]["main"]["tag"] == "v0.15.5"  # the refs the rollback pins
     assert env.kw[-1][1]["images"]["main"]["tag"] == "v1.2.4" and env.kw[-1][1]["installing"] is True
     assert ctx.held == [job.LOCKS]
     # the 0.15 dir is untouched apart from the new g1 store next to it; the work dir (secrets) is gone
@@ -373,7 +373,7 @@ def test_the_recovery_admin_is_only_in_the_one_shot_containers(env):
     assert exc is None, ctx.text
     (helper,) = docker_calls(env, "start_helper")
     assert helper["name"] == steps.RECOVERY and helper["image"] == helper_image("stalwart-016")
-    assert helper["user"] == steps.UID and "@sha256:" in helper["image"]  # N5
+    assert helper["user"] == steps.UID and "@sha256:" in helper["image"]
     assert helper["env"] == ["STALWART_RECOVERY_ADMIN", "STALWART_RECOVERY_MODE"]
     cli = [a for a in docker_calls(env, "run_oneshot") if a["image_ref"] == helper_image("stalwart-cli")]
     assert cli[0]["env"] == ["HOME", "STALWART_PASSWORD", "STALWART_URL", "STALWART_USER"]
@@ -463,7 +463,7 @@ def test_a_fault_after_the_cutover_restores_the_snapshot_and_says_mail_is_lost(e
     assert seq[-3:] == ["stop", "restore", "redeploy"]
     assert ("restore", SNAP, "stalwart", 0) in env.calls  # the generation is back to 0 before the restore
     assert env.calls[-1] == ("redeploy", "stalwart", 0)
-    assert env.kw[-1][1]["images"]["main"]["tag"] == "v0.15.5"  # B1: the recorded 0.15.5 ref, not the running 1.1.1
+    assert env.kw[-1][1]["images"]["main"]["tag"] == "v0.15.5"  # the recorded 0.15.5 ref, not the running 1.1.1
     assert generations.installed_generation(env.rt.db, "stalwart") == 0
     assert "mail received on Stalwart 1.x since the cutover is lost" in ctx.text
     row = su.latest(env.rt.db)
@@ -555,7 +555,7 @@ def test_a_rollback_without_a_cutover_is_refused(env):
 
 
 def test_a_refused_preflight_changes_nothing(env, monkeypatch):
-    monkeypatch.setattr(pf.ledger, "is_unfinalized", lambda root: True)  # a framework check (WP-233a)
+    monkeypatch.setattr(pf.ledger, "is_unfinalized", lambda root: True)  # a framework check
     _ctx, exc = go(env)
     assert isinstance(exc, job.Refused) and exc.code == "migration_unfinalized" and "fix:" in str(exc)
     assert env.calls == [] and su.latest(env.rt.db) is None and env.rt.docker.calls == []
@@ -565,7 +565,7 @@ def test_the_kind_is_registered_single_flight():
     from stackhull.apps.generation_upgrade import job as _gu_job  # noqa: F401  (registers the kind)
     from stackhull.core import jobs
 
-    assert su.KIND == "app.generation_upgrade" and su.RETIRED_KIND not in jobs._KINDS  # WP-233a: retired
+    assert su.KIND == "app.generation_upgrade" and su.RETIRED_KIND not in jobs._KINDS  # retired
     k = jobs._KINDS[su.KIND]
     assert k.single_flight is True
     assert k.locks({"app": "stalwart", "to_generation": 1}, None) == []  # taken inside the job (app:stalwart, network)
@@ -587,7 +587,7 @@ def test_the_work_dir_must_sit_under_the_config_root(env, tmp_path):
     d = steps.Dirs.at(env.live, root)
     assert d.work.parent == Path(root).resolve() and d.work.name == steps.WORK_NAME
     with pytest.raises(steps.UpgradeError):
-        steps.Dirs.at("", root)  # N3: no data dir, no layout
+        steps.Dirs.at("", root)  # no data dir, no layout
     outside = tmp_path / "elsewhere"
     outside.mkdir()
     try:
@@ -634,7 +634,7 @@ def test_the_recovery_password_lives_only_in_the_helper_env(env, monkeypatch):
         assert password not in text, where
     for where, text in (("job log", ctx.text), ("row", row), ("API", api)):
         assert steps.RECOVERY_ENV not in text, where
-    # the one-shot CLI got it as its env (D33), recorded by name only
+    # the one-shot CLI got it as its env, recorded by name only
     cli = [a for a in docker_calls(env, "run_oneshot") if a["image_ref"] == helper_image("stalwart-cli")]
     assert "STALWART_PASSWORD" in cli[0]["env"] and steps.RECOVERY not in env.rt.docker.containers
 
@@ -849,7 +849,7 @@ def test_dkim_selectors_the_migration_adds_are_logged_but_not_a_problem(monkeypa
 
 
 def test_dkim_selectors_are_counted_when_the_signature_id_holds_the_domain(tmp_path):
-    """0.15's own ids are ``rsa-<domain>``/``ed25519-<domain>`` (dots in the id): the WP-215g clone run counted 0."""
+    """0.15's own ids are ``rsa-<domain>``/``ed25519-<domain>`` (dots in the id): a clone run counted 0."""
     (tmp_path / "settings.json").write_text(json.dumps({
         "signature.rsa-example.com.selector": "202405r", "signature.ed25519-example.com.selector": "202405e",
         "signature.rsa-example.com.domain": "example.com"}), encoding="utf-8")  # fmt: skip
@@ -858,7 +858,7 @@ def test_dkim_selectors_are_counted_when_the_signature_id_holds_the_domain(tmp_p
 
 
 def test_the_served_probe_sends_a_proxy_v2_local_header_first_then_a_plain_hello():
-    """465/993 trust PROXY v2 from the Stackhull networks: 1.1.1 resets a bare hello there (proven on the pinned image)."""
+    """465/993 trust PROXY v2 from the StackHull networks: 1.1.1 resets a bare hello there (proven on the pinned image)."""
     import socket
     import threading
 

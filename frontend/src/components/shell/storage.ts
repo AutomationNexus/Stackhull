@@ -1,4 +1,4 @@
-/* Shell persistence (WP-52): the theme and the rail state in localStorage, and the rail default from
+/* Shell persistence: the theme and the rail state in localStorage, and the rail default from
    matchMedia. Every browser access sits in its own try/catch, so a blocked or throwing store (private
    mode, an embedded webview, a policy) still renders the defaults — nothing here can break a render. */
 

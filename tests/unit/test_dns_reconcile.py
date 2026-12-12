@@ -1,4 +1,4 @@
-"""WP-198: the DNS reconcile against an in-memory Cloudflare zone behind the WP-196 opener seam."""
+"""The DNS reconcile against an in-memory Cloudflare zone behind the opener seam."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_review_mode_writes_nothing_and_queues(rt):
 def test_auto_writes_cs_records_with_a_backup_first_and_never_touches_foreign(rt):
     zone = Zone()
     zone.add("f1", "TXT", Z, "google-site-verification=abc")
-    zone.add("f2", "A", PANEL, "198.51.100.9")  # a foreign A where Stackhull wants one: adopt, in review
+    zone.add("f2", "A", PANEL, "198.51.100.9")  # a foreign A where StackHull wants one: adopt, in review
     seen = []
     zone.on_write = lambda: seen.append(len(store.list_backups(rt.db)))
     res = go(rt, zone)

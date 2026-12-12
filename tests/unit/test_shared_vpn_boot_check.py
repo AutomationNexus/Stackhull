@@ -1,4 +1,4 @@
-"""WP-151: after a reboot, shared members come back only onto a healthy tunnel (vpn.boot_check)."""
+"""After a reboot, shared members come back only onto a healthy tunnel (vpn.boot_check)."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def test_a_conflicting_boot_check_is_not_an_error(srt):
     assert shared_vpn.start_boot_check(srt) is None
 
 
-# --- REV-614 #2: an upgraded own app still on its live old tunnel is not a boot member ------------
+# --- an upgraded own app still on its live old tunnel is not a boot member ------------
 
 
 def running(rt, app_id):

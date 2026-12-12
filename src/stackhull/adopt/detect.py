@@ -1,4 +1,4 @@
-"""Detect a predecessor install and decide whether it can be adopted (WP-3).
+"""Detect a predecessor install and decide whether it can be adopted.
 
 Every check here is read-only. A problem becomes a blocker line naming both the fact and the
 remedy; the plan prints them and refuses (exit 2) while any remain.
@@ -16,7 +16,7 @@ from typing import Any
 from stackhull.core.paths import DEFAULT_CS_TOML, DEFAULT_STATE_DIR
 from stackhull.core.unit import EXEC_PATH, UNIT_PATH
 
-# 1.9.1 is the baseline the carve-out's migrations and labels were cut from (plan WP-3).
+# 1.9.1 is the baseline the carve-out's migrations and labels were cut from.
 VERSION_FLOOR = (1, 9, 1)
 VERSION_FLOOR_TEXT = ".".join(map(str, VERSION_FLOOR))
 
@@ -220,7 +220,7 @@ def probe(layout: Layout = Layout(), *, docker: Any = None) -> Probe:  # (seam)
             blockers.append(f"cannot read {db} ({type(exc).__name__}); stop the predecessor service and retry")
 
     if not layout.target_exec.is_file():
-        blockers.append(f"no {layout.target_exec}; install Stackhull first with `install.sh --no-start`")
+        blockers.append(f"no {layout.target_exec}; install StackHull first with `install.sh --no-start`")
 
     if not blockers:
         install = Install(

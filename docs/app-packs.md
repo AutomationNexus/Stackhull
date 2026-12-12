@@ -1,12 +1,12 @@
 # App packs
 
-A **pack** adds app definitions to Stackhull without changing the package: apps that are not in
+A **pack** adds app definitions to StackHull without changing the package: apps that are not in
 the bundled catalog, or a private set you distribute by hand. Pack apps are first-class once
 loaded — they install, update, render, link, back up and appear in the store exactly like bundled
 apps.
 
 Packs live in the state directory (`/var/lib/stackhull/packs/<id>` by default) and load at
-service start. They are not downloaded by Stackhull; you place them there with `cs pack add`.
+service start. They are not downloaded by StackHull; you place them there with `cs pack add`.
 
 ## Why packs exist
 
@@ -37,7 +37,7 @@ id: mypack             # also the directory name
 name: My apps
 version: 0.2.2
 description: Private apps for this host.
-min_manager: 1.0.0     # optional: refuse to load on an older Stackhull
+min_manager: 1.0.0     # optional: refuse to load on an older StackHull
 apps: [myapp]
 ```
 
@@ -94,7 +94,7 @@ refused, with nothing changed, if that job does not finish in time.
 
 Removing a pack does not remove installed apps: remove those first (`cs remove <app>`), so their
 config and data are handled by the normal uninstall path. A pack app removed from the catalog
-while installed would leave its stack unrenderable — Stackhull refuses that.
+while installed would leave its stack unrenderable — StackHull refuses that.
 
 ## Upgrading a pack
 
@@ -159,8 +159,8 @@ apps each pack provides.
 
 ## Credentials a pack seeds itself
 
-Stackhull keeps every secret an app declares in its own store and checks it against the app. A pack can use
-three hooks in its `hooks.py` for that; each is optional, and Stackhull never calls one a pack does not define.
+StackHull keeps every secret an app declares in its own store and checks it against the app. A pack can use
+three hooks in its `hooks.py` for that; each is optional, and StackHull never calls one a pack does not define.
 
 - **`verify_credentials(ctx)`** checks the stored values with one login each and returns
   `{name: Verdict}`. It runs after every install, redeploy, start, restart and rotation of the app, once a day
@@ -169,10 +169,10 @@ three hooks in its `hooks.py` for that; each is optional, and Stackhull never ca
   `stored and verified`, `stored, but the app rejects it` (exit 1; the value stays stored) or `not confirmed`.
   When the check could not run, the command says `not checked; run cs credentials verify <app>`; when it failed,
   `the check did not finish`. Either way the command exits 0 and the value stays stored.
-  When an automatic check finds a value the app now refuses, Stackhull sends one `credential_rejected`
+  When an automatic check finds a value the app now refuses, StackHull sends one `credential_rejected`
   notification and sends no further login for that value until it is changed or checked by hand.
 - **`login_check(ctx)`** answers whether the app's own login is on (`login_check: hook` in `app.yml`).
-- **`rotate(ctx, name)`** runs when Stackhull rotates the app's secret `name` (`cs credentials rotate`, or
+- **`rotate(ctx, name)`** runs when StackHull rotates the app's secret `name` (`cs credentials rotate`, or
   `cs credentials set --reset`). `ctx.secrets.get(name)` returns the **new** value; the hook writes it
   wherever the app keeps its own copy, for example a password hash the pack's `pre_install` seeded into the
   app's database. It must be idempotent. It must return `True` once it has handled a name: any other return
@@ -190,7 +190,7 @@ value is harvested, rendered and started, and the health gate runs. The `rotate`
 value, only when it had returned `True`, since only then had it written the new value into the app's own copy; a
 hook that declined the name (a bare return, any other answer, or a raise) is not run again.
 
-Stackhull then keeps the value the app most likely holds. The new value can reach these places: the app's
+StackHull then keeps the value the app most likely holds. The new value can reach these places: the app's
 configuration (where a `harvest` hook writes it); the stack's environment file and its rendered files (the render,
 but only for a secret the stack carries: an `env:` mapping puts it in the environment file, a `secret()` call in a
 template puts it in a file, and either one does the same for a `derived` secret made from it, such as a hash); the
@@ -215,7 +215,7 @@ job's error starts with that same text and gives the causes after it. An app lef
 restore could not stop (its state is then unknown), needs the operator.
 
 A `rotate` hook alone does not make a `harvest: none` secret rotatable: that secret must also set
-`rotatable: true` **explicitly** in `app.yml`. Stackhull does not place a `harvest: none` value into the app's
+`rotatable: true` **explicitly** in `app.yml`. StackHull does not place a `harvest: none` value into the app's
 own copy, and even when the secret maps an environment variable nothing shows the app reads a changed value
 after its first start; only the hook can carry the new value there, and only the pack knows which names its
 hook handles. Without the explicit `true` the secret stays
@@ -225,5 +225,5 @@ A `readback` secret is made by the app and is still changed inside the app, then
 A hooked `harvest: none` secret with no stored value is refused before the app stops: there is no earlier value
 to put back if the hook fails. Record the app's value first with `cs credentials set <app> <name> --current`.
 
-**Version.** A Stackhull older than 1.1.0 does not know `rotate` and refuses to load a `hooks.py` that defines
+**Version.** A StackHull older than 1.1.0 does not know `rotate` and refuses to load a `hooks.py` that defines
 it, so none of that app's hooks run. A pack that ships a `rotate` hook sets `min_manager: 1.1.0` in `pack.yml`.

@@ -147,7 +147,7 @@
         "type": "object"
       },
       "AliasOut": {
-        "description": "A name ``from`` kept after a switch (D31) until the operator removes it.",
+        "description": "A name ``from`` kept after a switch until the operator removes it.",
         "properties": {
           "created_at": {
             "title": "Created At",
@@ -347,7 +347,7 @@
         "type": "object"
       },
       "AppDependents": {
-        "description": "Who a stop or restart of this app would affect (WP-315); every list is sorted app ids.",
+        "description": "Who a stop or restart of this app would affect; every list is sorted app ids.",
         "properties": {
           "app": {
             "title": "App",
@@ -620,7 +620,7 @@
         "type": "object"
       },
       "AppNotesOut": {
-        "description": "The app's own release notes for one container's offered move (WP-250).",
+        "description": "The app's own release notes for one container's offered move.",
         "properties": {
           "from_version": {
             "anyOf": [
@@ -1546,7 +1546,7 @@
         "type": "object"
       },
       "CellOut": {
-        "description": "One cell of a forward's matrix (family x vantage, WP-211); ids and codes only, never an address.",
+        "description": "One cell of a forward's matrix (family x vantage); ids and codes only, never an address.",
         "properties": {
           "cell": {
             "enum": [
@@ -2577,7 +2577,7 @@
         "type": "object"
       },
       "CredentialCheckOut": {
-        "description": "The latest ``credentials.verify`` answer for one secret (WP-192): a verdict, a reason keyword and the check job.",
+        "description": "The latest ``credentials.verify`` answer for one secret: a verdict, a reason keyword and the check job.",
         "properties": {
           "at": {
             "title": "At",
@@ -3348,7 +3348,7 @@
       },
       "DataMount": {
         "additionalProperties": false,
-        "description": "The whole ``data_root`` (ARCH section 11); never a subpath.",
+        "description": "The whole ``data_root``; never a subpath.",
         "properties": {
           "kind": {
             "const": "data",
@@ -4266,7 +4266,7 @@
         "type": "object"
       },
       "DnsPublicV4": {
-        "description": "The NAT's public IPv4 as last learned (D23); ``stale``: the last fetch failed.",
+        "description": "The NAT's public IPv4 as last learned; ``stale``: the last fetch failed.",
         "properties": {
           "at": {
             "anyOf": [
@@ -4539,7 +4539,7 @@
       },
       "DnsSettings": {
         "additionalProperties": false,
-        "description": "DNS management (ADR-085): ``off`` makes no Cloudflare call, ``review`` queues changes, ``auto`` applies.",
+        "description": "DNS management: ``off`` makes no Cloudflare call, ``review`` queues changes, ``auto`` applies.",
         "properties": {
           "caa": {
             "default": true,
@@ -5033,7 +5033,7 @@
         "type": "object"
       },
       "DryRunReportOut": {
-        "description": "A stored dry-run report (MIGRATION section 3); sections and plan keep their own shapes.",
+        "description": "A stored dry-run report; sections and plan keep their own shapes.",
         "properties": {
           "blockers": {
             "items": {
@@ -5631,7 +5631,7 @@
       },
       "ExposureIn": {
         "additionalProperties": false,
-        "description": "Where to move the app (WP-261j); ``acknowledge`` names it once the operator was shown the risk of the landing place.",
+        "description": "Where to move the app; ``acknowledge`` names it once the operator was shown the risk of the landing place.",
         "properties": {
           "acknowledge": {
             "default": [],
@@ -5827,7 +5827,7 @@
       },
       "ExternalRouteCreate": {
         "additionalProperties": false,
-        "description": "``POST`` body; a new route defaults to the Stackhull login (SSO).",
+        "description": "``POST`` body; a new route defaults to the StackHull login (SSO).",
         "properties": {
           "auth": {
             "default": "sso",
@@ -6034,7 +6034,7 @@
       },
       "ExtraNetwork": {
         "additionalProperties": false,
-        "description": "An additional Docker network (WP-19).",
+        "description": "An additional Docker network.",
         "properties": {
           "driver": {
             "default": "bridge",
@@ -6591,7 +6591,7 @@
         "type": "object"
       },
       "GatedOffer": {
-        "description": "A version offer an \"update all\" left alone (WP-214): apply it by hand (major, unverified: allow_major).",
+        "description": "A version offer an \"update all\" left alone: apply it by hand (major, unverified: allow_major).",
         "properties": {
           "app": {
             "title": "App",
@@ -7114,7 +7114,7 @@
       },
       "HostMount": {
         "additionalProperties": false,
-        "description": "An absolute host path; custom apps only (WP-35: the guardrails judge it), read-only by default.",
+        "description": "An absolute host path; custom apps only (the guardrails judge it), read-only by default.",
         "properties": {
           "kind": {
             "const": "host",
@@ -7925,7 +7925,7 @@
         "type": "object"
       },
       "LegacyPortOut": {
-        "description": "One grandfathered published port of an internal app: the address families it binds, too (WP-323a).",
+        "description": "One grandfathered published port of an internal app: the address families it binds, too.",
         "properties": {
           "container": {
             "title": "Container",
@@ -8166,7 +8166,7 @@
         "type": "object"
       },
       "LoginBody": {
-        "description": "A login; ``rd`` is the forwardAuth return address (WP-14 validates it).",
+        "description": "A login; ``rd`` is the forwardAuth return address.",
         "properties": {
           "password": {
             "maxLength": 1024,
@@ -8200,7 +8200,7 @@
       },
       "LoginCheck": {
         "additionalProperties": false,
-        "description": "Declarative probe: is the app's own login on? (ADR-009).",
+        "description": "Declarative probe for whether the app's own login is on.",
         "properties": {
           "expect": {
             "items": {
@@ -8284,7 +8284,7 @@
         "type": "object"
       },
       "ManagedRefOut": {
-        "description": "An entry Stackhull created in the consumer; mode ``off`` deletes exactly these.",
+        "description": "An entry StackHull created in the consumer; mode ``off`` deletes exactly these.",
         "properties": {
           "id": {
             "title": "Id",
@@ -8308,7 +8308,7 @@
         "type": "object"
       },
       "MapApp": {
-        "description": "One installed app's configured place: its home, joins, ports and the two DNAT facts (WP-323a/c).",
+        "description": "One installed app's configured place: its home, joins, ports and the two DNAT facts.",
         "properties": {
           "exposure": {
             "title": "Exposure",
@@ -8406,7 +8406,7 @@
         "type": "object"
       },
       "MapHost": {
-        "description": "The operator's publish addresses (WP-323c); null is the wildcard bind (today's behaviour).",
+        "description": "The operator's publish addresses; null is the wildcard bind (today's behaviour).",
         "properties": {
           "publish_ip_v4": {
             "anyOf": [
@@ -9157,7 +9157,7 @@
       },
       "MountRequirement": {
         "additionalProperties": false,
-        "description": "What a declared path needs from the mount table (ADR-071).\n\n``managed`` (the default) is a path Stackhull creates and owns: it carries no identity,\nso a legacy declaration without a policy keeps today's behaviour. ``required_external`` must be\npresent and identity-matching; ``optional_external`` may be absent and an identity is optional.",
+        "description": "What a declared path needs from the mount table.\n\n``managed`` (the default) is a path StackHull creates and owns: it carries no identity,\nso a legacy declaration without a policy keeps today's behaviour. ``required_external`` must be\npresent and identity-matching; ``optional_external`` may be absent and an identity is optional.",
         "properties": {
           "identity": {
             "anyOf": [
@@ -9330,7 +9330,7 @@
       },
       "NetworkSettings": {
         "additionalProperties": false,
-        "description": "The shared Docker network (ARCH section 10).",
+        "description": "The shared Docker network.",
         "properties": {
           "adopted": {
             "default": false,
@@ -10077,7 +10077,7 @@
       },
       "PathsSettings": {
         "additionalProperties": false,
-        "description": "Where config and data live, and what kind of mount each declared path needs (ADR-071).\n\n``mounts`` is keyed by the path field it describes. A path with no entry is ``managed``: the\nproduct creates it and owns it, exactly as before. Declaring an identity never changes how the\npath itself is stored; it only states what the mount table must show for it.",
+        "description": "Where config and data live, and what kind of mount each declared path needs.\n\n``mounts`` is keyed by the path field it describes. A path with no entry is ``managed``: the\nproduct creates it and owns it, exactly as before. Declaring an identity never changes how the\npath itself is stored; it only states what the mount table must show for it.",
         "properties": {
           "backup_target": {
             "anyOf": [
@@ -10507,7 +10507,7 @@
         "type": "object"
       },
       "PortOut": {
-        "description": "One published port of an exposure option (WP-323a): what the landing publishes, and what it closes.",
+        "description": "One published port of an exposure option: what the landing publishes, and what it closes.",
         "properties": {
           "container": {
             "title": "Container",
@@ -12329,7 +12329,7 @@
         "type": "object"
       },
       "SettingOut": {
-        "description": "One manifest setting (WP-238); its current value is ``options.settings[key]``, else the default.",
+        "description": "One manifest setting; its current value is ``options.settings[key]``, else the default.",
         "properties": {
           "choices": {
             "anyOf": [
@@ -12604,7 +12604,7 @@
         "type": "object"
       },
       "SetupStatus": {
-        "description": "Which wizard steps are done (``domain``: a domain is set or was skipped).\n\n``install_live`` resumes the install step instead of the dashboard: the plan still has a\npending, running or failed row, so the wizard must show it (WP-49).",
+        "description": "Which wizard steps are done (``domain``: a domain is set or was skipped).\n\n``install_live`` resumes the install step instead of the dashboard: the plan still has a\npending, running or failed row, so the wizard must show it.",
         "properties": {
           "admin": {
             "title": "Admin",
@@ -13014,7 +13014,7 @@
         "type": "object"
       },
       "StackMemberPorts": {
-        "description": "One member's would-be host-port clashes (WP-2): what the install dialog shows before it starts.",
+        "description": "One member's would-be host-port clashes: what the install dialog shows before it starts.",
         "properties": {
           "app": {
             "title": "App",
@@ -13117,7 +13117,7 @@
         "type": "object"
       },
       "StackPortsPreview": {
-        "description": "The host-port clashes a stack install would meet: one entry per member that has one (WP-2).",
+        "description": "The host-port clashes a stack install would meet: one entry per member that has one.",
         "properties": {
           "members": {
             "default": [],
@@ -13408,7 +13408,7 @@
         "type": "object"
       },
       "SwitchInfo": {
-        "description": "An app's switchable group (D27): who is in it, who holds it and who can be switched from.",
+        "description": "An app's switchable group: who is in it, who holds it and who can be switched from.",
         "properties": {
           "can_switch_from": {
             "items": {
@@ -14179,7 +14179,7 @@
         "type": "object"
       },
       "TotpConfirmResult": {
-        "description": "The ten recovery codes: shown once, never again (S1).",
+        "description": "The ten recovery codes: shown once, never again.",
         "properties": {
           "recovery_codes": {
             "items": {
@@ -15171,7 +15171,7 @@
     }
   },
   "info": {
-    "title": "Stackhull",
+    "title": "StackHull",
     "version": "0.0.0"
   },
   "openapi": "3.1.0",
@@ -15457,7 +15457,7 @@
     },
     "/api/apps/{app_id}/auth-mode": {
       "put": {
-        "description": "Switch the app's login mode (ADR-009); ``app`` needs the app's own login to be on.",
+        "description": "Switch the app's login mode; ``app`` needs the app's own login to be on.",
         "operationId": "put_auth_mode_api_apps__app_id__auth_mode_put",
         "parameters": [
           {
@@ -15647,7 +15647,7 @@
     },
     "/api/apps/{app_id}/credentials/verify": {
       "post": {
-        "description": "Queue a check of the app's stored values: one login each against the running app (WP-192).\n\nAn equal or wider manual check already queued is reused. A manual check makes one fresh attempt even\nfor a value already refused (automatic runs never retry one). Never a value in the answer, log or activity.",
+        "description": "Queue a check of the app's stored values: one login each against the running app.\n\nAn equal or wider manual check already queued is reused. A manual check makes one fresh attempt even\nfor a value already refused (automatic runs never retry one). Never a value in the answer, log or activity.",
         "operationId": "verify_app_credentials_api_apps__app_id__credentials_verify_post",
         "parameters": [
           {
@@ -15929,7 +15929,7 @@
     },
     "/api/apps/{app_id}/exposure": {
       "get": {
-        "description": "Return where the app is and, for each exposure it could have, the sign-in, the risks and the address (WP-261j).",
+        "description": "Return where the app is and, for each exposure it could have, the sign-in, the risks and the address.",
         "operationId": "get_exposure_api_apps__app_id__exposure_get",
         "parameters": [
           {
@@ -15967,7 +15967,7 @@
         "summary": "Get Exposure"
       },
       "put": {
-        "description": "Move an installed app between internal, LAN and domain; queue the job that makes the rest follow (WP-261j).\n\nThe server decides the sign-in (``exposure_move.plan``); the client only names the exposure. A move is a 422 when\nthe manifest does not allow it, when ``domain`` has no domain to be on, when a LAN port would have no login behind\nit, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422, WP-261g). The job\nredeploys the app once, applies the edge, checks the result and puts the app back if the check fails; DNS, the\ncertificate names and the app's links follow. It needs recent re-auth: a domain move puts the app on the internet.",
+        "description": "Move an installed app between internal, LAN and domain; queue the job that makes the rest follow.\n\nThe server decides the sign-in (``exposure_move.plan``); the client only names the exposure. A move is a 422 when\nthe manifest does not allow it, when ``domain`` has no domain to be on, when a LAN port would have no login behind\nit, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422). The job\nredeploys the app once, applies the edge, checks the result and puts the app back if the check fails; DNS, the\ncertificate names and the app's links follow. It needs recent re-auth: a domain move puts the app on the internet.",
         "operationId": "put_exposure_api_apps__app_id__exposure_put",
         "parameters": [
           {
@@ -16056,7 +16056,7 @@
     },
     "/api/apps/{app_id}/install": {
       "post": {
-        "description": "Queue an install job; missing requires need ``with_requires``.\n\n``exposure``, ``auth_mode`` and ``options`` are the dialog's Advanced settings for a new install (a 409 once\ninstalled). With no domain a new install takes the LAN fallback of ``exposure_default``; an app that needs a\ndomain and has no ``exposure`` chosen is a 422 (WP-262). A new app (a missing ``requires`` too) that lands on a\nrisky placement (a LAN port, or a domain with no SSO in front) and is not in ``acknowledge`` is a 422 naming the\napps and risks (WP-261c, WP-261g); the job refuses it as well, so a stale row or a retry cannot get past it. ``auth_mode: app``\nneeds recent re-auth unless it is the manifest's default. The app is not up yet,\nso no login check runs here: ``login_guard`` checks it after the job succeeds and sends it back to SSO if the\napp's own login is off. Option values (and their credentials) never enter the job params.",
+        "description": "Queue an install job; missing requires need ``with_requires``.\n\n``exposure``, ``auth_mode`` and ``options`` are the dialog's Advanced settings for a new install (a 409 once\ninstalled). With no domain a new install takes the LAN fallback of ``exposure_default``; an app that needs a\ndomain and has no ``exposure`` chosen is a 422. A new app (a missing ``requires`` too) that lands on a\nrisky placement (a LAN port, or a domain with no SSO in front) and is not in ``acknowledge`` is a 422 naming the\napps and risks; the job refuses it as well, so a stale row or a retry cannot get past it. ``auth_mode: app``\nneeds recent re-auth unless it is the manifest's default. The app is not up yet,\nso no login check runs here: ``login_guard`` checks it after the job succeeds and sends it back to SSO if the\napp's own login is off. Option values (and their credentials) never enter the job params.",
         "operationId": "install_api_apps__app_id__install_post",
         "parameters": [
           {
@@ -16576,7 +16576,7 @@
     },
     "/api/apps/{app_id}/ports/close": {
       "post": {
-        "description": "Stop publishing a grandfathered internal app's host ports (WP-323a); queue ``app.close_ports``.\n\nThe one way a published port is closed: the job clears the grandfather flag, redeploys the app and checks the\nresult, and puts the flag back if the redeploy is rolled back. A 409 when the app publishes no legacy host ports\n(nothing to close). It needs recent re-auth: closing the ports takes a service off the network.",
+        "description": "Stop publishing a grandfathered internal app's host ports; queue ``app.close_ports``.\n\nThe one way a published port is closed: the job clears the grandfather flag, redeploys the app and checks the\nresult, and puts the flag back if the redeploy is rolled back. A 409 when the app publishes no legacy host ports\n(nothing to close). It needs recent re-auth: closing the ports takes a service off the network.",
         "operationId": "close_ports_api_apps__app_id__ports_close_post",
         "parameters": [
           {
@@ -16787,7 +16787,7 @@
     },
     "/api/apps/{app_id}/secrets/{name}": {
       "put": {
-        "description": "Store the value the app already uses (``current``) or make the app use a new one (``reset``).\n\n``current`` also works for an app a migration run is cutting over (not yet installed; WP-115).",
+        "description": "Store the value the app already uses (``current``) or make the app use a new one (``reset``).\n\n``current`` also works for an app a migration run is cutting over (not yet installed).",
         "operationId": "put_secret_api_apps__app_id__secrets__name__put",
         "parameters": [
           {
@@ -16977,7 +16977,7 @@
     },
     "/api/apps/{app_id}/switch": {
       "post": {
-        "description": "Queue an ``app.switch`` job from ``from`` to this app: the confirm of an unchanged preview (D28).\n\n409 ``preview_stale`` when ``preview_hash`` is not the hash of the preview now, so the operator previews again.",
+        "description": "Queue an ``app.switch`` job from ``from`` to this app: the confirm of an unchanged preview.\n\n409 ``preview_stale`` when ``preview_hash`` is not the hash of the preview now, so the operator previews again.",
         "operationId": "switch_api_apps__app_id__switch_post",
         "parameters": [
           {
@@ -17350,7 +17350,7 @@
     },
     "/api/auth/login": {
       "post": {
-        "description": "Sign in; a wrong username and a wrong password look the same.\n\nWith a second factor enabled the password only earns a challenge: no session cookie is set\nand the IP's failure record is kept until the code passes (ADR-066).",
+        "description": "Sign in; a wrong username and a wrong password look the same.\n\nWith a second factor enabled the password only earns a challenge: no session cookie is set\nand the IP's failure record is kept until the code passes.",
         "operationId": "login_api_auth_login_post",
         "requestBody": {
           "content": {
@@ -17440,7 +17440,7 @@
     },
     "/api/auth/password": {
       "post": {
-        "description": "Replace the password and revoke every other login; with TOTP on it needs a code too (S8).",
+        "description": "Replace the password and revoke every other login; with TOTP on it needs a code too.",
         "operationId": "change_password_api_auth_password_post",
         "requestBody": {
           "content": {
@@ -17586,7 +17586,7 @@
     },
     "/api/auth/totp": {
       "delete": {
-        "description": "Turn the factor off and forget its secrets, codes and challenges (the R50 host path).",
+        "description": "Turn the factor off and forget its secrets, codes and challenges.",
         "operationId": "totp_disable_api_auth_totp_delete",
         "responses": {
           "204": {
@@ -17656,7 +17656,7 @@
     },
     "/api/auth/totp/enroll": {
       "post": {
-        "description": "Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once (S1).",
+        "description": "Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once.",
         "operationId": "totp_enroll_api_auth_totp_enroll_post",
         "responses": {
           "200": {
@@ -17676,7 +17676,7 @@
     },
     "/api/auth/verify": {
       "get": {
-        "description": "Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login (S5, S6).\n\n``mode=strip`` only filters the cookies. Forwarded headers are read from the edge alone.",
+        "description": "Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login.\n\n``mode=strip`` only filters the cookies. Forwarded headers are read from the edge alone.",
         "operationId": "verify_api_auth_verify_get",
         "parameters": [
           {
@@ -17739,7 +17739,7 @@
     },
     "/api/backups/encryption": {
       "get": {
-        "description": "Report the setting, the key id and whether the recovery key was acknowledged (ADR-067).",
+        "description": "Report the setting, the key id and whether the recovery key was acknowledged.",
         "operationId": "encryption_state_api_backups_encryption_get",
         "responses": {
           "200": {
@@ -17756,7 +17756,7 @@
         "summary": "Encryption State"
       },
       "put": {
-        "description": "Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off (ADR-050).",
+        "description": "Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off.",
         "operationId": "set_encryption_api_backups_encryption_put",
         "requestBody": {
           "content": {
@@ -18544,7 +18544,7 @@
     },
     "/api/credentials/verify": {
       "post": {
-        "description": "Queue a check of every installed app's stored values (WP-192); a queued one is reused.",
+        "description": "Queue a check of every installed app's stored values; a queued one is reused.",
         "operationId": "verify_all_credentials_api_credentials_verify_post",
         "responses": {
           "200": {
@@ -18846,7 +18846,7 @@
     },
     "/api/dns/backups/{backup_id}/restore": {
       "post": {
-        "description": "Restore the Stackhull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``.",
+        "description": "Restore the StackHull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``.",
         "operationId": "dns_restore_api_dns_backups__backup_id__restore_post",
         "parameters": [
           {
@@ -22003,7 +22003,7 @@
     },
     "/api/stacks/{stack_id}/install": {
       "post": {
-        "description": "Install the chosen apps of a stack in link order, with the wizard's retry and skip flow.\n\nAn unknown stack is a 404. An empty list, an app that is not a member of the stack, a list where every app\nis installed already and an app that needs a domain on a host with none (WP-262) are 422s naming the ids (the\nfirst ten, then \"and N more\"); a body of more than 64 ids, or an id that is no app id, is a 422 before that;\na live plan (a stack's or the wizard's) and a running migration are 409s. A new install that lands on a risky LAN\nport (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks (WP-261c).\nTwo exclusive rivals ticked together are not refused here: the plan stores the second one skipped\nwith its message, as the wizard does. Removing one app of a stack is ``POST /api/apps/{id}/remove``.",
+        "description": "Install the chosen apps of a stack in link order, with the wizard's retry and skip flow.\n\nAn unknown stack is a 404. An empty list, an app that is not a member of the stack, a list where every app\nis installed already and an app that needs a domain on a host with none are 422s naming the ids (the\nfirst ten, then \"and N more\"); a body of more than 64 ids, or an id that is no app id, is a 422 before that;\na live plan (a stack's or the wizard's) and a running migration are 409s. A new install that lands on a risky LAN\nport (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks.\nTwo exclusive rivals ticked together are not refused here: the plan stores the second one skipped\nwith its message, as the wizard does. Removing one app of a stack is ``POST /api/apps/{id}/remove``.",
         "operationId": "install_stack_api_stacks__stack_id__install_post",
         "parameters": [
           {
@@ -22053,7 +22053,7 @@
     },
     "/api/stacks/{stack_id}/install/preview": {
       "post": {
-        "description": "Return each member's would-be host-port clashes, checked once for the whole stack (WP-2).\n\nOnly members that would be installed now are listed, and only the ones with a clash (an installed app\nkeeps its ports; a clashing redeploy reports it itself). Read-only: nothing is written and nothing blocks \u2014\nthe dialog shows the lines and the install decides. An unknown stack is a 404, as on the install itself.",
+        "description": "Return each member's would-be host-port clashes, checked once for the whole stack.\n\nOnly members that would be installed now are listed, and only the ones with a clash (an installed app\nkeeps its ports; a clashing redeploy reports it itself). Read-only: nothing is written and nothing blocks \u2014\nthe dialog shows the lines and the install decides. An unknown stack is a 404, as on the install itself.",
         "operationId": "stack_install_preview_api_stacks__stack_id__install_preview_post",
         "parameters": [
           {
@@ -22270,7 +22270,7 @@
     },
     "/api/switch-groups/{group}/aliases/{label}": {
       "delete": {
-        "description": "Drop an alias (D31): its route goes with the next ``edge.apply``; its DNS record is never deleted here.\n\n``dns.reconcile`` is queued (unless DNS is off): a record Stackhull no longer wants is a delete, and every delete\nwaits in the DNS review for the operator.",
+        "description": "Drop an alias: its route goes with the next ``edge.apply``; its DNS record is never deleted here.\n\n``dns.reconcile`` is queued (unless DNS is off): a record StackHull no longer wants is a delete, and every delete\nwaits in the DNS review for the operator.",
         "operationId": "remove_alias_api_switch_groups__group__aliases__label__delete",
         "parameters": [
           {
@@ -22425,7 +22425,7 @@
     },
     "/api/switches/{switch_id}/finalize": {
       "post": {
-        "description": "Queue ``app.switch.finalize`` (D28) after the typed phrase ``FINALIZE <the parked app>``.\n\nThe job deletes the parked app's retained config, unpins its snapshot and retires its secrets; aliases are\nkept (D31).",
+        "description": "Queue ``app.switch.finalize`` after the typed phrase ``FINALIZE <the parked app>``.\n\nThe job deletes the parked app's retained config, unpins its snapshot and retires its secrets; aliases are\nkept.",
         "operationId": "finalize_switch_api_switches__switch_id__finalize_post",
         "parameters": [
           {
@@ -22476,7 +22476,7 @@
     },
     "/api/switches/{switch_id}/rollback": {
       "post": {
-        "description": "Queue ``app.switch.rollback`` (D30): a parked or interrupted switch only; the job verifies the rest.",
+        "description": "Queue ``app.switch.rollback``: a parked or interrupted switch only; the job verifies the rest.",
         "operationId": "rollback_switch_api_switches__switch_id__rollback_post",
         "parameters": [
           {
@@ -23039,7 +23039,7 @@
     },
     "/api/system/setup": {
       "get": {
-        "description": "Report which of admin, storage, network and the domain choice exist, and a live wizard install plan.\n\nA running stack install (WP-254) is not the wizard's plan: it never sends an operator back to the wizard.",
+        "description": "Report which of admin, storage, network and the domain choice exist, and a live wizard install plan.\n\nA running stack install is not the wizard's plan: it never sends an operator back to the wizard.",
         "operationId": "setup_status_api_system_setup_get",
         "responses": {
           "200": {
@@ -23095,7 +23095,7 @@
     },
     "/api/system/setup/install": {
       "get": {
-        "description": "Return the wizard's install plan: its rows and the job to follow (empty before the first start).\n\nA stack's plan (WP-254) is not shown here: the wizard sees the empty plan while one is stored.",
+        "description": "Return the wizard's install plan: its rows and the job to follow (empty before the first start).\n\nA stack's plan is not shown here: the wizard sees the empty plan while one is stored.",
         "operationId": "install_plan_api_system_setup_install_get",
         "responses": {
           "200": {
@@ -23114,7 +23114,7 @@
     },
     "/api/system/setup/install/{action}": {
       "post": {
-        "description": "Start the selected apps, or retry/skip the failed one; the manager runs the rest (WP-49).\n\n``start`` on a live plan and ``retry``/``skip`` without a failed row are 409s, an unknown\napp id or a kernel module the order needs and the host has not loaded is a 422 (WP-73: the\nwizard renders a 422's message, while a 409 means another tab started the plan). An app that needs a domain\non a host with none is a 422 naming it (WP-262). Each app\nis a normal ``app.install`` job, so the job list and its log are the same as for a\ndashboard install.",
+        "description": "Start the selected apps, or retry/skip the failed one; the manager runs the rest.\n\n``start`` on a live plan and ``retry``/``skip`` without a failed row are 409s, an unknown\napp id or a kernel module the order needs and the host has not loaded is a 422 (the\nwizard renders a 422's message, while a 409 means another tab started the plan). An app that needs a domain\non a host with none is a 422 naming it. Each app\nis a normal ``app.install`` job, so the job list and its log are the same as for a\ndashboard install.",
         "operationId": "install_action_api_system_setup_install__action__post",
         "parameters": [
           {
@@ -23316,7 +23316,7 @@
     },
     "/api/updates/apply": {
       "post": {
-        "description": "Queue a manual update of one app (toggles ignored), or the scheduled rules for every app.\n\n409 ``migration_running`` while a migration runs. Until it is finalized or rolled back an update needs\nrecent re-auth and the answer carries a warning: a rollback returns the app to its v1 digest. ``allow_major``\nneeds a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling, WP-349).",
+        "description": "Queue a manual update of one app (toggles ignored), or the scheduled rules for every app.\n\n409 ``migration_running`` while a migration runs. Until it is finalized or rolled back an update needs\nrecent re-auth and the answer carries a warning: a rollback returns the app to its v1 digest. ``allow_major``\nneeds a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling).",
         "operationId": "apply_now_api_updates_apply_post",
         "requestBody": {
           "content": {
@@ -23769,7 +23769,7 @@
         "summary": "Get Vpn"
       },
       "put": {
-        "description": "Validate and store the shared tunnel's settings; an omitted credential keeps its value. Never redeploys.\n\nSetting a credential or changing the endpoint needs a recent re-auth (S8); the rest stays free.",
+        "description": "Validate and store the shared tunnel's settings; an omitted credential keeps its value. Never redeploys.\n\nSetting a credential or changing the endpoint needs a recent re-auth; the rest stays free.",
         "operationId": "put_vpn_api_vpn_put",
         "requestBody": {
           "content": {

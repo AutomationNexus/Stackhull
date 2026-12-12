@@ -1,4 +1,4 @@
-"""WP-22a: the handshake check against TLS stubs on 127.0.0.1."""
+"""The handshake check against TLS stubs on 127.0.0.1."""
 
 from __future__ import annotations
 

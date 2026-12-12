@@ -1,4 +1,4 @@
-"""Print every registered job kind with its ``quiet`` flag as JSON (WP-312b B2).
+"""Print every registered job kind with its ``quiet`` flag as JSON.
 
 Run in a fresh interpreter: the unit tests' ``kinds`` fixture swaps ``jobs._KINDS`` for ``{}``, so only a clean
 process shows what the shipped code really registers. Every module under the package whose source calls

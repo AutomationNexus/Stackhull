@@ -1,4 +1,4 @@
-"""WP-264: an app's ``media`` block adds its categories/libraries to the stored settings, then runs the settings follow-up.
+"""An app's ``media`` block adds its categories/libraries to the stored settings, then runs the settings follow-up.
 
 ``media.categories`` and ``media.libraries`` defaults only reach a fresh install, so a host that installed before Lidarr
 joined them has stored lists without ``lidarr`` and ``music``. Installing Lidarr there appends both (never removing or

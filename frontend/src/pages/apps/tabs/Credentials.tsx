@@ -8,7 +8,7 @@ import { Panel } from '../../../components/ui/Panel'
 type Cred = Schemas['CredentialOut']
 const SHOWN_MS = 30_000
 
-/** "just now", "5 min ago", "3 h ago", "2 d ago": when the stored value was last checked (WP-192). */
+/** "just now", "5 min ago", "3 h ago", "2 d ago": when the stored value was last checked. */
 function checkedAgo(ts: string, now = Date.now()): string {
   const t = Date.parse(ts)
   if (Number.isNaN(t)) return ''
@@ -26,16 +26,16 @@ interface Props {
 }
 
 /**
- * The app's secrets as a table of facts (SECURITY S1): no value is ever in the list. Reveal shows one
+ * The app's secrets as a table of facts: no value is ever in the list. Reveal shows one
  * for 30 s, held in that row's state only and never logged; Reveal, Rotate and a new value go through
  * the client's re-auth path. The table is plain `.table` markup, not the Table primitive, because each
- * row keeps its accessible name (the secret's name) from the selector contract (ADR-065).
+ * row keeps its accessible name (the secret's name) from the selector contract.
  *
- * WP-190: the header is the secret's label, the technical id stays small beside it; a stored password the app
+ * the header is the secret's label, the technical id stays small beside it; a stored password the app
  * is known not to use says so instead of pretending; the value box and its Reveal/Hide toggle keep one size,
  * so revealing moves nothing.
  *
- * WP-192: Check queues one login per stored value against the running app (credentials.verify); the job view
+ * Check queues one login per stored value against the running app (credentials.verify); the job view
  * follows it and the tab reloads when it ends. Each stored value then says, muted, when it was last checked.
  */
 export function Credentials({ app, busy, onJob }: Props) {
@@ -137,8 +137,8 @@ function Secret({ appId, cred: c, busy, reload, onJob }: {
         )}
         {stale && (
           <p id={noteId} className="app-cred-note" role="note">
-            The app still uses its own password; Stackhull's stored value is not applied. Enter the app's real password
-            with <strong>Use as current value</strong>, or <strong>Rotate</strong> to let Stackhull set a new one.
+            The app still uses its own password; StackHull's stored value is not applied. Enter the app's real password
+            with <strong>Use as current value</strong>, or <strong>Rotate</strong> to let StackHull set a new one.
           </p>
         )}
         {unconfirmed && (

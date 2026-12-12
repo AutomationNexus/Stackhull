@@ -1,4 +1,4 @@
-"""qBittorrent hooks: PBKDF2 credential preseed (LINKS section 3.1), categories, login health."""
+"""qBittorrent hooks: PBKDF2 credential preseed, categories, login health."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def harvest(ctx):
     raw = ctx.files.read("config", CONF)
     conf = ConfEditor(raw.decode("utf-8", "replace") if raw else "")
     stored = conf.get(HASH_KEY)
-    if ctx.stage != "rotate":  # rotate writes unconditionally; the app is stopped (WP-34)
+    if ctx.stage != "rotate":  # rotate writes unconditionally; the app is stopped
         if stored is not None and qbit_verify(password, stored):
             return  # the conf already carries our credentials (an adopted host, or the readback pass)
         if stored is not None:
@@ -108,7 +108,7 @@ def listen_port(ctx):
 
 
 def _sync_forwarded_port(ctx):
-    """Set ``listen_port`` to the VPN provider's forwarded port when one is known and differs (WP-323b).
+    """Set ``listen_port`` to the VPN provider's forwarded port when one is known and differs.
 
     ``TORRENTING_PORT`` stays the default; with no forwarded port nothing is touched.
     """
@@ -117,7 +117,7 @@ def _sync_forwarded_port(ctx):
         _set_prefs(ctx, {"listen_port": port})
 
 
-TRUSTED = "trusted_proxies.json"  # the subnets Stackhull last wrote into the reverse-proxy list
+TRUSTED = "trusted_proxies.json"  # the subnets StackHull last wrote into the reverse-proxy list
 
 
 def _wrote(ctx):
@@ -134,7 +134,7 @@ def _remember_trusted(ctx, subnets):
 
 
 def _sync_trusted_proxies(ctx):
-    """Keep Traefik's subnets in the reverse-proxy list: add what is missing, drop only what Stackhull wrote before."""
+    """Keep Traefik's subnets in the reverse-proxy list: add what is missing, drop only what StackHull wrote before."""
     want = list(dict.fromkeys(ctx.settings.subnets))
     if not want:  # nothing known: keep whatever the operator has
         return
@@ -207,7 +207,7 @@ def _ours(program):
 
 
 def link_webhook_sink(ctx, provider):
-    """Add the sink to the script set, its key to ``webhooks.env`` and turn AutoRun on (LINKS section 5.1)."""
+    """Add the sink to the script set, its key to ``webhooks.env`` and turn AutoRun on."""
     entry = provider.provides
     spec = provider.webhook
     if spec is None or not spec.fields:
@@ -260,7 +260,7 @@ def unlink_webhook_sink(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """At most ONE ``/api/v2/auth/login``, never retried: qBittorrent bans an address after failed logins (WP-192).
+    """At most ONE ``/api/v2/auth/login``, never retried: qBittorrent bans an address after failed logins.
 
     A login is only sent when the conf says it can succeed: the conf names the stored username and its PBKDF2
     hash matches the stored password. Anything else is unknown with no request at all; the conf may be stale

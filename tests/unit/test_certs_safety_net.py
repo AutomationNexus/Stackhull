@@ -1,4 +1,4 @@
-"""WP-22a: the daily / on-start safety net - resume, verify, repair (no Docker, TLS stubs)."""
+"""The daily / on-start safety net - resume, verify, repair (no Docker, TLS stubs)."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def test_an_interrupted_swap_is_finished_first_and_the_failed_row_cleared(rt):
 
 
 def test_a_skipped_consumer_keeps_a_prior_swap_error_visible(rt):
-    """WP-350 r2: a consumer skipped by the swap may be stale, so the safety net must not clear the row's error."""
+    """A consumer skipped by the swap may be stale, so the safety net must not clear the row's error."""
     from stackhull.core import locks
 
     first_version(rt)

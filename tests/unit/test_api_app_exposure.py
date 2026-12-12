@@ -1,4 +1,4 @@
-"""WP-261j: ``GET`` and ``PUT /api/apps/{id}/exposure`` (re-auth, the policy's 422s, the 261g acknowledgement, one job)."""
+"""``GET`` and ``PUT /api/apps/{id}/exposure`` (re-auth, the policy's 422s, the 261g acknowledgement, one job)."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def test_the_view_says_where_the_app_is_and_what_each_move_would_do(api):
 def test_the_view_has_the_refusal_code_and_the_risk_sentences(api):
     install(api, "heimdall", "domain")
     body = api.client().get(path("heimdall")).json()
-    # WP-261i: heimdall has no login of its own, so its manifest no longer allows a LAN port at all
+    # heimdall has no login of its own, so its manifest no longer allows a LAN port at all
     assert [o["exposure"] for o in body["options"]] == ["internal", "domain"]
     assert {o["exposure"]: o for o in body["options"]}["domain"]["signin"] == "cs"
     install(api, "seerr", "internal", auth="app")
@@ -118,7 +118,7 @@ def test_a_valid_move_is_202_with_a_location_and_one_job(api):
 
 
 @pytest.mark.parametrize(("app_id", "src", "dst", "needle"), [
-    ("heimdall", "domain", "lan", "is not allowed (allowed: internal, domain)"),  # WP-261i: the list refuses first
+    ("heimdall", "domain", "lan", "is not allowed (allowed: internal, domain)"),  # the list refuses first
     ("prometheus", "internal", "lan", "is not allowed"),
     ("sonarr", "domain", "nowhere", "is not allowed"),
     ("sonarr", "domain", "domain", "is already on domain"),
@@ -159,7 +159,7 @@ def test_an_acknowledgement_for_a_move_with_no_risk_is_ignored(api):
 
 
 def test_a_move_to_internal_that_closes_host_ports_needs_the_acknowledgement(api):
-    """WP-323a: plex publishes 64209 on a LAN port; an internal landing closes it, so the route asks first."""
+    """Plex publishes 64209 on a LAN port; an internal landing closes it, so the route asks first."""
     install(api, "plex", "lan")
     r = put(api, "plex", {"exposure": "internal"})
     assert r.status_code == 422 and r.json()["code"] == "validation_error", r.text

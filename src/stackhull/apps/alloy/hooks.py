@@ -1,10 +1,10 @@
-"""alloy hooks: the linked ``log-store`` is where the log pipeline pushes (LINKS section 2, WP-259).
+"""alloy hooks: the linked ``log-store`` is where the log pipeline pushes.
 
 Notes
 -----
 ``config.alloy`` is a template rendered at install with no pipeline (nothing is read until a log store is linked).
 The link hook rewrites it through the ``stack`` root with the whole pipeline and the provider's push URL, and the
-reconciler restarts Alloy after a changed link (Stackhull enables no Alloy reload endpoint). An unlink writes the unlinked
+reconciler restarts Alloy after a changed link (StackHull enables no Alloy reload endpoint). An unlink writes the unlinked
 form back and restarts Alloy here: the reconciler does not after ``unlink_*``. A provide with ``auth`` is refused:
 the credential would have to sit in the config file.
 """

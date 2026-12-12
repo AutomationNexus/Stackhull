@@ -1,4 +1,4 @@
-"""WP-10: a real ``app.install`` job cancelled mid-run (the CLI's first Ctrl-C), then removed.
+"""A real ``app.install`` job cancelled mid-run (the CLI's first Ctrl-C), then removed.
 
 ``cli.commands.run_job`` runs the job in a thread; the first Ctrl-C calls ``runner.cancel``.
 The test calls ``runner.cancel`` at a fixed point: after ``compose up`` ran (containers exist)

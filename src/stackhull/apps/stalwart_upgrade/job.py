@@ -1,6 +1,6 @@
-"""The Stalwart upgrade (WP-215e): P0 preflight, P1-P5, and the rollback (``action=rollback``).
+"""The Stalwart upgrade: P0 preflight, P1-P5, and the rollback (``action=rollback``).
 
-The job kind is ``app.generation_upgrade`` (WP-233a, ``provider`` wires ``_upgrade`` and ``_rollback``); the old
+The job kind is ``app.generation_upgrade`` (``provider`` wires ``_upgrade`` and ``_rollback``); the old
 ``stalwart.upgrade`` kind is retired. The locks ``app:stalwart`` and ``network`` are taken inside the job
 (``ctx.locked``, as ``app.switch`` does), so a rollback after the cutover can release them while
 ``backup.restore`` takes ``app:stalwart`` itself.
@@ -51,7 +51,7 @@ def rollback_target(rt: Any) -> dict[str, Any]:
     """Return the row a manual rollback acts on, or raise ``Refused``.
 
     A ``running`` row whose job is no longer queued or running (the process died: the runner marks that job
-    ``interrupted``) can be rolled back too (S7): before the cutover by the exact cleanup, after it through the
+    ``interrupted``) can be rolled back too: before the cutover by the exact cleanup, after it through the
     restore. While its job is alive the rollback refuses.
     """
     row = su.latest(rt.db)
@@ -80,12 +80,12 @@ def _upgrade(ctx: JobContext) -> None:
     expect: dict[str, Any] = {}
     roles_note = ""
     with ctx.locked(*LOCKS):
-        late = pf.recheck(rt)  # S6: another job may have moved Stalwart between P0 and the locks
+        late = pf.recheck(rt)  # another job may have moved Stalwart between P0 and the locks
         if late:
             raise Refused(late[0].code, "; ".join(f"{r.message} (fix: {r.fix})" for r in late))
         steps.wipe_stale(d)
         row = su.create(rt.db, ctx.job_id)
-        before: str | None = None  # the 0.15 dir proof, taken once 0.15.5 is stopped (S5)
+        before: str | None = None  # the 0.15 dir proof, taken once 0.15.5 is stopped
         try:
             ctx.step("P1 snapshot")
             su.update(rt.db, row, phase="snapshot")
@@ -95,7 +95,7 @@ def _upgrade(ctx: JobContext) -> None:
             g1_images = steps.cutover_images(rt)  # resolved before the cutover: a registry failure rolls back exactly
             ctx.step("P1 dump the 0.15 config")
             expect = steps.p1_dump(ctx, d, password)
-            su.update(rt.db, row, counts=su.counts(expect))  # N9: numbers only, the names stay in memory
+            su.update(rt.db, row, counts=su.counts(expect))  # numbers only, the names stay in memory
             ctx.step("P1 stop Stalwart 0.15.5")
             _lifecycle().stop_app(ctx, su.APP)
             before = steps.tree_hash(d.live)
@@ -145,11 +145,11 @@ def _upgrade(ctx: JobContext) -> None:
 
 
 def _roles(ctx: JobContext) -> str:
-    """Run Stalwart's role-permission step once the cutover verified (WP-348a), best effort; return the verdict note.
+    """Run Stalwart's role-permission step once the cutover verified, best effort; return the verdict note.
 
     ``previous={}`` leaves it to the marker, so a step the verify's link sync already ran is a no-op. A failure is a
     warning line and the hook's own ``hook.failed`` row; it is never a reason to roll the cutover back (that loses
-    the mail received since). The returned note (empty on success) goes on the verdict so the row says it (L3).
+    the mail received since). The returned note (empty on success) goes on the verdict so the row says it.
     """
     try:
         res = run_phase(ctx, su.APP, "post_update", {}, mode="update")

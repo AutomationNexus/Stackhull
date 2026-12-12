@@ -1,4 +1,4 @@
-"""Host and Docker preflight checks, registered with the shared runner (WP-06, D5, D8, D20)."""
+"""Host and Docker preflight checks, registered with the shared runner."""
 
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ def check_cgroup(ctx: CheckContext) -> CheckResult:
 
 
 def check_version(ctx: CheckContext) -> CheckResult:
-    """``docker.version``: WP-04's ``check_versions`` passed straight through."""
+    """``docker.version``: the version check passed straight through."""
     if (skip := _skipped(ctx, CHECK_KEY)) is not None:
         return skip
     vc = check_versions(ctx.docker.version())
@@ -129,7 +129,7 @@ def check_version(ctx: CheckContext) -> CheckResult:
 
 
 def supports_gw_priority(docker: Any) -> bool:
-    """``gw_priority`` needs Engine >= 28 and Compose >= 2.33 (D5, R20)."""
+    """``gw_priority`` needs Engine >= 28 and Compose >= 2.33 (R20)."""
     return check_versions(docker.version()).status != "fail"
 
 
@@ -240,7 +240,7 @@ def _stack_masquerade_gaps(ctx: CheckContext) -> list[str]:
 
 
 def _nat_ok(ctx: CheckContext, cid: str, tool: str, text: str) -> CheckResult:
-    """Say ok for a present NAT table, unless a stack network's v6 subnet has no masquerade rule (WP-290)."""
+    """Say ok for a present NAT table, unless a stack network's v6 subnet has no masquerade rule."""
     if gaps := _stack_masquerade_gaps(ctx):
         return CheckResult(cid, "warn", f"no v6 masquerade rule for {', '.join(gaps)}: egress from them silently loses IPv6",
                            "Restart Docker so it writes the masquerade rule of each network (check that ip6tables is "
@@ -429,7 +429,7 @@ print(json.dumps(out))
 
 
 def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
-    """``metrics.scrape``: Prometheus's scrape of the daemon is written, current and reachable (WP-339b, warn only).
+    """``metrics.scrape``: Prometheus's scrape of the daemon is written, current and reachable (warn only).
 
     Silent unless Prometheus is installed. The files are current when the credential file holds the stored secret and
     the scrape file exists; reachability is a one-shot from Prometheus's network that sends no credential (a 401 proves
@@ -547,7 +547,7 @@ def check_vpn_namespace(ctx: CheckContext) -> CheckResult | None:
     """``vpn.namespace_stale``: a VPN app started before its gluetun holds a dead network namespace.
 
     A shared member created on a replaced ``cs-vpn-gluetun`` counts too, running or exited (``namespace_gone``):
-    only a redeploy (a recreate) moves it, a restart cannot (ARCH 18, WP-82).
+    only a redeploy (a recreate) moves it, a restart cannot (ARCH 18).
     """
     apps = _vpn_apps(ctx)
     if not apps:
@@ -563,7 +563,7 @@ def check_vpn_namespace(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_shared(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.shared``: while apps are on the shared VPN, ``cs-vpn-gluetun`` runs and is healthy (ADR-074)."""
+    """``vpn.shared``: while apps are on the shared VPN, ``cs-vpn-gluetun`` runs and is healthy."""
     ids = [a for a in _vpn_apps(ctx) if on_shared(ctx, a)]
     if not ids:
         return None
@@ -580,10 +580,10 @@ VPN_REDEPLOY = "Settings → Shared VPN (POST /api/vpn/redeploy)"
 
 
 def check_vpn_pending(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.pending``: the saved shared-VPN settings are not the ones running (WP-180).
+    """``vpn.pending``: the saved shared-VPN settings are not the ones running.
 
-    A failed ``vpn.redeploy`` rolls the tunnel back to the previous settings and keeps the saved ones pending
-    (WP-101); without this the operator has no lasting hint. None while no shared tunnel is deployed. Names
+    A failed ``vpn.redeploy`` rolls the tunnel back to the previous settings and keeps the saved ones pending;
+    without this the operator has no lasting hint. None while no shared tunnel is deployed. Names
     setting paths only, never a value.
     """
     from stackhull.lifecycle import shared_vpn  # lazy: shared_vpn imports the lifecycle, which imports this
@@ -605,7 +605,7 @@ def check_vpn_pending(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_applied(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.applied``: no VPN-enabled app's main runs outside a tunnel (WP-149).
+    """``vpn.applied``: no VPN-enabled app's main runs outside a tunnel.
 
     Fails for a running main whose container has a plain network; warns for one a failed shared-VPN join
     left stopped (``vpn.join_failed_stopped``), which wants to run but is held off the network.
@@ -628,10 +628,10 @@ def check_vpn_applied(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_trust_zone(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.trust_zone``: members of the shared tunnel on different stack networks share one namespace (WP-288).
+    """``vpn.trust_zone``: members of the shared tunnel on different stack networks share one namespace.
 
     Rule-only (no Docker call). Warns when members span more than one stack id or their nets differ: anything on
-    a joined network reaches the members' filtered ports only (WP-294); the members reach each other on localhost.
+    a joined network reaches the members' filtered ports only; the members reach each other on localhost.
     """
     from stackhull.apps import stacknet
     from stackhull.lifecycle import shared_vpn, stack_net  # circular import
@@ -679,10 +679,10 @@ def _live_subnets(ctx: CheckContext, name: str) -> tuple[str | None, str | None]
 
 
 def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.port_filter``: the running ``cs-vpn-gluetun`` enforces its port filter (WP-294, report-only).
+    """``vpn.port_filter``: the running ``cs-vpn-gluetun`` enforces its port filter (report-only).
 
     The file is mounted read-only at ``/iptables/post-rules.txt`` and its lines are live in the container's
-    ``iptables``/``ip6tables`` INPUT chain (WP-294 review S1: no custom chain, so the rules are checked where they
+    ``iptables``/``ip6tables`` INPUT chain (no custom chain, so the rules are checked where they
     are inserted). A member port missing from the live filter of one of its networks FAILs (the member would be
     unreachable through the tunnel); a network with members but no live rule at all -- or an allowed-port ACCEPT without its DROP,
     which leaves that whole subnet open -- FAILs too: the filter is not enforced, and calling that a warning hid a
@@ -755,7 +755,7 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
     by_name = {n.name: n for n in want}
     notes: list[str] = []
     for name in sorted(attached - set(by_name)):
-        # B1: gluetun joined it, so its own ACCEPT for that subnet is the only rule there. S2: a network with only
+        # gluetun joined it, so its own ACCEPT for that subnet is the only rule there. A network with only
         # IPv6 subnets while the filter carries no IPv6 rules cannot be filtered at all -- flag it, do not pretend
         # it is a missing entry (an IPv4-only tunnel disables IPv6 inside the namespace).
         subs = _live_subnets(ctx, name)
@@ -764,7 +764,7 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
         else:
             gaps.append(f"no filter for {name} (a member's sidecar network without stored subnets?)")
     for name in sorted(attached & set(by_name)):
-        # S2: compare the subnets the network ACTUALLY has, not just its name: a recreated stack or sidecar network
+        # compare the subnets the network ACTUALLY has, not just its name: a recreated stack or sidecar network
         # can move to a new subnet, and the filter would then open the old one while the new one stays wide open.
         subs = _live_subnets(ctx, name)
         if subs is None:
@@ -774,7 +774,7 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
             gaps.append(f"{name}: the filter uses {want_net.v4} but the network is {subs[0]}")
         if want_net.v6 and pf.norm_subnet(want_net.v6) != subs[1]:
             gaps.append(f"{name}: the filter uses {want_net.v6} but the network is {subs[1] or 'IPv4-only'}")
-        # S2: a family the network GAINED (a v4-only stack net recreated dual-stack) has no rule at all in the
+        # a family the network GAINED (a v4-only stack net recreated dual-stack) has no rule at all in the
         # filter, so that whole subnet is wide open even though every rule the filter carries still matches.
         if subs[0] and not want_net.v4:
             gaps.append(f"{name}: the network has {subs[0]} but the filter has no IPv4 rule")
@@ -796,7 +796,7 @@ def check_vpn_port_filter(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_egress(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.egress``: the cheap leak checks (applied, route, dns, sidecar routes) pass for every VPN app (WP-152).
+    """``vpn.egress``: the cheap leak checks (applied, route, dns, sidecar routes) pass for every VPN app.
 
     The bypass connects (main's and the sidecars') and the public-IP read take time and run in ``cs vpn verify``
     only. An app still on its old per-app tunnel (``vpn.pending_join``) is checked in that tunnel's namespace,
@@ -818,7 +818,7 @@ def check_vpn_egress(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_listeners(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.listeners``: no two shared-VPN members hold one port in the namespace, declared or not (WP-144, R66).
+    """``vpn.listeners``: no two shared-VPN members hold one port in the namespace, declared or not (R66).
 
     Read from ``/proc`` (root, Linux); nothing to report when it cannot be read.
     """
@@ -835,7 +835,7 @@ def check_vpn_listeners(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_legacy_own(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.legacy_own``: apps that still keep settings or credentials of the removed own tunnel (D22, WP-159).
+    """``vpn.legacy_own``: apps that still keep settings or credentials of the removed own tunnel.
 
     App names only: never a setting or a credential value (credentials are existence checks).
     """
@@ -859,7 +859,7 @@ def check_vpn_legacy_own(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_pending_join(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.pending_join``: apps set to use the shared VPN that have not joined it yet (D22, REV-614).
+    """``vpn.pending_join``: apps set to use the shared VPN that have not joined it yet (REV-614).
 
     An upgraded per-app-tunnel app stays on its old own tunnel until its redeploy joins it; its start, restore
     and secret rotation are refused until then. App names only, never a setting or a credential value.
@@ -874,7 +874,7 @@ def check_vpn_pending_join(ctx: CheckContext) -> CheckResult | None:
     except (DockerError, DockerUnavailable):
         old = []
     summary = f"not on the shared VPN yet: {', '.join(found)}"
-    if old:  # WP-166: name them; vpn.ipv6 reads the shared tunnel only, so their old tunnel's IPv6 is not checked
+    if old:  # name them; vpn.ipv6 reads the shared tunnel only, so their old tunnel's IPv6 is not checked
         summary += f"; still on their old per-app tunnel: {', '.join(old)}"
     return CheckResult("vpn.pending_join", "warn", summary,
                        "Redeploy them to join the shared VPN (cs redeploy <app>); set it up under Settings → Shared VPN "
@@ -887,19 +887,19 @@ def check_vpn_pending_join(ctx: CheckContext) -> CheckResult | None:
 def _legacy_link_networks(ctx: CheckContext) -> CheckResult | None:
     """Check ``cs-observe`` as the 1.6.1 link network, the branch of ``net.stack_networks`` before any stack row exists.
 
-    Used while the host has no ``stack_networks`` row (ADR-093); its messages are the 1.6.1 ones, under the new id.
+    Used while the host has no ``stack_networks`` row; its messages are the 1.6.1 ones, under the new id.
 
-    Fails for a network an installed member needs that is missing, a same-name network Stackhull did not make, a
+    Fails for a network an installed member needs that is missing, a same-name network StackHull did not make, a
     container attached that is no member's main, a member's main not on it, and the isolation drift: a main the
-    render keeps off the Stackhull network (``on_default_network: false`` at exposure ``internal``) that is on it. Warns
-    for a Stackhull-made link network no installed app uses and for one with IPv6 on. Names only, never an address.
+    render keeps off the StackHull network (``on_default_network: false`` at exposure ``internal``) that is on it. Warns
+    for a StackHull-made link network no installed app uses and for one with IPv6 on. Names only, never an address.
 
-    A problem that belongs to a member pending a redeploy (``options.has_pending``: it still runs what an older Stackhull
+    A problem that belongs to a member pending a redeploy (``options.has_pending``: it still runs what an older StackHull
     rendered, so the network is missing or the member is not on it) is a warn, "not redeployed since the update",
-    not a fail: a Stackhull update never redeploys an app (ADR-051), and the redeploy is the fix (D49). A missing network
+    not a fail: a StackHull update never redeploys an app, and the redeploy is the fix. A missing network
     is a warn only while every member is pending; the problem of a member that is not pending stays a fail, and so
     does every other problem of a pending one (``link_net.awaits_redeploy``): the isolation drift above, an
-    unmanaged same-name network, a sidecar off the Stackhull network.
+    unmanaged same-name network, a sidecar off the StackHull network.
     """
     if ctx.db is None or ctx.registry is None or ctx.docker is None:
         return None
@@ -928,7 +928,7 @@ def _legacy_link_networks(ctx: CheckContext) -> CheckResult | None:
             first = members[0].id
             if net is None:
                 need = f"{name} is missing ({', '.join(m.id for m in members)} need it)"
-                if all(pending(m) for m in members):  # their redeploy makes it (D49)
+                if all(pending(m) for m in members):  # their redeploy makes it
                     warns.append((f"{need}: not redeployed since the update",
                                   f"Redeploy {', '.join(m.id for m in members)} (cs redeploy <app>)"))  # fmt: skip
                 else:
@@ -945,12 +945,12 @@ def _legacy_link_networks(ctx: CheckContext) -> CheckResult | None:
                 app = records.get_app(ctx.db, m.id)
                 for why in link_net.problems(ctx, m, (app.exposure if app else None) or "internal"):
                     fix = f"Redeploy {m.id} (cs redeploy {m.id})"
-                    if link_net.awaits_redeploy(why) and pending(m):  # never the isolation drift (ADR-093)
+                    if link_net.awaits_redeploy(why) and pending(m):  # never the isolation drift
                         warns.append((f"{m.id} not redeployed since the update: {why}", fix))
                     else:
                         fails.append((why, fix))
             if net.get("EnableIPv6"):
-                warns.append((f"{name} has IPv6 on (Stackhull creates it IPv4 only)",
+                warns.append((f"{name} has IPv6 on (StackHull creates it IPv4 only)",
                               f"Remove the members, then docker network rm {name}; a redeploy recreates it"))  # fmt: skip
             on = sorted(str(c.get("Name") or cid) for cid, c in (net.get("Containers") or {}).items())
             carried.append(f"{name} carries only {', '.join(on) or 'no running container'}")
@@ -987,7 +987,7 @@ def _nets_of(info: dict[str, Any] | None) -> dict[str, Any]:
 
 
 def _ipam_warnings(ctx: CheckContext) -> list[tuple[str, str]]:
-    """WP-320: stored subnets that overlap each other, or sit inside ``network.ipam_exclude``; owners and CIDRs only.
+    """Warn on stored subnets that overlap each other, or sit inside ``network.ipam_exclude``; owners and CIDRs only.
 
     A network that exists is never moved (that recreates every member), so these are warnings, not fails.
     """
@@ -999,7 +999,7 @@ def _ipam_warnings(ctx: CheckContext) -> list[tuple[str, str]]:
         for b, nb in stored[i + 1:]:
             if a != b and na.version == nb.version and na.overlaps(nb):
                 out.append((f"{a} ({na}) overlaps {b} ({nb})",
-                            "Stackhull never moves a live network: stop the apps on one of them, remove it and redeploy them"))
+                            "StackHull never moves a live network: stop the apps on one of them, remove it and redeploy them"))
         for ex in ipam.exclusions(ctx):
             if not a.startswith("extra ") and na.version == ex.version and na.overlaps(ex):  # an extra is chosen on purpose
                 out.append((f"{a} ({na}) is inside network.ipam_exclude ({ex})",
@@ -1008,14 +1008,14 @@ def _ipam_warnings(ctx: CheckContext) -> list[tuple[str, str]]:
 
 
 def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
-    """``net.stack_networks``: every ``cs-<stack>`` network exists, is Stackhull's, matches its row and holds only its own (D50).
+    """``net.stack_networks``: every ``cs-<stack>`` network exists, is StackHull's, matches its row and holds only its own.
 
     With no ``stack_networks`` row (a host before the migration) this is the 1.6.1 link-network check for
     ``cs-observe``, unchanged. With rows, each network is checked for: existence (a warn, "not redeployed since the
-    update", while every app that needs it is pending, D49), Stackhull's labels, the stored subnet/IPv6 (never recreated
+    update", while every app that needs it is pending), StackHull's labels, the stored subnet/IPv6 (never recreated
     while apps are attached: the fix says so), its members' presence (a shared-VPN member by its alias on
     ``cs-vpn-gluetun``'s endpoint), and isolation drift: a container that is neither a member, a linked consumer's
-    main (a link joins main only, WP-309), Traefik nor gluetun is a fail; a linked consumer's sidecar there (a
+    main (a link joins main only), Traefik nor gluetun is a fail; a linked consumer's sidecar there (a
     1.7.1 join the next ``net.stack_reconcile`` removes) is a warn. After the migration (phase ``done``) an app still
     on the core network is a fail, and a stored static address that is not the live one is a warn. Read-only. It names
     owners and, for the stored-subnet overlap, exclusion and gateway/driver warnings, the CIDRs involved; never a
@@ -1033,7 +1033,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
         return _legacy_link_networks(ctx)
     installed = records.installed_apps(ctx.db)
     apps = _manifest_map(ctx, installed)
-    # A timed grant makes its tool a legitimate visitor of the granted network (WP-297); net.grants reports them,
+    # A timed grant makes its tool a legitimate visitor of the granted network; net.grants reports them,
     # including an expired one still joined, so the generic extra-member fail stays quiet for it.
     granted: dict[str, set[str]] = {}
     for g in net_grants.rows(ctx.db):
@@ -1048,7 +1048,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
     desired = {a: stack_net._desired(ctx, m) for a, m in apps.items()}  # the reader the runtime uses
     linked = {a: stack_net._provider_nets(ctx, m) for a, m in apps.items()}  # the link joins alone
     vnets = {a: set(stack_net.vpn_nets(ctx, apps[a])) for a in vpn_ids}
-    xnets = {a: stack_net.extra_nets_by_container(ctx, m) for a, m in apps.items() if a not in vpn_ids}  # WP-295
+    xnets = {a: stack_net.extra_nets_by_container(ctx, m) for a, m in apps.items() if a not in vpn_ids}
     exposure = {a: ((r.exposure if (r := records.get_app(ctx.db, a)) else None) or "internal") for a in apps}
     late: dict[str, bool] = {}
 
@@ -1062,7 +1062,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
     carried: list[str] = []
 
     def report(a: str, why: str, fix: str) -> None:
-        if phase != "done" and pending(a):  # it still runs what an older Stackhull rendered; its redeploy is the fix (D49)
+        if phase != "done" and pending(a):  # it still runs what an older StackHull rendered; its redeploy is the fix
             warns.append((f"{a} not redeployed since the update: {why}", fix))
         else:
             fails.append((why, fix))
@@ -1072,12 +1072,12 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
             stack, name = row["stack"], row["network"]
             need: dict[str, set[str]] = {}  # app -> the containers that must be on the network
             allowed: set[str] = set()
-            stray: dict[str, str] = {}  # a linked consumer's sidecar -> its app: a 1.7.1 link join (WP-309)
+            stray: dict[str, str] = {}  # a linked consumer's sidecar -> its app: a 1.7.1 link join
             for a, m in apps.items():
                 on_home, joins = homes[a] == name, name in desired[a]
                 if name in linked[a] and not on_home:  # reapply disconnects these; not an isolation breach
                     stray.update({container_name(a, k): a for k in m.all_containers if k != stack_net.LINK_CONTAINER})
-                for n in linknet.declared(m):  # a link-network member (ADR-093): cs-observe's exporters, VPN or not
+                for n in linknet.declared(m):  # a link-network member: cs-observe's exporters, VPN or not
                     if linknet.docker_name(n) == name:
                         link = {container_name(a, k) for k, s in m.all_containers.items()
                                 if n in s.link_networks and not s.network_mode}  # fmt: skip
@@ -1086,10 +1086,10 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
                 if a in vpn_ids:  # main is gluetun's endpoint (home and providers' homes); its sidecars stay home
                     if name in vnets[a]:
                         need.setdefault(a, set())
-                    if on_home:  # a provider's net is main's (via gluetun) only: a sidecar there is drift (WP-309)
+                    if on_home:  # a provider's net is main's (via gluetun) only: a sidecar there is drift
                         allowed.update(container_name(a, k) for k in m.all_containers if k != "main")
                     continue
-                for k, xs in xnets[a].items():  # an ``extra_hosts`` app target's net: joined in compose, so expected (WP-295)
+                for k, xs in xnets[a].items():  # an ``extra_hosts`` app target's net: joined in compose, so expected
                     if name in xs:
                         need.setdefault(a, set()).add(container_name(a, k))
                         allowed.add(container_name(a, k))
@@ -1097,7 +1097,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
                 if on_home:
                     need.setdefault(a, set()).update(container_name(a, k) for k in keys)
                     allowed.update(container_name(a, k) for k in keys)
-                elif joins and stack_net.LINK_CONTAINER in keys:  # a link joins main only (WP-309); grants: ``granted``
+                elif joins and stack_net.LINK_CONTAINER in keys:  # a link joins main only; grants: ``granted``
                     allowed.add(container_name(a, stack_net.LINK_CONTAINER))
             if phase in stack_net.EDGE_PHASES:
                 tm = apps.get(TRAEFIK)
@@ -1123,7 +1123,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
                 continue
             if drift := stack_net.differs(net, row):
                 fails.append((f"{name} differs from its stored settings ({', '.join(drift)})",
-                              f"Stackhull never recreates a network while apps are attached: stop its apps, docker network rm {name}, "
+                              f"StackHull never recreates a network while apps are attached: stop its apps, docker network rm {name}, "
                               f"then redeploy them ({redo})"))  # fmt: skip
             if more := [d for d in stack_net.differs(net, row, strict=True) if d not in drift]:
                 warns.append((f"{name} differs from its stored row ({', '.join(more)})",
@@ -1156,7 +1156,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
             on_core = []
             for a, m in apps.items():
                 st = states.get(a)
-                # a core join is a leftover unless a link or (WP-295) an ``extra_hosts`` target on core declares it
+                # a core join is a leftover unless a link or an ``extra_hosts`` target on core declares it
                 if (a in vpn_ids or stacknet.stack_of(m) == stacknet.CORE or (st and st["status"] in ("rolled_back", "failed"))
                         or stack_net.app_network(ctx.db, m) is None or core in desired[a]
                         or core in xnets.get(a, {}).get("main", ())):  # fmt: skip
@@ -1196,7 +1196,7 @@ def check_stack_networks(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_segmentation(ctx: CheckContext) -> CheckResult | None:
-    """``net.segmentation``: where the stack-network migration stands, and which apps' move failed (D50).
+    """``net.segmentation``: where the stack-network migration stands, and which apps' move failed.
 
     Silent once the phase is ``done`` with no failed app. A failed app is a fail naming it and its stored error
     (human text the job wrote, never a credential); every other state short of done is a warn.
@@ -1214,7 +1214,7 @@ def check_segmentation(ctx: CheckContext) -> CheckResult | None:
     redo = "Re-run the migration job (cs net segment); it retries the apps that failed"
     failed = sorted(a for a, s in states.items() if s["status"] == "failed")
     data = {"phase": phase, "failed": failed}
-    if phase == "reverting":  # WP-292: a rollback's revert stopped midway; a retry resumes it
+    if phase == "reverting":  # a rollback's revert stopped midway; a retry resumes it
         return CheckResult("net.segmentation", "fail",
                            "a rollback started reverting the stack networks and did not finish",
                            "Run `cs self-update --rollback` again; it resumes the revert", data)  # fmt: skip
@@ -1256,12 +1256,12 @@ def check_segmentation(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_sidecars(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.sidecars``: every installed app's sidecars sit on the network of its VPN state (ADR-079, WP-178).
+    """``vpn.sidecars``: every installed app's sidecars sit on the network of its VPN state.
 
     A shared-VPN member's sidecars are on ``cs-<app>-vpn`` and not on the default network; any other app's are on
     the default network. Fails for a sidecar on the wrong one. Warns for a ``cs-<app>-vpn`` whose app is not on the
     shared VPN (a leftover of a leave, or of a join that was rolled back while its VPN option stays on) and for a
-    member's one whose settings differ from what Stackhull creates. Names only, never an address. Nothing repairs this on
+    member's one whose settings differ from what StackHull creates. Names only, never an address. Nothing repairs this on
     its own: the boot check recreates main containers only.
     """
     if ctx.db is None or ctx.registry is None or ctx.docker is None:
@@ -1311,7 +1311,7 @@ def check_vpn_sidecars(ctx: CheckContext) -> CheckResult | None:
 
 
 # Cloudflare's public DNS resolver (1.1.1.1 and 2606:4700:4700::1111), a documented, well-known anycast service
-# that answers TCP 443 on both families. Literals, so the probe needs no DNS through the tunnel (WP-91, R68).
+# that answers TCP 443 on both families. Literals, so the probe needs no DNS through the tunnel (R68).
 TUNNEL_PROBE_HOSTS = ("1.1.1.1", "2606:4700:4700::1111")
 TUNNEL_PROBE_PORT = 443
 _TUNNEL_SCRIPT = """
@@ -1328,7 +1328,7 @@ print(json.dumps(out))
 
 
 def _tunnels(ctx: CheckContext) -> dict[str, tuple[str | None, dict[str, Any]]]:
-    """Return ``{gluetun container: (None, stored non-secret group)}``: the one shared tunnel, while in use (D22).
+    """Return ``{gluetun container: (None, stored non-secret group)}``: the one shared tunnel, while in use.
 
     The ``None`` is the owner slot of the removed own tunnels, kept for the callers.
     """
@@ -1363,8 +1363,8 @@ def _probe_tunnel(ctx: CheckContext, name: str) -> tuple[bool, bool] | None:
 def _v6_running(ctx: CheckContext, tunnels: dict[str, tuple[str | None, dict[str, Any]]]) -> list[str]:
     """Return the sorted running tunnels that have an IPv6 address.
 
-    The running container's own address list decides; the stored group only when that cannot be read (WP-185:
-    after a refused redeploy the previous render runs while the new settings stay saved).
+    The running container's own address list decides; the stored group only when that cannot be read (after a
+    refused redeploy the previous render runs while the new settings stay saved).
     """
     out = []
     for n, (_, g) in tunnels.items():
@@ -1378,7 +1378,7 @@ def _v6_running(ctx: CheckContext, tunnels: dict[str, tuple[str | None, dict[str
 
 
 def check_vpn_ipv6(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.ipv6``: a running tunnel with an IPv6 address where IPv4 connects and IPv6 does not (WP-91, R68).
+    """``vpn.ipv6``: a running tunnel with an IPv6 address where IPv4 connects and IPv6 does not (R68).
 
     Members then try IPv6 first and stall. A tunnel down on both families is left to ``vpn.shared`` and the gate.
     """
@@ -1407,9 +1407,9 @@ def check_vpn_ipv6(ctx: CheckContext) -> CheckResult | None:
 
 
 def _ipv6_hint(group: dict[str, Any], redeploy: str) -> str:
-    """Return the ``vpn.ipv6`` fix for one tunnel; names setting fields only, never an address (WP-93).
+    """Return the ``vpn.ipv6`` fix for one tunnel; names setting fields only, never an address.
 
-    An IPv6 endpoint needs an IPv6 tunnel address (ADR-075), so its fix starts with an IPv4 endpoint.
+    An IPv6 endpoint needs an IPv6 tunnel address, so its fix starts with an IPv4 endpoint.
     """
     fix = f"remove the IPv6 address from the tunnel's wireguard_addresses and redeploy it ({redeploy})"
     try:
@@ -1445,7 +1445,7 @@ def _plex_notes(ctx: CheckContext, m: Any, exposure: str) -> list[str]:
 
 
 def vpn_notes(ctx: CheckContext) -> list[str]:
-    """Return the expected effects of a VPN the operator should know about (ADR-077).
+    """Return the expected effects of a VPN the operator should know about.
 
     Plex on ``domain`` reports itself not reachable, and a published non-web port on a VPN app gets no
     inbound connection unless the VPN provider forwards one.
@@ -1473,7 +1473,7 @@ def vpn_notes(ctx: CheckContext) -> list[str]:
 
 
 def check_vpn_notes(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.notes``: what a VPN changes on purpose (ADR-077); a warning only for a failed Plex step."""
+    """``vpn.notes``: what a VPN changes on purpose; a warning only for a failed Plex step."""
     notes = vpn_notes(ctx) if ctx.db is not None else []
     if not notes:
         return None
@@ -1531,10 +1531,10 @@ def check_gpu_nvidia(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_grants(ctx: CheckContext) -> CheckResult | None:
-    """``net.grants``: the active timed grants, and every join that outlived its grant (WP-297).
+    """``net.grants``: the active timed grants, and every join that outlived its grant.
 
     One line per active grant (tool -> network, expires in N min) as a warn: it is an open hole by design, so it is
-    shown, not fixed. An expired grant whose tool is still attached is a fail (report-only, ADR-051): the
+    shown, not fixed. An expired grant whose tool is still attached is a fail (report-only): the
     ``net.grant_expire`` job runs every minute and at startup, so waiting or ``cs net revoke`` clears it.
     Silent when there is no grant row at all. Names only, never an address.
     """
@@ -1573,7 +1573,7 @@ def check_grants(ctx: CheckContext) -> CheckResult | None:
                    for o in all_rows):  # a newer active grant covers this (tool, network): its line is above
                 continue
             m_tool = apps.get(tool)
-            kept: set[str] = set()  # the containers a link (main only, WP-309) or an extra_hosts target (WP-295) keeps
+            kept: set[str] = set()  # the containers a link (main only) or an extra_hosts target keeps
             by_link = False  # the tool links to ``network``: a sidecar there is a leftover link join, not the grant
             if m_tool is not None:
                 if network in stack_net._provider_nets(ctx, m_tool):  # the join reader reapply uses
@@ -1606,7 +1606,7 @@ def check_grants(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_vpn_port_forward(ctx: CheckContext) -> CheckResult | None:
-    """``vpn.port_forward``: qBittorrent's actual listen port is the provider's forwarded port (WP-323b, warn only).
+    """``vpn.port_forward``: qBittorrent's actual listen port is the provider's forwarded port (warn only).
 
     Runs only while forwarding is on, qBittorrent is a member and the tunnel is healthy. It compares gluetun's
     ``/tmp/gluetun/forwarded_port`` with the ``listen_port`` qBittorrent reports through its WebUI (a read-only hook):
@@ -1650,13 +1650,13 @@ def check_vpn_port_forward(ctx: CheckContext) -> CheckResult | None:
     fix = "The VPN self-heal tick corrects it within about 30 minutes, or redeploy qBittorrent to apply it now"
     if held is not None and held["why"] == "banned":
         return CheckResult("vpn.port_forward", "warn",
-                           "qBittorrent has banned Stackhull's address, so its listen port cannot be checked",
-                           "qBittorrent has banned Stackhull's address after failed logins; it retries after the ban (about 1 h)",
+                           "qBittorrent has banned StackHull's address, so its listen port cannot be checked",
+                           "qBittorrent has banned StackHull's address after failed logins; it retries after the ban (about 1 h)",
                            {**data, "banned": True})
     if held is not None:
         return CheckResult("vpn.port_forward", "warn",
                            "qBittorrent refused the stored WebUI credentials, so its listen port cannot be checked",
-                           "qBittorrent refused Stackhull's stored WebUI login; fix the password in Stackhull (Apps -> qbittorrent) "
+                           "qBittorrent refused StackHull's stored WebUI login; fix the password in StackHull (Apps -> qbittorrent) "
                            "or wait for the hourly retry",
                            {**data, "refused": True})
     if actual is None:
@@ -1677,7 +1677,7 @@ def _fold(rows: Sequence[Any]) -> list[dict[str, Any]]:
 
 
 def check_wildcard_published(ctx: CheckContext) -> CheckResult | None:
-    """``net.wildcard_published``: host ports that are, or are about to be, published wider than the rule says (WP-323c).
+    """``net.wildcard_published``: host ports that are, or are about to be, published wider than the rule says.
 
     Docker's DNAT rules bypass ufw, so a wildcard-published port is reachable by whatever can reach the host. Six lists,
     from stored rows, the apps' exposure and manifests only (names and ports, never an address, option or secret):
@@ -1810,10 +1810,10 @@ register_check("ipv6.forwarding", check_forwarding, order=23, phases=_ALL)
 register_check("ipv6.accept_ra", check_accept_ra, order=24, phases=_ALL)
 register_check("net.default_network", check_default_network, order=30, phases=["install", "doctor"])
 register_check("net.bridge_host", check_bridge_host, order=31, phases=["install", "doctor"])
-register_check("net.stack_networks", check_stack_networks, order=31, phases=["doctor"])  # D50, ADR-093
-register_check("net.segmentation", check_segmentation, order=31, phases=["doctor"])  # D50
-register_check("net.grants", check_grants, order=31, phases=["doctor"])  # timed grants (WP-297)
-register_check("metrics.scrape", check_metrics_scrape, order=42, phases=["doctor"])  # WP-339b
+register_check("net.stack_networks", check_stack_networks, order=31, phases=["doctor"])
+register_check("net.segmentation", check_segmentation, order=31, phases=["doctor"])
+register_check("net.grants", check_grants, order=31, phases=["doctor"])  # timed grants
+register_check("metrics.scrape", check_metrics_scrape, order=42, phases=["doctor"])
 register_check("net.privileged_ports", check_privileged_ports, order=32,
                phases=["install", "doctor"])
 register_check("vpn.tun", check_vpn_tun, order=33, phases=["install", "doctor"])
@@ -1831,6 +1831,6 @@ register_check("vpn.legacy_own", check_vpn_legacy_own, order=38, phases=["doctor
 register_check("vpn.pending_join", check_vpn_pending_join, order=39, phases=["doctor"])
 register_check("vpn.sidecars", check_vpn_sidecars, order=39, phases=["doctor"])
 register_check("vpn.port_forward", check_vpn_port_forward, order=42, phases=["doctor"])
-register_check("net.wildcard_published", check_wildcard_published, order=43, phases=["doctor"])  # WP-323c
+register_check("net.wildcard_published", check_wildcard_published, order=43, phases=["doctor"])
 register_check("gpu.dri", check_gpu_dri, order=40, phases=["doctor"])
 register_check("gpu.nvidia", check_gpu_nvidia, order=41, phases=["doctor"])

@@ -7,7 +7,7 @@ setup continue and the doctor keeps reporting it; `info` is reported only.
 
 | Item | Requirement | Check | Severity | Message |
 |---|---|---|---|---|
-| Init system | systemd is PID 1 | `os.systemd` | fail | "systemd is not running as the init system. Stackhull runs as a systemd service; use a host or VM that boots with systemd." |
+| Init system | systemd is PID 1 | `os.systemd` | fail | "systemd is not running as the init system. StackHull runs as a systemd service; use a host or VM that boots with systemd." |
 | CPU arch | amd64 or arm64 | `os.arch` | fail | "CPU architecture <arch> is not supported. Supported: amd64, arm64." |
 | Per-app image arch | The app's image has a manifest for the host arch | install-time check | warn, then the install fails for that app | "<app> has no image for <arch>." |
 | Privileges | Runs as root | `os.root` | fail | "Run as root (sudo)." |
@@ -99,8 +99,8 @@ This stops and disables the service, and removes the unit, the links and `/opt/s
 
 - `--purge-state` also removes `/var/lib/stackhull` and `/etc/stackhull` (secrets,
   certificates, local backups). You must type the phrase `purge state`.
-- `--purge-apps` also takes every app down, removes the named volumes Stackhull created, and the Docker
-  network if Stackhull created it. You must type the phrase `purge apps`.
+- `--purge-apps` also takes every app down, removes the named volumes StackHull created, and the Docker
+  network if StackHull created it. You must type the phrase `purge apps`.
 - Without a terminal, pass each phrase with `--confirm "purge state"` / `--confirm "purge apps"`.
   `--yes` skips the plain prompt but never satisfies a purge phrase.
 - `config_root` and `data_root` are **never** deleted by any flag; they are only listed.

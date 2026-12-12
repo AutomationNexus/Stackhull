@@ -94,7 +94,7 @@ export interface paths {
         get?: never;
         /**
          * Put Auth Mode
-         * @description Switch the app's login mode (ADR-009); ``app`` needs the app's own login to be on.
+         * @description Switch the app's login mode; ``app`` needs the app's own login to be on.
          */
         put: operations["put_auth_mode_api_apps__app_id__auth_mode_put"];
         post?: never;
@@ -175,7 +175,7 @@ export interface paths {
         put?: never;
         /**
          * Verify App Credentials
-         * @description Queue a check of the app's stored values: one login each against the running app (WP-192).
+         * @description Queue a check of the app's stored values: one login each against the running app.
          *
          *     An equal or wider manual check already queued is reused. A manual check makes one fresh attempt even
          *     for a value already refused (automatic runs never retry one). Never a value in the answer, log or activity.
@@ -296,16 +296,16 @@ export interface paths {
         };
         /**
          * Get Exposure
-         * @description Return where the app is and, for each exposure it could have, the sign-in, the risks and the address (WP-261j).
+         * @description Return where the app is and, for each exposure it could have, the sign-in, the risks and the address.
          */
         get: operations["get_exposure_api_apps__app_id__exposure_get"];
         /**
          * Put Exposure
-         * @description Move an installed app between internal, LAN and domain; queue the job that makes the rest follow (WP-261j).
+         * @description Move an installed app between internal, LAN and domain; queue the job that makes the rest follow.
          *
          *     The server decides the sign-in (``exposure_move.plan``); the client only names the exposure. A move is a 422 when
          *     the manifest does not allow it, when ``domain`` has no domain to be on, when a LAN port would have no login behind
-         *     it, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422, WP-261g). The job
+         *     it, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422). The job
          *     redeploys the app once, applies the edge, checks the result and puts the app back if the check fails; DNS, the
          *     certificate names and the app's links follow. It needs recent re-auth: a domain move puts the app on the internet.
          */
@@ -352,9 +352,9 @@ export interface paths {
          *
          *     ``exposure``, ``auth_mode`` and ``options`` are the dialog's Advanced settings for a new install (a 409 once
          *     installed). With no domain a new install takes the LAN fallback of ``exposure_default``; an app that needs a
-         *     domain and has no ``exposure`` chosen is a 422 (WP-262). A new app (a missing ``requires`` too) that lands on a
+         *     domain and has no ``exposure`` chosen is a 422. A new app (a missing ``requires`` too) that lands on a
          *     risky placement (a LAN port, or a domain with no SSO in front) and is not in ``acknowledge`` is a 422 naming the
-         *     apps and risks (WP-261c, WP-261g); the job refuses it as well, so a stale row or a retry cannot get past it. ``auth_mode: app``
+         *     apps and risks; the job refuses it as well, so a stale row or a retry cannot get past it. ``auth_mode: app``
          *     needs recent re-auth unless it is the manifest's default. The app is not up yet,
          *     so no login check runs here: ``login_guard`` checks it after the job succeeds and sends it back to SSO if the
          *     app's own login is off. Option values (and their credentials) never enter the job params.
@@ -530,7 +530,7 @@ export interface paths {
         put?: never;
         /**
          * Close Ports
-         * @description Stop publishing a grandfathered internal app's host ports (WP-323a); queue ``app.close_ports``.
+         * @description Stop publishing a grandfathered internal app's host ports; queue ``app.close_ports``.
          *
          *     The one way a published port is closed: the job clears the grandfather flag, redeploys the app and checks the
          *     result, and puts the flag back if the redeploy is rolled back. A 409 when the app publishes no legacy host ports
@@ -635,7 +635,7 @@ export interface paths {
          * Put Secret
          * @description Store the value the app already uses (``current``) or make the app use a new one (``reset``).
          *
-         *     ``current`` also works for an app a migration run is cutting over (not yet installed; WP-115).
+         *     ``current`` also works for an app a migration run is cutting over (not yet installed).
          */
         put: operations["put_secret_api_apps__app_id__secrets__name__put"];
         post?: never;
@@ -716,7 +716,7 @@ export interface paths {
         put?: never;
         /**
          * Switch
-         * @description Queue an ``app.switch`` job from ``from`` to this app: the confirm of an unchanged preview (D28).
+         * @description Queue an ``app.switch`` job from ``from`` to this app: the confirm of an unchanged preview.
          *
          *     409 ``preview_stale`` when ``preview_hash`` is not the hash of the preview now, so the operator previews again.
          */
@@ -867,7 +867,7 @@ export interface paths {
          * @description Sign in; a wrong username and a wrong password look the same.
          *
          *     With a second factor enabled the password only earns a challenge: no session cookie is set
-         *     and the IP's failure record is kept until the code passes (ADR-066).
+         *     and the IP's failure record is kept until the code passes.
          */
         post: operations["login_api_auth_login_post"];
         delete?: never;
@@ -930,7 +930,7 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Replace the password and revoke every other login; with TOTP on it needs a code too (S8).
+         * @description Replace the password and revoke every other login; with TOTP on it needs a code too.
          */
         post: operations["change_password_api_auth_password_post"];
         delete?: never;
@@ -1019,7 +1019,7 @@ export interface paths {
         post?: never;
         /**
          * Totp Disable
-         * @description Turn the factor off and forget its secrets, codes and challenges (the R50 host path).
+         * @description Turn the factor off and forget its secrets, codes and challenges.
          */
         delete: operations["totp_disable_api_auth_totp_delete"];
         options?: never;
@@ -1058,7 +1058,7 @@ export interface paths {
         put?: never;
         /**
          * Totp Enroll
-         * @description Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once (S1).
+         * @description Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once.
          */
         post: operations["totp_enroll_api_auth_totp_enroll_post"];
         delete?: never;
@@ -1076,7 +1076,7 @@ export interface paths {
         };
         /**
          * Verify
-         * @description Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login (S5, S6).
+         * @description Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login.
          *
          *     ``mode=strip`` only filters the cookies. Forwarded headers are read from the edge alone.
          */
@@ -1118,12 +1118,12 @@ export interface paths {
         };
         /**
          * Encryption State
-         * @description Report the setting, the key id and whether the recovery key was acknowledged (ADR-067).
+         * @description Report the setting, the key id and whether the recovery key was acknowledged.
          */
         get: operations["encryption_state_api_backups_encryption_get"];
         /**
          * Set Encryption
-         * @description Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off (ADR-050).
+         * @description Switch backup encryption (needs a recent re-auth); the key is kept when it is switched off.
          */
         put: operations["set_encryption_api_backups_encryption_put"];
         post?: never;
@@ -1508,7 +1508,7 @@ export interface paths {
         put?: never;
         /**
          * Verify All Credentials
-         * @description Queue a check of every installed app's stored values (WP-192); a queued one is reused.
+         * @description Queue a check of every installed app's stored values; a queued one is reused.
          */
         post: operations["verify_all_credentials_api_credentials_verify_post"];
         delete?: never;
@@ -1640,7 +1640,7 @@ export interface paths {
         put?: never;
         /**
          * Dns Restore
-         * @description Restore the Stackhull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``.
+         * @description Restore the StackHull records of a backup; needs a recent re-auth. Over the write cap is a 409 unless ``force``.
          */
         post: operations["dns_restore_api_dns_backups__backup_id__restore_post"];
         delete?: never;
@@ -3215,10 +3215,10 @@ export interface paths {
          * @description Install the chosen apps of a stack in link order, with the wizard's retry and skip flow.
          *
          *     An unknown stack is a 404. An empty list, an app that is not a member of the stack, a list where every app
-         *     is installed already and an app that needs a domain on a host with none (WP-262) are 422s naming the ids (the
+         *     is installed already and an app that needs a domain on a host with none are 422s naming the ids (the
          *     first ten, then "and N more"); a body of more than 64 ids, or an id that is no app id, is a 422 before that;
          *     a live plan (a stack's or the wizard's) and a running migration are 409s. A new install that lands on a risky LAN
-         *     port (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks (WP-261c).
+         *     port (``StackMember.lan_risks``) and is not in ``acknowledge`` is a 422 naming the apps and their risks.
          *     Two exclusive rivals ticked together are not refused here: the plan stores the second one skipped
          *     with its message, as the wizard does. Removing one app of a stack is ``POST /api/apps/{id}/remove``.
          */
@@ -3240,7 +3240,7 @@ export interface paths {
         put?: never;
         /**
          * Stack Install Preview
-         * @description Return each member's would-be host-port clashes, checked once for the whole stack (WP-2).
+         * @description Return each member's would-be host-port clashes, checked once for the whole stack.
          *
          *     Only members that would be installed now are listed, and only the ones with a clash (an installed app
          *     keeps its ports; a clashing redeploy reports it itself). Read-only: nothing is written and nothing blocks —
@@ -3372,9 +3372,9 @@ export interface paths {
         post?: never;
         /**
          * Remove Alias
-         * @description Drop an alias (D31): its route goes with the next ``edge.apply``; its DNS record is never deleted here.
+         * @description Drop an alias: its route goes with the next ``edge.apply``; its DNS record is never deleted here.
          *
-         *     ``dns.reconcile`` is queued (unless DNS is off): a record Stackhull no longer wants is a delete, and every delete
+         *     ``dns.reconcile`` is queued (unless DNS is off): a record StackHull no longer wants is a delete, and every delete
          *     waits in the DNS review for the operator.
          */
         delete: operations["remove_alias_api_switch_groups__group__aliases__label__delete"];
@@ -3434,10 +3434,10 @@ export interface paths {
         put?: never;
         /**
          * Finalize Switch
-         * @description Queue ``app.switch.finalize`` (D28) after the typed phrase ``FINALIZE <the parked app>``.
+         * @description Queue ``app.switch.finalize`` after the typed phrase ``FINALIZE <the parked app>``.
          *
          *     The job deletes the parked app's retained config, unpins its snapshot and retires its secrets; aliases are
-         *     kept (D31).
+         *     kept.
          */
         post: operations["finalize_switch_api_switches__switch_id__finalize_post"];
         delete?: never;
@@ -3457,7 +3457,7 @@ export interface paths {
         put?: never;
         /**
          * Rollback Switch
-         * @description Queue ``app.switch.rollback`` (D30): a parked or interrupted switch only; the job verifies the rest.
+         * @description Queue ``app.switch.rollback``: a parked or interrupted switch only; the job verifies the rest.
          */
         post: operations["rollback_switch_api_switches__switch_id__rollback_post"];
         delete?: never;
@@ -3767,7 +3767,7 @@ export interface paths {
          * Setup Status
          * @description Report which of admin, storage, network and the domain choice exist, and a live wizard install plan.
          *
-         *     A running stack install (WP-254) is not the wizard's plan: it never sends an operator back to the wizard.
+         *     A running stack install is not the wizard's plan: it never sends an operator back to the wizard.
          */
         get: operations["setup_status_api_system_setup_get"];
         put?: never;
@@ -3793,7 +3793,7 @@ export interface paths {
          * Install Plan
          * @description Return the wizard's install plan: its rows and the job to follow (empty before the first start).
          *
-         *     A stack's plan (WP-254) is not shown here: the wizard sees the empty plan while one is stored.
+         *     A stack's plan is not shown here: the wizard sees the empty plan while one is stored.
          */
         get: operations["install_plan_api_system_setup_install_get"];
         put?: never;
@@ -3815,12 +3815,12 @@ export interface paths {
         put?: never;
         /**
          * Install Action
-         * @description Start the selected apps, or retry/skip the failed one; the manager runs the rest (WP-49).
+         * @description Start the selected apps, or retry/skip the failed one; the manager runs the rest.
          *
          *     ``start`` on a live plan and ``retry``/``skip`` without a failed row are 409s, an unknown
-         *     app id or a kernel module the order needs and the host has not loaded is a 422 (WP-73: the
+         *     app id or a kernel module the order needs and the host has not loaded is a 422 (the
          *     wizard renders a 422's message, while a 409 means another tab started the plan). An app that needs a domain
-         *     on a host with none is a 422 naming it (WP-262). Each app
+         *     on a host with none is a 422 naming it. Each app
          *     is a normal ``app.install`` job, so the job list and its log are the same as for a
          *     dashboard install.
          */
@@ -3930,7 +3930,7 @@ export interface paths {
          *
          *     409 ``migration_running`` while a migration runs. Until it is finalized or rolled back an update needs
          *     recent re-auth and the answer carries a warning: a rollback returns the app to its v1 digest. ``allow_major``
-         *     needs a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling, WP-349).
+         *     needs a recent re-auth too, and so does ``allow_untested`` (a release above the tested ceiling).
          */
         post: operations["apply_now_api_updates_apply_post"];
         delete?: never;
@@ -4130,7 +4130,7 @@ export interface paths {
          * Put Vpn
          * @description Validate and store the shared tunnel's settings; an omitted credential keeps its value. Never redeploys.
          *
-         *     Setting a credential or changing the endpoint needs a recent re-auth (S8); the rest stays free.
+         *     Setting a credential or changing the endpoint needs a recent re-auth; the rest stays free.
          */
         put: operations["put_vpn_api_vpn_put"];
         post?: never;
@@ -4250,7 +4250,7 @@ export interface components {
         };
         /**
          * AliasOut
-         * @description A name ``from`` kept after a switch (D31) until the operator removes it.
+         * @description A name ``from`` kept after a switch until the operator removes it.
          */
         AliasOut: {
             /** Created At */
@@ -4325,7 +4325,7 @@ export interface components {
         };
         /**
          * AppDependents
-         * @description Who a stop or restart of this app would affect (WP-315); every list is sorted app ids.
+         * @description Who a stop or restart of this app would affect; every list is sorted app ids.
          */
         AppDependents: {
             /** App */
@@ -4432,7 +4432,7 @@ export interface components {
         };
         /**
          * AppNotesOut
-         * @description The app's own release notes for one container's offered move (WP-250).
+         * @description The app's own release notes for one container's offered move.
          */
         AppNotesOut: {
             /** From Version */
@@ -4812,7 +4812,7 @@ export interface components {
         };
         /**
          * CellOut
-         * @description One cell of a forward's matrix (family x vantage, WP-211); ids and codes only, never an address.
+         * @description One cell of a forward's matrix (family x vantage); ids and codes only, never an address.
          */
         CellOut: {
             /**
@@ -5221,7 +5221,7 @@ export interface components {
         };
         /**
          * CredentialCheckOut
-         * @description The latest ``credentials.verify`` answer for one secret (WP-192): a verdict, a reason keyword and the check job.
+         * @description The latest ``credentials.verify`` answer for one secret: a verdict, a reason keyword and the check job.
          */
         CredentialCheckOut: {
             /** At */
@@ -5515,7 +5515,7 @@ export interface components {
         };
         /**
          * DataMount
-         * @description The whole ``data_root`` (ARCH section 11); never a subpath.
+         * @description The whole ``data_root``; never a subpath.
          */
         DataMount: {
             /**
@@ -5848,7 +5848,7 @@ export interface components {
         };
         /**
          * DnsPublicV4
-         * @description The NAT's public IPv4 as last learned (D23); ``stale``: the last fetch failed.
+         * @description The NAT's public IPv4 as last learned; ``stale``: the last fetch failed.
          */
         DnsPublicV4: {
             /** At */
@@ -5963,7 +5963,7 @@ export interface components {
         };
         /**
          * DnsSettings
-         * @description DNS management (ADR-085): ``off`` makes no Cloudflare call, ``review`` queues changes, ``auto`` applies.
+         * @description DNS management: ``off`` makes no Cloudflare call, ``review`` queues changes, ``auto`` applies.
          */
         DnsSettings: {
             /**
@@ -6155,7 +6155,7 @@ export interface components {
         };
         /**
          * DryRunReportOut
-         * @description A stored dry-run report (MIGRATION section 3); sections and plan keep their own shapes.
+         * @description A stored dry-run report; sections and plan keep their own shapes.
          */
         DryRunReportOut: {
             /** Blockers */
@@ -6403,7 +6403,7 @@ export interface components {
         };
         /**
          * ExposureIn
-         * @description Where to move the app (WP-261j); ``acknowledge`` names it once the operator was shown the risk of the landing place.
+         * @description Where to move the app; ``acknowledge`` names it once the operator was shown the risk of the landing place.
          */
         ExposureIn: {
             /**
@@ -6477,7 +6477,7 @@ export interface components {
         };
         /**
          * ExternalRouteCreate
-         * @description ``POST`` body; a new route defaults to the Stackhull login (SSO).
+         * @description ``POST`` body; a new route defaults to the StackHull login (SSO).
          */
         ExternalRouteCreate: {
             /**
@@ -6567,7 +6567,7 @@ export interface components {
         };
         /**
          * ExtraNetwork
-         * @description An additional Docker network (WP-19).
+         * @description An additional Docker network.
          */
         ExtraNetwork: {
             /**
@@ -6762,7 +6762,7 @@ export interface components {
         };
         /**
          * GatedOffer
-         * @description A version offer an "update all" left alone (WP-214): apply it by hand (major, unverified: allow_major).
+         * @description A version offer an "update all" left alone: apply it by hand (major, unverified: allow_major).
          */
         GatedOffer: {
             /** App */
@@ -6979,7 +6979,7 @@ export interface components {
         };
         /**
          * HostMount
-         * @description An absolute host path; custom apps only (WP-35: the guardrails judge it), read-only by default.
+         * @description An absolute host path; custom apps only (the guardrails judge it), read-only by default.
          */
         HostMount: {
             /**
@@ -7325,7 +7325,7 @@ export interface components {
         };
         /**
          * LegacyPortOut
-         * @description One grandfathered published port of an internal app: the address families it binds, too (WP-323a).
+         * @description One grandfathered published port of an internal app: the address families it binds, too.
          */
         LegacyPortOut: {
             /** Container */
@@ -7419,7 +7419,7 @@ export interface components {
         };
         /**
          * LoginBody
-         * @description A login; ``rd`` is the forwardAuth return address (WP-14 validates it).
+         * @description A login; ``rd`` is the forwardAuth return address.
          */
         LoginBody: {
             /** Password */
@@ -7431,7 +7431,7 @@ export interface components {
         };
         /**
          * LoginCheck
-         * @description Declarative probe: is the app's own login on? (ADR-009).
+         * @description Declarative probe for whether the app's own login is on.
          */
         LoginCheck: {
             /** Expect */
@@ -7459,7 +7459,7 @@ export interface components {
         };
         /**
          * ManagedRefOut
-         * @description An entry Stackhull created in the consumer; mode ``off`` deletes exactly these.
+         * @description An entry StackHull created in the consumer; mode ``off`` deletes exactly these.
          */
         ManagedRefOut: {
             /** Id */
@@ -7471,7 +7471,7 @@ export interface components {
         };
         /**
          * MapApp
-         * @description One installed app's configured place: its home, joins, ports and the two DNAT facts (WP-323a/c).
+         * @description One installed app's configured place: its home, joins, ports and the two DNAT facts.
          */
         MapApp: {
             /** Exposure */
@@ -7507,7 +7507,7 @@ export interface components {
         };
         /**
          * MapHost
-         * @description The operator's publish addresses (WP-323c); null is the wildcard bind (today's behaviour).
+         * @description The operator's publish addresses; null is the wildcard bind (today's behaviour).
          */
         MapHost: {
             /** Publish Ip V4 */
@@ -7796,9 +7796,9 @@ export interface components {
         };
         /**
          * MountRequirement
-         * @description What a declared path needs from the mount table (ADR-071).
+         * @description What a declared path needs from the mount table.
          *
-         *     ``managed`` (the default) is a path Stackhull creates and owns: it carries no identity,
+         *     ``managed`` (the default) is a path StackHull creates and owns: it carries no identity,
          *     so a legacy declaration without a policy keeps today's behaviour. ``required_external`` must be
          *     present and identity-matching; ``optional_external`` may be absent and an identity is optional.
          */
@@ -7868,7 +7868,7 @@ export interface components {
         };
         /**
          * NetworkSettings
-         * @description The shared Docker network (ARCH section 10).
+         * @description The shared Docker network.
          */
         NetworkSettings: {
             /**
@@ -8129,7 +8129,7 @@ export interface components {
         };
         /**
          * PathsSettings
-         * @description Where config and data live, and what kind of mount each declared path needs (ADR-071).
+         * @description Where config and data live, and what kind of mount each declared path needs.
          *
          *     ``mounts`` is keyed by the path field it describes. A path with no entry is ``managed``: the
          *     product creates it and owns it, exactly as before. Declaring an identity never changes how the
@@ -8302,7 +8302,7 @@ export interface components {
         };
         /**
          * PortOut
-         * @description One published port of an exposure option (WP-323a): what the landing publishes, and what it closes.
+         * @description One published port of an exposure option: what the landing publishes, and what it closes.
          */
         PortOut: {
             /** Container */
@@ -9041,7 +9041,7 @@ export interface components {
         };
         /**
          * SettingOut
-         * @description One manifest setting (WP-238); its current value is ``options.settings[key]``, else the default.
+         * @description One manifest setting; its current value is ``options.settings[key]``, else the default.
          */
         SettingOut: {
             /** Choices */
@@ -9135,7 +9135,7 @@ export interface components {
          * @description Which wizard steps are done (``domain``: a domain is set or was skipped).
          *
          *     ``install_live`` resumes the install step instead of the dashboard: the plan still has a
-         *     pending, running or failed row, so the wizard must show it (WP-49).
+         *     pending, running or failed row, so the wizard must show it.
          */
         SetupStatus: {
             /** Admin */
@@ -9313,7 +9313,7 @@ export interface components {
         };
         /**
          * StackMemberPorts
-         * @description One member's would-be host-port clashes (WP-2): what the install dialog shows before it starts.
+         * @description One member's would-be host-port clashes: what the install dialog shows before it starts.
          */
         StackMemberPorts: {
             /** App */
@@ -9357,7 +9357,7 @@ export interface components {
         };
         /**
          * StackPortsPreview
-         * @description The host-port clashes a stack install would meet: one entry per member that has one (WP-2).
+         * @description The host-port clashes a stack install would meet: one entry per member that has one.
          */
         StackPortsPreview: {
             /**
@@ -9465,7 +9465,7 @@ export interface components {
         };
         /**
          * SwitchInfo
-         * @description An app's switchable group (D27): who is in it, who holds it and who can be switched from.
+         * @description An app's switchable group: who is in it, who holds it and who can be switched from.
          */
         SwitchInfo: {
             /** Can Switch From */
@@ -9763,7 +9763,7 @@ export interface components {
         };
         /**
          * TotpConfirmResult
-         * @description The ten recovery codes: shown once, never again (S1).
+         * @description The ten recovery codes: shown once, never again.
          */
         TotpConfirmResult: {
             /** Recovery Codes */

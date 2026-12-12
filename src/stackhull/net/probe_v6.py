@@ -1,4 +1,4 @@
-"""The doctor IPv6 probe: a real egress test in a musl and a glibc container (RISKS R5)."""
+"""The doctor IPv6 probe: a real egress test in a musl and a glibc container."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def host_v6_egress(target: str | None) -> bool:
 
 
 def classify(run: ProbeRun, v6_mode: str, host_egress: bool | None = None) -> CheckResult:
-    """Map a probe run to the ``ipv6.probe.<libc>`` check result (table in WP-06).
+    """Map a probe run to the ``ipv6.probe.<libc>`` check result.
 
     ``host_egress`` is the host's own IPv6 egress (``None`` when not tested); it only matters when the
     container has none, to tell a host without IPv6 from a broken container path.

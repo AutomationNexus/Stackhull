@@ -396,7 +396,7 @@ def test_http_registry_refused(store):
         make_client(store).resolve("http://reg.example.com/a", "1.0")
 
 
-# -- list_tags (WP-206) ------------------------------------------------------
+# -- list_tags ------------------------------------------------------
 
 TAGS_URL = "https://reg.example.com/v2/team/app/tags/list"
 

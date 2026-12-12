@@ -1,4 +1,4 @@
-"""The disk space one migration run needs (WP-129; MIGRATION section 5, steps 0 and 12).
+"""The disk space one migration run needs.
 
 A run writes three things, and the dry-run, step 0 and finalize all check them with the numbers here:
 
@@ -62,7 +62,7 @@ def snapshot_bytes(plan: dict[str, Any], registry: Any, m: Measure) -> int:
     for app in plan.get("apps") or []:
         for _key, src, excludes, _sqlite, base in config_jobs(app, root, registry):
             total += m(src, excludes, base)
-    for d in (plan.get("edge") or {}).get("cert_output") or []:  # the cert dumper output copy (WP-183)
+    for d in (plan.get("edge") or {}).get("cert_output") or []:  # the cert dumper output copy
         total += m(d) if Path(d).is_dir() else 0
     return total
 

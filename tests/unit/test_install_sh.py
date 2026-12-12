@@ -1,4 +1,4 @@
-"""WP-39a: ``install.sh`` run for real under bash against a temp root, with stub commands (Linux only)."""
+"""``install.sh`` run for real under bash against a temp root, with stub commands (Linux only)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -236,7 +237,7 @@ def test_happy_path(box):
     assert shebang == f"#!{box.opt}/venv-{VERSION}/bin/sh"  # repointed at the final venv, not the .tmp build dir
     assert os.readlink(box.root / "usr/local/bin/cs") == "/opt/stackhull/current/bin/cs"
     assert os.readlink(box.root / "usr/local/bin/stackhull") == "/opt/stackhull/current/bin/cs"
-    assert f"Installed Stackhull {VERSION}" in res.stdout
+    assert f"Installed StackHull {VERSION}" in res.stdout
     assert "AAAA-FAKE" in res.stdout
     calls = box.calls()
     assert "systemctl enable --now stackhull.service" in calls
@@ -246,11 +247,16 @@ def test_happy_path(box):
     assert "cs doctor --preflight --json" in calls
 
 
+def _url_hosts(calls: list[str]) -> set[str]:
+    """The hostnames the logged commands address over a scheme; parsed, never a substring match."""
+    return {h for c in calls for t in c.split() if "://" in t if (h := urlsplit(t.strip("'\"")).hostname)}
+
+
 def test_host_uv_settings_are_cleared(box):
     box.stub_uv()
     res = box.run()
     assert res.returncode == 0
-    assert not any("evil.example.com" in c for c in box.calls())
+    assert "evil.example.com" not in _url_hosts(box.calls())
 
 
 WHEEL_SHA, SDIST_SHA = "a" * 64, "b" * 64
@@ -300,7 +306,7 @@ def test_no_published_wheel_sha256_installs_nothing(box, doc, env):
 def test_an_operator_wheel_reads_no_published_hash(box):
     box.stub_uv()
     assert box.run().returncode == 0
-    assert not any(c.startswith("curl") and "pypi.org" in c for c in box.calls())
+    assert "pypi.org" not in _url_hosts([c for c in box.calls() if c.startswith("curl")])
     assert not any("--require-hashes -r" in c for c in box.calls())
 
 

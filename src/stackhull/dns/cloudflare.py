@@ -21,11 +21,11 @@ _PROXIABLE = ("A", "AAAA", "CNAME")
 _PAGE = 100
 _RETRY_STATUS = (429, 500, 502, 503, 504)
 _STRUCTURED = ("SRV", "CAA", "TLSA")
-MAX_BODY = 8 * 1024 * 1024  # WP-205 S5: one page of 100 records is far below this; more is not Cloudflare
+MAX_BODY = 8 * 1024 * 1024  # one page of 100 records is far below this; more is not Cloudflare
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Follow no redirect (WP-205 S5): the API never redirects, and a hop would carry the token elsewhere."""
+    """Follow no redirect: the API never redirects, and a hop would carry the token elsewhere."""
 
     def redirect_request(self, *args: Any, **kwargs: Any) -> None:
         return None  # urllib then raises the 3xx as an HTTPError, which ``_once`` refuses
@@ -54,7 +54,7 @@ class LiveRecord:
 def to_payload(record: Record, *, proxied: bool | None = None, create: bool = False) -> dict[str, Any]:
     """Build the Cloudflare JSON body: the owner comment always, a proxied state only where one is known.
 
-    A create never proxies (Stackhull publishes DNS-only records). An update carries the live ``proxied``
+    A create never proxies (StackHull publishes DNS-only records). An update carries the live ``proxied``
     value when it is known, so a TTL or comment drift never silently turns the orange cloud off; with no
     known value the key is omitted, which leaves the record's current state alone.
     """
@@ -76,7 +76,7 @@ def to_payload(record: Record, *, proxied: bool | None = None, create: bool = Fa
 
 
 def _from_data(type_: str, data: Any) -> tuple[str, dict[str, Any]] | None:
-    """Return ``(content, data)`` rebuilt from an SRV, CAA or TLSA ``data`` object, or ``None`` (WP-201).
+    """Return ``(content, data)`` rebuilt from an SRV, CAA or TLSA ``data`` object, or ``None``.
 
     The structured fields are the truth: the content text follows them, so a diff never depends on how
     Cloudflare formats the content of these types. Cloudflare's own SRV ``content`` also carries the
@@ -204,7 +204,7 @@ class CloudflareClient:
             page += 1
 
     def create(self, zone_id: str, record: Record) -> LiveRecord:
-        """Create a record with the owner comment; Stackhull records are DNS-only (never proxied)."""
+        """Create a record with the owner comment; StackHull records are DNS-only (never proxied)."""
         return from_json(self._call("POST", f"/zones/{zone_id}/dns_records",
                                     to_payload(record, create=True))["result"])  # fmt: skip
 

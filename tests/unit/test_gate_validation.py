@@ -1,9 +1,9 @@
-"""WP-44 validation tooling: ``tests/gate/v1_inventory.sh`` and ``tests/gate/parity_report.py``.
+"""Validation tooling: ``tests/gate/v1_inventory.sh`` and ``tests/gate/parity_report.py``.
 
 Nothing here contacts a host. The script is checked statically, and the ``linux``-marked tests run it end
 to end against a stub transport that serves the synthetic captures in ``tests/gate/fixtures/v1_inventory``.
 The only network use is one TLS server on 127.0.0.1 that a test starts itself.
-WP-75 adds ``tests/gate/cli_smoke.sh``'s cert section: its parsers read the real ``cs cert`` output.
+The ``tests/gate/cli_smoke.sh`` cert section is covered too: its parsers read the real ``cs cert`` output.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ TEXT = SCRIPT.read_text(encoding="utf-8")
 DOMAIN, HOSTNAME = "ops.test", "invhost01"  # the synthetic "unmasked" stand-ins in host/
 CANARY = "CANARY-DROP-ME"  # the value of every label the filter must drop
 
-_spec = importlib.util.spec_from_file_location("wp44_parity_report", PARITY)
+_spec = importlib.util.spec_from_file_location("parity_report_under_test", PARITY)
 assert _spec and _spec.loader
 pr = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pr)
@@ -120,7 +120,7 @@ def _raw_capture(dst: Path) -> Path:
 
 @pytest.fixture(scope="module")
 def captured(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
-    base = tmp_path_factory.mktemp("wp44cap")
+    base = tmp_path_factory.mktemp("paritycap")
     raw = _raw_capture(base / "raw")
     rc, mask_out = _run(["--mask", str(raw), str(base / "masked"), "--domain", DOMAIN])
     assert rc == 0, mask_out
@@ -187,7 +187,7 @@ HEALTH = '{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}'
 
 def test_inspect_templates_never_test_a_bare_optional_field() -> None:
     # Engine 29 runs the template on the raw JSON map with missingkey=error, so `{{if .State.Health}}` fails for
-    # every container without a healthcheck (WP-71). An optional key is read with `index`, which yields nil.
+    # every container without a healthcheck. An optional key is read with `index`, which yields nil.
     templates = _templates()
     assert sorted(templates) == ["images/container", "images/image", "inspect/container", "networks/network"]
     for name, tpl in templates.items():
@@ -941,14 +941,14 @@ def test_end_to_end_rejects_bad_arguments(tmp_path: Path, args: list[str]) -> No
     assert res.returncode == 2 and res.stdout == "" and not (tmp_path / "raw").exists()
 
 
-# --- WP-75: the CLI smoke's cert section reads what `cs cert` really prints ------------------------
+# --- the CLI smoke's cert section reads what `cs cert` really prints ------------------------
 #
 # The JSON comes from the real chain: the ``cli`` fixture runs ``cs`` (``cli.main``) over the real API,
 # in-process. Nothing here is a hand-copied literal of the output shape.
 
 SMOKE = ROOT / "tests" / "gate" / "cli_smoke.sh"
 SMOKE_TEXT = SMOKE.read_text(encoding="utf-8")
-SMOKE_CERT = "smoke-wp62b"  # section_cert's fixture certificate
+SMOKE_CERT = "smoke-cert"  # section_cert's fixture certificate
 SMOKE_APP = "web"  # an installed domain app; section_cert reads it from --app
 
 SMOKE_STUB = """
@@ -1085,7 +1085,7 @@ def test_the_cert_section_end_to_end_with_a_stub_cs(tmp_path: Path, cert_cs: Any
     assert not (stub / "present").exists()  # rm --yes ran: no leftover row for the next run
 
 
-# --- WP-79: m4_gate.sh check 3 knows the installed custom apps --------------------------------------
+# --- m4_gate.sh check 3 knows the installed custom apps --------------------------------------
 #
 # Check 3 is run on its own: the harness holds the script's own text of check_3, the helpers it calls and
 # CUSTOM_PY, with `docker` and `cs` stubbed on PATH. The `cs custom list --json` the stub replays comes from
@@ -1247,7 +1247,7 @@ def test_check_3_fails_when_the_custom_record_is_unreadable(tmp_path: Path) -> N
     assert out.splitlines()[0] == "FAIL 3 apps.digest_labels: cs custom list --json printed no readable list; ", out
 
 
-# --- WP-82: check 3 knows the shared tunnel only while the product records it deployed -------------------------
+# --- check 3 knows the shared tunnel only while the product records it deployed -------------------------
 
 TUNNEL_C = {"cs-vpn-gluetun": (f"qmcgaw/gluetun:v3{PINNED}", "vpn")}
 
@@ -1286,7 +1286,7 @@ def test_check_3_fails_when_the_shared_tunnel_record_is_unreadable(tmp_path: Pat
     ), out + err
 
 
-# --- WP-76a: a shared-VPN member answers in cs-vpn-gluetun's namespace -----------------------------------
+# --- a shared-VPN member answers in cs-vpn-gluetun's namespace -----------------------------------
 #
 # brip/probe_host (checks 5/6 and the later bridge probes) run on their own with `docker` stubbed on PATH:
 # the stub answers existence, HostConfig.NetworkMode, Name and the bridge IP from files.
@@ -1329,7 +1329,7 @@ def _ns_probe(tmp_path: Path, containers: dict[str, dict[str, str]], calls: list
 
 def test_the_namespace_lookup_never_hardcodes_an_own_gluetun_elsewhere() -> None:
     users = [ln.strip() for ln in M4_TEXT.splitlines() if '"cs-$1-gluetun"' in ln and not ln.lstrip().startswith("#")]
-    assert users == []  # D22 removed the own mode: no per-app gluetun is looked up (WP-175)
+    assert users == []  # the own mode is removed: no per-app gluetun is looked up
 
 
 @pytest.mark.linux
@@ -1349,7 +1349,7 @@ def test_brip_and_probe_host_follow_own_shared_and_plain_apps(tmp_path: Path) ->
     ]
 
 
-# --- WP-80: m4_gate.sh check 25 does not depend on when the gate last ran -----------------------------
+# --- m4_gate.sh check 25 does not depend on when the gate last ran -----------------------------
 #
 # check_25 and restart_daemon are the script's own text; every helper that reaches a host is a stub. The fake
 # daemon keeps app_login_off's per-app dedup the way notify/dispatch.py does: in memory (a file that only a
@@ -1410,7 +1410,7 @@ ask() { # the attestation poller answers only for a notification that really arr
 
 
 def _m4_func_opt(name: str) -> str:
-    """The function's text, or nothing when the script has none (the pre-WP-80 script lacks restart_daemon)."""
+    """The function's text, or nothing when the script has none (an older script lacks restart_daemon)."""
     return _m4_func(name) if re.search(rf"^{name}\(\) \{{", M4_TEXT, re.M) else ""
 
 
@@ -1478,7 +1478,7 @@ def test_check_25_names_a_failed_restart(tmp_path: Path, fails: bool, down: bool
 
 
 def test_check_25_keeps_its_doctor_rows_and_the_409() -> None:
-    """WP-80 adds the restart only: the doctor-row and 409 halves of the guard step are as they were."""
+    """Only the restart is added: the doctor-row and 409 halves of the guard step are as they were."""
     body = _m4_func("check_25")
     for line in ('R25="${R25}$(doc_row_api edge.app_login_off fail sonarr)"',
                  "the last PUT auth-mode answered $(last_code), want 409 app_login_off; ",
@@ -1488,7 +1488,7 @@ def test_check_25_keeps_its_doctor_rows_and_the_409() -> None:
     assert body.index("$(restart_daemon)") < body.index('servarr sonarr PUT "/config/host/${hid}" "$TMP/h.mod"')
 
 
-# --- WP-100: check 25's observations tolerate the edge reload after a switch --------------------------------------
+# --- check 25's observations tolerate the edge reload after a switch --------------------------------------
 #
 # sonarr_obs and to_panel are the script's own text; edge_req replays one "code location" answer per call from a
 # file (the last answer repeats), and sleep only counts. Run 8: right after the restore the edge still sent
@@ -1547,7 +1547,7 @@ def test_sonarr_obs_waits_out_the_edge_reload(tmp_path: Path, st: str, answers: 
     assert (r25, n, sleeps) == (reason, reqs, reqs - 1)
 
 
-# --- WP-88: checks 5/6 follow a live shared member's vpn_shared.ports move ----------------------------------------
+# --- checks 5/6 follow a live shared member's vpn_shared.ports move ----------------------------------------
 #
 # REG_PY runs over the bundled registry (the same package this test imports); load_registry, load_vpn_members,
 # vpn_port and probe_app are the script's own text. probe_once records the port it was asked to probe.
@@ -1618,7 +1618,7 @@ def test_an_app_off_the_shared_vpn_never_moves_a_port(tmp_path: Path) -> None:
     assert _vpn_probes(tmp_path, "shared", [], APPS_88[:2]) == ["byparr byparr:8191", "firefox firefox:3001"]
 
 
-# --- WP-94: check 27 logs in to portainer on its shared-mode port --------------------------------------------------
+# --- check 27 logs in to portainer on its shared-mode port --------------------------------------------------
 #
 # Gate run 5 (shared mode, portainer a member): portainer listens on 9010, so a literal :9000 login failed check 27.
 

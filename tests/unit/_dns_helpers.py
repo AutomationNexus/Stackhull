@@ -1,4 +1,4 @@
-"""The fake Cloudflare zone and the DNS runtime set-up shared by the DNS tests (WP-198, WP-199).
+"""The fake Cloudflare zone and the DNS runtime set-up shared by the DNS tests.
 
 Only documentation addresses (192.0.2.0/24, 198.51.100.0/24, 2001:db8::/32) and example.com.
 """
@@ -57,7 +57,7 @@ class Zone:
         self.calls, self.fail, self.n = [], set(), 0
         self.on_write = None
         self.token_status = "active"
-        self.dnssec = "disabled"  # WP-201: the zone's DNSSEC status; None makes the read fail
+        self.dnssec = "disabled"  # the zone's DNSSEC status; None makes the read fail
 
     def add(self, i, type_, name, content, comment=None, ttl=300, **extra):
         self.records[i] = {"id": i, "type": type_, "name": name, "content": content, "ttl": ttl, "comment": comment,

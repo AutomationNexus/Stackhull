@@ -7,13 +7,13 @@ stay exactly where they are. The same Docker engine serves both managers, so con
 network ids survive.
 
 This is separate from [migration-from-v1.md](migration-from-v1.md): that guide takes a v1
-(`schema 7`, `state.json`) host to Stackhull and is run by the migration verb, `cs migrate`.
+(`schema 7`, `state.json`) host to StackHull and is run by the migration verb, `cs migrate`.
 `cs adopt` refuses a v1 host and points there.
 
 The whole procedure, in order:
 
 1. [Preconditions](#1-preconditions): a host backup, and the predecessor version floor.
-2. [Install Stackhull next to it](#2-install-stackhull-next-to-it): `install.sh --no-start`.
+2. [Install StackHull next to it](#2-install-stackhull-next-to-it): `install.sh --no-start`.
 3. [Dry-run](#3-dry-run) until it reports no blockers.
 4. [Apply](#4-apply) with the typed phrase.
 5. [Verify](#5-verify).
@@ -35,9 +35,9 @@ host) that runs the predecessor, plus an off-host copy of `/etc/cognitivesystems
   and belongs in the migration guide;
 - the installed version is 1.9.1 or newer (older releases lack the schema and layout the
   adoption relies on);
-- the Stackhull install is present (step 2), and nothing is serving on its unit yet.
+- the StackHull install is present (step 2), and nothing is serving on its unit yet.
 
-## 2. Install Stackhull next to it
+## 2. Install StackHull next to it
 
 Run the installer with `--no-start`:
 
@@ -45,7 +45,7 @@ Run the installer with `--no-start`:
 sudo ./install.sh --no-start
 ```
 
-It creates the Stackhull venv and unit, the empty state skeleton at `/var/lib/stackhull`, and
+It creates the StackHull venv and unit, the empty state skeleton at `/var/lib/stackhull`, and
 the config at `/etc/stackhull/cs.toml` — and starts nothing, so nothing competes for the
 predecessor's port. The old service keeps serving until the apply.
 
@@ -78,7 +78,7 @@ takes the phrase for scripted use. Then it runs, in order:
 5. **install-unit** — write `stackhull.service` (same port, same user);
 6. **start** — enable and start it, then wait for `/api/health`;
 7. **verify** — the app count matches the predecessor's, and its containers are still running;
-8. **finalize** — point `/usr/local/bin/cs` at the Stackhull executable.
+8. **finalize** — point `/usr/local/bin/cs` at the StackHull executable.
 
 Every step is idempotent and probes the filesystem for its own completion, so an interrupted
 run finishes with the same command plus `--resume` — including after a reboot: while a run is
@@ -95,7 +95,7 @@ restores from.
 - the apply ends with `adoption complete`; `sudo systemctl status stackhull.service` is active;
 - `sudo cs doctor` and the panel show the same apps the predecessor had;
 - `docker ps` shows the same container ids as before the apply (`sudo docker ps --no-trunc`);
-- containers keep their `io.cognitivesystems.*` labels until each app next deploys; Stackhull
+- containers keep their `io.cognitivesystems.*` labels until each app next deploys; StackHull
   reads both namespaces, so updates and the panel work either way, and labels converge on the
   next ordinary redeploy.
 - the apply lists a `cs redeploy <app>` for every app whose containers still mount the old state
@@ -113,7 +113,7 @@ restores from.
 On an older layout (every app on one shared network) it creates the missing networks and moves
 each app onto its own, which redeploys the app once: its data is untouched and it keeps serving,
 but its container id changes at that point and its labels become `io.stackhull.*`. The adoption
-itself never recreates a container; this is the same convergence every Stackhull host performs.
+itself never recreates a container; this is the same convergence every StackHull host performs.
 
 **Links.** After the steps above, the apply (and `--resume`) checks the app links through the
 running service. While a container still mounts the old state dir (the `cs redeploy <app>` list
@@ -147,13 +147,13 @@ sudo cs adopt --rollback
 The phrase is **`roll back adoption`**. Rollback stops and disables `stackhull.service`, moves
 the state and `/etc` trees back, replaces `cs.db` with the snapshot's copy (byte-for-byte, which
 is why the snapshot is taken before anything moves), restores `cs.toml` from the snapshot,
-re-enables and starts the predecessor, and points `cs` back at it. The Stackhull install and
+re-enables and starts the predecessor, and points `cs` back at it. The StackHull install and
 `/opt/stackhull` stay on disk, so you can retry the apply afterwards.
 
 Rollback refuses without a complete snapshot, and refuses when both trees hold data it cannot
 tell apart — inspect the run directory by hand in that case.
 
-Two things stay behind on purpose. The Stackhull install, `/opt/stackhull` and any per-stack
+Two things stay behind on purpose. The StackHull install, `/opt/stackhull` and any per-stack
 Docker networks the new manager created on its first start are left in place (the apps are
 attached to those networks and keep serving; the predecessor lists them running). A preceding
 manager that predates per-stack networks reports those names as unmanaged in its own

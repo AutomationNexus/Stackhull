@@ -1,4 +1,4 @@
-"""WP-3: ``cs adopt --apply`` on a synthetic host — renames, unit, verification, refusals."""
+"""``cs adopt --apply`` on a synthetic host — renames, unit, verification, refusals."""
 
 from __future__ import annotations
 

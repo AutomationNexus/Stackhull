@@ -27,7 +27,7 @@ const findingTone = (status: string) =>
   status === 'blocked' || status === 'fail' ? 'fail' : status === 'warn' ? 'warn' : status === 'ok' ? 'ok' : 'neutral'
 
 /**
- * Extra networks (WP-19; WP-58a: compact rows with inline Edit and Delete). Every change is a preview
+ * Extra networks (compact rows with inline Edit and Delete). Every change is a preview
  * first, validated by the server; Apply queues the job and the list comes from a reload after it.
  */
 export function ExtraNetworks() {

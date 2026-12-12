@@ -1,4 +1,4 @@
-/* "Needs attention" (WP-333, audit UI-3): the first block under the dashboard heading. It shows the critical and
+/* "Needs attention": the first block under the dashboard heading. It shows the critical and
    warning items (at most six) from the one shell-wide `useAttention` answer; when there are none it collapses to a
    single quiet line, and while the first answer is on its way it holds exactly that line's height with no spinner
    and no skeleton, so a quiet host never sees the page jump. Info items live on the `/attention` page.

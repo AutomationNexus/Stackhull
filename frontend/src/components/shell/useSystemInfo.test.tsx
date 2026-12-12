@@ -1,4 +1,4 @@
-/* Tests for `hooks/useSystemInfo` (WP-52), now one provider for the shell (WP-328). They live in the shell
+/* Tests for `hooks/useSystemInfo`, now one provider for the shell. They live in the shell
    suite because the shell is the hook's first consumer and the WP's acceptance command covers
    `src/components/shell`. Deterministic time: the 10 s interval is driven by fake timers, and every fetch
    answer is a stub. The Topbar and the Dashboard are rendered together to prove the poll is not doubled. */

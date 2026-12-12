@@ -1,4 +1,4 @@
-"""WP-263: the provisioned Grafana dashboard "Stackhull overview" (provider file, JSON model, data source variables)."""
+"""The provisioned Grafana dashboard "Stackhull overview" (provider file, JSON model, data source variables)."""
 
 from __future__ import annotations
 

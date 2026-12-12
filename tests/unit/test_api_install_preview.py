@@ -1,4 +1,4 @@
-"""WP-34a1: the install preview's five sections and the remove preview's links, releases and keeps."""
+"""The install preview's five sections and the remove preview's links, releases and keeps."""
 
 from __future__ import annotations
 
@@ -19,12 +19,12 @@ def test_heimdall_preview_has_the_five_sections(bundled):
     assert body["requires"] == [{"app": r, "installed": False} for r in bundled.registry.get("heimdall").requires]
     assert set(body["storage"]) == {"config_path", "data_root", "hardlink"}
     assert body["storage"]["config_path"].endswith("/Heimdall")
-    # WP-261i: no login of its own, so a LAN port is not among its exposures
+    # no login of its own, so a LAN port is not among its exposures
     assert body["exposure"]["mode"] == "domain" and "domain" in body["exposure"]["allowed"]
     assert "lan" not in body["exposure"]["allowed"]
     assert body["auth"]["mode"] == "sso" and "app" not in body["auth"]["allowed"]
     assert isinstance(body["will_connect_to"], list) and body["one_shot"] == []
-    assert body["port_conflicts"] == []  # WP-2: a clean host clashes over nothing
+    assert body["port_conflicts"] == []  # a clean host clashes over nothing
 
 
 def test_a_manifest_install_note_is_shown_and_an_app_without_one_is_null(bundled):
@@ -51,7 +51,7 @@ def test_one_shot_inputs_are_named_never_valued(bundled):
 def test_plex_preview_drops_the_claim_once_the_token_exists(bundled):
     assert preview(bundled, "plex")["one_shot"] == ["claim"]
     bundled.secrets.set("plex.token", "token-synthetic-placeholder", kind="token", owner_app="plex")
-    assert preview(bundled, "plex")["one_shot"] == []  # a claimed, not installed plex (A-F7)
+    assert preview(bundled, "plex")["one_shot"] == []  # a claimed, not installed plex
 
 
 def put_link(rt, consumer, provider, refs):

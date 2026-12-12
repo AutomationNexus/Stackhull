@@ -1,4 +1,4 @@
-"""WP-211: the read-only local config check (listener + host firewall), the ladder's last rung."""
+"""The read-only local config check (listener + host firewall), the ladder's last rung."""
 
 from __future__ import annotations
 

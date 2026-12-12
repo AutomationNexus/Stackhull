@@ -1,4 +1,4 @@
-"""The ``Host`` allowlist against DNS rebinding (SECURITY S21)."""
+"""The ``Host`` allowlist against DNS rebinding."""
 
 from __future__ import annotations
 

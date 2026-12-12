@@ -94,7 +94,7 @@ def test_gw_priority_on_compose_2_32_is_refused_before_render(tmp_path):
 
 
 def test_an_operator_gw_priority_wins_over_the_segmented_minus_one(tmp_path):
-    """WP-303: a segmented render pins a Stackhull-managed non-home net at -1; the operator's positive value stays highest."""
+    """WP-303: a segmented render pins a StackHull-managed non-home net at -1; the operator's positive value stays highest."""
     path = tmp_path / "app.yml"
     path.write_text(APP, encoding="utf-8")
     m = load_manifest(path)
@@ -102,5 +102,5 @@ def test_an_operator_gw_priority_wins_over_the_segmented_minus_one(tmp_path):
                  extra_nets={"main": ("cs-arr",)})  # fmt: skip
     nets = yaml.safe_load(out)["services"]["seedbox"]["networks"]
     assert nets["cs-media"] == {"aliases": ["seedbox"]}  # home keeps Docker's default 0
-    assert nets["cs-arr"]["gw_priority"] == -1  # a Stackhull-managed join sits below home
+    assert nets["cs-arr"]["gw_priority"] == -1  # a StackHull-managed join sits below home
     assert nets["lan"]["gw_priority"] == 5  # the operator's value is untouched and is the highest

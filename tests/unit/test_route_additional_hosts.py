@@ -1,4 +1,4 @@
-"""WP-30a: ``routes.http.additional_hosts`` (schema, registry and install checks)."""
+"""``routes.http.additional_hosts`` (schema, registry and install checks)."""
 
 from __future__ import annotations
 

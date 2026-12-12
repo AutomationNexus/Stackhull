@@ -42,26 +42,26 @@ from stackhull.updates import self_auto, selfupdate
 
 log = logging.getLogger(__name__)
 
-# Later WPs append here: STARTUP_HOOKS run in order after the workers start (WP-25 adds
-# recover_interrupted); SCHEDULES are register_schedule(scheduler) callables (WP-14, 15, 21, 23,
-# 24, 34).
+# Each subsystem appends here: STARTUP_HOOKS run in order after the workers start (one of them is
+# recover_interrupted); SCHEDULES are register_schedule(scheduler) callables, called once at startup
+# to add their schedules.
 STARTUP_HOOKS: list[Callable[[Runtime], None]] = [
-    helper_sweep.sweep_helpers,  # first: a crashed first-start helper is removed and its app started again (D33)
+    helper_sweep.sweep_helpers,  # first: a crashed first-start helper is removed and its app started again
     alloc.backfill_startup, edge.start_triggers, fixtures.record_loaded,
     cert_swap.start_safety_net,
     cert_jobs.start_staged_issues,  # after the safety net: an issued certificate no swap stored is swapped, not reordered
     update_apply.recover_interrupted, segment.start_triggers,  # an interrupted network segmentation resumes
-    notify_dispatch.start, login_guard.start_triggers, login_policy.start_triggers,  # WP-261i: enrolls, then judges
+    notify_dispatch.start, login_guard.start_triggers, login_policy.start_triggers,  # enrolls, then judges
     credentials_verify.start_triggers, selfupdate.start_collector,
-    links_reconcile.start_triggers,  # a start, restart or redeploy re-checks the app's auto links (WP-346)
+    links_reconcile.start_triggers,  # a start, restart or redeploy re-checks the app's auto links
     setup_install.start_listener, net_forward.start_triggers, adguard_dot.start_triggers, dns_reconcile.start_triggers,
-    switch_state.sweep_interrupted,  # a switch whose job died is marked, never resumed (WP-218)
-    route_takeover.recover,  # an install that died after taking a route over: the route comes back (WP-240)
+    switch_state.sweep_interrupted,  # a switch whose job died is marked, never resumed
+    route_takeover.recover,  # an install that died after taking a route over: the route comes back
     edge.recover_interrupted_moves,  # an exposure change or port close cut off by the last stop is put back
     edge.recover_pending_apply,  # an edge apply recorded before the last stop that never finished is queued again
-    shared_vpn.start_boot_check,  # background job: members come back only onto a healthy tunnel (WP-151)
-    stack_net.start_triggers,  # a migrated host: repair the live joins in a job (WP-287)
-    net_grants.start_triggers,  # a timed grant that expired while the daemon was down loses its join (WP-297)
+    shared_vpn.start_boot_check,  # background job: members come back only onto a healthy tunnel
+    stack_net.start_triggers,  # a migrated host: repair the live joins in a job
+    net_grants.start_triggers,  # a timed grant that expired while the daemon was down loses its join
     startup_reconcile.start_reconcile,  # last: the update journal is settled before any app starts
 ]
 SCHEDULES: list[Callable[[Scheduler], None]] = [
@@ -72,14 +72,14 @@ SCHEDULES: list[Callable[[Scheduler], None]] = [
     pcd_check.register_schedule,
     drift.register_schedule, startup_reconcile.register_schedule, tunnel_watch.register_schedule,
     net_forward.register_schedule, adguard_dot.register_schedule, credentials_verify.register_schedule,
-    dns_reconcile.register_schedule, switch.register_schedule,  # switch.expiry marks, never deletes (WP-221)
-    self_auto.register_schedule,  # updates.self_auto_apply: notify once, auto patch/minor when on (WP-234)
-    stack_net.register_schedule,  # net.stack_reconcile: ensure + reapply every 15 minutes (WP-287)
-    net_grants.register_schedule,  # net.grant_expire: an expired grant loses its join within a minute (WP-297)
-    segment.register_schedule,  # net.segment.retry: a pending/running/partial migration is retried about hourly (WP-291)
+    dns_reconcile.register_schedule, switch.register_schedule,  # switch.expiry marks, never deletes
+    self_auto.register_schedule,  # updates.self_auto_apply: notify once, auto patch/minor when on
+    stack_net.register_schedule,  # net.stack_reconcile: ensure + reapply every 15 minutes
+    net_grants.register_schedule,  # net.grant_expire: an expired grant loses its join within a minute
+    segment.register_schedule,  # net.segment.retry: a pending/running/partial migration is retried about hourly
     stats_history.register_schedule,  # system.stats_sample: the 60 s history behind /api/system/stats/history
-    shared_vpn.register_schedule,  # vpn.self_heal: inline namespace watch, submits vpn.boot_check only when stuck (WP-314)
-    links_restart_watch.register_schedule,  # links.restart_watch: inline crash-restart watch, queues links.sync (WP-346)
+    shared_vpn.register_schedule,  # vpn.self_heal: inline namespace watch, submits vpn.boot_check only when stuck
+    links_restart_watch.register_schedule,  # links.restart_watch: inline crash-restart watch, queues links.sync
     docker_watch.register_schedule,  # docker.watch: the 60 s daemon check behind the docker_unreachable notification
 ]
 

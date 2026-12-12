@@ -1,6 +1,6 @@
-"""``migrate`` routes: the dry-run and v1 detection (WP-16), and apply, rollback, finalize and status (WP-40d).
+"""``migrate`` routes: the dry-run and v1 detection, and apply, rollback, finalize and status.
 
-The three that change the host need recent re-auth and the typed phrase, are tagged sensitive (S8) and
+The three that change the host need recent re-auth and the typed phrase, are tagged sensitive and
 answer 202 with a job id; the CLI reaches them with the local token.
 """
 
@@ -30,7 +30,7 @@ Runtime = Annotated[Any, Depends(get_runtime)]
 
 
 class DryRunReportOut(BaseModel):
-    """A stored dry-run report (MIGRATION section 3); sections and plan keep their own shapes."""
+    """A stored dry-run report; sections and plan keep their own shapes."""
 
     id: str
     generated_at: str

@@ -1,4 +1,4 @@
-"""In-container helper of the real-Docker suite (WP-296); runs inside the pinned ``probe-musl`` image, stdlib only.
+"""In-container helper of the real-Docker suite; runs inside the pinned ``probe-musl`` image, stdlib only.
 
 Mounted read-only at ``/csrd/probe.py``. Commands (every result is one JSON document on stdout):
 

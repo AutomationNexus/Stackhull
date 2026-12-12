@@ -1,4 +1,4 @@
-"""WP-155: the health gate finds a VPN app's sidecar on its internal ``cs-<app>-vpn`` network."""
+"""The health gate finds a VPN app's sidecar on its internal ``cs-<app>-vpn`` network."""
 
 from __future__ import annotations
 

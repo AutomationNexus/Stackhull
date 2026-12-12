@@ -1,4 +1,4 @@
-/* WP-337(d): restore previews before it applies, demands the key only when the set is encrypted, and never enables
+/* restore previews before it applies, demands the key only when the set is encrypted, and never enables
    Apply on a failed checksum. The recovery key is cleared from the form once the job is accepted. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

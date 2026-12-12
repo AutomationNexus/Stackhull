@@ -1,8 +1,8 @@
-"""The manager's listeners: loopback always, the bridge gateway once it exists (SECURITY S3).
+"""The manager's listeners: loopback always, the bridge gateway once it exists.
 
 Nothing else is ever bound: no wildcard address and no LAN address, and the bind host is not
 configurable. The gateway listener follows the configured network: it is closed again when the
-network goes away (a migration rollback resets an adopted v1 network, WP-122) or moves to a new
+network goes away (a migration rollback resets an adopted v1 network) or moves to a new
 gateway. Loopback is never touched.
 """
 

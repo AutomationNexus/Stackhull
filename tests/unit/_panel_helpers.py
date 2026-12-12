@@ -1,4 +1,4 @@
-"""Builders for the WP-34 panel tests: fixture apps with the login, GPU and VPN facts, and a bundled-catalog runtime."""
+"""Builders for the panel tests: fixture apps with the login, GPU and VPN facts, and a bundled-catalog runtime."""
 
 from __future__ import annotations
 
@@ -51,19 +51,19 @@ APPS = {
         "settings_extra_env: { enabled: true }"
     ),
     "ssoonly": "auth: { default: sso, allowed: [sso] }\nexposure_note: x" if False else "auth: { default: sso, allowed: [sso] }",
-    # WP-244: an app with bypass paths has ONE SSO mode (sso+bypass); app is the only other choice
+    # an app with bypass paths has ONE SSO mode (sso+bypass); app is the only other choice
     "bypass": "own_login: true\nauth: { default: sso+bypass, bypass_paths: [/api] }\nlogin_check: hook",
-    # WP-261i: an app whose own login is the default, and which renders its SSO mode on a first install
+    # an app whose own login is the default, and which renders its SSO mode on a first install
     "policy": (
         "own_login: true\nauth: { default: app, allowed: [sso, app] }\n"
         "login_check: { path: /v, expect: [403] }\nlogin_policy: true"
     ),
-    # D1: a first install starts behind Stackhull's sign-in; its own login exists only once setup is finished
+    # a first install starts behind StackHull's sign-in; its own login exists only once setup is finished
     "staged": (
         "own_login: true\nauth: { default: app, allowed: [app] }\n"
         "setup_check: { path: /s, expect: [403] }\ninstall_auth: sso"
     ),
-    # D1 with both probes (autobrr's shape): the setup check proves the account, the login check that it is on
+    # both probes (autobrr's shape): the setup check proves the account, the login check that it is on
     "stagedlogin": (
         "own_login: true\nauth: { default: app, allowed: [app] }\n"
         "login_check: { path: /v, expect: [403] }\n"

@@ -17,7 +17,7 @@ export const HardwareStep = ({ onDone, onBack }: StepProps) => {
   const h = hw.data
   const notes: string[] = []
   if (h?.memory && h.memory.total < COMFORTABLE_MEMORY) {
-    notes.push(`This machine has ${bytes(h.memory.total)} of memory; Stackhull and a few apps are comfortable from ${bytes(COMFORTABLE_MEMORY)}.`)
+    notes.push(`This machine has ${bytes(h.memory.total)} of memory; StackHull and a few apps are comfortable from ${bytes(COMFORTABLE_MEMORY)}.`)
   }
   for (const d of h?.disks ?? []) {
     if (d.free < COMFORTABLE_DISK) notes.push(`${d.name}: ${bytes(d.free)} free; keep at least ${bytes(COMFORTABLE_DISK)} for app data and updates.`)

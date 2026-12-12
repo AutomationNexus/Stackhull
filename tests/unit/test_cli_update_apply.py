@@ -1,4 +1,4 @@
-"""WP-25 part b: ``cs update APP`` / ``--all`` / ``--rollback`` / ``--dry-run`` / ``--yes``."""
+"""``cs update APP`` / ``--all`` / ``--rollback`` / ``--dry-run`` / ``--yes``."""
 
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ def test_all_lists_gated_offers_with_the_command_and_queues_only_the_rest(cli, c
 
 
 def test_all_lists_a_gated_row_with_a_digest_move_once_as_a_digest_update(cli, capsys):
-    """WP-214 review S1: the server queues the digest move only, so no version arrow and no second skip line."""
+    """The server queues the digest move only, so no version arrow and no second skip line."""
     rows = [vrow("b", "2.0.0", "major", available_digest=D2, last_result="available")]
     f = Fake({LIST: [jdoc(rows)], APPLY: [jdoc({"job_ids": [7], "skipped": []}, 202)], **jobs(7)})
     assert run_with(cli, f, "update", "--all", "--yes") == 0
@@ -143,7 +143,7 @@ def test_all_lists_a_gated_row_with_a_digest_move_once_as_a_digest_update(cli, c
 
 
 def test_all_says_nothing_queued_when_the_server_queues_no_job(cli, capsys):
-    """WP-214 review S2: an empty ``job_ids`` (the offer went away since the list) is said, not silent."""
+    """An empty ``job_ids`` (the offer went away since the list) is said, not silent."""
     f = Fake({LIST: [jdoc(available("a"))], APPLY: [jdoc({"job_ids": [], "skipped": []}, 202)]})
     assert run_with(cli, f, "update", "--all", "--yes") == 0
     assert capsys.readouterr().out.rstrip().endswith("nothing queued")

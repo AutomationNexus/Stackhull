@@ -1,4 +1,4 @@
-"""``cs stalwart upgrade``: an alias of ``cs app upgrade stalwart`` (WP-215e, WP-233c): same flags and output.
+"""``cs stalwart upgrade``: an alias of ``cs app upgrade stalwart``: same flags and output.
 
 ``--dry-run`` runs the preflight only (nothing changes). The upgrade and the rollback need the typed phrase
 (``--confirm`` or the TTY); ``--yes`` never counts; ``--finalize`` releases the snapshot. A rollback goes through

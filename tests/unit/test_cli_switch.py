@@ -1,4 +1,4 @@
-"""WP-226: ``cs switch`` (through the local API, with a scripted transport)."""
+"""``cs switch`` (through the local API, with a scripted transport)."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ def test_finalize_of_a_rolled_back_switch_names_the_new_app(cli):
 
 def test_alias_rm_prints_the_dns_note(cli, capsys):
     path = "/api/switch-groups/remote-desktop/aliases/betterdesk"
-    note = "Stackhull deletes no DNS record by itself: the delete waits in the DNS review"
+    note = "StackHull deletes no DNS record by itself: the delete waits in the DNS review"
     t = Fake({("DELETE", path): [jdoc({"group": "remote-desktop", "label": "betterdesk", "dns_job_id": 9,
                                        "dns_note": note})]})  # fmt: skip
     assert run_with(cli, t, "switch", "alias", "rm", "remote-desktop", "betterdesk") == 0

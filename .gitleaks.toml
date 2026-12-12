@@ -1,6 +1,6 @@
-# gitleaks config for Stackhull. The default rule set runs everywhere; the allowlists below only
+# gitleaks config for StackHull. The default rule set runs everywhere; the allowlists below only
 # silence the synthetic values the test suite plants (fake tokens, dummy keys, example PEM blocks).
-title = "Stackhull"
+title = "StackHull"
 
 [extend]
 useDefault = true

@@ -1,4 +1,4 @@
-/* What a stack's checklist ticks and which members exclude each other (WP-255); the install dialog and the setup
+/* What a stack's checklist ticks and which members exclude each other; the install dialog and the setup
    wizard's Apps step share it. A member of an exclusive switch group (the desk servers: only one of them can be
    installed) is picked through a radio set, so it never starts ticked unless it is the stack's core app. */
 import type { Schemas } from '../api/client'
@@ -18,7 +18,7 @@ export function holderOf(stack: Stack, m: Member): string | null {
 }
 
 /** The members the install dialog ticks first: the core apps that are not installed (and not held by a rival).
-    With no domain it leaves out an app that needs one and one that only prefers such an app (WP-262). */
+    With no domain it leaves out an app that needs one and one that only prefers such an app. */
 export const corePicks = (stack: Stack): string[] =>
   stack.members
     .filter((m) => m.core && !m.installed && !m.needs_domain && !m.skip_without_domain && !holderOf(stack, m))
@@ -30,7 +30,7 @@ export const needDomain = (stacks: Stack[]): Set<string> =>
   new Set(stacks.flatMap((s) => s.members.filter((m) => !m.installed && m.needs_domain).map((m) => m.id)))
 
 /** A member whose checklist row shows a warning: a new install that is not blocked and has a risk, on a LAN port or on a
-    domain with no sign-in in front of it (WP-261c, WP-261g). */
+    domain with no sign-in in front of it. */
 export const warned = (m: Member): boolean => !m.installed && !m.needs_domain && (m.lan_risks ?? []).length > 0
 
 /** The ids of `picks` whose row shows a warning: exactly the apps the install sends in `acknowledge`. The warning is

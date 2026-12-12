@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# WP-175 gate: port-forward notices and AdGuard automatic DoT/DoQ (ADR-082, WP-172, WP-173). Run as root on
-# the sandbox VM (never the production VM), after the all-apps install, next to m4_gate.sh.
+# Gate: port-forward notices and AdGuard automatic DoT/DoQ. Run as root on
+# the test VM (never the production VM), after the all-apps install, next to m4_gate.sh.
 #   forwards_gate.sh [flags]   F1-F2 forward notices, F3-F5 AdGuard auto-DoT
 #   forwards_gate.sh --cleanup puts back what this script changed (AdGuard's access list, the 853 binds it made)
 # Flags:
 #   --section forwards|adguard|all   which checks run (default all). The adguard section prints SKIP with a
 #                                    reason when adguard is not installed or the `adguard.dot_reconcile`
-#                                    schedule is absent (WP-173 not in the running build), so the script
-#                                    can run before WP-173 lands.
+#                                    schedule is absent (an older running build), so the script
+#                                    can run before that schedule lands.
 #   --adguard fresh|adopted          how adguard was installed (default fresh: the wizard path writes the
 #                                    activity row `hook.adguard.fresh`; an adopted install has no marker)
 # Env: CS_GATE_NET picks the Docker network adguard is read on (default `stackhull`; when adguard

@@ -1,4 +1,4 @@
-"""Fixtures of the real-Docker suite (WP-296): a ``csrd-`` lab on the daemon, removed in teardown.
+"""Fixtures of the real-Docker suite: a ``csrd-`` lab on the daemon, removed in teardown.
 
 Rules every fixture keeps (they mirror how the 2026-12-01 WSL experiments were run):
 
@@ -6,7 +6,7 @@ Rules every fixture keeps (they mirror how the 2026-12-01 WSL experiments were r
   nothing else on the daemon is ever touched (the host may run its own containers and a ``stackhull``
   network). A session preflight refuses to start while any ``csrd-`` object is left over, and the session ends
   by asserting none is left.
-- every object also carries the ``io.csrd.test=wp296`` label (Compose services included), and teardown sweeps by
+- every object also carries the ``io.csrd.test=lab`` label (Compose services included), and teardown sweeps by
   that label as well as by the ``csrd-`` prefix; each cleanup step is isolated, so one failed or hung step never
   skips the rest.
 - the lab's Docker networks come from 10.220.0.0/16 and fd00:220::/48: outside CS's own 10.89-10.99 stack range (so
@@ -40,7 +40,7 @@ from realdocker._guard import ENV, skip_reason
 PREFIX = "csrd-"
 POOL4 = ipaddress.ip_network("10.220.0.0/16")
 POOL6 = ipaddress.ip_network("fd00:220::/48")
-LABEL = "io.csrd.test=wp296"  # marks every object the lab makes (never CS's managed label)
+LABEL = "io.csrd.test=lab"  # marks every object the lab makes (never CS's managed label)
 LABEL_KEY, LABEL_VALUE = LABEL.split("=", 1)
 PROBE = "/csrd/probe.py"
 HERE = Path(__file__).resolve().parent

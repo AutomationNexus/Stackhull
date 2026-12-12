@@ -1,4 +1,4 @@
-"""WP-19 part a: extra networks, attachments, gw_priority and the create/delete job kinds."""
+"""Extra networks, attachments, gw_priority and the create/delete job kinds."""
 
 from __future__ import annotations
 
@@ -469,10 +469,10 @@ def test_delete_is_cancellable_between_redeploys_but_not_after_removal_starts(rt
 
 @pytest.mark.parametrize(("stored", "refused"), [
     ("true", True), ("false", False), (1, True), (0, False), ("junk", False), (None, False)])  # fmt: skip
-def test_a_stored_vpn_enabled_string_reads_as_is_on_does(rt, stored, refused):  # WP-166 item 1
+def test_a_stored_vpn_enabled_string_reads_as_is_on_does(rt, stored, refused):
     assert ("network_mode" in vfail(rt, [{"network": "br2"}], {"vpn": {"enabled": stored}})) is refused
 
 
 @pytest.mark.parametrize("group", ["true", ["x"], 1])
-def test_a_vpn_group_that_is_not_an_object_is_not_on(rt, group):  # WP-166 item 1: never an AttributeError
+def test_a_vpn_group_that_is_not_an_object_is_not_on(rt, group):  # never an AttributeError
     assert "network_mode" not in vfail(rt, [{"network": "br2"}], {"vpn": group})

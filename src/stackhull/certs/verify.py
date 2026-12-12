@@ -1,4 +1,4 @@
-"""The TLS handshake check: is the leaf served on an endpoint the one we expect (ARCH section 14).
+"""The TLS handshake check: is the leaf served on an endpoint the one we expect.
 
 Trust is deliberately off (staging certificates are not trusted): the question is "is this **our**
 new certificate", answered by the SHA-256 of the leaf DER. Messages carry serials in hex only.

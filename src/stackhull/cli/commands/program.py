@@ -93,7 +93,7 @@ def _check(info: dict[str, Any]) -> None:
     rb = info.get("rollback") or {}
     if rb.get("available"):
         say(f"rollback available: {rb['from_version']} -> {rb['to_version']} (cs self-update --rollback)")
-        if rb.get("segment_revert"):  # WP-292: the revert runs first and costs per-app downtime
+        if rb.get("segment_revert"):  # the revert runs first and costs per-app downtime
             say("  the stack-network migration is reverted first; every app is recreated on the shared network")
 
 

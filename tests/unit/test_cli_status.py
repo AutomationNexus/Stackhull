@@ -1,4 +1,4 @@
-"""WP-09 part a: ``cs list``, ``cs status``, ``cs logs`` and ``cs settings show``."""
+"""``cs list``, ``cs status``, ``cs logs`` and ``cs settings show``."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def test_system_status(world, capsys):
                          "jobs_interrupted", "jobs_queued", "jobs_oldest_queued_s", "listeners"}  # fmt: skip  # the API adds the listeners
     assert data["network"] == {"name": "stackhull", "exists": True}
     assert data["apps_installed"] == 0 and data["jobs_running"] == 0
-    assert data["jobs_queued"] == 0 and data["jobs_oldest_queued_s"] is None  # WP-327b
+    assert data["jobs_queued"] == 0 and data["jobs_oldest_queued_s"] is None
 
 
 def test_app_status_not_installed_has_nulls(world, capsys):

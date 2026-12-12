@@ -1,4 +1,4 @@
-"""Nonce-arrival forward probe (WP-211): prove a forward by seeing our own packet ARRIVE on the uplink.
+"""Nonce-arrival forward probe: prove a forward by seeing our own packet ARRIVE on the uplink.
 
 The app never has to answer, so silent UDP ports (DoQ, a relay) can be proven like any TCP port. One probe:
 

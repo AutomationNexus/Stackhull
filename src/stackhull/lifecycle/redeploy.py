@@ -1,4 +1,4 @@
-"""Redeploy, restart, start and stop one app; install reuses ``redeploy_app`` (ARCH section 8)."""
+"""Redeploy, restart, start and stop one app; install reuses ``redeploy_app``."""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ _stat = os.stat  # the seam tests replace (a POSIX override path cannot be synth
 def _check_override_sources(dirs: tuple[str, ...]) -> None:
     """Refuse a ``mount_sources`` override that is absent or not a directory.
 
-    An override names an existing operator-owned source outside the managed tree (WP-63), so this
+    An override names an existing operator-owned source outside the managed tree, so this
     is a read-only check: the manager never creates, chmods or chowns it. Symlinks are followed —
     the path is the operator's to shape.
     """
@@ -158,7 +158,7 @@ def repair_auth_mode(ctx: JobContext, m: AppManifest, app: records.AppRecord) ->
     return records.get_app(ctx.runtime.db, app.id) or app
 
 
-# -- declared external mounts (WP-66, R59): gate every manager-initiated create/start, hold what
+# -- declared external mounts: gate every manager-initiated create/start, hold what
 # -- already ran against a mount that is gone, and release only what this manager itself held.
 
 HOLDS_FILE = "mount-holds.json"
@@ -172,14 +172,14 @@ def _mount_table(rt: Any) -> MountTable:
 
 def mount_consumers(m: AppManifest, options: Mapping[str, Any] | None = None,
                     declared: Iterable[str] = ()) -> dict[str, tuple[str, ...]]:  # fmt: skip
-    """Map each declared root the app binds to the container keys that bind it (ADR-071).
+    """Map each declared root the app binds to the container keys that bind it.
 
     A ``data`` mount hands the whole ``data_root`` to that container; a ``config`` mount binds
     ``<config_root>/<Name>`` unless the operator overrode that target (an operator-owned path
-    outside the managed tree, WP-63), and ``mounts_from`` reads another app's config dir under it.
+    outside the managed tree), and ``mounts_from`` reads another app's config dir under it.
     A container that binds neither does not depend on the root and is never held for it, so an
     absent media mount never blocks DNS, auth or ingress. Each ``app:`` key in ``declared`` that
-    names one of this app's config binds adds that key for its container (ADR-073 iii).
+    names one of this app's config binds adds that key for its container.
     """
     overrides = (options or {}).get("mount_sources") or {}
     out: dict[str, list[str]] = {}
@@ -199,7 +199,7 @@ def mount_consumers(m: AppManifest, options: Mapping[str, Any] | None = None,
 
 
 def app_declared_mounts(m: AppManifest, options: Mapping[str, Any] | None, paths: Any) -> tuple[DeclaredMount, ...]:
-    """Return this app's declared app binds (ADR-073 iii), each at the host source it renders to."""
+    """Return this app's declared app binds, each at the host source it renders to."""
     mounts = getattr(paths, "mounts", None) or {}
     consumers = mount_consumers(m, options, mounts)
     overrides = (options or {}).get("mount_sources") or {}
@@ -217,9 +217,9 @@ def app_mount_states(
 ) -> tuple[tuple[DeclaredMount, MountObservation], ...]:
     """Return the ``required_external`` roots ``consumers`` names, with the table's answer for each.
 
-    The requirement set comes from WP-65's :func:`declared_mounts` and the answer from WP-64's
+    The requirement set comes from :func:`declared_mounts` and the answer from
     :func:`observe`, so a passing doctor and a passing gate cannot disagree. The declared path is
-    never stat-ed, realpath-ed or read (ADR-071): a dead or hung export cannot stall a start.
+    never stat-ed, realpath-ed or read: a dead or hung export cannot stall a start.
     """
     wanted = [d for d in (*declared_mounts(rt.settings.paths), *extra) if d.key in consumers]
     if not wanted:
@@ -257,10 +257,10 @@ def release_holds(ctx: JobContext, app_id: str, *, start: bool = True) -> list[s
     an app the operator stopped — never held — is never converted into a start here. An operator
     stop of a held app passes ``start=False``: the hold is dropped and the app stays stopped.
 
-    ``start`` is additionally gated on the app's recorded intent (ADR-072): an app whose
+    ``start`` is additionally gated on the app's recorded intent: an app whose
     ``apps.desired_state`` is not exactly ``running`` — an operator stop that crashed before it
     reached this function, a removed app, a damaged row — has its holds dropped and nothing is
-    started, so no path here can resurrect an app the operator stopped (R60).
+    started, so no path here can resurrect an app the operator stopped.
     """
     rt = ctx.runtime
     held = load_holds(rt)
@@ -276,7 +276,7 @@ def release_holds(ctx: JobContext, app_id: str, *, start: bool = True) -> list[s
             continue  # the operator's stop, an already-running container, or one that is gone
         if name == container_name(app_id, "main") and tunnel_ok(rt, app_id) is False:
             ctx.log(f"{name} stays stopped: its container has no tunnel (start the app to recreate it)")
-            continue  # WP-149: a held VPN main never comes back on its old plain network
+            continue  # a held VPN main never comes back on its old plain network
         rt.docker.start_container(name)
         started.append(name)
         ctx.log(f"released the mount hold on {name}")
@@ -315,11 +315,11 @@ def require_app_mounts(
     app: records.AppRecord | None = None,
     table: MountTable | None = None,
 ) -> None:
-    """Gate one manager-initiated mutation on the app's declared external mounts (R59).
+    """Gate one manager-initiated mutation on the app's declared external mounts.
 
     Every bound ``required_external`` root must be present and identity-matching: otherwise the
     app's containers that bind it are stopped and held, and :class:`LifecycleError` names the app
-    and the mount using WP-65's wording, so a blocked start and a passing doctor say the same
+    and the mount using the shared wording, so a blocked start and a passing doctor say the same
     thing. Nothing is created, mounted or pulled. With every mount matched, only this app's own
     holds are released. Never raises for an undeclared (``managed``) deployment.
     """
@@ -392,7 +392,7 @@ def _compose(ctx: JobContext, what: str, call: Any, app_id: str, explain: Any = 
         if explain and (why := explain(text)):
             raise LifecycleError(why)
         raise LifecycleError(f"compose {what} failed for cs-{app_id}")
-    if what in ("up", "recreate", "start"):  # a recreated container lost its live joins (D50, WP-287); best effort
+    if what in ("up", "recreate", "start"):  # a recreated container lost its live joins; best effort
         stack_net.reapply_app(rt, app_id)
 
 
@@ -420,7 +420,7 @@ def _started(rt: Any, names: list[str]) -> dict[str, str]:
 
 
 def _restart_containers(ctx: JobContext, app_id: str) -> dict[str, tuple[str, str]]:
-    """``compose restart``, then check every container's ``StartedAt`` moved (RISKS R10)."""
+    """``compose restart``, then check every container's ``StartedAt`` moved."""
     rt = ctx.runtime
     names = sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}))
     if not names:
@@ -437,7 +437,7 @@ def _restart_containers(ctx: JobContext, app_id: str) -> dict[str, tuple[str, st
 def fix_namespace(ctx: JobContext, app_id: str) -> None:
     """Move a VPN-routed app that still holds the network namespace of a gluetun that was recreated.
 
-    Compose recreates gluetun without touching the app, which would keep a dead namespace (ARCH 18).
+    Compose recreates gluetun without touching the app, which would keep a dead namespace.
     """
     rt = ctx.runtime
     if not (vpn_enabled(rt, app_id) and (namespace_stale(rt, app_id) or namespace_gone(rt, app_id))):
@@ -447,7 +447,7 @@ def fix_namespace(ctx: JobContext, app_id: str) -> None:
 
 
 def move_sidecars(ctx: JobContext, m: AppManifest) -> None:
-    """Recreate every sidecar whose networks do not match the app's VPN state (WP-178).
+    """Recreate every sidecar whose networks do not match the app's VPN state.
 
     A join or a leave renders the sidecars onto ``cs-<app>-vpn`` or back onto the default network; Compose
     leaves a container whose config it sees as unchanged where it runs, so one left behind is recreated here.
@@ -467,7 +467,7 @@ def restart_onto_namespace(ctx: JobContext, app_id: str) -> None:
     """Move the app's main container onto its gluetun's current namespace, then check it did.
 
     A shared member is recreated (``up --no-deps --force-recreate``): Docker pins ``container:cs-vpn-gluetun``
-    to the id at create time, so a restart cannot follow a recreated tunnel (ARCH 18). An own sidecar's app
+    to the id at create time, so a restart cannot follow a recreated tunnel. An own sidecar's app
     (``service:gluetun``) is restarted: Compose recreates it whenever it recreates that gluetun.
     """
     rt = ctx.runtime
@@ -480,7 +480,7 @@ def restart_onto_namespace(ctx: JobContext, app_id: str) -> None:
     if on_shared(rt, app_id):
         _compose(ctx, "recreate", lambda project, stack, on_line: rt.docker.compose_recreate(
             project, stack, [app_id], on_line=on_line), app_id)
-    elif tunnel_ok(rt, app_id) is False:  # a restart keeps the plain network it has: recreate from the render (WP-149)
+    elif tunnel_ok(rt, app_id) is False:  # a restart keeps the plain network it has: recreate from the render
         ctx.log(f"{main} is not in a tunnel namespace; recreating it from the active render")
         _compose(ctx, "up", rt.docker.compose_up, app_id)
     else:
@@ -493,10 +493,10 @@ def restart_onto_namespace(ctx: JobContext, app_id: str) -> None:
 
 
 def recreate_if_gone(ctx: JobContext, app_id: str) -> bool:
-    """Recreate a shared member created on a ``cs-vpn-gluetun`` that is gone; ``True`` when it did (WP-177).
+    """Recreate a shared member created on a ``cs-vpn-gluetun`` that is gone; ``True`` when it did.
 
     ``compose start``/``restart``/``up`` of an unchanged stopped member only starts the old container, which
-    Docker refuses (its namespace is gone, ARCH 18), and ``fix_namespace`` runs only after that start.
+    Docker refuses (its namespace is gone), and ``fix_namespace`` runs only after that start.
     """
     if not namespace_gone(ctx.runtime, app_id):
         return False
@@ -509,9 +509,9 @@ NO_TUNNEL = "VPN is on but the shared VPN is not set up; set it up under Setting
 
 
 def join_pending(ctx: JobContext, app_id: str, *, timeout: float | None = None) -> bool:
-    """Join a pending shared-VPN joiner instead of starting it plain; ``False`` when the app is not one (WP-158).
+    """Join a pending shared-VPN joiner instead of starting it plain; ``False`` when the app is not one.
 
-    The join is the redeploy's: the same reconcile, gate and fail-closed rollback (WP-149), so a failed join
+    The join is the redeploy's: the same reconcile, gate and fail-closed rollback, so a failed join
     leaves the app stopped. Refused without a configured shared tunnel, and outside a job that holds the
     tunnel's lock (the boot sweep, a restore): such a caller cannot move ``cs-vpn``.
     """
@@ -536,22 +536,22 @@ def restart_app(ctx: JobContext, app_id: str, *, timeout: float | None = None
                 ) -> dict[str, tuple[str | None, str]]:  # fmt: skip
     """Restart for real, verify ``StartedAt`` moved, then gate; never ``compose up``.
 
-    Returns ``{container: (started_before, started_after)}`` (WP-20, WP-22 use it). After a pending joiner's join
+    Returns ``{container: (started_before, started_after)}``. After a pending joiner's join
     (a redeploy, which recreates the containers) ``started_before`` is ``None``: the old container is gone, and
-    ``started_after`` is the new one's ``StartedAt`` (WP-166).
+    ``started_after`` is the new one's ``StartedAt``.
     """
     m = _need_installed(ctx.runtime, app_id)
-    if join_pending(ctx, app_id, timeout=timeout):  # a restart would bring back the plain network (WP-158)
+    if join_pending(ctx, app_id, timeout=timeout):  # a restart would bring back the plain network
         rt = ctx.runtime
         stamps: dict[str, tuple[str | None, str]] = {}
         for n in sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"})):
-            # a container gone between the list and the inspect has nothing to report: skipped (REV-166 L4)
+            # a container gone between the list and the inspect has nothing to report: skipped
             if started := ((rt.docker.inspect_container(n) or {}).get("State") or {}).get("StartedAt"):
                 stamps[n] = (None, started)
         return stamps
     require_app_mounts(ctx, app_id, m=m)  # immediately before `compose restart`, and before any step
     ctx.step("restart")
-    recreate_if_gone(ctx, app_id)  # a stopped member on a replaced tunnel cannot be restarted (WP-177)
+    recreate_if_gone(ctx, app_id)  # a stopped member on a replaced tunnel cannot be restarted
     stamps = _restart_containers(ctx, app_id)
     fix_namespace(ctx, app_id)
     ctx.step("health gate")
@@ -560,7 +560,7 @@ def restart_app(ctx: JobContext, app_id: str, *, timeout: float | None = None
 
 
 def start_app(ctx: JobContext, app_id: str, *, timeout: float | None = None) -> None:
-    """``compose start``, then the health gate; ``compose up`` when a declared container is gone (WP-72)."""
+    """``compose start``, then the health gate; ``compose up`` when a declared container is gone."""
     m = _need_installed(ctx.runtime, app_id)
     records.set_desired_state(ctx.runtime.db, app_id, "running")  # intent first: a crash still wants a start
     if join_pending(ctx, app_id, timeout=timeout):  # no tunnel of its own to start in: join the shared one
@@ -571,9 +571,9 @@ def start_app(ctx: JobContext, app_id: str, *, timeout: float | None = None) -> 
     if missing:  # `compose start` has no container to start: create it from the active render
         ctx.log(f"{len(missing)} declared container(s) missing ({', '.join(missing)}): up")
         _compose(ctx, "up", ctx.runtime.docker.compose_up, app_id)
-    elif recreate_if_gone(ctx, app_id):  # `compose start` cannot join a gone namespace (WP-177)
+    elif recreate_if_gone(ctx, app_id):  # `compose start` cannot join a gone namespace
         _compose(ctx, "start", ctx.runtime.docker.compose_start, app_id)  # the project's other containers
-    elif tunnel_ok(ctx.runtime, app_id) is False:  # `compose start` would bring back the old plain network (WP-149)
+    elif tunnel_ok(ctx.runtime, app_id) is False:  # `compose start` would bring back the old plain network
         ctx.log(f"{app_id} is set to use the VPN but its container is not in a tunnel namespace: up, not start")
         _compose(ctx, "up", ctx.runtime.docker.compose_up, app_id)
     else:
@@ -584,7 +584,7 @@ def start_app(ctx: JobContext, app_id: str, *, timeout: float | None = None) -> 
 
 
 def _own_stale(ctx: JobContext, app_id: str) -> dict[str, Any] | None:
-    """Return the app's old own ``cs-<app>-gluetun`` (D22), logging one of that name in another project."""
+    """Return the app's old own ``cs-<app>-gluetun``, logging one of that name in another project."""
     if app_id == vpn.SHARED_ID:  # cs-vpn-gluetun is the shared tunnel, never a stale one
         return None
     info = old_gluetun(ctx.runtime, app_id)
@@ -596,10 +596,10 @@ def _own_stale(ctx: JobContext, app_id: str) -> dict[str, Any] | None:
 
 
 def stop_stale_gluetun(ctx: JobContext, app_id: str, why: str) -> bool:
-    """Stop (never remove) the app's old own gluetun when it runs; ``True`` when it was stopped (D22).
+    """Stop (never remove) the app's old own gluetun when it runs; ``True`` when it was stopped.
 
     It publishes the app's ports, so a render that publishes them itself, or the shared tunnel taking them
-    over, needs it stopped first. It stays, stopped, for a rollback to start again (REV-614).
+    over, needs it stopped first. It stays, stopped, for a rollback to start again.
     """
     info = _own_stale(ctx, app_id)
     if info is None or not (info.get("State") or {}).get("Running"):
@@ -612,11 +612,11 @@ def stop_stale_gluetun(ctx: JobContext, app_id: str, why: str) -> bool:
 def remove_stale_gluetun(ctx: JobContext, app_id: str) -> bool:
     """Remove the app's ``cs-<app>-gluetun`` from the removed own mode, by name; ``True`` when one was there.
 
-    No render carries it any more (D22), so any ``up`` of the app also removes it, as an orphan of its own
+    No render carries it any more, so any ``up`` of the app also removes it, as an orphan of its own
     ``cs-<app>`` project (``--remove-orphans``); this covers the paths without an ``up`` (a files-only restart,
     an unchanged render, a remove). Stopped first, then removed: never forced, volumes kept. Called only once
     the app runs without it (a redeploy whose gate passed) or when the app is removed: a stop, a restore or a
-    join that fails before its ``up`` keeps it, so the app can go back onto its own tunnel (REV-614).
+    join that fails before its ``up`` keeps it, so the app can go back onto its own tunnel.
     """
     if app_id == vpn.SHARED_ID:
         return False
@@ -632,9 +632,9 @@ def remove_stale_gluetun(ctx: JobContext, app_id: str) -> bool:
 
 
 def refuse_pending_join(rt: Any, app_id: str, what: str) -> None:
-    """Refuse ``what`` for a pending joiner (REV-614).
+    """Refuse ``what`` for a pending joiner.
 
-    Its start is its join (WP-158), which needs the locks and the steps of a redeploy: a job that stops and
+    Its start is its join, which needs the locks and the steps of a redeploy: a job that stops and
     starts it on the way (a restore, a rotation) would take it off its old own tunnel with no way back.
     """
     if pending_join(rt, app_id):
@@ -654,27 +654,27 @@ def stop_app(ctx: JobContext, app_id: str, *, keep_intent: bool = False) -> None
         records.set_desired_state(ctx.runtime.db, app_id, "stopped")  # intent first: a crash stays stopped
     ctx.step("stop")
     _compose(ctx, "stop", ctx.runtime.docker.compose_stop, app_id)
-    # an old own tunnel is not in the render, so compose stop never sees it: stopped too, never removed (REV-614)
+    # an old own tunnel is not in the render, so compose stop never sees it: stopped too, never removed
     stop_stale_gluetun(ctx, app_id, "the app is stopped")
     release_holds(ctx, app_id, start=False)  # an intentional stop is never converted into a start
 
 
 def _hook(ctx: JobContext, app_id: str, phase: str, **opts: Any) -> None:
-    """Run one pipeline hook; a failure fails the job with the hook's message (ARCH section 6)."""
+    """Run one pipeline hook; a failure fails the job with the hook's message."""
     res = run_phase(ctx, app_id, phase, **opts)
     if not res.ok:
         raise LifecycleError(f"{app_id} {phase} hook {res.status}: {res.message}")
 
 
 def _need_secrets(ctx: JobContext, m: AppManifest) -> None:
-    """After readback every harvested secret must exist; never go on with an empty key (R9)."""
+    """After readback every harvested secret must exist; never go on with an empty key."""
     for spec in m.secrets:
         if spec.harvest != "none" and not ctx.runtime.secrets.exists(f"{m.id}.{spec.name}"):
             raise LifecycleError(f"{m.id}: secret {spec.name} was not harvested")
 
 
 def _spend_one_shots(ctx: JobContext, m: AppManifest, sw: Any, *, up: bool) -> bool:
-    """Delete the app's one-shot secrets, rewrite ``.env`` without them and (``up``) recreate (R18).
+    """Delete the app's one-shot secrets, rewrite ``.env`` without them and (``up``) recreate.
 
     Return whether the app was recreated: the caller runs the health gate again before any hook.
     """
@@ -690,7 +690,7 @@ def _spend_one_shots(ctx: JobContext, m: AppManifest, sw: Any, *, up: bool) -> b
 
 
 def _builtin_digest(m: AppManifest, key: str, spec: Any) -> str:
-    """Return the pinned digest of a built-in app; its manifest must match the pin (S15)."""
+    """Return the pinned digest of a built-in app; its manifest must match the pin."""
     try:
         repo, tag, digest = pin_parts(m.id)
     except KeyError:
@@ -711,7 +711,7 @@ def reapply_hooks(ctx: JobContext, app_id: str, *, mode: str = "redeploy") -> No
 
 
 def _repin_endpoint(ctx: JobContext, app: records.AppRecord) -> records.AppRecord:
-    """Re-resolve a stored endpoint hostname before the render, and store the address it answers (ADR-064).
+    """Re-resolve a stored endpoint hostname before the render, and store the address it answers.
 
     A changed address is stored and recorded as ``vpn.endpoint_changed``; a name that no longer
     resolves keeps the stored address and logs one warning, so the tunnel still renders.
@@ -756,7 +756,7 @@ def _identified(ctx: JobContext, app_id: str, key: str, old: Mapping[str, Any], 
 
 
 def _pin_or_running(ctx: JobContext, app_id: str, key: str, spec: Any, old: Mapping[str, Any]) -> tuple[str, str] | None:
-    """Return the ``(tag, digest)`` a container with an ``update:`` block keeps on a re-render (WP-208).
+    """Return the ``(tag, digest)`` a container with an ``update:`` block keeps on a re-render.
 
     A redeploy, rotation or update of another container never moves an image because the catalog pin changed:
     the running tag and digest stay, and a newer pin reaches the app only through the update path (its policy,
@@ -783,7 +783,7 @@ def _pin_or_running(ctx: JobContext, app_id: str, key: str, spec: Any, old: Mapp
                     "(a newer pin is applied as an update)")  # fmt: skip
         return old["tag"], old["digest"]
     tried: list[str] = []
-    for tag in [ident, old["tag"]] if ident else [old["tag"]]:  # N3: the release the floating tag is, first
+    for tag in [ident, old["tag"]] if ident else [old["tag"]]:  # the release the floating tag is, first
         try:
             digest = ctx.runtime.images.resolve(spec.image, tag).digest
         except ImageError as exc:
@@ -808,16 +808,16 @@ def _prepare(ctx: JobContext, m: AppManifest, app: records.AppRecord,
              v1: dict[str, dict[str, str]] | None = None, tags: dict[str, str] | None = None):  # fmt: skip
     """Install step 6: digests, render, config dirs, stack dir. Returns the write and new row.
 
-    ``new`` maps container keys to digests that replace the active ones (an update, WP-25); ``tags`` maps
-    keys to the tag those digests were pulled under (a version update, WP-208), else the manifest's tag is written.
+    ``new`` maps container keys to digests that replace the active ones (an update); ``tags`` maps
+    keys to the tag those digests were pulled under (a version update), else the manifest's tag is written.
     A container with an ``update:`` block keeps its running tag and digest (``_pin_or_running``); every other
     container keeps today's rule (the active digest, the manifest's tag);
-    ``secrets`` replaces the store the stack is written from (a rotation's pending value, WP-34);
-    ``adopted_v1`` adds the v1 container names as aliases (the migration cutover, WP-40). Every ref is then marked
+    ``secrets`` replaces the store the stack is written from (a rotation's pending value);
+    ``adopted_v1`` adds the v1 container names as aliases (the migration cutover). Every ref is then marked
     ``adopted``, and each later deployment of the app carries the mark over, so a redeploy, rotation or update keeps
-    the aliases (LINKS section 6, WP-119); an uninstall or a rollback supersedes the row, so a reinstall has none.
-    ``v1`` maps container keys to the adopted v1 image, ``{repo, digest}`` plus main's ``v1_user`` (the cutover,
-    WP-116). The ref is marked ``v1`` and keeps that repository and user for as long as its digest stays the same
+    the aliases; an uninstall or a rollback supersedes the row, so a reinstall has none.
+    ``v1`` maps container keys to the adopted v1 image, ``{repo, digest}`` plus main's ``v1_user`` (the cutover).
+    The ref is marked ``v1`` and keeps that repository and user for as long as its digest stays the same
     (a plain redeploy), so it is durable in the deployment row; any other digest drops the mark.
     """
     rt, s = ctx.runtime, ctx.runtime.settings
@@ -838,7 +838,7 @@ def _prepare(ctx: JobContext, m: AppManifest, app: records.AppRecord,
             digest = digest or (old["digest"] if old else rt.images.resolve(spec.image, spec.tag).digest)
         refs[key] = {"repo": spec.image, "tag": tag, "digest": digest} | ({"adopted": True} if adopted_v1 else {})
         kept = (v1 or {}).get(key) or (old if old and old.get("v1") else None)
-        if kept and kept["digest"] == digest and m.group != "builtin":  # still the adopted v1 image (WP-116)
+        if kept and kept["digest"] == digest and m.group != "builtin":  # still the adopted v1 image
             refs[key] |= {"repo": kept["repo"], "v1": True}
             if key == "main" and m.v1.cutover and m.v1.cutover.runs_as == "v1" and kept.get("v1_user") is not None:
                 refs[key]["v1_user"] = kept["v1_user"]
@@ -882,8 +882,8 @@ def _prepare(ctx: JobContext, m: AppManifest, app: records.AppRecord,
         result = render(rev)
     owner = config_owner(m, s)
     _check_override_sources(result.override_config_dirs)  # before any mkdir: a refusal creates nothing
-    try:  # WP-65's fail-closed layout gate, wired here so it is not dormant on the lifecycle path
-        if app_binds := app_declared_mounts(m, app.options, s.paths):  # ADR-073: no mkdir under an absent bind
+    try:  # the fail-closed layout gate, wired here so it is not dormant on the lifecycle path
+        if app_binds := app_declared_mounts(m, app.options, s.paths):  # no mkdir under an absent bind
             require_mounted(app_binds, table=_mount_table(rt))
         ensure_app_config_dirs(
             result.managed_config_dirs, *owner, config_root=s.paths.config_root,
@@ -899,7 +899,7 @@ def _prepare(ctx: JobContext, m: AppManifest, app: records.AppRecord,
 
 
 def _pinned(images: Mapping[str, Mapping[str, Any]] | None) -> dict[str, Any]:
-    """Turn recorded image refs into ``_prepare``'s ``new``/``tags``/``v1``/``adopted_v1`` (WP-220a)."""
+    """Turn recorded image refs into ``_prepare``'s ``new``/``tags``/``v1``/``adopted_v1``."""
     if not images:
         return {}
     refs = {k: r for k, r in images.items() if r.get("digest")}
@@ -911,7 +911,7 @@ def _pinned(images: Mapping[str, Mapping[str, Any]] | None) -> dict[str, Any]:
 
 
 def _up_with_links(ctx: JobContext, m: AppManifest, app_id: str, plan: Any) -> None:
-    """Run ``compose up``; retry once when it failed because a link network vanished (ADR-093).
+    """Run ``compose up``; retry once when it failed because a link network vanished.
 
     The last other member's remove may drop ``cs-observe`` between this job's ensure and its up: the network is
     ensured again and the up runs a second time. Any other failure is raised as it was.
@@ -943,13 +943,13 @@ def redeploy_app(
 ) -> None:
     """Re-render with the active digests, ``up -d``, gate, then record (install steps 6-8, 11).
 
-    ``pre_up`` (WP-219, the switch transfer seam) runs once the config dir exists and the
+    ``pre_up`` (the switch transfer seam) runs once the config dir exists and the
     ``pre_install`` hook ran, before the mount re-check and ``up``; its failure takes the failure path below.
-    ``images`` (WP-220a, the switch restore) pins each listed container to a recorded image ref: its digest, its
+    ``images`` (the switch restore) pins each listed container to a recorded image ref: its digest, its
     tag and its ``v1``/``adopted`` marks, never a fresh resolve.
-    ``network_override`` (WP-291, the migration's step 5c) makes the render, the allocation and every hook of this
+    ``network_override`` (the migration's step 5c) makes the render, the allocation and every hook of this
     one run resolve ``stack_net.app_network`` as its stack network while the ledger row is still ``pending``.
-    ``force_recreate`` (WP-291, after ``cs-observe`` was recreated under the same name) recreates every service even
+    ``force_recreate`` (after ``cs-observe`` was recreated under the same name) recreates every service even
     when the render is unchanged: a container still references the removed network's id, and Compose keeps it.
 
     With ``installing`` the app need not be installed yet, always runs up and the gate, and is
@@ -965,15 +965,15 @@ def redeploy_app(
     app = records.get_app(rt.db, app_id)
     if app is None or not (app.installed or installing):
         raise LifecycleError(f"{app_id} is not installed")
-    # D32: a fresh install takes the newest generation the settings unlock; a failed one gives the pick back
+    # a fresh install takes the newest generation the settings unlock; a failed one gives the pick back
     pinned = pin_fresh_generation(rt, app_id) if installing else False
     m = manifest_for(rt, app_id)
     app = repair_auth_mode(ctx, m, app)
     from stackhull.lifecycle import shared_vpn  # shared_vpn imports this module
 
-    # a join or a leave moves a vpn_shared app's ports: the route and its links follow them (ADR-077)
+    # a join or a leave moves a vpn_shared app's ports: the route and its links follow them
     seen = {} if installing else shared_vpn.ports_seen(rt, [app_id, *shared_vpn.deployed(rt)])
-    # R59: refuse before the allocation, the render and the config-dir creation, so a blocked
+    # refuse before the allocation, the render and the config-dir creation, so a blocked
     # deploy creates nothing anywhere (an absent mount may still be gone when the compose call runs:
     # the same gate re-runs immediately before it, below).
     try:
@@ -982,18 +982,18 @@ def redeploy_app(
         if pinned:
             clear_generation(rt.db, app_id)
         raise
-    # no per-app endpoint any more (D22): shared_vpn.reconcile re-resolves the tunnel's before its render
+    # no per-app endpoint any more: shared_vpn.reconcile re-resolves the tunnel's before its render
     active = records.active_deployment(rt.db, app_id)
     stack = rt.paths.stacks / app_id
     fresh_stack = installing and not stack.exists()
     dep_id, upped, sw, change = None, False, None, None
     saved = alloc.save_rows(rt.db, app_id)  # what a failure puts back (nothing, on a fresh install)
     plan = alloc.Plan()
-    listening = vpn_listeners.snapshot(rt, app_id)  # R66: the shared namespace's live listeners, before it moves
+    listening = vpn_listeners.snapshot(rt, app_id)  # the shared namespace's live listeners, before it moves
     checked = False
     try:
         ctx.step("assign ports and IPs")  # install step 3; the caller holds the network lock
-        try:  # ADR-093: the render declares cs-observe external, so it must exist before the up
+        try:  # the render declares cs-observe external, so it must exist before the up
             made_links = stack_net.ensure_app(ctx, m)
         except link_net.LinkNetworkConflict as exc:
             raise LifecycleError(str(exc)) from None
@@ -1007,15 +1007,15 @@ def redeploy_app(
         # a pre_up (the switch transfer) must run even when the render is unchanged: never the no-op shortcut
         if not (sw.changed or dep_id or installing or attach_cert or change or pre_up is not None or made_links
                 or force_recreate):  # fmt: skip
-            # WP-72: an unchanged render still brings back a removed or exited declared container,
-            # unless the operator's recorded intent is `stopped` (ADR-072): then it stays a no-op.
+            # an unchanged render still brings back a removed or exited declared container,
+            # unless the operator's recorded intent is `stopped`: then it stays a no-op.
             wants = records.wants_running(rt.db, app_id)
             missing, down = _absent(rt, app_id) if wants else ([], [])
             gone = wants and namespace_gone(rt, app_id)  # created on a cs-vpn-gluetun that was replaced
-            # WP-178: a sidecar left on the network of the other VPN state (Compose keeps an unchanged one)
+            # a sidecar left on the network of the other VPN state (Compose keeps an unchanged one)
             wrong = [container_name(app_id, k) for k, _ in sidecar_net.problems(rt, m)] if wants else []
             if not (missing or down or gone or wrong):
-                if on_shared(rt, app_id):  # a member never runs in an old own tunnel (D22): a stopped leftover
+                if on_shared(rt, app_id):  # a member never runs in an old own tunnel: a stopped leftover
                     remove_stale_gluetun(ctx, app_id)
                 shared_vpn.drop_left_network(ctx, app_id)  # an off-VPN app's leftover cs-<app>-vpn
                 stackfiles.harvest(rt, app_id, active.id if active is not None else None, ctx=ctx)
@@ -1036,7 +1036,7 @@ def redeploy_app(
         if pre_up is not None:
             ctx.step("pre_up")
             pre_up(ctx)
-        # R59: the last check before the first mutating compose call (`pull`/`up`/`restart`):
+        # the last check before the first mutating compose call (`pull`/`up`/`restart`):
         # the mount can vanish while a hook runs, so this is the gate the compose call sees.
         require_app_mounts(ctx, app_id, m=m, app=app)
         records.set_desired_state(rt.db, app_id, "running")  # a redeploy brings it up: intent follows
@@ -1045,23 +1045,23 @@ def redeploy_app(
             ctx.step("pull")
             _compose(ctx, "pull", rt.docker.compose_pull, app_id)
         ctx.step("up")
-        # an old own tunnel publishes the app's ports (D22): a join stopped it already (shared_vpn._free_ports)
+        # an old own tunnel publishes the app's ports: a join stopped it already (shared_vpn._free_ports)
         stop_stale_gluetun(ctx, app_id, "the new render runs without it")
         upped = True
-        if namespace_gone(rt, app_id):  # Docker can neither start nor restart it there (ARCH 18): recreate it
+        if namespace_gone(rt, app_id):  # Docker can neither start nor restart it there: recreate it
             restart_onto_namespace(ctx, app_id)
         if files_only:
             _restart_containers(ctx, app_id)
         else:
             _up_with_links(ctx, m, app_id, plan)
-        if force_recreate:  # a container of an unchanged render still holds the removed network's id (WP-291)
+        if force_recreate:  # a container of an unchanged render still holds the removed network's id
             services = [m.id if k == "main" else f"{m.id}-{k}" for k in m.all_containers]
             ctx.step("recreate onto the new network")
             _compose(ctx, "recreate", lambda project, stack_dir, on_line: rt.docker.compose_recreate(
                 project, stack_dir, services, on_line=on_line), app_id)  # fmt: skip
         fix_namespace(ctx, app_id)
         move_sidecars(ctx, m)
-        shared_vpn.drop_left_network(ctx, app_id)  # a leave: its sidecars just moved off cs-<app>-vpn (WP-178)
+        shared_vpn.drop_left_network(ctx, app_id)  # a leave: its sidecars just moved off cs-<app>-vpn
         if change:  # the shared gluetun was recreated: every other member restarts onto it, in this job
             shared_vpn.cascade(ctx, change)
         ctx.step("health gate")
@@ -1069,8 +1069,8 @@ def redeploy_app(
         if (res := run_phase(ctx, app_id, "health", mode=mode)).status in ("failed", "timeout"):
             fail_gate(ctx, container_name(app_id, "main"), f"health hook {res.status}: {res.message}")
         checked = True
-        remove_stale_gluetun(ctx, app_id)  # only now: a join that failed before its up goes back onto it (REV-614)
-        if found := vpn_listeners.verify(rt, app_id, listening):  # a listener no manifest declares (R66)
+        remove_stale_gluetun(ctx, app_id)  # only now: a join that failed before its up goes back onto it
+        if found := vpn_listeners.verify(rt, app_id, listening):  # a listener no manifest declares
             raise LifecycleError(vpn_listeners.message(app_id, found))
         if installing:  # step 9
             ctx.step("harvest (readback)")
@@ -1083,7 +1083,7 @@ def redeploy_app(
             _hook(ctx, app_id, "post_install", mode=mode)
         ctx.step("configure hook")
         _hook(ctx, app_id, "configure", mode=mode)
-        if app_id == vpn.FORWARD_APP:  # the provider's forwarded port, once the member is healthy (WP-323b)
+        if app_id == vpn.FORWARD_APP:  # the provider's forwarded port, once the member is healthy
             from stackhull.lifecycle import shared_vpn  # shared_vpn imports this module
 
             shared_vpn.reconcile_forwarding(rt, ctx, mode=mode)
@@ -1095,7 +1095,7 @@ def redeploy_app(
                 records.activate(rt.db, dep_id)
         stackfiles.harvest(rt, app_id, dep_id or (active.id if active is not None else None), ctx=ctx)
     except BaseException:
-        if upped and not checked:  # a member that lost its port to a clash fails its gate: say why (R66)
+        if upped and not checked:  # a member that lost its port to a clash fails its gate: say why
             with contextlib.suppress(Exception):
                 if found := vpn_listeners.verify(rt, app_id, listening):
                     ctx.log(vpn_listeners.message(app_id, found))
@@ -1107,7 +1107,7 @@ def redeploy_app(
             clear_generation(rt.db, app_id)
         if change and not upped:  # nothing of the app ran on the new shared tunnel yet: put the old one back
             shared_vpn.rollback(ctx, change)
-            with contextlib.suppress(Exception):  # a rolled-back join leaves no cs-<app>-vpn nothing uses (WP-178)
+            with contextlib.suppress(Exception):  # a rolled-back join leaves no cs-<app>-vpn nothing uses
                 shared_vpn.drop_left_network(ctx, app_id)
         if dep_id:
             records.fail(rt.db, dep_id)
@@ -1127,7 +1127,7 @@ def redeploy_app(
 
 def create_stopped(ctx: JobContext, app_id: str, *, network_override: str | None = None,
                    force_recreate: bool = False) -> None:  # fmt: skip
-    """Re-render a stopped app and create (never start) its containers on the current networks (WP-291).
+    """Re-render a stopped app and create (never start) its containers on the current networks.
 
     ``start_app`` later runs ``compose start``, which keeps whatever networks the containers were created with, so
     the net.segment migration creates them on the stack network now (``force_recreate`` replaces a container that
@@ -1176,7 +1176,7 @@ def _app_lock(params: dict[str, Any], runtime: Any) -> list[str]:
 def _alloc_lock(params: dict[str, Any], runtime: Any) -> list[str]:
     from stackhull.lifecycle import shared_vpn
 
-    # allocation takes network first (ARCH section 9); a shared-VPN member also locks the tunnel and its members
+    # allocation takes network first; a shared-VPN member also locks the tunnel and its members
     return ["network", f"app:{params['app']}", *shared_vpn.lock_names(runtime, [params["app"]])]
 
 
@@ -1186,9 +1186,9 @@ register_kind(
     locks=_alloc_lock,
 )
 def _start_lock(params: dict[str, Any], runtime: Any) -> list[str]:
-    # a pending joiner's start is its join (WP-158): it needs what a redeploy holds
+    # a pending joiner's start is its join: it needs what a redeploy holds
     db = getattr(runtime, "db", None)
-    # ... and so does one that would create a network (WP-321): ``network`` before ``app:*``, or the join fails loudly
+    # ... and so does one that would create a network: ``network`` before ``app:*``, or the join fails loudly
     needs = db is not None and (pending_join(runtime, params["app"]) or stack_net.creates_network(runtime, params["app"]))
     return (_alloc_lock if needs else _app_lock)(params, runtime)
 

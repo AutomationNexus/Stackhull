@@ -147,7 +147,7 @@ def test_verify_reports_orphans_both_ways(store, state_dir):
 
 
 def test_verify_skips_the_backup_key_but_not_a_foreign_file(store, state_dir):
-    """WP-74: ADR-067's secrets/backups.key has no index row by design; a stray file still fails."""
+    """The secrets/backups.key has no index row by design; a stray file still fails."""
     from stackhull.backups import keys
 
     assert keys.NAME in SecretStore.NON_INDEX_FILES
@@ -162,7 +162,7 @@ def test_verify_skips_the_backup_key_but_not_a_foreign_file(store, state_dir):
 
 def test_generate_length_and_alphabet(store):
     s = store.generate("app.gen", kind="api_key", nbytes=24)
-    assert len(s.reveal()) == 32  # token_hex(16): the shape exportarr accepts (WP-274)
+    assert len(s.reveal()) == 32  # token_hex(16): the shape exportarr accepts
     alphabet = set("0123456789abcdef")
     assert set(s.reveal()) <= alphabet
     assert store.get("app.gen") == s

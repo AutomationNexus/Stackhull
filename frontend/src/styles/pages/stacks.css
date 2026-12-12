@@ -1,4 +1,4 @@
-/* App stacks (WP-255): the roll-up line, the Store panel's blurb, the dashboard's "By stack" rows, and the checklist
+/* App stacks: the roll-up line, the Store panel's blurb, the dashboard's "By stack" rows, and the checklist
    shared by the install dialog and the setup wizard. Only what the shared blocks in components.css and the page
    sheets do not already cover. Tokens only; no new colour or spacing values. See docs/design-system.md. */
 
@@ -30,7 +30,7 @@
 .app-picker label { min-width: 0; overflow-wrap: anywhere; }
 .app-picker label:has(> small[role="note"]) { grid-column: 1 / -1; }
 
-/* WP-262: a not-installed row is its label (the app's name alone) plus, beside it, where the app will live (a small
+/* a not-installed row is its label (the app's name alone) plus, beside it, where the app will live (a small
    muted Domain / LAN / Internal), or "Needs a domain" and the link that fixes it. A LAN port with no login takes its
    own line under the name, in the warning text colour, and the row then takes the whole grid row so the line is not
    squeezed into one column. */

@@ -1,5 +1,5 @@
 // @vitest-environment node
-/* WP-329 acceptance evidence (audit B2/B3): the log pane's row rules must reach rows inside `.log-block`
+/* The log pane's row rules must reach rows inside `.log-block`
    (the wrap/stderr direct-child selectors silently stopped matching), and every `.ansi-fg-*` class must
    stay at or above 4.5:1 against --bg-log in both themes. Reads the real shipped CSS, so a token or
    selector change that breaks either fails here without a browser. */
@@ -11,7 +11,7 @@ const components = read('./components.css')
 const tokens = read('./tokens.shared.css')
 
 test('log rows keep wrapping and the stderr colour inside a block, and wrap-off still wins', () => {
-  // WP-329 moved rows into `.log-block`; direct-child-only selectors no longer see them.
+  // Rows live inside `.log-block`; direct-child-only selectors no longer see them.
   expect(components).toMatch(/\.logview \.log-row\s*\{[^}]*white-space:\s*pre-wrap/)
   expect(components).toMatch(/\.logview \.log-row\s*\{[^}]*overflow-wrap:\s*anywhere/)
   expect(components).toMatch(/\.logview \.log-row\[data-stream="stderr"\]\s*\{[^}]*var\(--status-warn-text\)/)
@@ -73,7 +73,7 @@ test('every ANSI foreground class clears 4.5:1 on --bg-log in both themes', () =
   }
 })
 
-// WP-340b: the daemon journal's time prefix and severity tint use tokens too; each must clear 4.5:1 on --bg-log.
+// the daemon journal's time prefix and severity tint use tokens too; each must clear 4.5:1 on --bg-log.
 test('the journal time prefix and severity tints clear 4.5:1 on --bg-log in both themes', () => {
   const rule = (selector: RegExp) => {
     const m = components.match(selector)

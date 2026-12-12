@@ -1,4 +1,4 @@
-"""Storage preflight checks, registered with the shared runner (WP-07, R8, R13, R23)."""
+"""Storage preflight checks, registered with the shared runner."""
 
 from __future__ import annotations
 
@@ -26,10 +26,10 @@ MIB = 1 << 20
 _DATA_WARN, _DATA_FAIL, _DATA_PCT = 10 * GIB, 1 * GIB, 5.0
 _OTHER_WARN, _OTHER_FAIL = 2 * GIB, 200 * MIB
 _TRANSCODE_WARN_PCT, _TRANSCODE_CRIT_PCT = 75.0, 90.0
-_TRANSCODE = ("Plex", "transcode")  # ADR-019: the config subpath Plex mounts at /transcode
+_TRANSCODE = ("Plex", "transcode")  # the config subpath Plex mounts at /transcode
 _MOUNT_HINT = (
     "mount the declared filesystem at the path in the message, or change the declaration in "
-    "Settings -> Storage; Stackhull never creates or mounts it"
+    "Settings -> Storage; StackHull never creates or mounts it"
 )
 _FS_OK = {"ext4", "xfs", "btrfs", "zfs", "nfs", "nfs4"}
 _FS_WARN = {
@@ -136,7 +136,7 @@ def check_free_space(ctx: CheckContext) -> CheckResult:
 def mount_for(path: str, mounts: str) -> tuple[str, str] | None:
     """Return ``(mount point, fstype)`` of the longest mount-point prefix of ``path``.
 
-    Parsing and matching live in ``core.mountinfo`` (WP-64); the ``/proc/mounts`` format carries no
+    Parsing and matching live in ``core.mountinfo``; the ``/proc/mounts`` format carries no
     mount id, parent id or major:minor, so only the point and type are available here.
     """
     found = find_mount(parse_mounts(mounts), path)
@@ -308,7 +308,7 @@ def _wrong_summary(wrong: list[dict[str, Any]], media: Any) -> str:
 
 
 def _wrong_hint(wrong: list[dict[str, Any]], media: Any) -> str:
-    """Name the action that clears each kind of mismatch; the ownership fix never changes a mode (WP-167).
+    """Name the action that clears each kind of mismatch; the ownership fix never changes a mode.
 
     Each entry is classed on its own: a wrong owner needs the ownership fix, a mode below ``0775`` is raised by
     Re-create layout (once the owner is right), and a mode with extra bits is only ever fixed by hand.
@@ -344,7 +344,7 @@ def check_ownership(ctx: CheckContext) -> CheckResult:
 
 
 def check_mountpoint(ctx: CheckContext) -> CheckResult:
-    """``storage.mountpoint``: every declared mount is present and identity-matching (ADR-071).
+    """``storage.mountpoint``: every declared mount is present and identity-matching.
 
     Mount-table identity only: a declared path is never stat-ed, realpath-ed or read, so an absent
     or dead external filesystem cannot hang the check or be mistaken for a mounted one. A
@@ -389,7 +389,7 @@ def _same_mount(a: Any, b: Any) -> bool:
 def check_transcode_capacity(ctx: CheckContext) -> CheckResult:
     """``storage.transcode_capacity``: read-only capacity of the Plex transcode filesystem.
 
-    The effective source is ``<config_root>/Plex/transcode`` (ADR-019). The check reports whether
+    The effective source is ``<config_root>/Plex/transcode``. The check reports whether
     it shares the config or the data filesystem, warns at 75 % used and says ``critical`` at 90 %.
     It is advisory: the status is never ``fail`` and nothing is created, deleted or moved.
 

@@ -1,4 +1,4 @@
-"""WP-269: Jellyfin's first-run wizard, its key readback and its libraries against the in-process fake."""
+"""Jellyfin's first-run wizard, its key readback and its libraries against the in-process fake."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def test_harvest_closes_the_wizard_makes_the_key_and_logs_out(pilot):
     res = phase(env, "harvest", stage="readback", mode="install")
     assert res.ok, res.message
     assert env.jellyfin.claimed and env.jellyfin.users == ["admin"]
-    assert env.jellyfin.password == admin  # the claim put Stackhull's preseeded password on the wizard
+    assert env.jellyfin.password == admin  # the claim put StackHull's preseeded password on the wizard
     assert env.jellyfin.key() is not None and env.key("jellyfin", "api_key") == env.jellyfin.key()
     assert posts(env, "/Sessions/Logout")  # one login per readback, logged out again
     assert env.rt.secrets.meta("jellyfin.admin_password").in_use is True
@@ -56,7 +56,7 @@ def test_an_already_claimed_wizard_with_another_admin_keeps_the_password_and_ask
                        source="generated", in_use=None)  # fmt: skip
     res = phase(env, "harvest", stage="readback")
     assert not res.ok and "make an API key named Stackhull" in res.message
-    assert env.rt.secrets.meta("jellyfin.admin_password").in_use is False  # kept: not Stackhull's login, never in use
+    assert env.rt.secrets.meta("jellyfin.admin_password").in_use is False  # kept: not StackHull's login, never in use
     assert not env.jellyfin.keys
     # Jellyfin counts failed logins toward a lockout: one attempt, no retry, and the value never reaches the result
     assert len(posts(env, "/Users/AuthenticateByName")) == 1

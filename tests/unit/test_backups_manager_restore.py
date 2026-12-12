@@ -1,4 +1,4 @@
-"""WP-23 part b2: the manager restore (CLI, in-process, injected systemctl and health)."""
+"""The manager restore (CLI, in-process, injected systemctl and health)."""
 
 from __future__ import annotations
 
@@ -251,7 +251,7 @@ def test_drift_report_lists_missing_and_differing_containers(h, world, want):  #
     found = [] if want == "missing" else [ContainerSummary(name, "i", image, "running", "Up", labels)]
     h.host.docker = Containers(found)
     assert h.go() == 0
-    report = h.text.split("drift report", 1)[1]  # doctor's apps.drift kinds (WP-92)
+    report = h.text.split("drift report", 1)[1]  # doctor's apps.drift kinds
     assert "beta (missing, stack_file)" in report, report  # beta has no container and no stack file
     if want == "no drift":  # the set's alpha stack file has no render hash, so stack_file stays
         assert "alpha (stack_file)" in report, report
@@ -308,7 +308,7 @@ def test_cli_key_file_reaches_the_host(cli, wired, tmp_path):
     assert cli.run("backup", "restore", "SET", "--manager") == 0 and wired["host"].recovery() is None  # no TTY
 
 
-# -- encrypted sets (part c) ------------------------------------------------------------------
+# -- encrypted sets (restore) ------------------------------------------------------------------
 
 
 @pytest.fixture

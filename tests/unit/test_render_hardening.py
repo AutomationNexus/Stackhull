@@ -1,4 +1,4 @@
-"""WP-325a: pids limit and no-new-privileges on main containers, sidecars and the docker-api proxy; ordering."""
+"""Pids limit and no-new-privileges on main containers, sidecars and the docker-api proxy; ordering."""
 
 from __future__ import annotations
 

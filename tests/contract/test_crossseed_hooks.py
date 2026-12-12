@@ -1,4 +1,4 @@
-"""WP-28c: crossseed's managed config.js block and its four links (R9, LINKS section 5.2, ADR-047..047)."""
+"""Crossseed's managed config.js block and its four links."""
 
 from __future__ import annotations
 
@@ -160,7 +160,7 @@ def test_link_dirs_follow_the_action(env):
 
 
 def test_the_client_link_reads_client_torrents_and_unlink_restores_the_mount(env):
-    # ADR-054: a fresh qBittorrent has no *.fastresume, so cross-seed refuses torrentDir beside a client
+    # a fresh qBittorrent has no *.fastresume, so cross-seed refuses torrentDir beside a client
     env.pre()
     b = env.block()
     assert b["useClientTorrents"] is False and b["torrentDir"] == "/torrents"

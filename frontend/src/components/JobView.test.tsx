@@ -32,7 +32,7 @@ test('the status is a badge and progress a labelled meter that goes away when th
   expect(screen.getByRole('status')).toHaveTextContent('Job failed.')
 })
 
-// WP-330b: the reader giving up (WP-318) is a closed stream, so it is reopened and the job asked about before the
+// the reader giving up is a closed stream, so it is reopened and the job asked about before the
 // view reports anything; when nothing works, the reader's own text is still the one shown, not the generic line.
 test('an unreadable stream reports its own problem instead of the generic lost-connection line', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
@@ -54,7 +54,7 @@ test('an unreadable stream reports its own problem instead of the generic lost-c
   expect(screen.queryByText(/connection was lost/)).toBeNull()
 })
 
-/* WP-2: the named steps in order with the last one marked as running, and the health gate's live line. */
+/* the named steps in order with the last one marked as running, and the health gate's live line. */
 test('the log names the steps so far and the health gate\'s live result', () => {
   const frames = stubFrames()
   render(<JobView jobId={11} />)

@@ -1,4 +1,4 @@
-"""WP-233a: the generation-upgrade provider registry (``apps.generation_upgrade``)."""
+"""The generation-upgrade provider registry (``apps.generation_upgrade``)."""
 
 from __future__ import annotations
 

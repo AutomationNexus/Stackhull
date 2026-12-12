@@ -1,4 +1,4 @@
-"""WP-23 part a2: the ``/api/backups`` routes."""
+"""The ``/api/backups`` routes."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ FIELDS = {"id", "status", "apps", "path", "size", "started_at", "finished_at", "
 @pytest.fixture
 def api(cli):
     api = make_api(cli, apps={"a": {}, "b": {}})
-    # WP-54a flipped the default to on (ADR-067); these cases were written for the off state and the
+    # The default is now on; these cases were written for the off state and the
     # encryption-switch tests below change it themselves.
     api.rt.store.update("backups", {"encrypt": False}, actor="operator")
     deploy(api.rt, "a", {"main": ("example.test/a", "1", OLD)})
@@ -85,7 +85,7 @@ def test_a_mutation_without_csrf_is_403_and_with_csrf_is_202(browser):
     assert browser.request("POST", "/api/backups/run", json={}).status_code == 202
 
 
-# -- restore (WP-23b1) --------------------------------------------------------------------------
+# -- restore --------------------------------------------------------------------------
 
 SET = "20260101T000000Z-aaaa"
 
@@ -151,7 +151,7 @@ def test_restore_apply_needs_a_recent_reauth_but_preview_does_not(api, monkeypat
     assert browser.post(f"/api/backups/{SET}/restore/preview", {"app": "a"}).status_code == 200
 
 
-# -- the encryption switch (WP-34f0) ------------------------------------------------------------
+# -- the encryption switch ------------------------------------------------------------
 
 import logging  # noqa: E402
 

@@ -1,4 +1,4 @@
-/* WP-337(d): the review queue: one checkbox per pending change, Approve/Reject need a pick, and each answer is
+/* the review queue: one checkbox per pending change, Approve/Reject need a pick, and each answer is
    reported in words before the queue reloads. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

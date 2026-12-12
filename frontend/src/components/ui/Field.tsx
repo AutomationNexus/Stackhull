@@ -1,4 +1,4 @@
-// Field / Input / Select / Toggle (WP-51b): the label is tied by htmlFor, and an error sets
+// Field / Input / Select / Toggle: the label is tied by htmlFor, and an error sets
 // aria-invalid plus aria-describedby on the control inside the Field. Each control also works alone.
 import { createContext, useContext } from 'react'
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'

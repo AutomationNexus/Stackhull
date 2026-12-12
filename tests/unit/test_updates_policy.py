@@ -1,4 +1,4 @@
-"""WP-24 part a: the install default, the effective toggle and helper images (ARCH section 15)."""
+"""The install default, the effective toggle and helper images."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def manifest(main="", side="", extra=""):
 def test_install_default_is_off_unless_the_operator_opted_in():
     on = manifest(extra="auto_update: { default: true }")
     off = manifest(extra="auto_update: { default: false }")
-    plain = Settings()  # WP-212: notify-only is the default, so no manifest turns auto-update on
+    plain = Settings()  # notify-only is the default, so no manifest turns auto-update on
     assert plain.updates.notify_only_default is True
     assert install_default(on, plain) is False
     assert install_default(off, plain) is False

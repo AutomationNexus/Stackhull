@@ -1,4 +1,4 @@
-"""WP-49: the setup install plan in ``lifecycle/setup_install.py`` (R47)."""
+"""The setup install plan in ``lifecycle/setup_install.py``."""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def test_start_queues_the_first_app_as_a_normal_install_job(rt):
     assert statuses(rt) == [(BASE, si.RUNNING), (WEB, si.PENDING)]
     job = rt.runner.get(job_id)
     assert (job.kind, job.app_id, job.actor) == (si.KIND, BASE, "operator")
-    assert params(rt, job_id) == {"app": BASE, "with_requires": True, "acknowledge": []}  # WP-261g
+    assert params(rt, job_id) == {"app": BASE, "with_requires": True, "acknowledge": []}
     assert si.plan(rt)["job_id"] == job_id and si.is_live(rt.db) is True
 
 
@@ -258,14 +258,14 @@ def test_0490_applies_on_a_database_already_at_0350(state_dir):
         db.migrate(earlier)
         table = "SELECT 1 FROM sqlite_master WHERE type='table' AND name = 'setup_install_plan'"
         assert db.connection().execute(table).fetchone() is None
-        # 0530 (WP-53a), 0540 (WP-54a), 0620 (WP-62a) and 0670 (WP-67) sort after 0350
+        # 0530, 0540, 0620 and 0670 sort after 0350
         assert db.migrate() == [490, 530, 540, 620, 670, 1590, 1870, 1890, 1900, 1920, 1960, 1980, 2000, 2010, 2020, 2030, 2040, 2050, 2051, 2060, 2061, 2062, 2063, 2070, 2080, 2090, 2100, 2110, 2120, 2130, 2140, 2150, 2160, 2170, 2180]
         assert db.connection().execute(table).fetchone() is not None
     finally:
         db.close()
 
 
-# -- WP-254: the plan's source, and the stack order ----------------------------------------------
+# -- the plan's source, and the stack order ----------------------------------------------
 
 
 def test_the_wizard_plan_is_stored_with_source_setup_and_a_stack_plan_with_its_own(rt):
@@ -439,7 +439,7 @@ def test_2080_adds_the_source_column_and_an_old_plan_stays_the_wizards(state_dir
         db.close()
 
 
-# -- WP-261g: the plan carries the operator's acknowledgement to every job it submits -------------
+# -- the plan carries the operator's acknowledgement to every job it submits -------------
 
 RISKY = {"base": {"own_login": False}, "web": {"requires": ["base"], "own_login": False}, "solo": {"own_login": False}}
 EVERY = [BASE, WEB, SOLO]
@@ -447,7 +447,7 @@ EVERY = [BASE, WEB, SOLO]
 
 @pytest.fixture
 def risky(cli):
-    """A runtime whose apps all sit on a LAN port with no login of their own (a ``no_login`` risk, WP-261c)."""
+    """A runtime whose apps all sit on a LAN port with no login of their own (a ``no_login`` risk)."""
     runtime = cli.build(apps=RISKY)
     si.start_listener(runtime)
     return runtime

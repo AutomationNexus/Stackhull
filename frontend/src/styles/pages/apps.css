@@ -1,4 +1,4 @@
-/* App detail (WP-57a): the header line, Overview figures, the Actions toolbars, the Connections rows and
+/* App detail: the header line, Overview figures, the Actions toolbars, the Connections rows and
    the Credentials table. Only what the shared classes do not already cover; tokens only, no new values.
    Every class is `app-` prefixed under `.app-detail`, so nothing here reaches the shell's `.app` grid.
    See docs/design-system.md. */
@@ -57,7 +57,7 @@
 .app-detail .app-cred-id { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--fg-muted); overflow-wrap: anywhere; }
 .app-detail .app-creds .app-cred-note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--status-warn-text); }
 .app-detail .app-creds .app-cred-note.muted { color: var(--fg-muted); }
-/* WP-190: the value box and the toggle keep one size whether the value is hidden or shown, so nothing moves. */
+/* the value box and the toggle keep one size whether the value is hidden or shown, so nothing moves. */
 .app-detail .app-cred-reveal { display: flex; align-items: center; gap: var(--sp-1); max-width: 100%; }
 .app-detail .app-cred-value { box-sizing: border-box; flex: 0 1 200px; width: 200px; min-width: 0; max-width: 100%; height: 28px;
   margin: 0; font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

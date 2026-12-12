@@ -1,4 +1,4 @@
-/* WP-337(d): the setup wizard's step table and its small pure helpers. */
+/* the setup wizard's step table and its small pure helpers. */
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Schemas } from '../../api/client'
 import { sent, res, stubFetch } from '../../test/helpers'

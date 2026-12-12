@@ -44,7 +44,7 @@ export function AppPacks() {
                 <strong className="nu-name">{p.name}</strong>{' '}
                 <Badge>{p.version}</Badge>{' '}
                 <Badge tone="ok" dot>trusted</Badge>
-                {p.min_manager && <span className="muted">{`needs Stackhull ${p.min_manager}+`}</span>}
+                {p.min_manager && <span className="muted">{`needs StackHull ${p.min_manager}+`}</span>}
               </div>
               <div className="actions row">
                 <Button size="sm" variant="danger" onClick={() => setConfirm(p.id)}>{`Remove ${p.name}`}</Button>

@@ -1,6 +1,6 @@
-"""An in-process Cleanuparr API over a real ``users.db`` fixture (WP-266).
+"""An in-process Cleanuparr API over a real ``users.db`` fixture.
 
-The shapes are what the WP-266 spike saw on ``ghcr.io/cleanuparr/cleanuparr:2.11.2``: a fresh install has no account;
+The shapes are what an earlier spike saw on ``ghcr.io/cleanuparr/cleanuparr:2.11.2``: a fresh install has no account;
 ``POST /api/auth/setup/account`` makes it (201, 409 when it exists but the setup is open, 403 once the setup is closed) and
 ``POST /api/auth/setup/complete`` closes it. The API key is made with the account and sits in clear in
 ``users.api_key``; every other ``/api`` route wants it as ``X-Api-Key`` (401 without it). A download client and an Arr
@@ -107,7 +107,7 @@ class FakeCleanuparr:
 
     @staticmethod
     def _keep(old, new, secrets):
-        """A PUT that echoes the bullets keeps the stored secret (checked in ``cleanuparr.db``, WP-266)."""
+        """A PUT that echoes the bullets keeps the stored secret (checked in ``cleanuparr.db``)."""
         return {**new, **{k: old.get(k, "") for k in secrets if new.get(k) == MASK}}
 
     def handle(self, method, path, headers, body):
@@ -165,7 +165,7 @@ class FakeCleanuparr:
         if method == "GET" and not rest:
             return self._r(200, {"clients": [self._show(c, ("password", "apiKey", "httpAuthPassword")) for c in self.clients.values()]})
         if method == "POST" and not rest:
-            usenet = data.get("typeName") == "Sabnzbd"  # SABnzbd's one credential is its API key (WP-265, source-read)
+            usenet = data.get("typeName") == "Sabnzbd"  # SABnzbd's one credential is its API key (source-read)
             if usenet and not data.get("apiKey"):
                 return self._r(400, {"detail": "a Sabnzbd client needs an apiKey"})
             self.writes += 1

@@ -138,7 +138,7 @@ def test_down_never_removes_volumes(docker, popen, tmp_path):
     assert not {"-v", "--volumes"} & set(popen.instances[-1].argv)
 
 
-def test_recreate_is_a_no_deps_force_recreate_of_validated_services(docker, popen, tmp_path):  # WP-81
+def test_recreate_is_a_no_deps_force_recreate_of_validated_services(docker, popen, tmp_path):
     docker.compose_recreate(PROJECT, tmp_path, ["web"])
     assert popen.instances[-1].argv[10:] == ["up", "--detach", "--no-deps", "--force-recreate", "web"]
     for bad in ([], ["--rm"]):  # never a whole-project recreate, never an option

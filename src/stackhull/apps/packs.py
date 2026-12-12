@@ -1,4 +1,4 @@
-"""Operator-supplied app packs (SECURITY S20): extra app definitions on top of the bundled set.
+"""Operator-supplied app packs: extra app definitions on top of the bundled set.
 
 A pack is a directory with a ``pack.yml`` and an ``apps/`` subtree of ``app.yml`` manifests, each
 optionally shipping ``hooks.py`` and ``files/``. A pack hook runs as root, so a pack loads only while

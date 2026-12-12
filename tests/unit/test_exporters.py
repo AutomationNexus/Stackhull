@@ -1,4 +1,4 @@
-"""WP-267: the metrics exporters of the Arrs, SABnzbd and qBittorrent (sidecar link networks, provide container)."""
+"""The metrics exporters of the Arrs, SABnzbd and qBittorrent (sidecar link networks, provide container)."""
 
 from __future__ import annotations
 
@@ -96,9 +96,9 @@ def test_sabnzbd_exportarr_uses_its_own_subcommand():
 
 def test_qbittorrent_exporter_carries_the_cookie_name_5_2_changed():
     exp = manifest("qbittorrent").sidecars["exporter"]
-    assert exp.health is None  # D47: a non-essential sidecar carries no probe
+    assert exp.health is None  # a non-essential sidecar carries no probe
     # qBittorrent 5.2+ names the session cookie after the WebUI port (the hook pins it to 8080); with the exporter's
-    # default "SID" every call is a 403 and /metrics answers 503 (both halves proved in the WP-267 smoke)
+    # default "SID" every call is a 403 and /metrics answers 503 (both halves proved in a smoke run)
     assert exp.env == {
         "QBITTORRENT_BASE_URL": "http://qbittorrent:8080", "QBITTORRENT_COOKIE_NAME": "QBT_SID_8080",
         "EXPORTER_PORT": "8090",
@@ -208,7 +208,7 @@ def test_a_sidecar_link_network_is_allowlisted_per_app_and_sidecar():
 
 def test_linknet_counts_a_sidecars_networks_as_declared_and_as_a_member():
     m = manifest("sonarr")
-    assert linknet.declared(m) == ("observe",)  # link networks only; the Stackhull network is implicit
+    assert linknet.declared(m) == ("observe",)  # link networks only; the StackHull network is implicit
     assert linknet.container_networks(m, "exporter", "internal") == {linknet.CS, "observe"}
     assert linknet.container_networks(m, "main", "internal") == {linknet.CS}
 
@@ -277,7 +277,7 @@ def test_the_sidecar_vpn_list_excludes_link_sidecars_only():
 
 
 def test_only_the_exporters_are_nonessential():
-    # WP-275 (D47): a crash-looping exporter (an old-form API key, WP-274) must never fail its app's health gate,
+    # a crash-looping exporter (an old-form API key) must never fail its app's health gate,
     # update, rotation or other links. Every other bundled sidecar stays essential: widening this is a review.
     found = {
         (p.parent.name, key)

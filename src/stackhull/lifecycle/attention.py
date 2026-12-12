@@ -1,4 +1,4 @@
-"""What needs the operator: one read-only, cached list built from facts Stackhull already stores (WP-332).
+"""What needs the operator: one read-only, cached list built from facts StackHull already stores.
 
 Each source is a function ``fn(ctx) -> list[Item]`` registered under a name; ``collect`` runs them one after another,
 turns a raising source into one fixed-text ``source.error`` item, sorts and counts. Nothing here writes a row, a file
@@ -456,7 +456,7 @@ def _selfupdate_available(ctx: Ctx) -> list[Item]:
     latest = selfupdate.peek_latest()
     if not selfupdate.newer(latest):
         return []
-    return [Item("selfupdate.available", "selfupdate.available", "info", "Stackhull update available",
+    return [Item("selfupdate.available", "selfupdate.available", "info", "StackHull update available",
                  f"Version {latest} is available.", None, None, ("Open self-update", "/system/self-update"))]  # fmt: skip
 
 

@@ -1,5 +1,5 @@
-/* WP-337(d): the media lists: add (button or Enter), remove, save the whole pair, and the answer that says what
-   was created and what stays in place (nothing is deleted, ADR-035). */
+/* the media lists: add (button or Enter), remove, save the whole pair, and the answer that says what
+   was created and what stays in place (nothing is deleted). */
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'

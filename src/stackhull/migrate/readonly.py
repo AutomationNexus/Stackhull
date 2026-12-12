@@ -1,4 +1,4 @@
-"""The read-only guards every dry-run module goes through (WP-16, RISKS R14, SECURITY S1).
+"""The read-only guards every dry-run module goes through.
 
 Notes
 -----
@@ -25,7 +25,7 @@ READ_METHODS = frozenset({
     "inspect_image",
 })  # fmt: skip
 MAX_BYTES = 5 * 1024 * 1024
-# WP-187: ``env_values`` hands out only host/address/port-shaped variables (an allowlist of name
+# ``env_values`` hands out only host/address/port-shaped variables (an allowlist of name
 # shapes) whose value also looks like a host name, an IP address or a port; anything else stays unread
 _ENV_NAME = re.compile(r"^(DOMAIN|HOST|[A-Z][A-Z0-9_]*_(DOMAIN|HOST|HOSTNAME|IP|IPV4|IPV6|ADDR|ADDRESS|PORT|FQDN))$")
 _SECRET_NAME = re.compile(r"(?i)api[_-]?key|token|password|passwd|secret|private|credential|auth")
@@ -60,14 +60,14 @@ class ReadRefused(OSError):
 
 
 class ReadOnlyDocker:
-    """Wraps a controller and exposes only its read methods (RISKS R14)."""
+    """Wraps a controller and exposes only its read methods."""
 
     def __init__(self, docker: Any) -> None:
         """Wrap ``docker``; the controller itself is never handed on."""
         self._docker = docker
 
     def env_values(self, container: str, names: Iterable[str]) -> dict[str, str]:
-        """Return only the named host/address variables of ``container``'s env (WP-187: route templates).
+        """Return only the named host/address variables of ``container``'s env (route templates).
 
         The whole env is never handed on: ``inspect_container(include_env=True)`` stays refused.
         A name must have an allowed shape (``DOMAIN``, ``HOST`` or a ``_DOMAIN``/``_HOST``/
@@ -85,7 +85,7 @@ class ReadOnlyDocker:
         return out
 
     def env_present(self, container: str, names: Iterable[str]) -> set[str]:
-        """Return which of ``names`` are set in ``container``'s env: names only, never a value (WP-187)."""
+        """Return which of ``names`` are set in ``container``'s env: names only, never a value."""
         wanted = set(names)
         return {key for key, _ in self._env(container) if key in wanted} if wanted else set()
 

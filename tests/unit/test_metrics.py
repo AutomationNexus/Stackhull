@@ -1,4 +1,4 @@
-"""WP-339a: GET /api/metrics, the daemon's own health as Prometheus text."""
+"""GET /api/metrics, the daemon's own health as Prometheus text."""
 
 from __future__ import annotations
 

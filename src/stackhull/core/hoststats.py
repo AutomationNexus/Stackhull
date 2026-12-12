@@ -1,4 +1,4 @@
-"""Host CPU, memory, load, uptime and disk usage from ``/proc`` and ``statvfs`` (WP-36; RISKS R2).
+"""Host CPU, memory, load, uptime and disk usage from ``/proc`` and ``statvfs``.
 
 All reads go through an injectable reader, so the tests feed sample files and need neither
 Linux nor ``psutil``. Paths are handled as POSIX strings on every OS.
@@ -65,7 +65,7 @@ def _meminfo(text: str | None) -> dict[str, int]:
 def _remote(reader: Any, path: str) -> bool:
     """Say whether ``path`` lies on a network filesystem (the longest mount point wins).
 
-    The table read and the path-boundary match live in ``core.mountinfo`` (WP-64); which types
+    The table read and the path-boundary match live in ``core.mountinfo``; which types
     count as remote is this caller's policy.
     """
     record = find_mount(read_table(reader.read_text).records, path)

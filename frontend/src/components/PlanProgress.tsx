@@ -1,4 +1,4 @@
-/* The install plan as a progress view (WP-60, extracted in WP-255): each app with its dot and status word in
+/* The install plan as a progress view: each app with its dot and status word in
    install order, the live log of the current job, and Retry / Skip on a failure. The setup wizard follows
    `/api/system/setup/install` through it and the stack install follows `/api/stacks/plan`; the routes differ
    only in their URL, so the URLs are props. The manager runs the plan on the server: this view starts it (only
@@ -16,7 +16,7 @@ type Plan = { rows: Row[]; job_id?: number | null }
 
 const TONE: Record<Row['status'], Tone> = { pending: 'info', running: 'accent', succeeded: 'ok', failed: 'fail', skipped: 'warn' }
 
-/** The plan as a progress list (WP-60): each app with its dot and status word, in install order. */
+/** The plan as a progress list: each app with its dot and status word, in install order. */
 function PlanList({ rows, nameOf }: { rows: Row[]; nameOf: (id: string) => string }) {
   return (
     <ol className="setup-plan" aria-label="Install plan">
@@ -38,7 +38,7 @@ interface Props {
   /** Retry and Skip POST to `${actionUrl}/retry` and `${actionUrl}/skip`. */
   actionUrl: string
   /** The wizard's start: an empty plan is started with these apps (POST `url`), and a refused start can be tried again.
-      `acknowledge` are the apps whose warning the operator saw (WP-261c, WP-261g); the server refuses a risky one without. */
+      `acknowledge` are the apps whose warning the operator saw; the server refuses a risky one without. */
   start?: { url: string; apps: string[]; acknowledge?: string[] }
   /** App names by id; a row shows its id when the name is not known (an app a ticked one needs). */
   names?: Record<string, string>
@@ -107,7 +107,7 @@ export function PlanProgress({ planUrl, actionUrl, start, names, onDone, doneLab
     }
   }, [read, fail, begin, apps])
 
-  // a refused start (e.g. a WP-73 preflight 422) can be tried again once the operator has fixed the host
+  // a refused start (e.g. a preflight 422) can be tried again once the operator has fixed the host
   const tryAgain = async () => {
     setError(null)
     setStarting(true)

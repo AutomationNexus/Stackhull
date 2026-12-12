@@ -1,4 +1,4 @@
-"""WP-215e: ``cs stalwart upgrade [--dry-run] [--rollback]`` (through the local API)."""
+"""``cs stalwart upgrade [--dry-run] [--rollback]`` (through the local API)."""
 
 from __future__ import annotations
 

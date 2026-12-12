@@ -1,4 +1,4 @@
-"""Prowlarr hooks: key harvest, Forms login (ADR-009) and the Sonarr application (LINKS section 5)."""
+"""Prowlarr hooks: key harvest, Forms login and the Sonarr application (LINKS section 5)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ API = "/api/v1"
 PROXY_TAG = CURRENT_PROXY_TAG
 PROXY_NAME = with_suffix("FlareSolverr")
 SOLVER_HOSTS = ("flaresolverr", "byparr", "trawl")
-# a proxy write first waits for Prowlarr's own proxy test (up to 60 s), and a refused save waits and retries once (WP-140)
+# a proxy write first waits for Prowlarr's own proxy test (up to 60 s), and a refused save waits and retries once
 TIMEOUTS = {"link_cf_solver": 300}
 
 
@@ -119,7 +119,7 @@ def _names_solver(item):
 def _solver_proxy(item):
     """Return True for a proxy the migration's takeover changes: a FlareSolverr one, not ``(CS)``-named, on a solver alias.
 
-    Step 8's snapshot saves every such proxy (WP-140).
+    Step 8's snapshot saves every such proxy.
     """
     return item.get("implementation") == "FlareSolverr" and not is_ours_name(item.get("name")) and _names_solver(item)
 
@@ -127,8 +127,8 @@ def _solver_proxy(item):
 def _retarget_others(ctx, managed_id, host, save):
     """Point every other v1 solver proxy at the new solver; its name, tags and other fields stay as v1 had them.
 
-    Migration takeover only (WP-140): the indexers tagged to such a proxy keep working. It stays an operator entry (no
-    ref, no rename), so Stackhull never touches it again (D18); step 8's snapshot and undo put it back.
+    Migration takeover only: the indexers tagged to such a proxy keep working. It stays an operator entry (no
+    ref, no rename), so StackHull never touches it again; step 8's snapshot and undo put it back.
     """
     items = _check(ctx, ctx.http.get(f"{API}/indexerProxy"), f"GET {API}/indexerProxy").json()
     for item in sorted(items, key=lambda i: i["id"]):
@@ -170,5 +170,5 @@ def unlink_cf_solver(ctx, provider):
 
 
 def verify_credentials(ctx):
-    """One login with the stored key and UI password against the running app (WP-192)."""
+    """One login with the stored key and UI password against the running app."""
     return _verify(ctx, API)

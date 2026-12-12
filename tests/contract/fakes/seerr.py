@@ -1,8 +1,8 @@
 """An in-process Seerr for the contract tests: ``/api/v1/settings/{public,sonarr,radarr}``.
 
-Modelled on Seerr's documented API (``X-Api-Key`` header); NOT captured from the pinned image (WP-38 proves
-it). ``writes`` counts every POST/PUT/DELETE. A body carrying ``id`` gets the 400 a real Seerr sends
-(``request/body/id is read-only``, seen on a live Seerr in WP-243).
+Modelled on Seerr's documented API (``X-Api-Key`` header); NOT captured from the pinned image.
+``writes`` counts every POST/PUT/DELETE. A body carrying ``id`` gets the 400 a real Seerr sends
+(``request/body/id is read-only``, seen on a live Seerr).
 """
 
 from __future__ import annotations

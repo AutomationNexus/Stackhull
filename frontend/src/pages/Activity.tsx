@@ -14,12 +14,12 @@ type Item = List['items'][number]
 const FILTERS = ['actor', 'action', 'target', 'since', 'until'] as const
 type Filter = (typeof FILTERS)[number]
 const LIMIT = 100 // the API allows 1-200
-// The default view leaves out what the scheduler does on its own (WP-313, WP-318); `all=1` or an `actor=` filter
+// The default view leaves out what the scheduler does on its own; `all=1` or an `actor=` filter
 // lifts that, so `actor=scheduler` still lists the scheduler's rows. The system's rows stay: self-heal, cert.issued,
 // self-update and startup jobs are event-driven and matter.
 const QUIET_ACTORS = ['scheduler']
 
-// Short enough to stay whole in a 130 px filter column on a phone (v1.5 M1); the long form is the tooltip.
+// Short enough to stay whole in a 130 px filter column on a phone; the long form is the tooltip.
 const HINT: Record<Filter, [short: string, full: string]> = {
   actor: ['exact', 'An exact actor name'], action: ['exact or app.*', 'An exact action, or a prefix with *'],
   target: ['exact', 'An exact target id'], since: ['ISO-8601 (UTC)', 'ISO-8601; UTC when no zone is given'],

@@ -1,11 +1,11 @@
-"""Homepage hooks: the tiles and widgets, and the socket-proxy server, Stackhull writes (WP-272).
+"""Homepage hooks: the tiles and widgets, and the socket-proxy server, StackHull writes.
 
 Notes
 -----
-The files are built in ``links/homepage.py`` (a hook may import only ``lifecycle.hooks`` and ``links.*``, SECURITY
-S10): ``docker.yaml`` (the Stackhull socket proxy as server ``cs``), ``settings.yaml`` (title and layout) and
-``services.yaml`` (one group per Stackhull stack, one tile per installed app, a widget per linked provider that has one).
-Each starts with the managed header: a file without it is the operator's, and Stackhull raises ``SlotConflict`` rather
+The files are built in ``links/homepage.py`` (a hook may import only ``lifecycle.hooks`` and ``links.*``)
+``docker.yaml`` (the StackHull socket proxy as server ``cs``), ``settings.yaml`` (title and layout) and
+``services.yaml`` (one group per StackHull stack, one tile per installed app, a widget per linked provider that has one).
+Each starts with the managed header: a file without it is the operator's, and StackHull raises ``SlotConflict`` rather
 than overwrite it. ``services.yaml`` holds the widgets' keys, so it is written ``secret=True`` (0640, root:pgid).
 
 ``configure`` runs at install and again whenever the installed set changes (``lifecycle/watchers.py``: the

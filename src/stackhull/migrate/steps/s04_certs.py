@@ -1,17 +1,17 @@
-"""Step 4, import the v1 certificate from ``acme.json`` (MIGRATION section 5, section 7 cert continuity).
+"""Step 4, import the v1 certificate from ``acme.json`` (cert continuity).
 
 No ACME request is made and ``acme.json`` is only read, so v1 keeps its own copy and the import has no undo.
 The best certificate (not staging, covers the domain, latest expiry) becomes ``certs/default/v<N>``;
 the others are counted in the ledger, not imported (the edge serves one default certificate). The
 store row is written without re-rendering the edge: the ``tls`` provider writes ``_tls.yml`` when
-step 6 brings the built-in Traefik up, so v1's Traefik is not disturbed here. Names and counts only (S1).
+step 6 brings the built-in Traefik up, so v1's Traefik is not disturbed here. Names and counts only.
 
 With a certificate active, the plan's ``edge.cert_consumers`` (the apps whose v1 containers mounted the cert
-dumper's output, WP-128) join ``certs.consumers`` before step 5 renders them, so they get the ``certs`` mount and
+dumper's output) join ``certs.consumers`` before step 5 renders them, so they get the ``certs`` mount and
 step 6 runs their cert step. The ledger fact ``cert_consumers.added`` keeps the ids this step added; the undo
 removes exactly those, so rollback leaves the setting as it was.
 
-WP-189: the step also carries v1's ACME resolver into the ``certs`` settings (``cert_settings``): the
+the step also carries v1's ACME resolver into the ``certs`` settings (``cert_settings``): the
 challenge, the account email and, from the imported certificate, ``wildcard`` and ``staging``, each only
 while it is still at its default. Whatever cannot be derived becomes a checklist item. The fact
 ``cert_settings`` names the keys it set; the undo resets exactly those that still hold its value.
@@ -92,7 +92,7 @@ def do(env: Env) -> None:
         store.activate(DEFAULT, n)
         env.ctx.log(f"certs: imported certificate for {domain} as default v{n}")
     env.ledger.note("certs", {"imported": 1, "skipped": skipped + len(good) - 1, "not_after": best.not_after})
-    cert_settings.carry_safely(env, info, best, domain, resolver)  # WP-189: so the imported certificate renews
+    cert_settings.carry_safely(env, info, best, domain, resolver)  # so the imported certificate renews
     opt_in(env)
 
 

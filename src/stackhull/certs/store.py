@@ -1,8 +1,8 @@
-"""The versioned certificate store and the ``_tls.yml`` edge provider (ARCH section 14, R21).
+"""The versioned certificate store and the ``_tls.yml`` edge provider.
 
 ``certs/<name>/v<N>/{fullchain.pem,privkey.pem,cert.pfx}``: a version is written once and never
 changed, and Traefik's TLS store points at the versioned path, so a new version changes a path
-and Traefik reloads it. ``current`` is a relative symlink kept for consumers (WP-22).
+and Traefik reloads it. ``current`` is a relative symlink kept for consumers.
 """
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ from stackhull.lifecycle.switch_names import group_hosts
 from stackhull.render.traefik import app_hosts
 
 DEFAULT = "default"
-# Apps whose DoT/DoQ clients are told apart by the first label of the name they connect to (ADR-081,
-# WP-357): a client connects as ``<clientid>.<app host>``, so the certificate serving the app must
+# Apps whose DoT/DoQ clients are told apart by the first label of the name they connect to:
+# a client connects as ``<clientid>.<app host>``, so the certificate serving the app must
 # carry ``*.<app host>`` as well.
 CLIENT_APPS = ("adguard",)
 KEEP = 2
@@ -53,7 +53,7 @@ class CertError(ValueError):
 
 @dataclass(frozen=True)
 class BundleInfo:
-    """What a certificate bundle says about itself (``CertInfo`` is WP-20's name)."""
+    """What a certificate bundle says about itself (``CertInfo``)."""
 
     serial: str
     not_after: str
@@ -104,7 +104,7 @@ def all_names(rt: Any) -> list[str]:
 def serving(row: Mapping[str, Any] | None, now: datetime | None = None) -> bool:
     """Return whether a row references a production version that is still valid (``version > 0``, not expired).
 
-    Such a certificate is served, so it stays ``active`` when an issue or renewal fails (WP-189): the
+    Such a certificate is served, so it stays ``active`` when an issue or renewal fails: the
     failure is kept in ``last_error`` and ``last_attempt_at`` instead of demoting the row. A staging
     certificate is never "serving" here: no client trusts it, so its failed reissue stays ``failed``.
     """
@@ -120,7 +120,7 @@ def serving(row: Mapping[str, Any] | None, now: datetime | None = None) -> bool:
 
 
 def repair_status(db: Any, now: datetime | None = None) -> list[str]:
-    """Restore ``active`` on every ``failed`` row whose production version is still valid; return the names (WP-189).
+    """Restore ``active`` on every ``failed`` row whose production version is still valid; return the names.
 
     A failed issue used to demote a row that still served a valid certificate, and then every
     "is a certificate active" check (``swap.validate_consumers``) refused. ``last_error`` stays.
@@ -237,7 +237,7 @@ class CertStore:
         found = [int(m.group(1)) for p in d.iterdir() if (m := _VERSION.match(p.name))] if d.is_dir() else []
         return sorted(found)
 
-    # -- named certificates (WP-62a): the spec, the name set, and the three refusals
+    # -- named certificates: the spec, the name set, and the three refusals
 
     def rows(self) -> list[dict[str, Any]]:
         """Return every ``certs`` row, sorted by name (the deterministic iteration order)."""
@@ -271,7 +271,7 @@ class CertStore:
 
         The wildcard pair for a wildcard certificate; otherwise the hosts of the installed
         domain-exposed apps it serves, plus the panel host and the servable external routes
-        (WP-187) for ``default`` alone. ``skip``
+        for ``default`` alone. ``skip``
         leaves one app out, so moving that app between certificates is judged on where it is
         going rather than on where it is.
         """
@@ -280,13 +280,13 @@ class CertStore:
             return ()  # a named certificate with no base domain is never issued
         if spec.wildcard:
             out = [spec.base_domain, f"*.{spec.base_domain}"]
-            if name == DEFAULT:  # ADR-081/WP-357: the nested wildcard a client app's DoT/DoQ names need
+            if name == DEFAULT:  # the nested wildcard a client app's DoT/DoQ names need
                 out.extend(self._client_wildcards(spec.base_domain, skip))
             return tuple(out)
         hosts: list[str] = []
         if name == DEFAULT:
             hosts.append(self.rt.settings.edge.panel_host)
-            if getattr(self.rt.settings.edge, "traefik_dashboard", False):  # WP-261h
+            if getattr(self.rt.settings.edge, "traefik_dashboard", False):
                 hosts.append(TRAEFIK_DASHBOARD_HOST)
         for app_id in records.installed_apps(self.rt.db):
             rec = records.get_app(self.rt.db, app_id)
@@ -299,14 +299,14 @@ class CertStore:
                 hosts.extend(group_hosts(self.rt, app_id))
             except RegistryError:  # a removed custom app holds no host
                 continue
-        if name == DEFAULT:  # WP-187: the external routes the edge serves (enabled, no conflict, valid)
+        if name == DEFAULT:  # the external routes the edge serves (enabled, no conflict, valid)
             hosts.extend(external_routes.servable_hosts(self.rt))
         ordered = [self.rt.settings.edge.panel_host] if name == DEFAULT else []
         ordered += sorted(set(hosts) - set(ordered))
         return tuple(f"{h}.{spec.base_domain}" for h in ordered)
 
     def _client_wildcards(self, base: str, skip: str | None = None) -> list[str]:
-        """Return ``*.<host>.<base>`` for each installed domain-exposed client-name app (ADR-081, WP-357).
+        """Return ``*.<host>.<base>`` for each installed domain-exposed client-name app.
 
         Gated on the app being installed on ``domain`` exposure rather than on ``certs.consumers``: a fresh
         install must get the nested SAN with its *first* issue, before the reconcile adds the consumer.
@@ -452,7 +452,7 @@ class CertStore:
 
     def _dir(self, path: Path) -> None:
         path.mkdir(mode=0o750, exist_ok=True)
-        os.chmod(path, 0o750)  # nosec B103 - ARCH 3: group-readable by media.pgid on purpose
+        os.chmod(path, 0o750)  # nosec B103 - group-readable by media.pgid on purpose
         chown(path, 0, self.rt.settings.media.pgid)
 
     def _put(self, path: Path, data: bytes) -> None:
@@ -464,7 +464,7 @@ class CertStore:
         phrase = (s.get(PFX_SECRET) if s.exists(PFX_SECRET) else
                   s.generate(PFX_SECRET, kind="password")).reveal()  # fmt: skip
         chain = x509.load_pem_x509_certificates(fullchain)
-        legacy = (  # Plex's older builds cannot read the AES form (ARCH 14)
+        legacy = (  # Plex's older builds cannot read the AES form
             serialization.PrivateFormat.PKCS12.encryption_builder()
             .key_cert_algorithm(pkcs12.PBES.PBESv1SHA1And3KeyTripleDESCBC)
             .hmac_hash(hashes.SHA1())  # nosec B303 - the legacy MAC that form needs

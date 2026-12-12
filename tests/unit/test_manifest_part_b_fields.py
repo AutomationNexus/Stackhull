@@ -1,4 +1,4 @@
-"""WP-29b: mem_limit, sidecar health, v1.sidecars, the [sso] lock, and the chrome/firefox/betterdesk packs."""
+"""mem_limit, sidecar health, v1.sidecars, the [sso] lock, and the chrome/firefox/betterdesk packs."""
 
 from __future__ import annotations
 
@@ -223,7 +223,7 @@ def test_legacy_name_mapping_covers_both_betterdesk_v1_names_and_matches_the_man
     }
 
 
-# -- image_healthcheck (ADR-053) ------------------------------------------------
+# -- image_healthcheck ------------------------------------------------
 
 
 def test_image_healthcheck_defaults_to_keep_and_renders_nothing():

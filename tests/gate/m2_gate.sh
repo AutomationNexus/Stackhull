@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-17 M2 gate, run as root on the remote sandbox VM. Two modes (see WP-17-m2-gate.md):
+# M2 gate, run as root on the remote test VM. Two modes:
 #   m2_gate.sh edge     checks 1-21; the human starts it after the wizard and types the admin
 #                       password when asked. Needs CS_GATE_DOMAIN and CS_GATE_ADMIN.
 #   m2_gate.sh dryrun   checks 22-30 on the v1 sandbox. Needs CS_GATE_CS (path of the side-venv `cs`);
@@ -828,7 +828,7 @@ check_19() {
 check_20() {
     local n="ACME webroot" reason="" dir tok body code
     dir="${STATE_DIR}/acme/webroot/.well-known/acme-challenge"
-    # never mkdir it: a root-owned challenge dir breaks lego (65534) HTTP-01 (WP-15a2, certs.lego.acme_dirs)
+    # never mkdir it: a root-owned challenge dir breaks lego (65534) HTTP-01 (certs.lego.acme_dirs)
     [ -d "$dir" ] || { bad 20 "$n" "the challenge dir is missing (certs.lego.acme_dirs makes it)"; return; }
     tok="gate$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     body="content-${tok}"

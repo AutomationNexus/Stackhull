@@ -1,4 +1,4 @@
-"""The spellings a Stackhull ownership marker in another app's state may carry.
+"""The spellings a StackHull ownership marker in another app's state may carry.
 
 The Homepage managed header and the Jellyfin, Audiobookshelf and autobrr API key names are display-cased
 product names that also serve as exact-match ownership tests. A host adopted from the predecessor still

@@ -1,4 +1,4 @@
-"""WP-36 part e: the image cleanup routes (admin, CSRF, host check, preview, apply)."""
+"""The image cleanup routes (admin, CSRF, host check, preview, apply)."""
 
 from __future__ import annotations
 

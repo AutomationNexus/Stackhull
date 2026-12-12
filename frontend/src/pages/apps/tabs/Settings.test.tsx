@@ -108,8 +108,8 @@ test('the login toggle PUTs auth-mode; a 409 shows the remedy', async () => {
     'PUT /api/apps/qbit/auth-mode': res({ code: 'app_login_off', message: 'Turn it on in the app, then try again.' }, 409),
   })
   show(false, { name: 'qBittorrent' })
-  await userEvent.click(await screen.findByLabelText('Require Stackhull login'))
-  await userEvent.click(await screen.findByRole('button', { name: 'Turn off Stackhull login' })) // domain exposure asks first
+  await userEvent.click(await screen.findByLabelText('Require StackHull login'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Turn off StackHull login' })) // domain exposure asks first
   expect(await screen.findByText('Turn it on in the app, then try again.')).toBeInTheDocument()
   expect(JSON.parse(String(sent(f, 'PUT /api/apps/qbit/auth-mode')?.body))).toEqual({ mode: 'app' })
 })
@@ -169,7 +169,7 @@ test('Enter in a network field does not save the options form', async () => {
   expect(sent(f, 'PUT /api/apps/qbit/options')).toBeUndefined()
 })
 
-// D22: the per-app VPN is a toggle; joining or leaving the shared VPN names its restart cost
+// the per-app VPN is a toggle; joining or leaving the shared VPN names its restart cost
 const tunnel = res({ options: {}, problems: [], members: ['prowlarr'], deployed: ['prowlarr', 'sonarr'], running: true, pending_redeploy: false })
 const withVpn = (vpn: Record<string, unknown>) => res({ app: 'qbit', options: { gpu: 'none', vpn }, gpu_modes: null })
 const showRouted = () => render(<MemoryRouter><Settings app={app()} busy={false} onJob={vi.fn()} onChanged={vi.fn()} /></MemoryRouter>)
@@ -236,7 +236,7 @@ test('a 422 on vpn.mode from the save is shown on the VPN group', async () => {
   expect(await screen.findByText(msg)).toBeInTheDocument()
 })
 
-// WP-84b (ADR-077): the unsupported row, the Plex note, the port-forwarding hint and the verbatim 422s
+// the unsupported row, the Plex note, the port-forwarding hint and the verbatim 422s
 const unsupported = 'it is the edge: every other app routes through it'
 
 test('an app that cannot use a VPN shows why, read-only, and no VPN toggle', async () => {
@@ -299,15 +299,15 @@ test('another app behind the VPN gets no Plex note', async () => {
   expect(screen.queryByText(/not reachable/)).toBeNull()
 })
 
-// WP-345b: a new LAN subnet that holds the Stackhull network answers 409 until the same body is re-sent acknowledged
+// a new LAN subnet that holds the StackHull network answers 409 until the same body is re-sent acknowledged
 const lanRefusal = (paths = ['vpn.lan_subnets[0]']) => res({
-  code: 'guardrail_confirmation_required', message: 'a LAN subnet contains the Stackhull network: confirm it', detail: { lan_subnets: paths },
+  code: 'guardrail_confirmation_required', message: 'a LAN subnet contains the StackHull network: confirm it', detail: { lan_subnets: paths },
 }, 409)
 const optionPuts = (f: ReturnType<typeof stubFetch>) =>
   f.mock.calls.filter((c) => c[0] === '/api/apps/qbit/options' && c[1]?.method === 'PUT').map((c) => JSON.parse(String(c[1]?.body)))
 const WIDE = withVpn({ enabled: true, lan_subnets: ['192.168.1.0/24', '10.0.0.0/8'] })
 
-test('a LAN subnet that holds the Stackhull network asks first, then re-sends the same body acknowledged', async () => {
+test('a LAN subnet that holds the StackHull network asks first, then re-sends the same body acknowledged', async () => {
   let n = 0
   const f = stubFetch({
     ...routes(), 'GET /api/apps/qbit/options': WIDE, 'GET /api/vpn': tunnel,
@@ -318,7 +318,7 @@ test('a LAN subnet that holds the Stackhull network asks first, then re-sends th
   const dialog = await screen.findByRole('alertdialog', { name: 'Confirm the LAN subnets?' })
   expect(dialog).toHaveTextContent('10.0.0.0/8')
   expect(dialog).not.toHaveTextContent('192.168.1.0/24') // the index names the entry, not the whole list
-  expect(dialog).toHaveTextContent('Traffic to this subnet skips the VPN: every app whose Stackhull address is inside it would bypass the tunnel.')
+  expect(dialog).toHaveTextContent('Traffic to this subnet skips the VPN: every app whose StackHull address is inside it would bypass the tunnel.')
   expect(screen.queryByRole('alert')).toBeNull() // a confirmation, not a failure
   expect(screen.queryByText(/Saved/)).toBeNull()
   expect(optionPuts(f)).toHaveLength(1)
@@ -409,12 +409,12 @@ test('a LAN confirm that is refused again is shown as the error, not asked in a 
   showRouted()
   await userEvent.click(await screen.findByRole('button', { name: 'Save settings' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Confirm and save' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('a LAN subnet contains the Stackhull network')
+  expect(await screen.findByRole('alert')).toHaveTextContent('a LAN subnet contains the StackHull network')
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(optionPuts(f)).toHaveLength(2)
 })
 
-// WP-324 (tests 4-5): a grandfathered internal app keeps its host ports from before the upgrade until the operator
+// A grandfathered internal app keeps its host ports from before the upgrade until the operator
 // closes them or moves it to LAN; the notice lists the exact ports and both actions go through the existing paths.
 const legacyPort: Schemas['LegacyPortOut'] = { container: 'main', container_port: 42069, proto: 'udp', host_port: 42069, families: ['v4', 'v6'], forward: 'required' }
 const legacyView = (lanOver: Partial<Schemas['ExposureOptionOut']> = {}): Schemas['ExposureOut'] => ({
@@ -445,7 +445,7 @@ test('a grandfathered app lists its open ports; Close ports queues the close job
   await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2)) // reload() re-reads the exposure
 })
 
-// Audit WP-324 #1: the server clears `publish_legacy` inside the job, so the exposure is re-read when the job ENDS,
+// the server clears `publish_legacy` inside the job, so the exposure is re-read when the job ENDS,
 // without remounting the form (a remount would wipe drafts).
 test('the notice follows the job to its end: the exposure is re-read, then the notice and its port lists go', async () => {
   let closed = false
@@ -516,7 +516,7 @@ test('a refused LAN option disables Move to LAN with the server sentence and off
   stubFetch({
     ...routes(),
     'GET /api/apps/qbit/exposure': res(legacyView({
-      refusal: 'qBittorrent has no login of its own, and a LAN port skips the Stackhull sign-in', refusal_code: 'lan_no_login',
+      refusal: 'qBittorrent has no login of its own, and a LAN port skips the StackHull sign-in', refusal_code: 'lan_no_login',
     })),
   })
   render(<Settings app={app()} busy={false} onJob={vi.fn()} onChanged={vi.fn()} />)

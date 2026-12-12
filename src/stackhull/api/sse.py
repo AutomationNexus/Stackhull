@@ -144,7 +144,7 @@ async def job_events(
         hub.unsubscribe(sub)
 
 
-# -- container logs (WP-36) ---------------------------------------------------------------------
+# -- container logs ---------------------------------------------------------------------
 
 LINE_CAP = 16 * 1024  # a longer line is cut and marked ``truncated``
 TAIL_CAP = 5000

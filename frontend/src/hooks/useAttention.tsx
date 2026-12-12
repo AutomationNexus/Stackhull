@@ -1,4 +1,4 @@
-/* What needs the operator (WP-333, audit UI-3): ONE `GET /api/system/attention` reader for the whole shell.
+/* What needs the operator: ONE `GET /api/system/attention` reader for the whole shell.
    `AttentionProvider` is mounted once in `AppShell`, so `/login` and `/setup` send nothing, and the dashboard
    panel, the `/attention` page and the sidebar badge share one answer and one poller. It is built on `useApi`
    (stale data survives a failed reload; the focus refresh is the debounced one), plus a 30 s timer here:

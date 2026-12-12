@@ -1,4 +1,4 @@
-"""WP-55c: ``cs credentials`` list, reveal, rotate, reharvest and set through the local API (ADR-068, S1).
+"""``cs credentials`` list, reveal, rotate, reharvest and set through the local API.
 
 The server's own ``secret.reveal`` activity row is proven by
 ``test_api_credentials.py::test_reveal_needs_a_fresh_reauth_and_records_the_name_only``; here ``reveal`` must call
@@ -19,8 +19,8 @@ from stackhull.cli import commands
 
 CRED = "/api/apps/a/credentials"
 PUT = "/api/apps/a/secrets/pw"
-VALUE = "wp55c-secret-value-4"
-NEW = "wp55c-new-value-5"
+VALUE = "rotation-secret-4"
+NEW = "rotation-new-5"
 
 
 def followed(method, path, kind="secret.rotate", status="succeeded"):
@@ -138,7 +138,7 @@ def test_rotate_yes_follows_the_job_and_no_wait_prints_its_id(cli, capsys):
 
 
 @pytest.mark.parametrize(("code", "message"), [
-    ("not_rotatable", "a.pw cannot be rotated by Stackhull"),
+    ("not_rotatable", "a.pw cannot be rotated by StackHull"),
     ("conflict", "a has option changes not deployed yet; redeploy it first"),
 ])  # fmt: skip
 def test_rotate_prints_the_apis_refusal_as_worded(cli, capsys, code, message):
@@ -310,7 +310,7 @@ def test_the_apis_value_check_stays_the_authority(cli, monkeypatch, capsys, capl
     assert "invalid secret value" in err and "value: must be 1-512 characters on one line" in err
 
 
-# -- verify (WP-192) ----------------------------------------------------------------------
+# -- verify ----------------------------------------------------------------------
 
 
 CHECKED = {"app": "a", "verifiable": True, "credentials": [

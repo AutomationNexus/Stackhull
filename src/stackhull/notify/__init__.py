@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-SINKS: list[Callable[[str, dict[str, Any]], None]] = []  # WP-33 appends its dispatcher
+SINKS: list[Callable[[str, dict[str, Any]], None]] = []  # the dispatcher appends itself
 
 
 def emit(event: str, **data: Any) -> None:

@@ -16,7 +16,7 @@ containers:
     runs_as: image
     web_port: 9000
     # Portainer CE also serves HTTPS on 9443 and its Edge-agent tunnel on 8000 (gluetun's control
-    # server port: on a VPN gluetun's listeners move; ADR-077). CS publishes and routes neither.
+    # server port: on a VPN gluetun's listeners move). CS publishes and routes neither.
     # On the shared VPN its web port moves off 9000 (vpn_shared below), which heimdall and snappymail hold.
     listens: [8000, 9443]
     command: [--admin-password-file, /credentials/portainer.pass]
@@ -44,5 +44,5 @@ checklist:
 auto_update: { default: true }
 v1: { container_names: [Portainer] }
 # heimdall's and snappymail's php-fpm keep 9000 on the shared VPN, so portainer's web server moves: Portainer reads
-# its address from the --bind flag only (default :9000), so the flag is appended to its command (WP-89)
+# its address from the --bind flag only (default :9000), so the flag is appended to its command
 vpn_shared: { ports: { 9000: 9010 }, args: [--bind, ":9010"] }

@@ -1,4 +1,4 @@
-"""WP-28c: adopting a v1 crossseed config.js: the one-time text split into user/cs, or the checklist (ADR-049)."""
+"""Adopting a v1 crossseed config.js: the one-time text split into user/cs, or the checklist."""
 
 from __future__ import annotations
 

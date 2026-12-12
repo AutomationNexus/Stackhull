@@ -1,4 +1,4 @@
-"""Image tag versions: parse a registry tag, find the newest release, classify a bump (D25).
+"""Image tag versions: parse a registry tag, find the newest release, classify a bump.
 
 Pure functions, no I/O. A tag is a release when it matches the app's ``series`` regex and the
 scheme's shape, and is not a moving or pre-release tag (``latest``, ``rc``, ``sha-...``, ...).
@@ -95,7 +95,7 @@ _CEILING_RE = re.compile(r"[0-9]+(?:\.[0-9]+){0,3}")
 
 
 def parse_ceiling(text: str, scheme: str = "semver") -> tuple[int, ...] | None:
-    """Parse a tested-ceiling prefix (WP-349): 1 to 4 dotted numbers, under every scheme; else ``None``."""
+    """Parse a tested-ceiling prefix: 1 to 4 dotted numbers, under every scheme; else ``None``."""
     if not isinstance(text, str) or _CEILING_RE.fullmatch(text) is None:
         return None
     return tuple(int(p) for p in text.split("."))

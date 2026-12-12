@@ -1,4 +1,4 @@
-"""WP-202 / WP-229: LAN-client-scoped AdGuard rules for Stackhull names, against a fake AdGuard (rewrites and user rules).
+"""LAN-client-scoped AdGuard rules for StackHull names, against a fake AdGuard (rewrites and user rules).
 
 Only documentation and RFC 1918 addresses (192.0.2.0/24, 10.0.0.0/8, 172.16.0.0/12, 2001:db8::/32) and
 example.com.
@@ -28,7 +28,7 @@ ULA = "fd00:db8::5"
 NET6 = "fd00:db8::/64"
 BRIDGE4 = "172.17.0.1"
 V6 = ipaddress.IPv6Address(A6)
-FOREIGN = "||ads.example.net^"  # a user rule Stackhull never touches
+FOREIGN = "||ads.example.net^"  # a user rule StackHull never touches
 RULE4 = f"|{PANEL}^$dnsrewrite=NOERROR;A;{LAN4},client={NET4}"  # one leading pipe: this name only, no subdomain
 RULE6 = f"|{PANEL}^$dnsrewrite=NOERROR;AAAA;{A6},client={NET4}"
 
@@ -101,7 +101,7 @@ def rt(bundled):
     setup(bundled)
     bundled.host = LanHost()
     install(bundled, "adguard")
-    bundled.store.update("dns", {"lan_rewrites": True}, actor="operator")  # WP-229: off by default
+    bundled.store.update("dns", {"lan_rewrites": True}, actor="operator")  # off by default
     return bundled
 
 
@@ -201,7 +201,7 @@ def test_no_docker_bridge_address_is_ever_used(rt, agh):
     rt.host = LanHost(dev="br-1a2b", addrs=("172.18.0.1",))
     assert lan.host_lan_v4(rt) is None
     rt.store.update("network", {"v4_subnet": "10.0.0.0/24", "v4_gateway": "10.0.0.1"}, actor="operator")
-    rt.host = LanHost(addrs=(LAN4,))  # inside the Stackhull Docker network: never the host's LAN address
+    rt.host = LanHost(addrs=(LAN4,))  # inside the StackHull Docker network: never the host's LAN address
     assert lan.host_lan_v4(rt) is None
     res = lan.sync_rewrites(rt, survey=survey(want(PANEL)))
     assert res.status == "skipped" and agh.calls == []

@@ -1,6 +1,6 @@
-/* Setup wizard (WP-60): a compact stepper — the progress rail beside the current step's panel, whose
-   Back / Continue row is a sticky footer. Outside the WP-52 shell: tokens and primitives only. WP-61
-   deleted the legacy .wizard / .stepper rules from components.css. See docs/design-system.md. */
+/* Setup wizard: a compact stepper — the progress rail beside the current step's panel, whose
+   Back / Continue row is a sticky footer. Outside the app shell: tokens and primitives only. The
+   legacy .wizard / .stepper rules were removed from components.css. See docs/design-system.md. */
 
 .setup { min-height: 100vh; width: 100%; max-width: 1040px; margin: 0 auto; padding: var(--sp-8) var(--sp-4); }
 .setup-head { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-5); }

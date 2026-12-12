@@ -1,4 +1,4 @@
-"""WP-53a: the TOTP module (RFC 6238), the replay guard, recovery codes and the two doctor checks."""
+"""The TOTP module (RFC 6238), the replay guard, recovery codes and the two doctor checks."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-34a2: profilarr's ``pcd`` options group (write-only PAT, merge, refusals)."""
+"""Profilarr's ``pcd`` options group (write-only PAT, merge, refusals)."""
 
 from __future__ import annotations
 

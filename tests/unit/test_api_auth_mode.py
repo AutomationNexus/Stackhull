@@ -1,4 +1,4 @@
-"""WP-34a1: ``PUT /api/apps/{id}/auth-mode`` (re-auth, allowed set, the login check, one call, one row)."""
+"""``PUT /api/apps/{id}/auth-mode`` (re-auth, allowed set, the login check, one call, one row)."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_app_mode_goes_through_when_the_login_is_on(papi, calls, monkeypatch):
 
 
 def test_a_staged_app_switches_manually_only_once_its_setup_is_finished(papi, calls, monkeypatch):
-    """D1: the manual switch reads the setup check, not a login check the app does not have yet."""
+    """The manual switch reads the setup check, not a login check the app does not have yet."""
     install(papi.rt, "staged", auth_mode="sso")
     answer(monkeypatch, 200)  # setup still open
     r = papi.client().put("/api/apps/staged/auth-mode", json={"mode": "app"})
@@ -114,7 +114,7 @@ def test_a_staged_app_switches_manually_only_once_its_setup_is_finished(papi, ca
 
 
 def test_a_staged_app_with_a_login_check_needs_both_probes(papi, calls, monkeypatch):
-    """D1 + WP-261i: an app declares a login check too (autobrr); the switch waits for the setup AND the login."""
+    """An app declares a login check too (autobrr); the switch waits for the setup AND the login."""
     install(papi.rt, "stagedlogin", auth_mode="sso")
     answers = [(403, {}), (200, {})]  # setup finished, but the login is not on
     monkeypatch.setattr(login_guard, "http_get", lambda *a, **k: answers.pop(0))

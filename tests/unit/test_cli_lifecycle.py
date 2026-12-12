@@ -1,4 +1,4 @@
-"""WP-09 part a: install, remove and restart through ``cs`` with the real job runner."""
+"""Install, remove and restart through ``cs`` with the real job runner."""
 
 from __future__ import annotations
 

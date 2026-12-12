@@ -1,8 +1,8 @@
-"""Cookies, client address, CSRF and re-auth helpers for the API (SECURITY S1, S4, S8).
+"""Cookies, client address, CSRF and re-auth helpers for the API.
 
 Notes
 -----
-``require_admin`` and ``require_csrf`` dependencies stay in ``deps.py`` (WP-11's names).
+``require_admin`` and ``require_csrf`` dependencies stay in ``deps.py``.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 ADMIN_COOKIE, CSRF_COOKIE, SSO_COOKIE = "cs_admin", "cs_csrf", "cs_sso"
 CSRF_HEADER = "x-csrf-token"
-# The password step's proof that a login is in progress (WP-53a, ADR-066): scoped to the auth
+# The password step's proof that a login is in progress: scoped to the auth
 # routes, so it reaches no other route and is stripped from every upstream request like any cs_*.
 CHALLENGE_COOKIE, CHALLENGE_PATH, CHALLENGE_MAX_AGE = "cs_challenge", "/api/auth", 300
 
@@ -37,7 +37,7 @@ _PEER_REFRESH_SECONDS = 10.0
 _peers: frozenset[str] = frozenset()
 _peer_source: Callable[[], frozenset[str]] | None = None
 _peer_stamp = float("-inf")
-_FORCE_REFRESH_SECONDS = 2.0  # the bridge allowlist's bounded extra refresh (WP-326)
+_FORCE_REFRESH_SECONDS = 2.0  # the bridge allowlist's bounded extra refresh
 _force_stamp = float("-inf")
 _peer_lock = threading.Lock()
 
@@ -179,7 +179,7 @@ def clear_cookies(response: Response, rt: Any) -> None:
 
 
 def set_challenge_cookie(response: Response, raw: str) -> None:
-    """Set the login challenge cookie: HttpOnly, SameSite=Strict, host-only, five minutes (ADR-066)."""
+    """Set the login challenge cookie: HttpOnly, SameSite=Strict, host-only, five minutes."""
     response.set_cookie(CHALLENGE_COOKIE, raw, max_age=CHALLENGE_MAX_AGE, path=CHALLENGE_PATH,
                         httponly=True, samesite="strict", secure=True, domain=None)  # fmt: skip
 
@@ -222,7 +222,7 @@ _HOST = re.compile(r"^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]
 
 
 def safe_rd(url: str | None, settings: Any) -> str | None:
-    """Return ``url`` normalised if it is an https URL on the edge domain (S6), else ``None``."""
+    """Return ``url`` normalised if it is an https URL on the edge domain, else ``None``."""
     domain = settings.edge.domain
     if not url or not domain or len(url) > 2048 or url != url.strip():
         return None
@@ -243,6 +243,6 @@ def safe_rd(url: str | None, settings: Any) -> str | None:
 
 
 def filter_cookie_header(values: list[str]) -> str:
-    """Join the ``Cookie`` headers and drop every ``cs_*`` pair; the rest passes byte for byte (S5)."""
+    """Join the ``Cookie`` headers and drop every ``cs_*`` pair; the rest passes byte for byte."""
     pairs = [p.strip() for v in values for p in v.split(";")]
     return "; ".join(p for p in pairs if p and not p.lower().startswith("cs_"))

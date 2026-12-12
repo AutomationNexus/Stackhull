@@ -1,4 +1,4 @@
-"""WP-39a: the systemd unit, the `core/systemd.py` wrapper and the `_install-unit` writer."""
+"""The systemd unit, the `core/systemd.py` wrapper and the `_install-unit` writer."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_unit_hardening_and_ordering():
 
 
 def test_the_unit_takes_no_mount_dependency_and_starts_after_docker():
-    """WP-67/ADR-072: the manager, not systemd, owns the startup of an externally mounted app.
+    """The manager, not systemd, owns the startup of an externally mounted app.
 
     ``RequiresMountsFor=``/``After=<root>.mount`` would keep the manager itself down for a mount
     that is absent at boot (the manager is what reports it), and it could not close the window

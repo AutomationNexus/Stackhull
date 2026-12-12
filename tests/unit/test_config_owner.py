@@ -1,4 +1,4 @@
-"""WP-278: the explicit config-dir owner (``owner: UID:GID``) and the one owner rule every deploy site uses.
+"""The explicit config-dir owner (``owner: UID:GID``) and the one owner rule every deploy site uses.
 
 A fresh ``cs install stalwart`` (generation 1, image uid 2000) created ``/srv/.../Stalwart/g1/{etc,data}``
 root-owned, so the 1.1.1 image could not open ``/var/lib/stalwart//LOG``. The manifest now names the owner.
@@ -57,7 +57,7 @@ def _manifest(runs_as: str = "lsio", owner: str | None = None):
     [
         ("lsio", None, (911, 911)),  # media ids
         ("uid", None, (911, 911)),
-        ("image", None, (0, 0)),  # the image runs as its own uid; Stackhull keeps the dirs root-owned
+        ("image", None, (0, 0)),  # the image runs as its own uid; StackHull keeps the dirs root-owned
         ("image", "2000:2000", (2000, 2000)),  # the image's own non-root user
         ("image", "0:0", (0, 0)),
     ],
@@ -113,13 +113,13 @@ def test_a_sidecar_refuses_owner(runs_as):
     assert "sidecars.db" in str(exc.value)
 
 
-# -- custom apps carry no owner, so an existing definition's hash is unchanged (REV-278)
+# -- custom apps carry no owner, so an existing definition's hash is unchanged
 
 
 def test_a_custom_app_has_no_owner_and_its_hash_is_unchanged():
     d = definition(privileged=True)
     assert "owner" not in custom.dump(d)
-    # literal hashes computed on a82f62cc (before WP-278): acknowledged() compares the stored hash to this
+    # literal hashes computed on a82f62cc (before the change): acknowledged() compares the stored hash to this
     assert custom.definition_hash(d) == "a363c61651ac8b81f47af959afb21dffee75a96b6a5175d82261c16b6aa6445b"
     plain = definition()
     assert custom.definition_hash(plain) == "b5c856595d42113ec891eaddc13e5c789908dcf200052b94281ef81c2b062eda"
@@ -169,7 +169,7 @@ def rt(state_dir, tmp_path):
 
 
 def test_fresh_g1_deploy_creates_the_store_owned_by_the_image_user(rt, monkeypatch):
-    """A fresh install pins generation 1 (D32); ``_prepare`` must create the store dirs as 2000:2000."""
+    """A fresh install pins generation 1; ``_prepare`` must create the store dirs as 2000:2000."""
     seen: list[tuple] = []
     monkeypatch.setattr(redeploy, "ensure_app_config_dirs", lambda *a, **k: seen.append((a, k)) or [])
     monkeypatch.setattr(redeploy, "write_docker_config", lambda *a: None)
@@ -188,7 +188,7 @@ def test_fresh_g1_deploy_creates_the_store_owned_by_the_image_user(rt, monkeypat
 
 
 def test_the_ownership_scan_skips_the_g1_store_and_walks_g0(rt):
-    """The scan chowns its dirs to puid:pgid, so it must never list an explicitly owned store (REV-278 item 3)."""
+    """The scan chowns its dirs to puid:pgid, so it must never list an explicitly owned store."""
     records.mark_installed(rt.db, "stalwart", 1)
     generations.set_generation(rt.db, "stalwart", 0)
     name = rt.registry.get("stalwart").name

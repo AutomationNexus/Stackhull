@@ -1,4 +1,4 @@
-"""WP-25 part b: ``POST /api/updates/apply`` and ``/api/updates/rollback/{app}``."""
+"""``POST /api/updates/apply`` and ``/api/updates/rollback/{app}``."""
 
 from __future__ import annotations
 

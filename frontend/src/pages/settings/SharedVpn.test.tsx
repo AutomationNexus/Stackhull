@@ -69,7 +69,7 @@ test('credentials show set/not set, are never prefilled, and the PUT carries no 
   expect(document.body).not.toHaveTextContent('k-fake-private')
 })
 
-// WP-324 (decision 3, WP-323b): an optional port-forwarding toggle on the shared tunnel; qBittorrent's listen port is
+// An optional port-forwarding toggle on the shared tunnel; qBittorrent's listen port is
 // set to the forwarded one. Off by default, and a stored true shows checked.
 test('the tunnel can ask the provider to forward a port; the saved body carries it', async () => {
   const f = stubFetch({
@@ -79,7 +79,7 @@ test('the tunnel can ask the provider to forward a port; the saved body carries 
   open()
   const forward = await screen.findByLabelText(/Ask the VPN provider to forward a port/)
   expect(forward).not.toBeChecked()
-  expect(screen.getByText(/Stackhull sets qBittorrent's listen port to the forwarded port/)).toBeInTheDocument()
+  expect(screen.getByText(/StackHull sets qBittorrent's listen port to the forwarded port/)).toBeInTheDocument()
   await userEvent.click(forward)
   await userEvent.click(screen.getByRole('button', { name: 'Save tunnel' }))
   await waitFor(() => expect(body(f)).toMatchObject({ port_forwarding: true }))
@@ -145,15 +145,15 @@ test('a 422 from the PUT lands under the field it names', async () => {
   expect(screen.getByLabelText('WireGuard addresses')).toHaveAttribute('aria-invalid', 'true')
 })
 
-// WP-345b: a new LAN subnet that holds the Stackhull network answers 409 until the same body is re-sent acknowledged
+// a new LAN subnet that holds the StackHull network answers 409 until the same body is re-sent acknowledged
 const lanRefusal = (paths = ['vpn.lan_subnets[0]']) => res({
-  code: 'guardrail_confirmation_required', message: 'a LAN subnet contains the Stackhull network: confirm it', detail: { lan_subnets: paths },
+  code: 'guardrail_confirmation_required', message: 'a LAN subnet contains the StackHull network: confirm it', detail: { lan_subnets: paths },
 }, 409)
 const puts = (f: ReturnType<typeof stubFetch>) =>
   f.mock.calls.filter((c) => c[0] === '/api/vpn' && c[1]?.method === 'PUT').map((c) => JSON.parse(String(c[1]?.body)))
 const saved = res({ ...tunnel(), changed: ['vpn.lan_subnets'] })
 
-test('a LAN subnet that holds the Stackhull network asks first, then re-sends the same body acknowledged', async () => {
+test('a LAN subnet that holds the StackHull network asks first, then re-sends the same body acknowledged', async () => {
   let n = 0
   const f = stubFetch({ 'GET /api/vpn': res(tunnel()), 'PUT /api/vpn': () => (n++ === 0 ? lanRefusal(['vpn.lan_subnets[1]']) : saved) })
   open()
@@ -165,7 +165,7 @@ test('a LAN subnet that holds the Stackhull network asks first, then re-sends th
   const dialog = await screen.findByRole('alertdialog', { name: 'Confirm the LAN subnets?' })
   expect(dialog).toHaveTextContent('10.0.0.0/8')
   expect(dialog).not.toHaveTextContent('192.168.1.0/24') // the index names the entry, not the whole list
-  expect(dialog).toHaveTextContent('Traffic to this subnet skips the VPN: every app whose Stackhull address is inside it would bypass the tunnel.')
+  expect(dialog).toHaveTextContent('Traffic to this subnet skips the VPN: every app whose StackHull address is inside it would bypass the tunnel.')
   expect(screen.queryByRole('alert')).toBeNull() // a confirmation, not a failure
   expect(puts(f)).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Save tunnel' })).toBeDisabled()
@@ -260,7 +260,7 @@ test('a LAN confirm that is refused again is shown as the error, not asked in a 
   open()
   await userEvent.click(await screen.findByRole('button', { name: 'Save tunnel' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Confirm and save' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('a LAN subnet contains the Stackhull network')
+  expect(await screen.findByRole('alert')).toHaveTextContent('a LAN subnet contains the StackHull network')
   expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(puts(f)).toHaveLength(2)
 })

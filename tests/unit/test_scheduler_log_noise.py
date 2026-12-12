@@ -138,7 +138,7 @@ def test_a_normal_kind_keeps_its_rows_for_the_scheduler(kinds, runner, rt):
 
 @functools.cache
 def real_kinds() -> dict[str, bool]:
-    """Return ``{kind: quiet}`` as the shipped code registers it (WP-312b B2).
+    """Return ``{kind: quiet}`` as the shipped code registers it.
 
     A fresh interpreter imports every module that calls ``register_kind``: the ``kinds`` fixture empties
     ``jobs._KINDS``, so the in-process table says nothing about the real registrations.
@@ -185,7 +185,7 @@ def _changes(kind):
 @pytest.mark.parametrize("kind", ["net.stack_reconcile", "net.segment", "auth.login_guard", "auth.login_policy",
                                   "adguard.dot_reconcile"])
 def test_unsafe_kinds_keep_their_rows_after_scheduler_runs(kinds, runner, rt, kind):
-    quiet = real_kinds()[kind]  # the real flag (WP-312b B3), not the default
+    quiet = real_kinds()[kind]  # the real flag, not the default
     assert quiet is False
     body = _changes(kind)
     kinds.register_kind(kind, lambda ctx, p: body(ctx), locks=no_locks, quiet=quiet)
@@ -303,7 +303,7 @@ def test_list_recent_exclude_actor(rt):
     assert len(activity.list_recent(rt.db, 50, exclude_actor=[])) == 4
 
 
-# -- 8. CORE-8 --------------------------------------------------------------------------------------------------
+# -- 8. a job context --------------------------------------------------------------------------------------------------
 
 
 def test_context_creation_failure_marks_the_job_failed_and_releases_the_lock(kinds, runner, rt, monkeypatch):
@@ -356,7 +356,7 @@ def test_login_guard_runs_when_an_app_is_in_app_mode(rt):
     assert action(host) == 1
 
 
-# -- WP-312b part B ---------------------------------------------------------------------------------------------
+# -- -
 
 
 def acted(ctx, params):
@@ -450,7 +450,7 @@ def test_the_log_fd_is_closed_when_fstat_fails(kinds, runner, rt, monkeypatch):
 
 
 def test_the_quiet_retention_probe_uses_the_ts_action_index(kinds, rt):
-    """WP-312b: the retention probe is bounded to the job's window, never a scan of the whole activity table."""
+    """The retention probe is bounded to the job's window, never a scan of the whole activity table."""
     kinds.register_kind("t.q", lambda c, p: None, locks=no_locks, quiet=True)
     quiet = sorted(k for k, s in jobs._KINDS.items() if s.quiet)
     assert quiet
@@ -460,7 +460,7 @@ def test_the_quiet_retention_probe_uses_the_ts_action_index(kinds, rt):
     assert "idx_activity_ts_action" in text
 
 
-# -- WP-312b: the real ``mounts.reconcile`` consumer of ``mark_acted`` -------------------------------------------
+# -- the real ``mounts.reconcile`` consumer of ``mark_acted`` -------------------------------------------
 
 ROOT_ONLY = "22 1 0:20 / / ext4 rw shared:1 - ext4 rootfs rw\n"
 DATA_MOUNTED = ROOT_ONLY + "36 35 0:32 / /srv/cs/data rw shared:3 - nfs4 srv.example.com:/export rw\n"
@@ -562,7 +562,7 @@ def test_a_sweep_with_nothing_to_do_is_silent_and_pruned(life, mount_server):
 
 def test_an_acting_grant_expiry_run_marks_itself_acted(rt, monkeypatch):
     ctx = StubCtx(rt)
-    # _job calls expire(ctx.runtime, ctx) (WP-321 / R2 added the ctx argument), so the stub takes it too.
+    # _job calls expire(ctx.runtime, ctx) (the ctx argument was added later), so the stub takes it too.
     monkeypatch.setattr(net_grants, "expire", lambda runtime, ctx=None: [{"tool": "t"}])
     net_grants._job(ctx, {})
     assert ctx.acted is True
@@ -580,7 +580,7 @@ def test_a_due_grant_run_writes_start_and_end_rows(kinds, runner, rt, monkeypatc
     kinds.register_kind("net.grant_expire", net_grants._job, locks=no_locks, quiet=True)
     rec = runner.run_inline("net.grant_expire", {}, actor="scheduler")
     # The run must reach the acted path, not fail before it: a failed quiet run writes the same
-    # two rows (WP-312b), so without the status check this test would pass vacuously. A quiet
+    # two rows, so without the status check this test would pass vacuously. A quiet
     # run that neither acted nor failed writes none (test_quiet_scheduler_success_writes_no_activity_rows).
     assert rec.status == "succeeded"
     rows = {r.action: r for r in job_rows(rt, "net.grant_expire")}

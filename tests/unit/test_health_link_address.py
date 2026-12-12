@@ -1,4 +1,4 @@
-"""WP-261d: ``health._address`` reaches an observe-only app on ``cs-observe``: Stackhull network, then link, then vpn."""
+"""``health._address`` reaches an observe-only app on ``cs-observe``: StackHull network, then link, then vpn."""
 
 from __future__ import annotations
 

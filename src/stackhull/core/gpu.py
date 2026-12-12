@@ -1,4 +1,4 @@
-"""Host GPU facts for the ``gpu`` app option (ARCH sections 7, 18 and 19, WP-32).
+"""Host GPU facts for the ``gpu`` app option.
 
 Detection runs in lifecycle and check code, never in the renderer: the facts are a render input.
 Every host call sits behind ``GpuHost`` so tests inject a fake.

@@ -1,10 +1,10 @@
-"""Restore from a backup set (ARCH section 16): ``backup.restore`` for one app, and the manager.
+"""Restore from a backup set: ``backup.restore`` for one app, and the manager.
 
 An app restore is a job: verify the archive, extract it beside the live dir, carry over what the
 archive never held (``snapshot.exclude``), stop the app, swap the dirs, start it and pass the health
 gate; a failure swaps back. The manager restore is not a job (the job runner is part of the process
-being restored, ADR-006): ``cs backup restore --manager`` runs in the CLI process with the unit stopped.
-Archives are read only through ``archive._open_source``; an encrypted set (ADR-014) needs its key.
+being restored): ``cs backup restore --manager`` runs in the CLI process with the unit stopped.
+Archives are read only through ``archive._open_source``; an encrypted set needs its key.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from stackhull.backups import archive, keys, run
-from stackhull.core import activity, safecopy
+from stackhull.core import activity, naming, safecopy
 from stackhull.core.db import Database, load_migrations
 from stackhull.core.jobs import JobContext, register_kind
 from stackhull.core.paths import StatePaths, state_dir
@@ -72,7 +72,7 @@ BAD_SET = (RestoreError, archive.DecryptError)  # a refusal, or a key/tamper fai
 
 
 def sync_links(ctx: Any, app_id: str) -> None:
-    """Re-sync the app's links in both directions (LINKS section 4 rule 10); never fails the restore."""
+    """Re-sync the app's links in both directions; never fails the restore."""
     try:
         reconcile.sync(ctx, {"app": app_id})
     except Exception as exc:  # the restore already succeeded; the next sync retries
@@ -257,9 +257,9 @@ def carry_over(live: Path, stage: Path, rels: list[str], lchown: Lchown | None =
     """Copy the excluded live paths ``rels`` into the staged tree.
 
     The copy keeps modes, mtimes and xattrs but never a setuid/setgid/sticky bit (``core.safecopy``:
-    the manager unit's ``RestrictSUIDSGID=yes`` fails such a chmod, WP-113); ``lchown`` then gives every copied entry, and every parent dir the
+    the manager unit's ``RestrictSUIDSGID=yes`` fails such a chmod); ``lchown`` then gives every copied entry, and every parent dir the
     copy had to create, the owner of its live counterpart. Without it a restore run as root
-    left a carried ``cache/`` owned by root and the app could no longer write it (M3 gate run 2:
+    left a carried ``cache/`` owned by root and the app could no longer write it (seen on a real host:
     an update rollback came back ``rollback_failed``).
     """
     for rel in rels:
@@ -472,7 +472,7 @@ def _restore_app(ctx: JobContext, set_id: str, app_id: str, lchown: Lchown | Non
             extract(path, stage, lchown, key=key)
             if live.is_dir():
                 st = os.stat(live)
-                os.chmod(stage, safecopy.low_mode(st.st_mode))  # a setgid bit is EPERM in the unit (WP-113)
+                os.chmod(stage, safecopy.low_mode(st.st_mode))  # a setgid bit is EPERM in the unit
                 if lchown:
                     lchown(str(stage), st.st_uid, st.st_gid)
             ctx.step("carry over excluded paths")
@@ -480,7 +480,7 @@ def _restore_app(ctx: JobContext, set_id: str, app_id: str, lchown: Lchown | Non
             carry_over(live, stage, carried, lchown)
             ctx.log(f"carried over {len(carried)} excluded path(s) from the live dir")
             running = installed and run._running(rt, app_id)  # any container: the live dir is in use
-            if running:  # its start would be a join (REV-614): nothing is stopped or swapped
+            if running:  # its start would be a join: nothing is stopped or swapped
                 refuse_pending_join(rt, app_id, "a restore")
             # start it again only when that is the recorded intent; a lingering sidecar of an
             # operator-stopped app is stopped for the swap and the app stays stopped
@@ -624,7 +624,7 @@ class ManagerHost:
 
 def _live(state: Path, sql: str, *args: Any) -> list[sqlite3.Row]:
     """Read the live DB read-only; a missing or unreadable DB reads as no rows."""
-    db = state / "cs.db"
+    db = state / naming.DB_FILE
     if not db.is_file():
         return []
     conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
@@ -688,7 +688,7 @@ def manager_preview(ref: str, host: ManagerHost) -> dict[str, Any]:
     if have > installed:
         raise RestoreError(f"the set has schema version {have}; this code knows {installed}; upgrade first")
     with _source(path, key) as src, tarfile.open(fileobj=src, mode="r|gz") as tf:
-        if "cs.db" not in {m.name for m in tf}:
+        if naming.DB_FILE not in {m.name for m in tf}:
             raise RestoreError("this set holds no manager database (backups.include_manager_db was off)")
     started = idx.get("started_at") or ""
     try:
@@ -708,7 +708,7 @@ def restore_manager(ref: str, *, dry_run: bool, confirm: Callable[[dict[str, Any
                     host: ManagerHost | None = None, out: Callable[[str], None] = print) -> int:  # fmt: skip
     """Restore ``cs.db``, ``secrets/``, ``stacks/``, ``traefik/`` and ``certs/`` from a set; return the exit code.
 
-    Runs in the CLI process (ADR-006). ``local-token`` and ``secrets/backups.key`` are never replaced.
+    Runs in the CLI process. ``local-token`` and ``secrets/backups.key`` are never replaced.
     The five live parts move to ``.pre-restore-<ts>/`` (0700) and come back if the restored manager
     does not pass ``/api/health`` or a step fails. ``confirm`` is the typed confirmation (``--yes``: None).
     """
@@ -739,7 +739,7 @@ def _apply_manager(setdir: Path, host: ManagerHost, out: Callable[[str], None], 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     stage, pre = state / f".restore-{stamp}", state / f".pre-restore-{stamp}"
     # the five parts, plus what belongs to the live DB and is regenerated from it (never kept on a rollback)
-    sides = [n for p in sorted(run.MANAGER_KEEP) for n in ([p, f"{p}-wal", f"{p}-shm"] if p == "cs.db" else [p])]
+    sides = [n for p in sorted(run.MANAGER_KEEP) for n in ([p, f"{p}-wal", f"{p}-shm"] if p == naming.DB_FILE else [p])]
     sides.append("docker-config")
     try:
         extract(setdir / MANAGER_FILE, stage, host.lchown, only=set(run.MANAGER_KEEP), key=key)
@@ -792,7 +792,7 @@ def _apply_manager(setdir: Path, host: ManagerHost, out: Callable[[str], None], 
             if (stage / name).exists():
                 os.rename(stage / name, state / name)
                 placed.append(name)
-        os.chmod(state / "cs.db", 0o600)
+        os.chmod(state / naming.DB_FILE, 0o600)
         _regenerate(StatePaths(state), setdir.name)
     except Exception:  # the previous state goes back whatever failed
         undone = put_back()

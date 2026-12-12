@@ -1,4 +1,4 @@
-"""WP-14a: exposure decides which ports the compose render publishes (ARCH section 12)."""
+"""Exposure decides which ports the compose render publishes."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-54a: encryption is on by default, and migration ``0540`` keeps an existing install off (ADR-067).
+"""Encryption is on by default, and migration ``0540`` keeps an existing install off.
 
 ``SettingsStore.get`` returns the model defaults when a group has no row, so the default flip alone
 would encrypt an install that was set up before this WP, with no key ever shown. ``0540`` pins

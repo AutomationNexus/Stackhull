@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { expect, reauthIfAsked, test } from './fixtures'
 
 test('a privileged custom app needs its risk confirmed, saves, then is deleted', async ({ page }) => {
-  // WP-80: a slug of its own per run, so a host that already has a custom app (custom-whoami on the M4
+  // a slug of its own per run, so a host that already has a custom app (custom-whoami on a
   // sandbox) or a leftover from an aborted run never answers "already exists"; 18 of the 25 allowed characters.
   const slug = `e2e-guard-${randomBytes(4).toString('hex')}`
   const id = `custom-${slug}`

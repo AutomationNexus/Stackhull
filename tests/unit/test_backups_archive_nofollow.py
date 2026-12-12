@@ -1,4 +1,4 @@
-"""WP-105 (AUD-4): the archiver's read side never follows a link swapped in after the walk.
+"""The archiver's read side never follows a link swapped in after the walk.
 
 The race is simulated by wrapping ``archive._walk``: the tree is changed after the walk has listed
 it and before ``_write`` opens anything, so no timing is involved.

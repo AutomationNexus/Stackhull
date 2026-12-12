@@ -1,4 +1,4 @@
-"""WP-24 part b: the dev fixture apps dir (ADR-007, SECURITY S20)."""
+"""The dev fixture apps dir."""
 
 from __future__ import annotations
 

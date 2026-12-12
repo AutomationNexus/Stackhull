@@ -1,4 +1,4 @@
-"""WP-28b: the rendered ``ext_webhooks.sh`` run under ``sh`` with a recording ``curl`` on PATH (no network).
+"""The rendered ``ext_webhooks.sh`` run under ``sh`` with a recording ``curl`` on PATH (no network).
 
 A sink declares its own form fields and required tokens in its manifest; the script skips a sink when a required
 token is empty and never skips any other sink.

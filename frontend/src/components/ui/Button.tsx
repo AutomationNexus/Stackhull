@@ -1,4 +1,4 @@
-// Button (WP-51b): outlined by default, accent primary, danger and ghost variants. Busy keeps its
+// Button: outlined by default, accent primary, danger and ghost variants. Busy keeps its
 // label and reports aria-busy while refusing clicks; icon-only buttons take their name from aria-label.
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 

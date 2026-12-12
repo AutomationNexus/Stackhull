@@ -1,4 +1,4 @@
-/* Fixtures for the "Needs attention" tests (WP-333): one item with every field present, and the
+/* Fixtures for the "Needs attention" tests: one item with every field present, and the
    `GET /api/system/attention` document built from a list of items so the counts always agree with them. */
 import type { Schemas } from '../api/client'
 

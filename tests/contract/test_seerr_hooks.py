@@ -1,4 +1,4 @@
-"""WP-27c: seerr's key readback, the ``checklist`` wait before its first sign-in and the Sonarr/Radarr servers."""
+"""Seerr's key readback, the ``checklist`` wait before its first sign-in and the Sonarr/Radarr servers."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_manifest_shape():
     assert m.own_login and m.auth.allowed == ("app",) and m.snapshot.sqlite == ("config/db/db.sqlite3",)
     assert [c.id for c in m.checklist] == ["plex-signin"]
     assert {str(c.capability) for c in m.consumes} == {"media-server", "arr:tv", "arr:movies"}
-    # WP-269: Seerr reads its server from the Plex sign-in, so Plex is the provider it is given when both exist
+    # Seerr reads its server from the Plex sign-in, so Plex is the provider it is given when both exist
     media = next(c for c in m.consumes if str(c.capability) == "media-server")
     assert media.prefer == ("plex",)
     assert "Jellyfin" in m.checklist[0].title  # the operator's manual path to Jellyfin is in the wording
@@ -79,7 +79,7 @@ def test_every_link_waits_on_the_plex_signin_before_initialized(pilot):
 
 
 def test_a_ticked_plex_signin_on_an_uninitialized_seerr_still_waits(pilot):
-    # WP-83: seerr can verify the step (settings/public initialized), so the operator's tick never overrides it
+    # seerr can verify the step (settings/public initialized), so the operator's tick never overrides it
     from stackhull.apps import checklist
     from stackhull.core import activity
 
@@ -138,7 +138,7 @@ def test_a_rotated_provider_key_updates_only_our_entry(pilot):
 
 
 def test_an_adopted_entry_keeps_its_id_default_and_profile_when_its_connection_drifts(pilot):
-    """WP-243: the PUT never sends ``id`` (Seerr refuses it) and keeps the operator's own fields."""
+    """The PUT never sends ``id`` (Seerr refuses it) and keeps the operator's own fields."""
     env = pilot("seerr", "sonarr")
     env.seerr.initialized = True
     run(env)
@@ -166,7 +166,7 @@ def test_unlink_deletes_only_the_managed_server(pilot):
 
 
 def test_readback_waits_for_a_settings_file_the_app_writes_a_little_late(pilot, monkeypatch, fake_config_wait):
-    """WP-38a item 7: the file appears after the health probe passes; the wait is on the fake clock."""
+    """The file appears after the health probe passes; the wait is on the fake clock."""
     from stackhull.links import formats
 
     env = pilot("seerr")

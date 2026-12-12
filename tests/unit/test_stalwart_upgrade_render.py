@@ -1,4 +1,4 @@
-"""WP-215e B1: the cutover renders the 1.1.1 pin and the rollback the recorded 0.15.5 ref, through the real ``_prepare``.
+"""The cutover renders the 1.1.1 pin and the rollback the recorded 0.15.5 ref, through the real ``_prepare``.
 
 ``redeploy._prepare`` keeps the running tag and digest of a container with an ``update:`` block in the same
 repository (``_pin_or_running``), so without ``images=`` the generation-1 render would carry ``v0.15.5`` and the
@@ -68,7 +68,7 @@ def capture(monkeypatch):
 
 
 def test_without_images_the_g1_render_would_keep_0155(rt):
-    """The failure B1 names: the same repository with an ``update:`` block keeps the running ref."""
+    """The failure: the same repository with an ``update:`` block keeps the running ref."""
     generations.set_generation(rt.db, "stalwart", 1)
     ref, _compose = render(rt, None)
     assert (ref["tag"], ref["digest"]) == ("v0.15.5", D015)

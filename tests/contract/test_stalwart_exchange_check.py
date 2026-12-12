@@ -1,4 +1,4 @@
-"""WP-348b: the doctor check ``apps.stalwart_exchange`` (stale roles on a 1.2 host)."""
+"""The doctor check ``apps.stalwart_exchange`` (stale roles on a 1.2 host)."""
 
 from __future__ import annotations
 

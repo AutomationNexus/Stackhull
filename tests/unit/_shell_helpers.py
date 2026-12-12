@@ -1,4 +1,4 @@
-"""WP-36 part c: builders for the web-shell tests (a logged-in browser, a fake clock, a WebSocket opener)."""
+"""Builders for the web-shell tests (a logged-in browser, a fake clock, a WebSocket opener)."""
 
 from __future__ import annotations
 

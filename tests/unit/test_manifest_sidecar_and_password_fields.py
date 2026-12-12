@@ -109,7 +109,7 @@ def test_a_followers_tag_must_equal_the_tag_of_the_container_it_follows():
     bad({"sidecars": {"ml": follower("ml", tag="2.0.0")}}, "must equal")
 
 
-# -- format (WP-274) ----------------------------------------------------------
+# -- format ----------------------------------------------------------
 
 
 def test_a_strict_format_needs_an_api_key():
@@ -144,12 +144,12 @@ def test_install_note_refuses_a_control_character():
 @pytest.mark.parametrize("extra", [{"harvest": "readback"}, {"harvest": "preseed", "rotatable": False},
                                    {"harvest": "preseed", "one_shot": True}])  # fmt: skip
 def test_a_strict_format_needs_a_secret_the_operator_can_rotate(extra):
-    # WP-274 review: the link's checklist step says "rotate it"; a spec rotate refuses would make it a dead end
+    # the link's checklist step says "rotate it"; a spec rotate refuses would make it a dead end
     with pytest.raises(ValueError, match="preseed, rotatable"):
         SecretSpec.model_validate({"name": "key", "kind": "api_key", "format": "api_key_alnum", **extra})
 
 
-# -- essential (WP-275, D47) -----------------------------------------------------
+# -- essential -----------------------------------------------------
 
 
 def test_a_sidecar_is_essential_unless_it_says_so():

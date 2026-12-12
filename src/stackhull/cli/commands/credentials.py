@@ -1,9 +1,9 @@
-"""``cs credentials``: an app's secrets over the credential routes (WP-55c, ADR-068).
+"""``cs credentials``: an app's secrets over the credential routes.
 
 ``list`` shows facts only. ``reveal`` prints the one value alone on stdout (the server writes the ``secret.reveal``
 activity row). ``verify`` checks the stored values with one login each against the running apps and prints the
-verdicts (WP-192). ``rotate`` and ``set`` are destructive: ``[y/N]`` on a terminal, ``--yes`` off one. ``set`` reads
-the value from stdin off a terminal, or from an echo-off prompt asked twice on one, never from an argument (S1).
+verdicts. ``rotate`` and ``set`` are destructive: ``[y/N]`` on a terminal, ``--yes`` off one. ``set`` reads
+the value from stdin off a terminal, or from an echo-off prompt asked twice on one, never from an argument.
 ``set --current`` then follows the check the server queues and prints the app's verdict on the stored value (#31).
 The API words every refusal; the CLI prints it as it comes.
 """
@@ -51,7 +51,7 @@ def _list(client: LocalClient, a: Any) -> int:
 
 
 def state(c: dict[str, Any]) -> str:
-    """Return the STATE column (WP-190): whether the stored value is the app's live one."""
+    """Return the STATE column: whether the stored value is the app's live one."""
     if not c.get("set"):
         return "-"
     return {True: "in use", False: "not in use"}.get(c.get("in_use"), "unknown")  # type: ignore[arg-type]
@@ -223,7 +223,7 @@ def register(sub: argparse._SubParsersAction) -> None:
         if verb in ("rotate", "set"):
             p.add_argument("--yes", action="store_true", help=f"confirm the {verb}; required when not on a terminal")
         if verb == "set":
-            p.add_argument("value", nargs="?", help=argparse.SUPPRESS)  # refused, unechoed (S1)
+            p.add_argument("value", nargs="?", help=argparse.SUPPRESS)  # refused, unechoed
             mode = p.add_mutually_exclusive_group(required=True)
             mode.add_argument("--current", action="store_true", help="the value the app already uses")
             mode.add_argument("--reset", action="store_true", help="make the app use this value (a rotate job)")

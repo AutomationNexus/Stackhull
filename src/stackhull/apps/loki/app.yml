@@ -30,7 +30,7 @@ containers:
       - { kind: config, subpath: data, target: /loki }
       # loki.yml (a template rendered at install), read-only
       - { kind: files, target: /etc/loki }
-# no login of its own (auth defaults to sso): it defaults to the domain behind the Stackhull sign-in, or internal on
+# no login of its own (auth defaults to sso): it defaults to the domain behind the StackHull sign-in, or internal on
 # request; never a LAN port
 exposure: { default: domain, allowed: [internal, domain] }
 health: { http: { container: main, port: 3100, path: /ready, expect: [200] }, timeout: 120 }

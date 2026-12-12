@@ -1,4 +1,4 @@
-/* Jobs (WP-330b): the filtered list and one job's page. Shared tokens only; the table and the log pane
+/* Jobs: the filtered list and one job's page. Shared tokens only; the table and the log pane
    are the shared components. */
 .jobs-page > .panel, .jobs-page > .job { margin-bottom: var(--sp-4); }
 .jobs-page .toolbar { display: block; }

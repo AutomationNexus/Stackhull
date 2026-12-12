@@ -1,6 +1,6 @@
-"""The ``options.vpn`` groups: models, credential rules and the gluetun environment (ARCH section 18).
+"""The ``options.vpn`` groups: models, credential rules and the gluetun environment.
 
-Two groups (D22): the shared tunnel's settings, stored on the ``vpn`` record (:class:`VpnOptions`), and each
+Two groups: the shared tunnel's settings, stored on the ``vpn`` record (:class:`VpnOptions`), and each
 app's own switch (:class:`AppVpnOptions`): ``enabled``, plus the extra LAN subnets a member adds to the tunnel.
 The per-app "own" tunnel mode is gone; a stored own group is coerced by :func:`app_group`, never a crash.
 
@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 log = logging.getLogger(__name__)
 
 GLUETUN = "gluetun"
-# the sidecar's IPv6 off switch (ADR-064): rendered only for an IPv4-only tunnel, asserted by the
+# the sidecar's IPv6 off switch: rendered only for an IPv4-only tunnel, asserted by the
 # health probe and by the gate. Disabling it in the sidecar's own netns leaves the host untouched.
 SYSCTL_IPV6 = "net.ipv6.conf.all.disable_ipv6"
 SYSCTL_IPV6_OFF = {SYSCTL_IPV6: "1"}
@@ -33,24 +33,24 @@ ENDPOINT_TIMEOUT_S = 5.0
 # the one seam over name resolution: tests replace this, never ``socket`` itself
 _getaddrinfo = socket.getaddrinfo
 _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
-# gluetun's own listeners that are on: control server and health server (ARCH section 18). Its HTTP proxy
+# gluetun's own listeners that are on: control server and health server. Its HTTP proxy
 # (8888) and shadowsocks (8388) are rendered off, so those ports are free for an app.
 RESERVED_PORTS = frozenset({8000, 9999})
-# where they move when a member listens on one of them (ADR-077); gluetun's DNS keeps 53 (ADR-046)
+# where they move when a member listens on one of them; gluetun's DNS keeps 53
 MOVED_LISTENERS = {"HTTP_CONTROL_SERVER_ADDRESS": "127.0.0.1:18000", "HEALTH_SERVER_ADDRESS": "127.0.0.1:19999"}
 MOVED_PORTS = frozenset(int(a.rpartition(":")[2]) for a in MOVED_LISTENERS.values())
 DNS_PORT = 53
-# the one shared tunnel (ADR-074): a system app with no manifest, project cs-vpn; its credentials are vpn.<field>
+# the one shared tunnel: a system app with no manifest, project cs-vpn; its credentials are vpn.<field>
 SHARED_ID = "vpn"
 SHARED_SERVICE = f"{SHARED_ID}-{GLUETUN}"
 SHARED_CONTAINER = f"cs-{SHARED_SERVICE}"
-GLUETUN_PIDS_LIMIT = 512  # gluetun runs a few dozen processes (WP-325)
-# provider port forwarding (WP-323b): gluetun writes the forwarded port to PORT_FILE and runs the UP command, which
+GLUETUN_PIDS_LIMIT = 512  # gluetun runs a few dozen processes
+# provider port forwarding: gluetun writes the forwarded port to PORT_FILE and runs the UP command, which
 # sets qBittorrent's listen port from inside the namespace. The credentials reach it as env vars of the tunnel's
 # ``.env`` (0600), never as text in the compose file, a label or the command.
 FORWARD_APP = "qbittorrent"
 PORT_FILE = "/tmp/gluetun/forwarded_port"  # noqa: S108  # nosec B108 - a path inside the gluetun container
-# the providers gluetun can ask for a forwarded port (its ``VPN_SERVICE_PROVIDER`` spelling); ``custom`` never (WP-323b)
+# the providers gluetun can ask for a forwarded port (its ``VPN_SERVICE_PROVIDER`` spelling); ``custom`` never
 FORWARDING_PROVIDERS = ("private internet access", "protonvpn", "privatevpn", "perfect privacy")
 PF_SCRIPT = "pf-up.sh"
 PF_MOUNT = "/cs/pf-up.sh"
@@ -118,7 +118,7 @@ done
 echo "cs-pf: could not set the qBittorrent listen port after 6 attempts" >&2
 exit 1
 """  # no Jinja syntax: it is rendered verbatim
-# the per-app internal network of a VPN app's sidecars (ADR-079): no gateway, no NAT, so no direct egress
+# the per-app internal network of a VPN app's sidecars: no gateway, no NAT, so no direct egress
 SIDECAR_NET_CONTAINER = "vpn-net"  # the ``addresses`` rows that hold its subnets (``container`` column)
 
 
@@ -127,26 +127,26 @@ def sidecar_network(app_id: str) -> str:
     return f"cs-{app_id}-vpn"
 
 # write-only credentials of the shared tunnel, kept in the SecretStore as vpn.<field> (shared_vpn.secret_name).
-# An app's own <app>.vpn_<field> ones are leftovers of the removed own mode (D22): kept, never read, and
+# An app's own <app>.vpn_<field> ones are leftovers of the removed own mode: kept, never read, and
 # reported by name only by the vpn.legacy_own doctor check.
 SECRET_FIELDS = ("wireguard_private_key", "wireguard_preshared_key", "openvpn_user", "openvpn_password")
 _REQUIRED = {"wireguard": ("wireguard_private_key",), "openvpn": ("openvpn_user", "openvpn_password")}
 _OPTIONAL = {"wireguard": ("wireguard_preshared_key",), "openvpn": ()}
 # gluetun's own DNS server, pinned on: it answers bridge aliases through Docker's resolver and sends
 # every other query through the tunnel. Docker's 127.0.0.11 as the namespace resolver would forward
-# from the host namespace, past gluetun's firewall, so DNS would leak with the tunnel down (ADR-046).
+# from the host namespace, past gluetun's firewall, so DNS would leak with the tunnel down.
 DNS_ENV = {"DNS_SERVER": "on"}
-# the widest operator LAN subnet that may skip the tunnel, per IP version (WP-152); IPv6 means a /48 or longer
-# inside fd00::/8 (WP-345a), so the floor is live rather than a constant no IPv6 network could ever satisfy
+# the widest operator LAN subnet that may skip the tunnel, per IP version; IPv6 means a /48 or longer
+# inside fd00::/8, so the floor is live rather than a constant no IPv6 network could ever satisfy
 MIN_LAN_PREFIX = {4: 16, 6: 48}
 PORTAINER_WARNING = "Portainer controls Docker: containers it starts are not on the VPN"
 _RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
-_ULA_ROOT = ipaddress.ip_network("fd00::/8")  # RFC 4193 unique-local (WP-345a)
+_ULA_ROOT = ipaddress.ip_network("fd00::/8")  # RFC 4193 unique-local
 _GUA_ROOT = ipaddress.ip_network("2000::/3")  # global unicast: never a LAN that may skip the tunnel
 PRIVATE_NET_MESSAGE = "must be a private network: RFC 1918 IPv4 or RFC 4193 unique-local IPv6 (fd00::/8)"
 GLOBAL_V6_MESSAGE = "; a global IPv6 prefix would let the app bypass the VPN"
 Name = Annotated[str, StringConstraints(pattern=r"^[^,\x00-\x1f\x7f]{1,64}$")]
-# which address of an endpoint hostname is pinned: ``auto`` is IPv4 first, then IPv6 (ADR-075)
+# which address of an endpoint hostname is pinned: ``auto`` is IPv4 first, then IPv6
 Family = Literal["auto", "ipv4", "ipv6"]
 
 
@@ -156,7 +156,7 @@ def _private_net(v: str) -> str:
     except ValueError:
         raise ValueError("must be a network such as 192.168.1.0/24") from None
     floor = MIN_LAN_PREFIX[net.version]
-    if net.prefixlen < floor:  # a wide LAN subnet is a hole in the kill-switch (WP-152)
+    if net.prefixlen < floor:  # a wide LAN subnet is a hole in the kill-switch
         raise ValueError(f"the prefix must be /{floor} or longer: a wider network lets the app bypass the VPN")
     if net.version == 4:
         if not any(net.subnet_of(r) for r in _RFC1918):  # type: ignore[arg-type]
@@ -192,7 +192,7 @@ def hostname(v: str | None) -> str | None:
 
 
 def resolve_endpoint(host: str, family: Family = "auto") -> str | None:
-    """Return one address of ``family`` for ``host``, or ``None`` if it has none (ADR-075).
+    """Return one address of ``family`` for ``host``, or ``None`` if it has none.
 
     ``auto`` takes IPv4 first, then IPv6; ``ipv4`` and ``ipv6`` take that family only.
     """
@@ -222,7 +222,7 @@ def resolve_endpoint(host: str, family: Family = "auto") -> str | None:
 
 
 def ipv4_only(o: VpnOptions) -> bool:
-    """Whether the tunnel carries IPv4 only, so the sidecar may switch IPv6 off (ADR-064)."""
+    """Whether the tunnel carries IPv4 only, so the sidecar may switch IPv6 off."""
     if o.type != "wireguard":
         return True  # OpenVPN has no IPv6 interface addresses here; it stays on the v4 path
     return not any(ipaddress.ip_interface(a).version == 6 for a in o.wireguard_addresses)
@@ -233,13 +233,13 @@ IPV6_ONLY = ("an IPv6-only tunnel is not supported: add the tunnel's IPv4 addres
 
 
 def ipv6_only(o: VpnOptions) -> bool:
-    """Whether a WireGuard tunnel has addresses but no IPv4 one (refused, WP-180)."""
+    """Whether a WireGuard tunnel has addresses but no IPv4 one (refused)."""
     return o.type == "wireguard" and bool(o.wireguard_addresses) and not any(
         ipaddress.ip_interface(a).version == 4 for a in o.wireguard_addresses)
 
 
 class VpnOptions(BaseModel):
-    """The non-secret settings of the one shared tunnel (the ``vpn`` record's ``options.vpn``, ADR-074)."""
+    """The non-secret settings of the one shared tunnel (the ``vpn`` record's ``options.vpn``)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -256,7 +256,7 @@ class VpnOptions(BaseModel):
     endpoint_family: Family = "auto"
     endpoint_port: int | None = Field(default=None, ge=1, le=65535)
     server_public_key: str | None = Field(default=None, pattern=r"^[A-Za-z0-9+/]{43}=$")
-    port_forwarding: bool = False  # ask the provider for a forwarded port and give it to qBittorrent (WP-323b)
+    port_forwarding: bool = False  # ask the provider for a forwarded port and give it to qBittorrent
 
     @field_validator("endpoint_host")
     @classmethod
@@ -284,19 +284,19 @@ class VpnOptions(BaseModel):
         return v
 
 
-TunnelOptions = VpnOptions  # the name D22 gives it: the shared tunnel's model
-# the tunnel's own fields: on a per-app group they are the removed own mode's (D22)
+TunnelOptions = VpnOptions  # the shared tunnel's model
+# the tunnel's own fields: on a per-app group they are the removed own mode's
 TUNNEL_FIELDS = tuple(f for f in VpnOptions.model_fields if f not in ("enabled", "lan_subnets"))
 LEGACY_KEY = "legacy_own"  # where the 1590 migration (and app_group) keeps an old own tunnel's settings, inert
 OWN_REMOVED = ("the per-app VPN tunnel was removed; set up the shared VPN in the panel under Settings → Shared VPN "
                "(API: PUT /api/vpn)")
 LEGACY_FIXED = "is written by the upgrade only: send it back unchanged, or null to clear it"
-# the keys a per-app group may carry (D22); ``mode`` is the shared marker only (see app_group)
+# the keys a per-app group may carry; ``mode`` is the shared marker only (see app_group)
 APP_KEYS = ("enabled", "mode", "lan_subnets", LEGACY_KEY)
 
 
 class AppVpnOptions(BaseModel):
-    """One app's ``options.vpn`` (D22): the switch, its extra LAN subnets, and an inert old own tunnel."""
+    """One app's ``options.vpn``: the switch, its extra LAN subnets, and an inert old own tunnel."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -323,7 +323,7 @@ _TRIM = " \t\n\r"  # what the SQL ``trim(x, char(32, 9, 10, 13))`` strips too
 def is_on(value: Any) -> bool:
     """Say whether a stored ``enabled`` is on: ``true``, a non-zero number, or a "true"/"1"/"yes"/"on" string.
 
-    Fail closed on odd stored data (REV-614 re-review #2): an ``enabled`` that looks on routes the app through
+    Fail closed on odd stored data: an ``enabled`` that looks on routes the app through
     the tunnel rather than leaving it on the plain network. A ``PUT`` still takes a JSON boolean only (422).
     The same rule as migration ``1590``.
     """
@@ -335,7 +335,7 @@ def is_on(value: Any) -> bool:
 
 
 def app_group(group: Mapping[str, Any] | None) -> dict[str, Any]:
-    """Return a stored or merged per-app group as D22 has it: ``enabled``, ``lan_subnets``, ``legacy_own``.
+    """Return a stored or merged per-app group: ``enabled``, ``lan_subnets``, ``legacy_own``.
 
     The same rules as ``core/migrations/1590_vpn_own_removed.sql`` (a test runs both on the same rows):
 
@@ -363,7 +363,7 @@ def app_group(group: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def own_problems(incoming: Mapping[str, Any], stored: Mapping[str, Any] | None = None) -> list[tuple[str, str]]:
-    """Return ``(path, message)`` for the parts of a per-app ``PUT`` that only the removed own tunnel had (D22).
+    """Return ``(path, message)`` for the parts of a per-app ``PUT`` that only the removed own tunnel had.
 
     Only a non-empty own setting is refused: an empty value (:func:`is_empty`) is a clear and a
     ``{"set": bool}`` credential echo is ignored, which is what the panel sends with the VPN off.
@@ -407,7 +407,7 @@ def merge(stored: Mapping[str, Any] | None, incoming: Mapping[str, Any]) -> dict
     return out
 
 
-# where the tunnel connects: changing one sends the kept credentials to another server (S8, AUD-2)
+# where the tunnel connects: changing one sends the kept credentials to another server
 DESTINATION = ("provider", "type", "server_countries", "server_cities", "server_hostnames", "endpoint_ip",
                "endpoint_host", "endpoint_family", "endpoint_port", "server_public_key")  # fmt: skip
 
@@ -424,7 +424,7 @@ def _dest(key: str, value: Any) -> Any:
 
 
 def needs_reauth(stored: Mapping[str, Any] | None, incoming: Any) -> bool:
-    """Say whether a ``vpn`` body sets a credential or changes the endpoint (a recent re-auth, S8)."""
+    """Say whether a ``vpn`` body sets a credential or changes the endpoint (a recent re-auth)."""
     if not isinstance(incoming, Mapping):
         return False
     if any(isinstance(incoming.get(f), str) for f in SECRET_FIELDS):  # ``{"set": bool}`` echoes are not values
@@ -448,7 +448,7 @@ def credential_errors(incoming: Mapping[str, Any]) -> dict[str, str]:
 
 
 def is_shared(group: Mapping[str, Any] | None) -> bool:
-    """Say whether a per-app ``vpn`` group routes the app through the shared tunnel: it is on (ADR-074, D22)."""
+    """Say whether a per-app ``vpn`` group routes the app through the shared tunnel: it is on."""
     return bool(group) and is_on(group.get("enabled"))  # as app_group and the migration read it (fail closed)
 
 
@@ -460,7 +460,7 @@ def moves(m: Any, options: Mapping[str, Any] | None) -> dict[int, int]:
 
 
 def effective(m: Any, options: Mapping[str, Any] | None) -> Any:
-    """Return the manifest as the app runs with ``options``: on the shared VPN, its fixed alternate ports (ADR-077).
+    """Return the manifest as the app runs with ``options``: on the shared VPN, its fixed alternate ports.
 
     Everything that uses a main port reads this one: the render, the probes, the route, links and the
     login check. Without a move it is ``m`` itself, so nothing else changes.
@@ -502,7 +502,7 @@ def main_ports(m: Any, shared: bool = False) -> set[int]:
     if mv:
         m = effective(m, {"vpn": {"enabled": True}})
     main = m.containers.main
-    # a provide served by a sidecar (WP-267's exporter) is in the sidecar's own namespace, never main's
+    # a provide served by a sidecar (the exporter) is in the sidecar's own namespace, never main's
     ports = {p.container for p in main.ports} | set(main.listens) | {p.port for p in m.provides if p.port and not p.container}
     ports |= {p for p in (main.web_port, m.http_port) if p}
     probe_ports = {p.port for p in m.health.probes()
@@ -511,19 +511,19 @@ def main_ports(m: Any, shared: bool = False) -> set[int]:
 
 
 def moves_listeners(ports: set[int]) -> bool:
-    """Say whether a namespace with these app ports needs gluetun's own listeners moved (ADR-077)."""
+    """Say whether a namespace with these app ports needs gluetun's own listeners moved."""
     return bool(ports & RESERVED_PORTS)
 
 
 def unsupported(m: Any) -> str | None:
-    """Return why ``m`` cannot run behind a VPN, or ``None`` when it can (ADR-077)."""
+    """Return why ``m`` cannot run behind a VPN, or ``None`` when it can."""
     if "vpn" in m.capabilities:
         return None
     return m.vpn_unsupported or f"{m.id} does not support a VPN"
 
 
 def clashes(m: Any, others: Mapping[str, set[int]]) -> list[tuple[str, str]]:
-    """Return the ports ``m`` would share with another member of the one shared namespace (ADR-074)."""
+    """Return the ports ``m`` would share with another member of the one shared namespace."""
     mine = main_ports(m, shared=True)
     return [("vpn.mode", f"port {p} is also used by {other}, which is on the shared VPN; {m.id} cannot join it: "
                          "use the app's alternate port (vpn_shared.ports) or turn this app's VPN off")
@@ -538,7 +538,7 @@ def problems(m: Any, group: Mapping[str, Any], attached: bool) -> list[tuple[str
     """Return ``(path, message)`` for everything wrong with this app's merged ``vpn`` group.
 
     The tunnel is the shared one, checked by ``shared_problems``; only the namespace rules (no extra
-    networks, none of gluetun's ports) apply to the app itself (D22).
+    networks, none of gluetun's ports) apply to the app itself.
     """
     if (why := unsupported(m)) is not None:
         return [("vpn", why)]
@@ -551,7 +551,7 @@ def problems(m: Any, group: Mapping[str, Any], attached: bool) -> list[tuple[str
     out: list[tuple[str, str]] = []
     if attached:
         out.append(("vpn", "a VPN-routed app cannot join extra networks; remove its network.attach entries"))
-    # a reserved port moves gluetun's listeners instead (ADR-077); 53 and the moved ones stay gluetun's
+    # a reserved port moves gluetun's listeners instead; 53 and the moved ones stay gluetun's
     for port in sorted(main_ports(m, True) & (MOVED_PORTS | {DNS_PORT})):
         out.append(("vpn", f"port {port} is used by the gluetun sidecar; {m.id} cannot be routed through it"))
     return out
@@ -559,7 +559,7 @@ def problems(m: Any, group: Mapping[str, Any], attached: bool) -> list[tuple[str
 
 def unacknowledged_lan_subnets(group: Mapping[str, Any], stored: Mapping[str, Any] | None,
                                cs_cidrs: Sequence[str]) -> list[str]:
-    """Return ``vpn.lan_subnets[<i>]`` for each **newly added** entry that contains a Stackhull subnet (WP-345a).
+    """Return ``vpn.lan_subnets[<i>]`` for each **newly added** entry that contains a StackHull subnet.
 
     ``group`` is the merged (stored + incoming) group and ``stored`` the group saved before this request. A
     broad entry that was already stored never re-asks, so an unrelated save is never blocked; an unparseable
@@ -592,9 +592,9 @@ def unacknowledged_lan_subnets(group: Mapping[str, Any], stored: Mapping[str, An
 
 def warnings(m: Any, group: Mapping[str, Any], gateway: str | None = None,
              cs_cidrs: Sequence[str] = (), gateway6: str | None = None) -> list[str]:  # fmt: skip
-    """Return the non-fatal notes for a merged ``vpn`` group that is enabled (WP-152); never an address.
+    """Return the non-fatal notes for a merged ``vpn`` group that is enabled; never an address.
 
-    ``gateway``/``gateway6`` are the host's default gateways and ``cs_cidrs`` the Stackhull network's subnets: a LAN
+    ``gateway``/``gateway6`` are the host's default gateways and ``cs_cidrs`` the StackHull network's subnets: a LAN
     subnet that contains either one sends that traffic past the tunnel.
     """
     if not is_on(group.get("enabled")):
@@ -620,12 +620,12 @@ def warnings(m: Any, group: Mapping[str, Any], gateway: str | None = None,
         if any(gw is not None and gw.version == net.version and gw in net for gw in gateways):
             out.append(f"vpn.lan_subnets[{i}] contains the host's default gateway: traffic to it skips the VPN")
         if any(c.version == net.version and c.subnet_of(net) for c in cs):  # type: ignore[arg-type]
-            out.append(f"vpn.lan_subnets[{i}] contains the Stackhull network: its apps skip the VPN")
+            out.append(f"vpn.lan_subnets[{i}] contains the StackHull network: its apps skip the VPN")
     return out
 
 
 def shared_problems(group: Mapping[str, Any], have: Callable[[str], bool]) -> list[tuple[str, str]]:
-    """Return ``(path, message)`` for the shared tunnel's group; ``enabled`` is per app, ``mode`` is gone (D22)."""
+    """Return ``(path, message)`` for the shared tunnel's group; ``enabled`` is per app, ``mode`` is gone."""
     if bad := [k for k in ("enabled", "mode", LEGACY_KEY) if k in group]:
         return [(f"vpn.{k}", "is set per app, not on the shared VPN") for k in bad]
     try:
@@ -660,11 +660,11 @@ def tunnel_problems(o: VpnOptions, have: Callable[[str], bool]) -> list[tuple[st
         out.append(("vpn.wireguard_addresses", "is required for WireGuard"))
     elif o.type == "wireguard" and ipv6_only(o):
         # gluetun's health check dials over IPv4: an IPv6-only tunnel never turns healthy, so its redeploy
-        # always fails the gate and rolls back (WP-180)
+        # always fails the gate and rolls back
         out.append(("vpn.wireguard_addresses", IPV6_ONLY))
     elif custom and o.type == "wireguard" and o.endpoint_ip and ipv4_only(o) \
             and ipaddress.ip_address(o.endpoint_ip).version == 6:
-        # an IPv4-only tunnel renders IPv6 off in the sidecar, so it could never reach the endpoint (ADR-075)
+        # an IPv4-only tunnel renders IPv6 off in the sidecar, so it could never reach the endpoint
         out.append(("vpn.wireguard_addresses", "an IPv6 endpoint needs an IPv6 tunnel address"))
     for f in _REQUIRED.get(o.type or "", ()):
         if not have(f):
@@ -692,13 +692,13 @@ def gluetun_env(o: VpnOptions, subnets: Sequence[str], move_listeners: bool = Fa
     Gluetun routes every ``FIREWALL_OUTBOUND_SUBNETS`` entry via its default route's interface and gateway, so a
     subnet that is directly connected on another interface must never be listed: an internal sidecar network's
     IPv6 subnet fails gluetun's start ("no route to host") and its IPv4 one would hijack the connected route.
-    Gluetun's firewall already accepts output to the subnet of every interface it has (WP-154, ADR-079).
+    Gluetun's firewall already accepts output to the subnet of every interface it has.
 
-    ``move_listeners``: an app in the namespace uses a reserved port, so gluetun's own listeners move (ADR-077).
+    ``move_listeners``: an app in the namespace uses a reserved port, so gluetun's own listeners move.
 
-    ``connected``: subnets of the stack networks gluetun joins for its members (D50, WP-288). A stack subnet is never
+    ``connected``: subnets of the stack networks gluetun joins for its members. A stack subnet is never
     listed; an entry equal to one is dropped here and logged once. How gluetun treats added interfaces at start is
-    a VM-gate item (WP-293).
+    a VM-gate item.
     """
     if connected:
         have = {_norm(c) for c in connected}
@@ -731,7 +731,7 @@ def validate(m: Any, incoming: Mapping[str, Any], stored: Mapping[str, Any] | No
              is_set: Callable[[str], bool], attached: bool) -> dict[str, list[str]]:  # fmt: skip
     """Return ``{path: [messages]}`` for a per-app ``PUT`` of the ``vpn`` group (empty when valid).
 
-    A setting of the removed own tunnel is a 422 that points at the shared one (D22). ``is_set`` is kept for
+    A setting of the removed own tunnel is a 422 that points at the shared one. ``is_set`` is kept for
     the callers; an app's own credentials are no longer used.
     """
     errs: dict[str, list[str]] = {}
@@ -745,7 +745,7 @@ def validate(m: Any, incoming: Mapping[str, Any], stored: Mapping[str, Any] | No
 
 
 def merge_app(stored: Mapping[str, Any] | None, incoming: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a per-app group after a validated ``PUT`` (D22): only ``enabled`` and ``lan_subnets`` are taken.
+    """Return a per-app group after a validated ``PUT``: only ``enabled`` and ``lan_subnets`` are taken.
 
     ``mode``, the (empty) tunnel fields and the credential echoes are dropped; ``legacy_own: null`` clears the
     old settings and an unchanged ``legacy_own`` is a no-op. Kept ``lan_subnets`` carry the ``mode: "shared"``

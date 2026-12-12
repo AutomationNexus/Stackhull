@@ -1,4 +1,4 @@
-"""WP-19 part b: ``cs network extra list|add|rm`` and ``cs network attach|detach`` (scripted transport)."""
+"""``cs network extra list|add|rm`` and ``cs network attach|detach`` (scripted transport)."""
 
 from __future__ import annotations
 

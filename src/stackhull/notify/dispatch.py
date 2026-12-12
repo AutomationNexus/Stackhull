@@ -1,4 +1,4 @@
-"""Dispatch: queue, channel routing, dedup, rate limit and retries (ARCH section 17, D10).
+"""Dispatch: queue, channel routing, dedup, rate limit and retries.
 
 ``Dispatcher.sink`` is appended to ``notify.SINKS``. It only enqueues; one worker thread does the
 routing and the sends, so a slow or broken channel never blocks the emitting job. Dedup state,
@@ -98,7 +98,7 @@ class Dispatcher:
         if not self._allow(ch.id):
             result = SendResult(False, "rate_limited")
         else:
-            msg = Message("Stackhull test notification", "This is a test message.", "info", self._panel_url())
+            msg = Message("StackHull test notification", "This is a test message.", "info", self._panel_url())
             result = self._send(ch, msg)
             channels.record_result(self.rt.db, ch.id, now_iso(), result.ok, result.error_class, result.status)
         out = {"ok": result.ok, "error_class": result.error_class, "status": result.status}

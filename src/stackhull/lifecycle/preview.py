@@ -1,4 +1,4 @@
-"""The install and remove previews' sections (WP-34a1). Read-only: nothing here writes."""
+"""The install and remove previews' sections. Read-only: nothing here writes."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def _conflict_row(c: Conflict, allocator: PortAllocator, resolution: str,
                   move_to: int | None = None) -> dict[str, Any]:
     """One conflict as the dialog shows it: the port, who holds it, the hint and how the install resolves it.
 
-    ``resolution`` is ``moved`` (a first install's lan web port gets the next free one, D48; ``move_to`` says
+    ``resolution`` is ``moved`` (a first install's lan web port gets the next free one; ``move_to`` says
     where) or ``blocked`` (the install fails at the allocation step; ``next_free`` is the suggestion it gives).
     """
     b = c.bind
@@ -65,10 +65,10 @@ def _conflict_row(c: Conflict, allocator: PortAllocator, resolution: str,
 def port_conflicts(rt: Any, m: Any, options: Any, exposure: str, *,
                    allocator: PortAllocator | None = None, snapshot: Snapshot | None = None
                    ) -> list[dict[str, Any]]:  # fmt: skip
-    """Return the host-port clashes this install would meet, each with what holds the port (WP-2, D48).
+    """Return the host-port clashes this install would meet, each with what holds the port.
 
     Read-only, and nothing here blocks: the dialog shows the lines and the install itself decides. A lan web
-    port a taken port would dead-end (WP-276) is pre-moved through the same ``auto_default_ports`` the install
+    port a taken port would dead-end is pre-moved through the same ``auto_default_ports`` the install
     uses, so it reads ``moved`` with the port it picks; every other clash reads ``blocked`` with the words of
     the allocation error and the next free port it suggests. A stack's preview passes one ``allocator`` /
     ``snapshot`` so a whole batch costs one Docker probe. Clashes between two apps of the same batch are not
@@ -108,21 +108,21 @@ def install_sections(rt: Any, m: Any) -> dict[str, Any]:
     """Return the Requires, Will connect to, Storage, Exposure and Auth sections.
 
     ``exposure`` also says whether the app needs a domain, whether its mode is a LAN port with no login, and whether
-    it has a login of its own (WP-262): the dialog warns when LAN is picked for one that has none. ``lan_risks`` are
+    it has a login of its own: the dialog warns when LAN is picked for one that has none. ``lan_risks`` are
     the risks of ``mode`` (with the auth mode shown below) and ``risk_messages`` the sentence of each of those, so the
-    CLI shows the words of the placement in force (WP-323a: an internal landing's closed ports are never in the LAN
+    CLI shows the words of the placement in force (an internal landing's closed ports are never in the LAN
     map); ``lan_risk_messages`` the sentence of each risk the app has on a LAN port, so the dialog can warn when LAN is
-    picked (WP-261c); ``domain_risk_messages`` are the sentences it has on a domain once it runs on its own login
-    (WP-261g). The install needs the app in ``acknowledge`` for a risky placement. ``install_note`` (WP-271) is the
+    picked; ``domain_risk_messages`` are the sentences it has on a domain once it runs on its own login..
+    The install needs the app in ``acknowledge`` for a risky placement. ``install_note`` is the
     manifest's one advisory line: what an install costs (Immich's RAM), shown in the dialog and the stack checklist
     and never a gate.
     """
     installed = set(records.installed_apps(rt.db))
     app = records.get_app(rt.db, m.id)
-    exposure = app.exposure if app else alloc.exposure_of(rt, m)  # the LAN fallback with no domain (WP-262)
-    # WP-323a: the binds an internal landing would stop publishing; what makes ``internal_ports_closed`` a risk
+    exposure = app.exposure if app else alloc.exposure_of(rt, m)  # the LAN fallback with no domain
+    # the binds an internal landing would stop publishing; what makes ``internal_ports_closed`` a risk
     publishes = exposure_default.internal_ports(m, app.options if app else {}, rt.settings, exposure)
-    # a login-policy app's new install renders SSO first (WP-261i): the dialog says where it really lands
+    # a login-policy app's new install renders SSO first: the dialog says where it really lands
     auth_mode = m.effective_auth_mode(app.auth_mode) if app else getattr(m, "install_auth_mode", m.auth.default)
     clash = group_conflict(rt, m.id)
     return {
@@ -142,8 +142,8 @@ def install_sections(rt: Any, m: Any) -> dict[str, Any]:
         "auth": {"mode": auth_mode, "allowed": list(m.auth_allowed),
                  "bypass_paths": list(m.auth.bypass_paths),
                  "login_policy": m.staged_signin, "creates_admin": m.creates_admin},  # fmt: skip
-        "install_note": m.install_note,  # WP-271: the manifest's advisory line, never a gate
-        # WP-2: the host ports this install would clash over, and what the install does about each (D48)
+        "install_note": m.install_note,  # the manifest's advisory line, never a gate
+        # the host ports this install would clash over, and what the install does about each
         "port_conflicts": port_conflicts(rt, m, app.options if app else {}, exposure),
     }
 

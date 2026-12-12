@@ -1,6 +1,6 @@
 # Development
 
-Developer notes for Stackhull. User documentation is in `docs/` (start with
+Developer notes for StackHull. User documentation is in `docs/` (start with
 `docs/install.md`); this page is for working on the code.
 
 ## Orientation

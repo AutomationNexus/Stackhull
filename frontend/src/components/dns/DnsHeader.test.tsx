@@ -1,4 +1,4 @@
-/* WP-337(d): the DNS header: mode, last run, token state and Run now; Auto asks before it starts writing. */
+/* the DNS header: mode, last run, token state and Run now; Auto asks before it starts writing. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'

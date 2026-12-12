@@ -1,4 +1,4 @@
-"""WP-199: the ``/api/dns`` router: admin session everywhere, re-auth on writes to the zone, no token out."""
+"""The ``/api/dns`` router: admin session everywhere, re-auth on writes to the zone, no token out."""
 
 from __future__ import annotations
 
@@ -105,14 +105,14 @@ def test_plan_last_and_fresh_write_nothing(api, zone):
     assert last["fresh"] is False and last["at"] and len(last["items"]) == 2 and zone.writes() == []
     api.rt.store.update("dns", {"mode": "off"}, actor="operator")
     calls = len(zone.calls)
-    r = c.get(f"{P}/plan", params={"fresh": "true"})  # WP-214: off means no Cloudflare call, not even a GET
+    r = c.get(f"{P}/plan", params={"fresh": "true"})  # off means no Cloudflare call, not even a GET
     assert (r.status_code, r.json()["code"]) == (409, "dns_off") and "review" in r.json()["message"]
     assert len(zone.calls) == calls
     assert c.get(f"{P}/plan").status_code == 200  # the last plan still reads (no Cloudflare call)
 
 
 def test_off_mode_makes_no_cloudflare_call_from_verify_fresh_plan_or_import(api, zone):
-    """WP-214: verify, a fresh plan and the import refuse 409 dns_off before any Cloudflare request."""
+    """Verify, a fresh plan and the import refuse 409 dns_off before any Cloudflare request."""
     api.rt.store.update("dns", {"mode": "off"}, actor="operator")
     c = api.client()
     for method, path, params in (("GET", "/token/verify", None), ("GET", "/plan", {"fresh": "true"}),
@@ -171,7 +171,7 @@ def test_manual_crud_and_field_errors(api):
     r = c.post(f"{P}/manual", json={"name": "_sip._tcp", "kind": "srv", "value": "5 5060 sip.example.com"})
     assert r.status_code == 422 and r.json()["detail"]["errors"][0]["loc"] == ["body", "priority"]
     r = c.post(f"{P}/manual", json={"name": "nas", "kind": "host", "v4_mode": "nat"})
-    assert r.status_code == 409 and r.json()["code"] == "conflict"  # the clash (WP-205 R7)
+    assert r.status_code == 409 and r.json()["code"] == "conflict"  # the clash
     assert r.json()["detail"]["field"] == "name"
     assert c.post(f"{P}/manual", json={"name": "x", "kind": "txt", "value": "v", "extra": 1}).status_code == 422
     assert c.put(f"{P}/manual/999", json={"enabled": True}).status_code == 404
@@ -232,7 +232,7 @@ def test_token_verify_answers_booleans_only(api, zone):
 
 
 def test_manual_rows_and_import_need_a_recent_reauth(api, zone, monkeypatch):
-    # WP-205 S2: a manual row or an accepted suggestion becomes a public record on the next run
+    # a manual row or an accepted suggestion becomes a public record on the next run
     row = store.add_manual(api.rt.db, name="nas", kind="host", v6_suffix="::10")
     b = aged(api, monkeypatch)
     calls = [
@@ -253,7 +253,7 @@ def test_manual_rows_and_import_need_a_recent_reauth(api, zone, monkeypatch):
 
 
 def test_a_dns_settings_change_needs_a_recent_reauth(api, monkeypatch):
-    # WP-205 S1: mode, write cap, TLSA, MTA-STS and the report address all reach the public zone
+    # mode, write cap, TLSA, MTA-STS and the report address all reach the public zone
     b = aged(api, monkeypatch)
     for patch in ({"mode": "auto"}, {"write_cap": 5}, {"report_address": "postmaster@example.com"}):
         r = b.request("PUT", "/api/settings/dns", json=patch)
@@ -267,7 +267,7 @@ def test_a_dns_settings_change_needs_a_recent_reauth(api, monkeypatch):
 
 
 def test_an_edge_domain_change_needs_a_recent_reauth_and_nothing_else_in_edge_does(api, monkeypatch):
-    # WP-205 S1 scope: edge.domain names the zone every DNS run writes; the other edge fields keep their rules
+    # Scope: edge.domain names the zone every DNS run writes; the other edge fields keep their rules
     b = aged(api, monkeypatch)
     was = api.rt.store.get("edge").domain
     r = b.request("PUT", "/api/settings/edge", json={"domain": "other.example.com"})
@@ -298,7 +298,7 @@ def first_run(state_dir, cheap_hash):
 
 
 def test_the_first_run_wizard_sets_the_domain_without_a_reauth_and_after_it_one_is_needed(first_run, monkeypatch):
-    """WP-214: while the setup's domain step is open (never chosen) the wizard sets it without re-auth."""
+    """While the setup's domain step is open (never chosen) the wizard sets it without re-auth."""
     api = first_run
     b = aged(api, monkeypatch)  # past the re-auth window
     assert b.get("/api/system/setup").json()["domain"] is False
@@ -318,7 +318,7 @@ def test_a_skipped_domain_step_counts_as_done_so_setting_a_domain_later_needs_a_
 
 
 def test_a_stale_session_cannot_reopen_the_domain_step_to_set_a_domain_without_a_reauth(first_run, monkeypatch):
-    """WP-214 review B1: un-skipping after setup needs a re-auth, and a reopened step is still not first run."""
+    """Un-skipping after setup needs a re-auth, and a reopened step is still not first run."""
     api = first_run
     api.rt.store.update("edge", {"domain_skipped": True}, actor="operator")  # the wizard skipped the domain
     b = aged(api, monkeypatch)  # a stale session

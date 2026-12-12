@@ -1,4 +1,4 @@
-/* WP-337(d): the switch rules (D30): the data-loss text, the parked states and which side a finalize deletes. */
+/* the switch rules: the data-loss text, the parked states and which side a finalize deletes. */
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'
 import { DATA_LOSS, PENDING, parkedSide } from './switchRules'

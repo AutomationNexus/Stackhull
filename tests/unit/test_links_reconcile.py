@@ -1,4 +1,4 @@
-"""WP-21a: the reconciler (desired rows, status mapping, retries, restarts, locks, triggers)."""
+"""The reconciler (desired rows, status mapping, retries, restarts, locks, triggers)."""
 
 from __future__ import annotations
 
@@ -236,7 +236,7 @@ def test_an_unhealthy_consumer_is_an_error_without_a_link_hook_call(rt, monkeypa
 
 
 def test_a_consumer_probe_is_retried_until_it_passes_and_the_hook_runs_once(rt, monkeypatch, fake_config_wait):
-    # WP-38b: a hook just restarted the consumer (jackett), so the first probes get ConnectionRefused
+    # a hook just restarted the consumer (jackett), so the first probes get ConnectionRefused
     from stackhull.lifecycle.health import ProbeResult
 
     probes = []
@@ -784,7 +784,7 @@ def test_test_link_without_a_probe_reports_that_nothing_was_checked(rt, monkeypa
     assert out["checked"] is False and out["message"] == reconcile.NOT_CHECKABLE
 
 
-# --- WP-82: a link that failed on an unhealthy app heals when that app passes a health gate ------------------
+# --- a link that failed on an unhealthy app heals when that app passes a health gate ------------------
 
 
 def _sync_jobs(rt):
@@ -826,7 +826,7 @@ def test_a_passed_health_gate_leaves_other_link_errors_to_the_nightly_sync(rt, m
     assert _sync_jobs(rt) == []
 
 
-# --- WP-83: ticking or clearing a checklist item queues the app's link sync ---------------------------------
+# --- ticking or clearing a checklist item queues the app's link sync ---------------------------------
 
 
 def test_a_checklist_change_queues_one_sync_of_the_consumers_links_and_dedups(rt):
@@ -842,7 +842,7 @@ def test_a_checklist_change_queues_one_sync_of_the_consumers_links_and_dedups(rt
     assert reconcile.on_checklist_changed(rt, "linkapi") is None  # no auto link left to follow the tick
 
 
-# --- WP-109: a changed edge.domain queues one sync of every link ------------------------------------------------
+# --- a changed edge.domain queues one sync of every link ------------------------------------------------
 
 
 def test_a_domain_change_queues_one_full_sync_and_a_queued_full_sync_covers_it(rt):
@@ -863,7 +863,7 @@ def test_a_domain_change_queues_one_full_sync_and_a_queued_full_sync_covers_it(r
     assert reconcile.on_domain_changed(rt) is None  # no auto link left
 
 
-# -- WP-116: a consumer on a v1-line image ------------------------------------------------------------------------
+# -- a consumer on a v1-line image ------------------------------------------------------------------------
 
 
 def test_a_v1_line_consumer_defers_its_links_until_it_is_off_the_image(rt, monkeypatch, restarts):
@@ -928,7 +928,7 @@ def _cycling(monkeypatch, log):
 
 
 def test_a_consumer_its_hook_cycled_is_probed_again_before_the_sync_moves_on(rt, monkeypatch, restarts):
-    # WP-135: the hook's start returns at once, so bazarr was still starting when migration step 11 probed it
+    # the hook's start returns at once, so bazarr was still starting when migration step 11 probed it
     from stackhull.lifecycle.health import ProbeResult
 
     probes, calls = [], []
@@ -958,7 +958,7 @@ def test_a_consumer_that_does_not_come_back_after_its_hook_cycled_it_marks_the_l
     assert len(after) > 1 and restarts == []  # retried for the bound (fake clock), never restarted on top
 
 
-def test_a_pending_shared_vpn_joiner_is_not_restarted_by_a_sync(rt, monkeypatch, restarts):  # REV-614 #8
+def test_a_pending_shared_vpn_joiner_is_not_restarted_by_a_sync(rt, monkeypatch, restarts):
     joining = {"linkfile"}
     monkeypatch.setattr(reconcile, "pending_join", lambda r, app_id: app_id in joining)
     ctx = LinkCtx(rt)
@@ -969,7 +969,7 @@ def test_a_pending_shared_vpn_joiner_is_not_restarted_by_a_sync(rt, monkeypatch,
     row = link_of(rt, "linkfile")
     assert (row["status"], row["last_error"], row["last_sync"], row["fail_count"]) == (
         "pending", reconcile.JOIN_DEFERRED, None, 0)
-    assert not reconcile.is_deferred(row)  # not the v1-image deferral (WP-116)
+    assert not reconcile.is_deferred(row)  # not the v1-image deferral
 
 
 def test_a_join_deferred_link_stays_pending_until_the_joiner_joined_then_syncs(rt, monkeypatch, restarts):

@@ -1,6 +1,6 @@
-"""WP-31, D22: the gluetun render (ARCH section 18); VPN-off output stays byte-identical.
+"""The gluetun render; VPN-off output stays byte-identical.
 
-The per-app "own" sidecar is gone (D22): a VPN app is a member of the shared tunnel ``cs-vpn-gluetun``,
+The per-app "own" sidecar is gone: a VPN app is a member of the shared tunnel ``cs-vpn-gluetun``,
 so every tunnel property here is checked on ``render_shared_vpn`` and every app property on the member.
 """
 
@@ -37,7 +37,7 @@ WG = {
 OVPN = {"enabled": True, "provider": "example-provider", "type": "openvpn", "server_countries": ["Norway", "Sweden"]}
 ALL_SECRETS = frozenset({"wireguard_private_key", "wireguard_preshared_key", "openvpn_user", "openvpn_password"})
 OFF = ("qbittorrent", "prowlarr")
-ON = {"enabled": True}  # an app's whole VPN group (D22)
+ON = {"enabled": True}  # an app's whole VPN group
 WG_TUNNEL = {k: v for k, v in WG.items() if k != "enabled"}
 OVPN_TUNNEL = {k: v for k, v in OVPN.items() if k != "enabled"}
 SECRET_VALUE = "synthetic"
@@ -107,9 +107,9 @@ def test_a_disabled_or_absent_vpn_group_renders_no_gluetun(app_id):
 
 
 @pytest.mark.parametrize("group", [ON, WG, OVPN, {**WG, "mode": "own"}])
-def test_an_app_with_its_vpn_on_never_renders_a_gluetun_of_its_own(group):  # D22
+def test_an_app_with_its_vpn_on_never_renders_a_gluetun_of_its_own(group):
     svcs = services(render("qbittorrent", group))
-    # WP-267: the exporter sidecar stays beside the app; the app itself keeps nothing of its own tunnel
+    # the exporter sidecar stays beside the app; the app itself keeps nothing of its own tunnel
     assert set(svcs) == {"qbittorrent", "qbittorrent-exporter"}
     app = svcs["qbittorrent"]
     assert app["network_mode"] == f"container:{vpn.SHARED_CONTAINER}"
@@ -124,7 +124,7 @@ def test_alias_and_ports_move_to_the_shared_gluetun():
     assert g["networks"]["stackhull"]["aliases"] == ["qbittorrent"]
     ports = {(p["target"], p["protocol"]) for p in g["ports"]}
     assert (8080, "tcp") in ports  # lan exposure publishes the web port too
-    assert not {(42069, "tcp"), (42069, "udp")} & ports  # the p2p port stays off the host (WP-323b)
+    assert not {(42069, "tcp"), (42069, "udp")} & ports  # the p2p port stays off the host
     assert g["container_name"] == vpn.SHARED_CONTAINER
     assert g["labels"]["io.stackhull.service"] == vpn.SHARED_SERVICE
     assert g["labels"]["io.stackhull.app"] == vpn.SHARED_ID
@@ -148,7 +148,7 @@ def test_the_control_server_is_on_loopback_and_the_proxies_are_off():
     env = gluetun(tunnel())["environment"]
     assert env["HTTP_CONTROL_SERVER_ADDRESS"] == "127.0.0.1:8000"
     assert env["HTTPPROXY"] == "off" and env["SHADOWSOCKS"] == "off"
-    # gluetun's own DNS: Docker's 127.0.0.11 as the namespace resolver leaks with the tunnel down (ADR-046)
+    # gluetun's own DNS: Docker's 127.0.0.11 as the namespace resolver leaks with the tunnel down
     assert env["DNS_SERVER"] == "on" and "DNS_ADDRESS" not in env
     assert env["VPN_SERVICE_PROVIDER"] == "mullvad" and env["VPN_TYPE"] == "wireguard"
     assert env["SERVER_COUNTRIES"] == "Sweden" and env["WIREGUARD_ADDRESSES"] == "10.64.0.2/32"
@@ -206,7 +206,7 @@ def test_a_port_collision_with_gluetun_moves_its_listeners(port, tmp_path):
     (tmp_path / "app.yml").write_text(text, encoding="utf-8")
     m = load_manifest(tmp_path / "app.yml")
     env = gluetun(tunnel(OVPN_TUNNEL, [member("prowlarr", "internal", manifest=m)]))["environment"]
-    assert {k: env[k] for k in MOVED_LISTENERS} == MOVED_LISTENERS  # ADR-077: gluetun moves, the app keeps its port
+    assert {k: env[k] for k in MOVED_LISTENERS} == MOVED_LISTENERS  # gluetun moves, the app keeps its port
     plain = gluetun(tunnel(OVPN_TUNNEL, [member("prowlarr", "internal")]))["environment"]
     assert all(plain.get(k) != v for k, v in MOVED_LISTENERS.items())  # without the clash they stay put
 
@@ -235,4 +235,4 @@ def test_two_apps_share_one_gluetun():
 def test_the_shared_gluetun_has_a_pids_limit_and_keeps_its_caps_for_now():
     g = gluetun(tunnel())
     assert g["pids_limit"] == vpn.GLUETUN_PIDS_LIMIT == 512
-    assert "cap_drop" not in g and "security_opt" not in g  # WP-325b (the gluetun cap set) waits for the gate VM
+    assert "cap_drop" not in g and "security_opt" not in g  # the gluetun cap set waits for a real host

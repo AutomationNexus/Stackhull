@@ -1,4 +1,4 @@
-"""WP-91: doctor ``vpn.ipv6`` finds a tunnel that has an IPv6 address but drops IPv6 (RISKS R68)."""
+"""Doctor ``vpn.ipv6`` finds a tunnel that has an IPv6 address but drops IPv6."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def test_a_tunnel_down_on_both_families_is_left_to_the_tunnel_checks(rt):
     assert check(rt) is None
 
 
-def test_an_old_own_gluetun_is_never_probed(rt):  # D22: only the shared tunnel is checked
+def test_an_old_own_gluetun_is_never_probed(rt):  # only the shared tunnel is checked
     app(rt, "a", {**DUAL, "enabled": True})
     rt.docker.add_container("cs-a-gluetun", project="cs-a", service="a-gluetun")
     script(rt, v4=True, v6=False)
@@ -102,7 +102,7 @@ def test_no_vpn_app_means_no_check_and_it_runs_in_doctor_only(rt):
     assert checks._REGISTRY["vpn.ipv6"].phases == {"doctor"}
 
 
-# WP-93: the hint gives a fix the VPN settings accept. An IPv6 endpoint needs an IPv6 tunnel address (ADR-075).
+# the hint gives a fix the VPN settings accept. An IPv6 endpoint needs an IPv6 tunnel address.
 REDEPLOY = "save it under Settings → Shared VPN, then redeploy it there; API: PUT /api/vpn, then POST /api/vpn/redeploy"
 V6_IP = {**DUAL, "endpoint_ip": "2001:db8:1::1", "endpoint_port": 51820}
 V6_HOST = {**V6_IP, "endpoint_host": "vpn.example.com", "endpoint_family": "ipv6"}
@@ -154,26 +154,26 @@ def run_with(rt, tunnel, addresses):
     shared(rt, tunnel, env=env)
 
 
-def test_pending_ipv6_settings_on_a_running_ipv4_only_tunnel_are_skipped(rt):  # WP-185
+def test_pending_ipv6_settings_on_a_running_ipv4_only_tunnel_are_skipped(rt):
     run_with(rt, DUAL, "10.64.0.2/32")
     got = check(rt)
     assert (got.status, got.data) == ("ok", {"skipped": True}), got
     assert probes(rt) == []
 
 
-def test_a_running_ipv6_tunnel_is_probed_though_the_saved_settings_are_ipv4_only(rt):  # WP-185
+def test_a_running_ipv6_tunnel_is_probed_though_the_saved_settings_are_ipv4_only(rt):
     run_with(rt, V4_ONLY, "10.64.0.2/32,2001:db8:64::2/128")
     script(rt, v4=True, v6=False)
     got = check(rt)
     assert (got.status, got.data["drop_v6"]) == ("warn", [vpn.SHARED_CONTAINER]), got
 
 
-def test_an_unreadable_running_env_falls_back_to_the_saved_settings(rt):  # WP-185
+def test_an_unreadable_running_env_falls_back_to_the_saved_settings(rt):
     run_with(rt, DUAL, None)
     script(rt, v4=True, v6=True)
     assert check(rt).data["tunnels"] == 1
 
 
-def test_an_unreadable_running_env_with_ipv4_only_saved_settings_is_skipped(rt):  # WP-185
+def test_an_unreadable_running_env_with_ipv4_only_saved_settings_is_skipped(rt):
     run_with(rt, V4_ONLY, None)
     assert check(rt).data == {"skipped": True}

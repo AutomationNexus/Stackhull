@@ -1,4 +1,4 @@
-"""WP-22a: the 2026-10-01 incident (R10) - an unchanged compose file left consumers on the old certificate."""
+"""The 2026-10-01 incident - an unchanged compose file left consumers on the old certificate."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-"""WP-50: an IPv4-only tunnel switches IPv6 off in gluetun, rendered and asserted (ADR-064).
+"""An IPv4-only tunnel switches IPv6 off in gluetun, rendered and asserted.
 
-The shared tunnel is the only VPN (D22): the sysctl is on ``cs-vpn-gluetun``, decided by its settings.
+The shared tunnel is the only VPN: the sysctl is on ``cs-vpn-gluetun``, decided by its settings.
 """
 
 from __future__ import annotations

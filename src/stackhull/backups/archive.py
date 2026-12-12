@@ -1,4 +1,4 @@
-"""The archiver (ARCH section 16): one directory to a gzip tar, shared with WP-25 and WP-40.
+"""The archiver: one directory to a gzip tar, shared by several callers.
 
 Symlinks are stored and never followed, also on the read side: on Linux every file is opened
 ``O_NOFOLLOW`` through dir fds opened the same way, and must still be the inode the walk saw (else it
@@ -8,7 +8,7 @@ are copied with the online backup API while the app runs (on Linux checked again
 the same dir fds; a database that fails that check is archived with the app stopped instead), or
 archived while the app is stopped.
 Every archive goes through the ``_open_sink``/``_open_source`` seam: ``encrypt`` is explicit, so
-backup sets can follow ``backups.encrypt`` while update snapshots pass ``False`` (ADR-014).
+backup sets can follow ``backups.encrypt`` while update snapshots pass ``False``.
 """
 
 from __future__ import annotations
@@ -38,12 +38,13 @@ from urllib.parse import quote
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from stackhull.core import naming
 from stackhull.core.mountinfo import MountTable, find_mount, parse_mountinfo, read_table
 
 CHUNK = 1 << 20  # 1 MiB of plaintext per encrypted chunk
-MAGIC = b"CSBK1\n"
+MAGIC = naming.BACKUP_MAGIC
 SQLITE_HEADER = b"SQLite format 3\x00"
-SIDE_SUFFIXES = ("-wal", "-shm", "-journal")
+SIDE_SUFFIXES = naming.DB_SIDE
 REMOTE_FS = ("nfs", "nfs4", "cifs", "smb3", "smbfs", "fuse", "fuseblk")
 Stop = Callable[[], AbstractContextManager[None]]
 # The read side never follows a link where the OS can promise it (Linux); elsewhere it opens by path.
@@ -290,7 +291,7 @@ def _mountinfo_text(path: str = "/proc/self/mountinfo") -> str | None:
 def on_remote_fs(path: Path, mountinfo: str | None = None) -> bool:
     """Return whether ``path`` lies on NFS, CIFS or FUSE (file locks are unreliable there).
 
-    Parsing and the path-boundary match live in ``core.mountinfo`` (WP-64); the remote-type policy
+    Parsing and the path-boundary match live in ``core.mountinfo``; the remote-type policy
     stays here because it is this caller's contract.
     """
     if mountinfo is None:
@@ -364,7 +365,7 @@ def _walk(src: Path, excludes: Sequence[str], skip_roots: Sequence[Path], glob_b
           ) -> tuple[list[_Entry], list[str], int]:  # fmt: skip
     """Return the entries to archive (dirs before their content), skipped mounts and a skip count.
 
-    ``glob_base`` is ``src``'s path below the root the globs are written against (WP-129: the v1 snapshot
+    ``glob_base`` is ``src``'s path below the root the globs are written against (the v1 snapshot
     archives ``<App>/library`` with globs relative to ``<App>``); ``""`` means ``src`` is that root.
     """
     rx = [glob_re(g) for g in excludes]
@@ -496,7 +497,7 @@ def _guard_side_files(db_path: str, log: Callable[[str], None], dir_fd: int | No
 
 # The Linux online copy runs in a fresh interpreter (``-I``, stdlib only) that holds no fd but the
 # pinned dir's, so every regular file it has open while the source is open is one SQLite opened for
-# this copy (WP-106 N-5, N-6). argv: dir fd, name, stage dest, URI, dev, ino. Prints one JSON line.
+# this copy. argv: dir fd, name, stage dest, URI, dev, ino. Prints one JSON line.
 _CHILD = r"""
 import json, os, sqlite3, stat, sys
 

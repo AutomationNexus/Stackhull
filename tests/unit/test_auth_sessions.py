@@ -1,4 +1,4 @@
-"""WP-12: server-side sessions - expiry, throttled touch, revocation, storage."""
+"""Server-side sessions - expiry, throttled touch, revocation, storage."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def test_raw_session_id_is_never_stored(store):
 
 
 def _age(store, raw, *, created_days, expires_days):
-    """Rewrite a session row as one stored before the WP-103 caps: old ``created_at``, far ``expires_at``."""
+    """Rewrite a session row as one stored before the session caps: old ``created_at``, far ``expires_at``."""
     now = auth.utcnow()
     with store.db.transaction() as conn:
         conn.execute("UPDATE sessions SET created_at=?, expires_at=?, last_seen=? WHERE id_hash=?",
@@ -113,7 +113,7 @@ def test_a_session_older_than_the_ttl_cap_is_refused_whatever_its_expires_at(sto
     freeze(monkeypatch)
     raw, sso = store.create_pair(ttl=TTL, sso=True, ip=None, ua=None)
     for r in (raw, sso):
-        _age(store, r, created_days=91, expires_days=365)  # WP-42 D-4: a pre-cap row, a year left on it
+        _age(store, r, created_days=91, expires_days=365)  # a pre-cap row, a year left on it
     assert store.validate(raw, "admin", IDLE) is None and store.validate(sso, "sso", IDLE) is None
     assert store.validate(raw, "admin", IDLE, ttl=365 * 86400) is None  # a value above the cap is clamped
     fresh, _ = store.create_pair(ttl=TTL, sso=False, ip=None, ua=None)

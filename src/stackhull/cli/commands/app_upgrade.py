@@ -1,4 +1,4 @@
-"""``cs app upgrade <app>``: the manual, one-way generation upgrade of any app with a shipped provider (WP-233c).
+"""``cs app upgrade <app>``: the manual, one-way generation upgrade of any app with a shipped provider.
 
 Without a flag it prints the cheap state (the generation, the offered hop, the newest run and its rollback window).
 ``--dry-run`` runs the full preflight. The upgrade (``--confirm``) and the rollback (``--rollback``) need the typed

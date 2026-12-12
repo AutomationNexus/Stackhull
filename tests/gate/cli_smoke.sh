@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# The CLI smoke (WP-55): run as root on the sandbox VM after a fresh install, one section per WP part.
+# The CLI smoke: run as root on the test VM after a fresh install, one section per part.
 # Every row prints one `PASS <row> <check>` or `FAIL <row> <check>: <reason>` line; the script exits
 # non-zero when any row fails. A section starts no prelude of its own: use `verdict`, `wait_job`,
 # `job_status`, `job_total` and `app_state` below.
 #
-#   lifecycle  (WP-55a)  cs stop / cs start / cs redeploy reach a succeeded job and the expected
+#   lifecycle  cs stop / cs start / cs redeploy reach a succeeded job and the expected
 #                        `cs status` state; `cs stop` off a terminal without --yes is refused and
 #                        adds no job row to cs.db
-#   custom     (WP-55b)  add / preview / edit / rm a harmless fixture definition (busybox, internal
+#   custom  add / preview / edit / rm a harmless fixture definition (busybox, internal
 #                        exposure: no port, no mount, no secret; never installed); an unacknowledged
 #                        guardrail and an unprompted rm are refused; no row adds a job
-#   notify     (WP-55c)  add / edit --disable, --enable / test / rm a fixture ntfy channel
+#   notify  add / edit --disable, --enable / test / rm a fixture ntfy channel
 #                        (cs-smoke-ntfy, server https://127.0.0.1:9: the send fails and never leaves
 #                        the host); the dummy topic is piped on stdin and appears in no output
-#   credentials (WP-55c) list / reveal / rotate / reharvest on --cred-app; reveal adds exactly one
+#   credentials list / reveal / rotate / reharvest on --cred-app; reveal adds exactly one
 #                        secret.reveal row; values are captured and compared by sha256, never printed;
 #                        set without --yes off a terminal is refused and adds no secret.set row
-#   cert       (WP-62b)  add / status / assignments / assign / rm round-trip; the unprompted rm and
+#   cert  add / status / assignments / assign / rm round-trip; the unprompted rm and
 #                        an empty stdin token are refused
 #
 # Usage:
@@ -267,7 +267,7 @@ section_lifecycle() { # WP-55a: the three verbs and the refused stop
 }
 
 section_cert() { # WP-62b: add / status / assignments / assign / rm; the unprompted rm is refused
-    local name="smoke-wp62b" status why listed
+    local name="smoke-cert" status why listed
 
     _cert_status() { # <name>: its status from `cs cert status --json`, or nothing
         "$CS" cert status --json 2>/dev/null | "$PY3" -I -c '
@@ -344,7 +344,7 @@ if any(r.get("app") == sys.argv[1] and r.get("cert") == "default" for r in rows)
 }
 
 section_custom() { # WP-55b: add / preview / edit / rm a fixture definition; refusals send nothing
-    local slug="smoke-wp55b" id="custom-smoke-wp55b" guard="custom-smoke-wp55b-guard"
+    local slug="smoke-custom" id="custom-smoke-custom" guard="custom-smoke-custom-guard"
     local dir def edited guarded out why before
     dir="$(mktemp -d)"
     def="$dir/def.yml"
@@ -444,7 +444,7 @@ except ValueError:
 section_notify() { # WP-55c: a fixture ntfy channel round trip; the dummy topic never appears in any output
     local id="cs-smoke-ntfy" topic out shown why rc state
     # A closed loopback port: the test send fails fast and never leaves the host.
-    topic="smoke-wp55c-topic-$$-$RANDOM"
+    topic="smoke-notify-topic-$$-$RANDOM"
 
     _notify_cleanup() { # only ever the fixture channel (a literal: the EXIT trap may run outside this function)
         "$CS" notify channels rm cs-smoke-ntfy --yes >/dev/null 2>&1 || true
@@ -606,7 +606,7 @@ except ValueError:
     # 5. set --current off a terminal without --yes: refused, and no secret.set row.
     why=""
     before="$(_activity_count secret.set)"
-    if printf 'smoke-wp55c-not-a-secret\n' | "$CS" credentials set "$CRED_APP" "$ROTATE_SECRET" --current \
+    if printf 'smoke-not-a-secret\n' | "$CS" credentials set "$CRED_APP" "$ROTATE_SECRET" --current \
         >/dev/null 2>&1; then
         why="it exited 0; it must refuse without --yes"
     elif [ "$before" = "?" ] || [ "$(_activity_count secret.set)" != "$before" ]; then

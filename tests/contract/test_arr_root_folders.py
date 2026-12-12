@@ -1,4 +1,4 @@
-"""WP-83 part A: a fresh Radarr/Sonarr gets its ``media/<library>`` root folder (ADR-076); an arr with one is left alone."""
+"""A fresh Radarr/Sonarr gets its ``media/<library>`` root folder; an arr with one is left alone."""
 
 from __future__ import annotations
 

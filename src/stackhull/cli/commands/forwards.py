@@ -1,4 +1,4 @@
-"""``cs forwards``: list the port-forward notices and confirm them by hand (WP-193, ADR-082)."""
+"""``cs forwards``: list the port-forward notices and confirm them by hand."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def forwards(client: LocalClient, a: Any) -> int:
 
 def register(sub: argparse._SubParsersAction) -> None:
     """Add the ``cs forwards`` parser and its actions."""
-    s = sub.add_parser("forwards", help="port forwards Stackhull cannot confirm on its own")
+    s = sub.add_parser("forwards", help="port forwards StackHull cannot confirm on its own")
     act = s.add_subparsers(dest="action", required=True)
     lst = act.add_parser("list", help="every forward with its state and reason")
     lst.add_argument("--json", action="store_true")

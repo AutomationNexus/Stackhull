@@ -1,6 +1,6 @@
 import { expect, openApp, test } from './fixtures'
 
-const vmMode = !!process.env.CS_E2E_BASE_URL // WP-38: a real qBittorrent logs no heartbeat and may stay quiet
+const vmMode = !!process.env.CS_E2E_BASE_URL // a real qBittorrent logs no heartbeat and may stay quiet
 
 test('qbittorrent logs stream; leaving the tab stops the stream', async ({ page }) => {
   let streams = 0
@@ -31,7 +31,7 @@ test('@fake-only the seeded password is redacted in the log', async ({ page }) =
   await expect(log).toContainText('****')
 })
 
-// WP-329: the one pane — ANSI colour, search with a count, follow via Jump to latest, and a real download
+// the one pane — ANSI colour, search with a count, follow via Jump to latest, and a real download
 // through the daemon's CSP (Playwright sees the browser accept it; a data: or fetch path would not).
 test('@fake-only log pane: ANSI colour, search, follow and download', async ({ page }) => {
   await openApp(page, 'qbittorrent', 'Logs')
@@ -60,7 +60,7 @@ test('@fake-only log pane: ANSI colour, search, follow and download', async ({ p
   expect(download.suggestedFilename()).toMatch(/^qbittorrent-.+-\d{8}T\d{6}Z\.log$/)
 })
 
-// WP-340b: the /logs page. The seeded daemon fakes its journal (tests/e2e/server.py fake_journal): six fixed lines,
+// the /logs page. The seeded daemon fakes its journal (tests/e2e/server.py fake_journal): six fixed lines,
 // the oldest two hours back, priorities 6/4/3, and one holding qbittorrent's password. Redaction, `since` and
 // `grep` are the real server pipeline.
 test('@fake-only /logs streams the daemon journal with a time prefix, a severity tint and the secret redacted', async ({ page }) => {

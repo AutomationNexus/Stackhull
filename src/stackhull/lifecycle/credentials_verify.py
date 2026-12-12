@@ -1,4 +1,4 @@
-"""Check stored credentials against the running apps (WP-192): one login per secret, the truth recorded.
+"""Check stored credentials against the running apps: one login per secret, the truth recorded.
 
 An app's ``verify_credentials`` hook (check mode: read-only, HTTP capped at ``VERIFY_HTTP_TIMEOUT``) returns
 ``{secret_name: Verdict}``. ``accepted``/``rejected`` set ``in_use`` both ways and stamp ``verified_at``

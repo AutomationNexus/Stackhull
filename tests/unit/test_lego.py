@@ -1,4 +1,4 @@
-"""WP-15a: the lego runner (argv, the one-shot's hardening, the token file, cleanup)."""
+"""The lego runner (argv, the one-shot's hardening, the token file, cleanup)."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def test_leftover_certificates_are_deleted_before_the_run_but_accounts_stay(rt):
     rt.docker.script_lego(exit_code=1)  # the run fails: nothing new is written
     with pytest.raises(LegoError):
         run_lego(rt, req())
-    # per certificate (WP-62a): this run's own copies go, another certificate's and accounts/ stay
+    # per certificate: this run's own copies go, another certificate's and accounts/ stay
     assert not (acme / "certificates" / "default.crt").exists()
     assert not list((acme / "archives").glob("default.*"))
     assert (acme / "archives").is_dir()
@@ -164,7 +164,7 @@ def test_clean_certificates_keeps_other_names(rt):
     assert sorted(p.name for p in acme.iterdir()) == ["other.crt"]
 
 
-# -- WP-201: --csr (lego v5.5.2: a ``run`` flag, mutually exclusive with --domains) ------------------------------
+# -- --csr (lego v5.5.2: a ``run`` flag, mutually exclusive with --domains) ------------------------------
 
 
 def _csr(names=("cs.example.com", "app.example.com")):
@@ -201,7 +201,7 @@ def test_csr_run_mounts_the_csr_read_only_and_returns_no_key(rt):
     run = rt.docker.lego_runs[0]
     assert run["csr"] == csr and run["token"] is None
     assert {t: ro for _, t, ro in run["mounts"]}["/run/cs"] is True
-    assert out.key == b""  # lego never sees the key; Stackhull holds it
+    assert out.key == b""  # lego never sees the key; StackHull holds it
     from cryptography import x509
 
     leaf = x509.load_pem_x509_certificates(out.fullchain)[0]

@@ -1,4 +1,4 @@
-/* WP-337(d): the notification channel form: per-kind config and write-only secrets, default events, and a save
+/* the notification channel form: per-kind config and write-only secrets, default events, and a save
    that sends only typed secrets (a stored one stays unless replaced). */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'

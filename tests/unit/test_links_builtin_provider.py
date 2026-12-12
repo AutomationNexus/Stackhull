@@ -1,4 +1,4 @@
-"""WP-257: the built-in Traefik takes part in links as a provider (it is recorded as installed like any app)."""
+"""The built-in Traefik takes part in links as a provider (it is recorded as installed like any app)."""
 
 from __future__ import annotations
 

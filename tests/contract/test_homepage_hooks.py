@@ -1,4 +1,4 @@
-"""WP-272: homepage's tiles and widgets, the files it writes, and the operator-file guard, through the hook engine."""
+"""Homepage's tiles and widgets, the files it writes, and the operator-file guard, through the hook engine."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ def test_the_widget_keys_sit_only_in_the_services_file_written_with_the_secret_m
     assert run(env, "link_torrent_client", provider="qbittorrent", capability="torrent-client").ok
     password = env.key("qbittorrent", "webui_password")
     holders = [rel for rel in CONFIG if password in home(env, rel).read_text(encoding="utf-8")]
-    assert holders == ["services.yaml"]  # SECURITY S13: docker.yaml and settings.yaml carry no key
+    assert holders == ["services.yaml"]  # docker.yaml and settings.yaml carry no key
     if os.name != "nt":  # POSIX modes
         assert stat.S_IMODE(home(env, "services.yaml").stat().st_mode) == 0o640  # root:<pgid>, never world-readable
         assert stat.S_IMODE(home(env, "settings.yaml").stat().st_mode) != 0o640

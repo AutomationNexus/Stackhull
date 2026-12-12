@@ -1,4 +1,4 @@
-"""WP-15: a runtime for the certificate tests (Traefik fixture apps, FakeDocker, no real Docker)."""
+"""A runtime for the certificate tests (Traefik fixture apps, FakeDocker, no real Docker)."""
 
 from __future__ import annotations
 

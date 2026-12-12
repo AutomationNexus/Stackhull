@@ -1,4 +1,4 @@
-"""WP-27d: the ``app.pcd_check`` job, its hold of updates (WP-25 ``held_digest``) and its triggers."""
+"""The ``app.pcd_check`` job, its hold of updates (``held_digest``) and its triggers."""
 
 from __future__ import annotations
 

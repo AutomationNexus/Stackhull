@@ -1,4 +1,4 @@
-"""WP-272: the ``watches_apps`` trigger after anything that changes Homepage's tiles, and the lock it writes under."""
+"""The ``watches_apps`` trigger after anything that changes Homepage's tiles, and the lock it writes under."""
 
 from __future__ import annotations
 

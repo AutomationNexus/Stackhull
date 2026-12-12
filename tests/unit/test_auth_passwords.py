@@ -1,4 +1,4 @@
-"""WP-12: argon2id hashing, rehash-on-login, the unknown-username path and the policy."""
+"""argon2id hashing, rehash-on-login, the unknown-username path and the policy."""
 
 from __future__ import annotations
 

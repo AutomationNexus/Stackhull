@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Stackhull are documented here. The format follows
+All notable changes to StackHull are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
@@ -112,7 +112,7 @@ Polish found by the 1.0.0 fresh-install smoke test. No migrations, no pin change
 
 ### Added
 
-- First public release under the Stackhull name.
+- First public release under the StackHull name.
 - App packs: install a private or third-party app from a signed, hash-pinned pack
   without adding it to the bundled catalog.
 - Update profiles with safe automatic updates as the onboarding default.

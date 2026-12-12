@@ -1,4 +1,4 @@
-"""App stacks (D35): the table of stacks an app belongs to; membership is the manifest ``group``."""
+"""App stacks: the table of stacks an app belongs to; membership is the manifest ``group``."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Stack:
-    """One stack of apps that Stackhull links to each other.
+    """One stack of apps that StackHull links to each other.
 
     ``core`` lists the member ids a stack-level install takes first; an app's stack is its manifest ``group``,
     so membership is never listed here.

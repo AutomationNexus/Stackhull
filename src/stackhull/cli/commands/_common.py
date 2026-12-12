@@ -171,16 +171,16 @@ def retired_v1(v1: V1Install | None, env: HostEnv) -> Path | None:
 
 
 V1_HINT = (
-    "This interpreter is not Stackhull's install (/opt/stackhull) and a v1 install is on this host. "
+    "This interpreter is not StackHull's install (/opt/stackhull) and a v1 install is on this host. "
     "Reinstall v1 from a saved wheel (for example: pipx install --force cognitivesystems==0.1.5), "
-    "then install Stackhull with install.sh."
+    "then install StackHull with install.sh."
 )
 
 
 def v1_guard(argv: list[str]) -> int | None:
     """Return 1 (after printing the hint) when ``cs`` runs from outside /opt/stackhull on a v1 host.
 
-    ``--version``, ``doctor`` and ``migrate --dry-run`` are always allowed (MIGRATION section 7).
+    ``--version``, ``doctor`` and ``migrate --dry-run`` are always allowed.
     """
     if argv[:1] in (["--version"], ["doctor"]) or (argv[:1] == ["migrate"] and "--dry-run" in argv):
         return None

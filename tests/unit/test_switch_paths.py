@@ -1,4 +1,4 @@
-"""WP-230: switch recipe paths resolve through the config mounts, on the real bundled manifests.
+"""Switch recipe paths resolve through the config mounts, on the real bundled manifests.
 
 A recipe path is relative to the app root ``<config_root>/<Name>`` (the validator's rule); the container reads it
 through the config mount whose subpath is its longest prefix. Nothing here patches the resolver.
@@ -68,7 +68,7 @@ def test_a_recipe_path_maps_to_the_mount_the_app_reads(app_id, rel, host, target
 
 
 def test_the_subpath_is_not_doubled():
-    """The WP-230 bug: ``<root>/<Name>/<subpath>`` plus ``server/...`` gave ``BetterDesk/server/server/...``."""
+    """The old bug: ``<root>/<Name>/<subpath>`` plus ``server/...`` gave ``BetterDesk/server/server/...``."""
     r = switch_paths.resolve_in(REG.get("betterdesk"), ROOT, {}, "server/id_ed25519")
     assert "server/server" not in r.path.as_posix()
 

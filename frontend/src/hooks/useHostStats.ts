@@ -1,7 +1,7 @@
-/* One poller for the dashboard's host figures (WP-56): `GET /api/system/stats` every 10 s, paused while
+/* One poller for the dashboard's host figures: `GET /api/system/stats` every 10 s, paused while
    the tab is hidden, one request in flight at a time, and a capped in-memory history for the sparklines.
    This is the dashboard's *only* interval — every other panel loads once and refreshes on focus. The
-   shell's `useSystemInfo` (WP-52) keeps its own interval and is reused, not duplicated, by the page. */
+   shell's `useSystemInfo` keeps its own interval and is reused, not duplicated, by the page. */
 import { useEffect, useRef, useState } from 'react'
 import { api, type Schemas } from '../api/client'
 

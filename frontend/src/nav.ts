@@ -1,4 +1,4 @@
-/* The one navigation table (WP-331): path, label and section are the single source for the sidebar, the
+/* The one navigation table: path, label and section are the single source for the sidebar, the
    breadcrumb and the command palette. Sections read in the dashboard's order (Overview, Apps, Operations,
    Networking, Settings, System); later work packages append entries into these six sections and never reorder
    them. The sidebar glyph is looked up by path from the same table, so a route can never enter the nav without
@@ -10,7 +10,7 @@ import {
   Trash2, Waypoints,
 } from './components/ui/icons'
 
-/** A vendored Lucide icon (WP-51b): 16 px by default, decorative unless the caller labels it. */
+/** A vendored Lucide icon: 16 px by default, decorative unless the caller labels it. */
 export type NavIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>
 
 export interface NavItem {

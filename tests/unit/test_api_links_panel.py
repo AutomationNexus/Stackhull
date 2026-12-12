@@ -1,4 +1,4 @@
-"""WP-34a1 (acceptance item 6): the links panel contract over WP-21a's routes and reconciler."""
+"""The links panel contract over the links routes and reconciler."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def test_mode_off_deletes_only_the_managed_refs(rt, c, monkeypatch):
     job = c.put(f"/api/links/{link}/mode", json={"mode": "off"}).json()["job_id"]
     assert job is not None
     reconcile._job(LinkCtx(rt), {"link_id": link, "unlink": True})
-    assert seen == [("linkapi", "unlink_arr_tv", ["1"])]  # only what Stackhull recorded is handed to the unlink hook
+    assert seen == [("linkapi", "unlink_arr_tv", ["1"])]  # only what StackHull recorded is handed to the unlink hook
     got = row_of(rt, link)
     assert (got["mode"], got["status"], got["managed_refs_json"]) == ("off", "inactive", "[]")
     other = row_of(rt, link_id(rt, "linkfile"))

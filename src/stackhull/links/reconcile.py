@@ -2,7 +2,7 @@
 
 Notes
 -----
-The hooks (WP-20) do the work inside each app; this module decides which links
+The hooks do the work inside each app; this module decides which links
 exist, orders the calls, maps the outcome to a status, and stores it.
 """
 
@@ -54,13 +54,13 @@ MODES = ("auto", "manual", "off")
 PROBE_WAIT_S = 60.0  # how long a failing manifest probe is retried when the manifest sets no health timeout
 PROBE_POLL_S = 2.0
 REAPPLY_WAIT_S = 5.0  # how long a link hook waits for an app's lock before leaving its joins to the reconcile
-UNDEPLOYED = " container is not deployed yet"  # in the checklist message of a provider's missing sidecar (D49)
+UNDEPLOYED = " container is not deployed yet"  # in the checklist message of a provider's missing sidecar
 _clock = time.monotonic  # the seams a test replaces, so no unit test really sleeps
 _sleep = time.sleep
 
 
 def _reapply_one(rt: Any, app_id: str) -> None:
-    """Reapply one app's joins holding ``app:<id>`` (WP-321): kept when held, else taken (bounded); busy or out of order skips."""
+    """Reapply one app's joins holding ``app:<id>``: kept when held, else taken (bounded); busy or out of order skips."""
     app = f"app:{app_id}"
     if app in locks.held():
         stack_net.reapply_app(rt, app_id)
@@ -73,7 +73,7 @@ def _reapply_one(rt: Any, app_id: str) -> None:
 
 
 def _reapply(rt: Any, *app_ids: str) -> None:
-    """Make each app's live stack-network joins match its links (WP-287); a failure never fails the hook."""
+    """Make each app's live stack-network joins match its links; a failure never fails the hook."""
     for app_id in dict.fromkeys(app_ids):
         _reapply_one(rt, app_id)
     stack_net.request_vpn_redeploy(rt, app_ids)  # a VPN member's nets change in the cs-vpn render only
@@ -135,7 +135,7 @@ def _manifests(rt: Any) -> list[Any]:
     out = []
     for app_id in records.installed_apps(rt.db):
         try:
-            out.append(running(rt, rt.registry.get(app_id)))  # a moved port on the shared VPN (ADR-077)
+            out.append(running(rt, rt.registry.get(app_id)))  # a moved port on the shared VPN
         except RegistryError:
             continue
     return out
@@ -265,7 +265,7 @@ def _prune(ctx: Any, desired: list[tuple[str, str, str]]) -> None:
 def _scope_rows(rt: Any, scope: dict[str, Any]) -> list[sqlite3.Row]:
     if scope.get("link_id"):
         return [_row(rt, int(scope["link_id"]))]
-    if scope.get("capability"):  # the category/library editor re-syncs every torrent-client link (WP-34)
+    if scope.get("capability"):  # the category/library editor re-syncs every torrent-client link
         return _rows(rt, "WHERE capability = ?", (scope["capability"],))
     if scope.get("provider"):
         return _rows(rt, "WHERE provider = ?", (scope["provider"],))
@@ -291,7 +291,7 @@ def _health_error(rt: Any, jctx: Any, app_id: str) -> str | None:
     """Run the manifest probe, retrying while it fails, then the ``health`` hook; return why it failed, else ``None``.
 
     An app a hook just restarted (jackett's ``configure``) refuses connections for a few seconds; the retry bound is
-    the manifest's own health timeout when it sets one, else ``PROBE_WAIT_S`` (WP-38b).
+    the manifest's own health timeout when it sets one, else ``PROBE_WAIT_S``.
     """
     manifest = rt.registry.get(app_id)
     wait = manifest.health.timeout if "timeout" in manifest.health.model_fields_set else PROBE_WAIT_S
@@ -326,16 +326,16 @@ def _keep_unlinked_row(rt: Any, row: sqlite3.Row, why: str) -> bool:
 
 
 JOIN_DEFERRED = ("deferred: the consumer has not joined the shared VPN yet; its redeploy joins it and loads "
-                 "the new config")  # REV-614 re-review #3: kept pending, retried once it has joined
+                 "the new config")  # kept pending, retried once it has joined
 
 
 def join_deferred(row: Any) -> bool:
-    """Return True for a link kept ``pending`` because its consumer had not joined the shared VPN (REV-614)."""
+    """Return True for a link kept ``pending`` because its consumer had not joined the shared VPN."""
     return row["status"] == "pending" and row["last_error"] == JOIN_DEFERRED
 
 
 def is_deferred(row: Any) -> bool:
-    """Return True for a link kept ``pending`` because its consumer runs a v1-line image (WP-116)."""
+    """Return True for a link kept ``pending`` because its consumer runs a v1-line image."""
     return row["status"] == "pending" and row["last_error"] == LINK_DEFERRED
 
 
@@ -352,7 +352,7 @@ def _map(res: Any, consumer: str) -> tuple[str, str | None]:
         return "conflict", text
     if isinstance(exc, ChecklistPending):
         return "checklist", text
-    if isinstance(exc, LinkDeferred):  # the consumer runs a v1-line image (WP-116)
+    if isinstance(exc, LinkDeferred):  # the consumer runs a v1-line image
         return "deferred", text
     if isinstance(exc, LinkFailed) and exc.http_status is not None:
         return "error", f"{consumer} returned {exc.http_status}" + (f" → {exc.reason}" if exc.reason else "")
@@ -394,12 +394,12 @@ class _Sync:
         return bool(_rows(self.rt, "WHERE id = ?", (row["id"],))) and {row["consumer"], row["provider"]} <= installed
 
     def precheck(self, row: sqlite3.Row) -> tuple[str, str | None, int] | None:
-        """Run the consumer's ``precheck_<cap>`` hook, if any: a step that needs no healthy provider (WP-274).
+        """Run the consumer's ``precheck_<cap>`` hook, if any: a step that needs no healthy provider.
 
         It runs before the provider health gate, so a step the operator must take is reported as such even while the
-        provider is unhealthy (an essential sidecar down). An ``essential: false`` exporter no longer fails that gate
-        (D47); the precheck still names the fix before any file is touched. It runs after :meth:`undeployed`: a
-        provider whose sidecar is not deployed yet is redeployed first (D49), since a rotation its step asks for is
+        provider is unhealthy (an essential sidecar down). An ``essential: false`` exporter no longer fails that gate;;
+        the precheck still names the fix before any file is touched. It runs after :meth:`undeployed`: a
+        provider whose sidecar is not deployed yet is redeployed first, since a rotation its step asks for is
         refused while the provider is pending. Return ``(status, error, writes)`` when it stops the link, else ``None``.
         """
         cons, prov, cap = row["consumer"], row["provider"], row["capability"]
@@ -417,16 +417,16 @@ class _Sync:
         return status, err, res.writes
 
     def undeployed(self, row: sqlite3.Row) -> str | None:
-        """Return why the provider's own sidecar, the one that serves the capability, is not there yet (D49).
+        """Return why the provider's own sidecar, the one that serves the capability, is not there yet.
 
-        A Stackhull update can add a sidecar that serves a capability (qBittorrent's metrics exporter); the app keeps
+        A StackHull update can add a sidecar that serves a capability (qBittorrent's metrics exporter); the app keeps
         running its old deployment until it is redeployed, so the container does not exist. The link is then not
         ``ok`` (nothing answers) but a step the operator takes: redeploy the provider. A sidecar that exists, even
-        a restarting one, is judged by the health gate as before (D47), and so is a provider whose main is gone.
+        a restarting one, is judged by the health gate as before, and so is a provider whose main is gone.
         """
         prov, cap = row["provider"], row["capability"]
         try:
-            m = options.running_manifest(self.rt, self.rt.registry.get(prov))  # its generation (D32)
+            m = options.running_manifest(self.rt, self.rt.registry.get(prov))  # its generation
             entry = next((e for e in parse_provides(m) if e.capability == cap), None)
             if entry is None or entry.container in (None, "main") or prov not in records.installed_apps(self.rt.db):
                 return None
@@ -439,13 +439,13 @@ class _Sync:
         except (RegistryError, DockerError, DockerUnavailable):
             return None
         new = options.new_containers(m, active) if active is not None else []
-        added = " (added by a Stackhull update)" if entry.container in new else ""
+        added = " (added by a StackHull update)" if entry.container in new else ""
         return (f"{prov}: its {entry.container}{UNDEPLOYED}{added}; "
                 f"redeploy {prov} (cs redeploy {prov}) and this syncs")  # fmt: skip
 
     def apply(self, row: sqlite3.Row) -> tuple[str, str | None, int, Any, list[ManagedRef]]:
         cons, prov, cap = row["consumer"], row["provider"], row["capability"]
-        # the provider's redeploy first (D49): before the consumer's precheck, whose step (rotate api-key, WP-274)
+        # the provider's redeploy first: before the consumer's precheck, whose step (rotate api-key)
         # would be refused while the app is pending; the redeploy's on_app_healthy re-syncs, and the step shows then
         if (why := self.undeployed(row)) is not None:  # before the health gate too: the exporter is not up to be healthy
             return "checklist", why, 0, None, list(stored_refs(row))
@@ -537,12 +537,12 @@ def sync(ctx: Any, scope: dict[str, Any] | None = None, *, force_secrets: bool =
                 ctx.log(f"{cons} ← {row['provider']}: removed during the sync, skipped")
                 continue
             restart |= bool(res and res.ok and res.files_changed > 0 and not res.cycled)
-            if res is not None and res.cycled:  # the hook's own start returns at once: probe it afresh (WP-135)
+            if res is not None and res.cycled:  # the hook's own start returns at once: probe it afresh
                 st.healthy.pop(cons, None)
                 cycled = True
             done.append((row, status, err, writes, refs))
         if pending_join(rt, cons) and (restart or any(s == "ok" and join_deferred(r) for r, s, *_ in done)):
-            # its restart is its join, which a link sync never runs (REV-614): the new config is written but not
+            # its restart is its join, which a link sync never runs: the new config is written but not
             # loaded, so the link stays pending (no last_sync) and is synced again once the join's gate passed
             ctx.log(f"{cons} has not joined the shared VPN yet: restart skipped; its redeploy "
                     f"(cs redeploy {cons}) joins it and loads the new config")  # fmt: skip
@@ -570,7 +570,7 @@ def sync(ctx: Any, scope: dict[str, Any] | None = None, *, force_secrets: bool =
 
 
 def _sync_daemon(ctx: Any) -> None:
-    """Keep Prometheus's scrape of the daemon current after every sync (WP-339b); a failure never fails the sync."""
+    """Keep Prometheus's scrape of the daemon current after every sync; a failure never fails the sync."""
     try:
         from stackhull.links import daemon_scrape  # it imports the hook context
 
@@ -583,7 +583,7 @@ def _sync_daemon(ctx: Any) -> None:
 
 
 def _clear_degraded(rt: Any, scope: dict[str, Any], errored: set[str]) -> None:
-    """End a switch's ``degraded`` flag for the apps this sync re-checked whole and found clean (WP-321b).
+    """End a switch's ``degraded`` flag for the apps this sync re-checked whole and found clean.
 
     An ``app`` scope re-checks that app's every link (even with no link rows left): it is cleared unless one of its
     auto links errored. An unfiltered scope re-checks them all: every degraded app that did not error is cleared,
@@ -962,30 +962,30 @@ def on_app_installed(ctx: Any, app_id: str, *, lock: bool = True, strict: bool =
 
 
 def on_app_updated(ctx: Any, app_id: str) -> SyncReport:
-    """After an update the app's links are checked again (WP-25 calls this)."""
+    """After an update the app's links are checked again (the update path calls this)."""
     if app_id == managed.APP:
         ctx.log(managed.sync_ntfy(ctx.runtime))
     return sync(ctx, {"app": app_id})
 
 
 def on_app_healthy(rt: Any, app_id: str) -> int | None:
-    """Queue a sync of the links that last failed as "... unhealthy" once the app passed a health gate (WP-82).
+    """Queue a sync of the links that last failed as "... unhealthy" once the app passed a health gate.
 
     Without it such a link stays ``error`` until the nightly sync. A link deferred while the app ran a v1-line
-    image follows too, once the app gated is off it (its update, WP-116), and one deferred until the app joined the
-    shared VPN, once it has (its redeploy, REV-614), and one stopped because the provider's sidecar did not exist
-    yet, once its redeploy created it (D49). A running sync may already have cached the
+    image follows too, once the app gated is off it (its update), and one deferred until the app joined the
+    shared VPN, once it has (its redeploy), and one stopped because the provider's sidecar did not exist
+    yet, once its redeploy created it. A running sync may already have cached the
     app as unhealthy, so only a queued one (which probes afresh) makes this one redundant.
     """
     bad = [r for r in _rows(rt, "WHERE (consumer = ? OR provider = ?) AND status = 'error' AND mode = 'auto'",
                             (app_id, app_id))  # fmt: skip
            if (r["last_error"] or "").startswith(("provider ", "consumer ")) and " unhealthy: " in r["last_error"]]
     bad += [r for r in _rows(rt, "WHERE consumer = ? AND status = 'pending' AND mode = 'auto' AND last_error = ?",
-                             (app_id, LINK_DEFERRED)) if not _still_v1(rt, app_id)]  # fmt: skip  # WP-116
+                             (app_id, LINK_DEFERRED)) if not _still_v1(rt, app_id)]  # fmt: skip
     bad += [r for r in _rows(rt, "WHERE consumer = ? AND status = 'pending' AND mode = 'auto' AND last_error = ?",
-                             (app_id, JOIN_DEFERRED)) if not pending_join(rt, app_id)]  # fmt: skip  # REV-614
+                             (app_id, JOIN_DEFERRED)) if not pending_join(rt, app_id)]  # fmt: skip
     bad += [r for r in _rows(rt, "WHERE provider = ? AND status = 'checklist' AND mode = 'auto'", (app_id,))
-            if UNDEPLOYED in (r["last_error"] or "")]  # a sidecar the provider's redeploy has now created (D49)
+            if UNDEPLOYED in (r["last_error"] or "")]  # a sidecar the provider's redeploy has now created
     if all(_busy(rt, r["id"], running=False) for r in bad):  # also when nothing failed that way
         return None
     return request_sync(rt, {"app": app_id}, actor="system")
@@ -997,7 +997,7 @@ def has_auto_links(rt: Any, app_id: str) -> bool:
 
 
 def on_app_restarted(rt: Any, app_id: str) -> int | None:
-    """Queue one sync of the app's ``auto`` links after it was started, restarted, redeployed or crash-restarted (WP-346).
+    """Queue one sync of the app's ``auto`` links after it was started, restarted, redeployed or crash-restarted.
 
     App scope covers both directions, so a restarted provider re-checks its consumers' links too. Only a queued
     sync makes this one redundant (``running=False``, as in ``on_app_healthy``): a running one may have probed
@@ -1046,7 +1046,7 @@ def _still_v1(rt: Any, app_id: str) -> bool:
 
 
 def on_checklist_changed(rt: Any, app_id: str) -> int | None:
-    """Queue a sync of the app's ``auto`` links once a checklist item of it is ticked or cleared (WP-83).
+    """Queue a sync of the app's ``auto`` links once a checklist item of it is ticked or cleared.
 
     A link waiting on that item then follows the tick at once instead of at the nightly sync; a queued sync that
     already covers the app makes this one redundant (as in ``on_app_healthy``).
@@ -1057,7 +1057,7 @@ def on_checklist_changed(rt: Any, app_id: str) -> int | None:
 
 
 def on_domain_changed(rt: Any) -> int | None:
-    """Queue one sync of every link once a changed ``edge.domain`` is on the edge (WP-109; ``edge.apply`` calls it).
+    """Queue one sync of every link once a changed ``edge.domain`` is on the edge (``edge.apply`` calls it).
 
     A hook may read the domain (snappymail's per-domain file for stalwart) and no link says whether it does, so
     every link is synced rather than waiting for the nightly sync; a queued full sync makes this one redundant.
@@ -1102,7 +1102,7 @@ def on_app_removing(ctx: Any, app_id: str) -> None:
     """
     rt, held = ctx.runtime, locks.held()
     if app_id == managed.APP:
-        ctx.log(managed.drop_ntfy(rt))  # Stackhull's own channel to the app that is going away
+        ctx.log(managed.drop_ntfy(rt))  # StackHull's own channel to the app that is going away
     rows = _rows(rt, "WHERE provider = ? OR consumer = ?", (app_id, app_id))
     retained: set[int] = set()
     for row in (r for r in rows if r["provider"] == app_id):
@@ -1165,7 +1165,7 @@ def _link_text(row: Any) -> str:
 
 
 def check_links(ctx: CheckContext) -> CheckResult | None:
-    """Doctor check ``links.status``: fail on a link that is not ok or intended, warn on one Stackhull did not make.
+    """Doctor check ``links.status``: fail on a link that is not ok or intended, warn on one StackHull did not make.
 
     Only ``auto`` links are checked: a ``manual`` or ``off`` row is the operator's own decision, not a fault. The
     intended states are the migration's ``LINK_OK``, a ``pending`` row whose last error is exactly ``LINK_DEFERRED``

@@ -1,4 +1,4 @@
-"""WP-256: the render of ``docker_api: read`` is the GET-only socket proxy and main's private socket (ADR-091)."""
+"""The render of ``docker_api: read`` is the GET-only socket proxy and main's private socket."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from stackhull.render.compose import render_app
 
 # The whole of what the proxy forwards for this fixture app, written out here on purpose: a change to the
 # builder must change this line too. ``goldenfix`` names no container sub-endpoints, so it gets the base read
-# set alone (WP-272: the regex is per app). ``$$`` is how Compose spells the regex's closing ``$``.
+# set alone (the regex is per app). ``$$`` is how Compose spells the regex's closing ``$``.
 ALLOW = (
     r"^(?:/v[0-9]+\.[0-9]+)?(?:/_ping|/containers/json|/networks)"
     r"(\?[A-Za-z0-9%=&._~:+,-]*)?$$"
@@ -186,6 +186,6 @@ def test_an_app_in_the_shared_vpn_namespace_keeps_its_socket_and_the_proxy_stays
     assert main["network_mode"] == f"container:{vpn.SHARED_CONTAINER}" and "networks" not in main
     assert main["environment"]["DOCKER_HOST"] == "unix:///run/cs-dockerapi/docker.sock"
     assert main["depends_on"] == {n: {"condition": "service_started"}
-                                  for n in ("qbittorrent-dockerapi", "qbittorrent-exporter")}  # WP-267 exporter
+                                  for n in ("qbittorrent-dockerapi", "qbittorrent-exporter")}  # the exporter
     assert any(v["target"] == "/run/cs-dockerapi" and v["read_only"] for v in main["volumes"])
     assert proxy["network_mode"] == "none" and "networks" not in proxy

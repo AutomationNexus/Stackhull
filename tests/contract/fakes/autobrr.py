@@ -1,4 +1,4 @@
-"""An in-process autobrr API over a real ``autobrr.db`` fixture (WP-28c, R17).
+"""An in-process autobrr API over a real ``autobrr.db`` fixture.
 
 The shapes are modelled on autobrr's source at v1.91.0 (re-read at the gate): onboarding is 204 while
 open; once an account exists the pinned image answers 503 with ``{"error": "onboarding unavailable: user already

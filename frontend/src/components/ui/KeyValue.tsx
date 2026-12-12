@@ -1,4 +1,4 @@
-// KeyValue (WP-51b): a description list of muted terms and tabular values.
+// KeyValue: a description list of muted terms and tabular values.
 import { Fragment, type ReactNode } from 'react'
 
 export function KeyValue({ items, label }: { items: { term: string; value: ReactNode }[]; label?: string }) {

@@ -1,4 +1,4 @@
-/* WP-337(d): the app install form's pure helpers, table-driven: errors, the LAN guardrail's refusal, the VPN draft
+/* the app install form's pure helpers, table-driven: errors, the LAN guardrail's refusal, the VPN draft
    and PUT bodies, notes, and the changed-only env body. */
 import { expect, test } from 'vitest'
 import { ApiError, type Schemas } from '../../../api/client'

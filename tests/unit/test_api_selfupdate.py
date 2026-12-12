@@ -1,4 +1,4 @@
-"""WP-39 part b: ``/api/system/self-update`` (acceptance 13: admin or local token; a wheel only from the host)."""
+"""``/api/system/self-update`` (acceptance 13: admin or local token; a wheel only from the host)."""
 
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def test_an_unreadable_result_file_does_not_fail_get(api):
 
 
 def test_a_session_update_needs_a_recent_reauth_and_the_local_token_counts_as_one(api, monkeypatch):
-    """AUD-7: forcing an upgrade is sensitive (S8); the host CLI's local token stays accepted."""
+    """Forcing an upgrade is sensitive; the host CLI's local token stays accepted."""
     clock = freeze(monkeypatch)
     setup_admin(api)
     b = Browser(api)
@@ -201,7 +201,7 @@ def test_an_unreachable_pypi_still_queues_the_job(api, monkeypatch):
     assert api.client().post(PATH, json={}).status_code == 202
 
 
-# --- WP-234 (D34): the pinned target, the manual rollback, what's new -----------------------------------------
+# --- the pinned target, the manual rollback, what's new -----------------------------------------
 
 from stackhull.updates import release_notes, selfrollback  # noqa: E402
 

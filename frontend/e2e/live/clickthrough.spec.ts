@@ -1,8 +1,8 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test'
 
 /*
- * WP-44 live click-through: every route and the app-detail tabs of three representative apps on a real
- * install, read-only. WP-61 moved it to the post-redesign shell and the UI.md selector contract (the sidebar's
+ * Live click-through: every route and the app-detail tabs of three representative apps on a real
+ * install, read-only. It targets the post-redesign shell and the UI.md selector contract (the sidebar's
  * Main navigation, the topbar's Recent events, the page's own level-1 heading inside the main landmark). Never collected by CI (the default playwright.config.ts ignores e2e/live/):
  *
  *   CS_LIVE_URL=https://cs.example.com CS_LIVE_USER=<user> CS_LIVE_PASSWORD=<password> \
@@ -142,7 +142,7 @@ test('every route in the main navigation', async () => {
   for (const r of routes) {
     await test.step(`${r.name} (${r.href})`, async () => {
       where = r.href
-      // By href, not by name: the "Needs attention" link's name carries the live count (WP-333), which can change
+      // By href, not by name: the "Needs attention" link's name carries the live count, which can change
       // between reading it above and clicking here.
       await nav.locator(`a[href="${r.href}"]`).click()
       await expect(page).toHaveURL((u) => u.pathname === r.href)
@@ -193,8 +193,8 @@ test('routes outside the navigation', async () => {
     clean(where)
   })
   await test.step('an unknown path', async () => {
-    where = '/wp44-no-such-page'
-    await page.goto('/wp44-no-such-page')
+    where = '/no-such-page'
+    await page.goto('/no-such-page')
     await expect(heading('Page not found')).toBeVisible()
     await quiet()
     clean(where)

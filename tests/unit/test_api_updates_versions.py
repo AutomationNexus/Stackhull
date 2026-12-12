@@ -1,4 +1,4 @@
-"""WP-209: the version fields, skip, hold, unhold and ``allow_major`` of the ``/api/updates`` routes."""
+"""The version fields, skip, hold, unhold and ``allow_major`` of the ``/api/updates`` routes."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def test_allow_major_is_off_by_default_and_not_for_all(api):
 
 
 def test_allow_major_skip_hold_and_unhold_need_a_recent_reauth(api, monkeypatch):
-    # WP-205 S6: confirming a major or unverified move and changing what the schedule applies are re-authed
+    # confirming a major or unverified move and changing what the schedule applies are re-authed
     put_row(api.rt, available_digest=NEW, last_result="available")
     offer(api.rt)
     clock = freeze(monkeypatch)
@@ -221,7 +221,7 @@ def test_the_schedule_notes_major_and_held_offers_it_never_queues(api):
 
 
 def test_a_container_pinned_to_manual_updates_makes_its_digest_move_manual_only(api, monkeypatch):
-    """WP-349 OD3: a manifest can pin a container (sftpgo's edge image), and the badge must not say "automatic"."""
+    """A manifest can pin a container (sftpgo's edge image), and the badge must not say "automatic"."""
     put_row(api.rt, available_digest=NEW, last_result="available")
     badge = lambda: status._manual_only(api.rt, {"a"})  # noqa: E731
     assert badge() == set()  # the schedule would apply the digest move
@@ -273,7 +273,7 @@ def test_apply_all_still_queues_a_minor_and_lists_nothing_skipped(api):
     assert apply.gated_offers(api.rt) == []
 
 
-# --- WP-349b: the tested ceiling on the API -------------------------------------------------------------------
+# --- the tested ceiling on the API -------------------------------------------------------------------
 
 from stackhull.apps.registry import Registry  # noqa: E402
 
@@ -320,7 +320,7 @@ def test_a_stale_untested_tag_the_manifest_ceiling_now_covers_is_hidden(ceil_api
     put_row(ceil_api.rt, tag="1.2.3")
     offer(ceil_api.rt, "1.2.4", "patch", **UNTESTED)
     assert main(ceil_api)["untested_tag"] == "1.3.0"
-    set_update_block(ceil_api, tmp_path, "{scheme: semver, series: '" + SERIES + "', ceiling: '1.3'}")  # Stackhull raised it
+    set_update_block(ceil_api, tmp_path, "{scheme: semver, series: '" + SERIES + "', ceiling: '1.3'}")  # StackHull raised it
     row = main(ceil_api)
     assert (row["untested_tag"], row["untested_version"], row["untested_bump"], row["untested_since"]) == (None,) * 4
     assert row["ceiling"] == "1.3" and row["available_tag"] == "1.2.4"
@@ -390,13 +390,13 @@ def test_the_untested_refusal_has_its_own_mapped_sentence(api):
                             "container": "main", "tag": "2.1.0"})  # fmt: skip
     note = main(api)["notice"]
     assert note["error_class"] == "untested_requires_allow"
-    assert note["message"] == "This version is newer than Stackhull has tested: confirm it to apply it anyway."
+    assert note["message"] == "This version is newer than StackHull has tested: confirm it to apply it anyway."
 
 
-def test_the_blocked_refusal_points_to_a_stackhull_update(api):  # D9
+def test_the_blocked_refusal_points_to_a_stackhull_update(api):
     put_row(api.rt)
     offer(api.rt)
     activity.record(api.rt.db, actor="operator", action="update.refused", target="a",
                     detail={"job": 1, "error": "blocked", "message": "raw", "container": "main", "tag": "2.1.0"})  # fmt: skip
     assert main(api)["notice"]["message"].endswith(
-        "Update Stackhull; a release that handles this raises the tested version.")
+        "Update StackHull; a release that handles this raises the tested version.")

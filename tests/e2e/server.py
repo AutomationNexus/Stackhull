@@ -1,21 +1,21 @@
-"""The panel E2E test server (WP-37): the real FastAPI app on the Docker fake and a throwaway state dir.
+"""The panel E2E test server: the real FastAPI app on the Docker fake and a throwaway state dir.
 
-``python tests/e2e/server.py`` is the launcher: it starts five child processes (WP-02 reads the
+``python tests/e2e/server.py`` is the launcher: it starts five child processes (the app reads the
 state dir process-wide, so one process per state dir) and stops them all on SIGINT, SIGTERM or exit.
 
 * ``fresh``  on ``CS_E2E_PORT`` (default 8801): no admin; the setup token is in ``<state>/e2e-setup-token``.
 * ``seeded`` on ``CS_E2E_PORT + 1``: setup done through the service functions, qbittorrent and
   sonarr installed through the normal install job; the admin password is in
   ``<state>/e2e-admin-password`` (generated at start, 0600, never printed).
-* ``totp``   on ``CS_E2E_PORT + 2`` (WP-53b): an admin and the session policy only, no apps. It has
+* ``totp``   on ``CS_E2E_PORT + 2``: an admin and the session policy only, no apps. It has
   its own state dir because confirming an enrolment revokes every other session, which would break
   the shared seeded admin; the password is in its own ``<state>/e2e-admin-password``.
-* ``visual`` on ``CS_E2E_PORT + 3`` (WP-61): a second fresh instance for the visual spec's wizard steps.
+* ``visual`` on ``CS_E2E_PORT + 3``: a second fresh instance for the visual spec's wizard steps.
 * ``visual-seeded`` on ``CS_E2E_PORT + 4``: seeded exactly like ``seeded``, but only the visual spec uses
   it, so that spec can run beside the ``chromium`` project without either seeing the other's changes;
   its password is in its own ``<state>/e2e-admin-password``.
 
-The seeded instances also fake the daemon journal (WP-340b ``fake_journal``): the Logs page's Daemon source
+The seeded instances also fake the daemon journal (``fake_journal``): the Logs page's Daemon source
 streams six fixed lines, the real redaction and ``since``/``grep`` pipeline included, with no journalctl child.
 
 Nothing in ``src/`` knows about this file: every fake is injected through ``open_runtime``
@@ -63,7 +63,7 @@ def secret_file(path: Path, text: str) -> None:
 
 
 class E2EHost:
-    """A host with one static IPv6 uplink where every check passes (WP-06's injectable provider)."""
+    """A host with one static IPv6 uplink where every check passes (the injectable provider)."""
 
     def __init__(self) -> None:
         self.files: dict[str, str] = {}
@@ -147,7 +147,7 @@ def fake_docker():
     """A FakeDocker whose containers sit on 127.0.0.1, so ``_address`` finds one.
 
     Its shell is a tiny deterministic line editor rather than the default recording tty: it prints a prompt,
-    echoes what is typed, answers ``echo <text>`` with ``text``, and ends on ``exit``. That makes the WP-337
+    echoes what is typed, answers ``echo <text>`` with ``text``, and ends on ``exit``. That makes the
     shell spec's echo and disconnect assertions real without a product seam.
     """
     from stackhull.docker.fake import FakeDocker, FakeTty
@@ -252,7 +252,7 @@ def seed_plain_set(rt) -> None:
 
 
 def seed_visual_rows(rt, *, visual: bool) -> None:
-    """Rows the visual spec (WP-61) needs to see a page's filled layout, not just its empty state.
+    """Rows the visual spec needs to see a page's filled layout, not just its empty state.
 
     One registry login (example.com, a random throwaway password), one finished self-update result, and — on the
     visual instance only — a network map whose segmentation job finished with one app left behind. Synthetic only:
@@ -272,7 +272,7 @@ def seed_visual_rows(rt, *, visual: bool) -> None:
     (rt.paths.selfupdate / "20260101T040000Z.json").write_text(json.dumps(result), encoding="utf-8")
     if not visual:
         return
-    # WP-336: the seeded host never runs the segmentation job, so the stack network ledger and its app rows are
+    # the seeded host never runs the segmentation job, so the stack network ledger and its app rows are
     # empty and the map shows one network. Write both through the job's own writers: every stack network, one app
     # moved, one failed (which is what puts the Retry button on screen). The phase is `done`, not `partial`:
     # `segment.start_triggers`/`retry_tick` resume a pending/running/partial migration, and with the fake daemon it
@@ -314,7 +314,7 @@ class FakeJournalStream:
 
 
 def fake_journal(rt) -> None:
-    """Make the daemon journal real on the fake backend (WP-340b): a few fixed lines, no journalctl child.
+    """Make the daemon journal real on the fake backend: a few fixed lines, no journalctl child.
 
     Patched on the module object in this process only, so the product code has no test seam. The entries are
     dated back from the moment a stream opens (the oldest one lies outside every Since window below 6 h), carry
@@ -353,10 +353,10 @@ def fake_journal(rt) -> None:
 
 
 def stub_full_disk() -> None:
-    """A data disk at 96% used, so the attention list has a critical row (WP-333's visual spec).
+    """A data disk at 96% used, so the attention list has a critical row (for the visual spec).
 
-    The seeded runtime already yields the other severities on its own (WP-332): the failed self-update result is
-    the warning `selfupdate.failed`, and on the visual instance WP-336's failed app row makes `net.segment` the
+    The seeded runtime already yields the other severities on its own: the failed self-update result is
+    the warning `selfupdate.failed`, and on the visual instance the failed app row makes `net.segment` the
     warning "Network segmentation incomplete" (the chromium instance keeps the info "pending" row). The disk is
     the one reading the sandbox cannot be made to produce by data alone, so the reader is replaced for the
     attention check only. Nothing else reads `attention.SystemReader`, and the unseeded daemons never call this.
@@ -372,7 +372,7 @@ def stub_full_disk() -> None:
 
 
 def seed_ops_rows(rt) -> None:
-    """Rows the WP-337 e2e specs need: one last DNS plan for the seeded domain, and one active certificate.
+    """Rows the e2e specs need: one last DNS plan for the seeded domain, and one active certificate.
 
     Synthetic only: RFC 5737 addresses, example.com names, a made-up issuer and serial. The DNS token is
     deliberately absent, so the specs can prove the page never invents or prints one.
@@ -382,7 +382,7 @@ def seed_ops_rows(rt) -> None:
 
     record = {"type": "A", "name": "example.com", "content": "203.0.113.10", "ttl": 300, "priority": None,
               "data": None, "owner": "cs", "source": "edge"}  # fmt: skip
-    item = {"id": "wp337-example-a", "class": "auto", "action": "create", "record": record,
+    item = {"id": "example-a", "class": "auto", "action": "create", "record": record,
             "live_id": None, "reason": "new record"}  # fmt: skip
     counts = {"class": {"auto": 1, "review": 0, "listed": 0}, "type": {"A": {"auto": 1}}, "kept": 0}
     reconcile._LAST.clear()  # the same in-memory record a real run leaves; no Cloudflare call is made
@@ -414,7 +414,7 @@ def seed(rt, state: Path, roots: Path, *, visual: bool) -> str:
     run_setup(rt, values, log=lambda _line: None)
     rt.store.update("edge", {"domain": "example.com"}, actor="operator")
     # a short re-auth window, so the specs that need the ReauthDialog can let it lapse in seconds;
-    # the shell switch on, so the app detail page shows its seventh tab (WP-61's visual spec)
+    # the shell switch on, so the app detail page shows its seventh tab (for the visual spec)
     rt.store.update("auth", {"reauth_window": 3, "shell_enabled": True}, actor="operator")
     for app in ("qbittorrent", "sonarr"):
         rt.runner.run_inline("app.install", {"app": app, "with_requires": False}, app_id=app, actor="operator")
@@ -438,7 +438,7 @@ def seed_totp(rt, state: Path) -> None:
 
 
 def wire_links(rt) -> None:
-    """Route the hooks' HTTP client to the WP-21 contract fakes (qBittorrent, Sonarr).
+    """Route the hooks' HTTP client to the contract fakes (qBittorrent, Sonarr).
 
     The fakes need credentials that the install's preseed generates, so each is built on first use.
     """
@@ -486,7 +486,7 @@ def feed_logs(rt) -> None:
         n = 0
         while True:
             n += 1
-            # A burst at start makes the pane overflow (WP-329's follow/search/download e2e), then one a second.
+            # A burst at start makes the pane overflow (for the follow/search/download e2e), then one a second.
             lines = [f"qbittorrent: heartbeat {i}" for i in range(40)] if n == 1 else [f"qbittorrent: heartbeat {n}"]
             lines.append("\u001b[32mqbittorrent: coloured ok\u001b[0m")  # ANSI SGR, rendered as a class span
             if n % 3 == 1:
@@ -501,7 +501,7 @@ def feed_logs(rt) -> None:
 
 
 def script_stats(rt) -> None:
-    """Live figures for the seeded apps (WP-57a): counters that grow on every sample, so CPU% has a delta."""
+    """Live figures for the seeded apps: counters that grow on every sample, so CPU% has a delta."""
     def counter(cpu_step: int, used: int):
         n = {"i": 0}
         lock = threading.Lock()

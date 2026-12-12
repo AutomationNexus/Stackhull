@@ -1,4 +1,4 @@
-"""WP-27b: tautulli's key readback, seeded PBKDF2 login and the Plex slot in ``config.ini``."""
+"""Tautulli's key readback, seeded PBKDF2 login and the Plex slot in ``config.ini``."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def stops(env):
 def verify(stored, password):
     """Tautulli's own ``lib/hashing_passwords.py::check_hash`` (v2.19.1), verbatim apart from the return shape.
 
-    Note it hashes with the salt's base64 TEXT (``salt.encode()``), never the decoded bytes (WP-261f).
+    Note it hashes with the salt's base64 TEXT (``salt.encode()``), never the decoded bytes.
     """
     algorithm, hash_function, cost_factor, salt, hash_a = stored.split("$")
     assert algorithm == "PBKDF2"
@@ -80,7 +80,7 @@ def test_manifest_login_check_snapshot_and_consumes():
 @pytest.mark.parametrize(
     ("status", "location", "want"),
     [
-        (303, "/auth/logout?redirect_uri=/home", "on"),  # what Tautulli answers anonymously (M4 gate run 6)
+        (303, "/auth/logout?redirect_uri=/home", "on"),  # what Tautulli answers anonymously
         (303, "/auth/login", "on"),
         (200, "", "off"),
         (303, "/welcome", "unknown"),
@@ -137,7 +137,7 @@ GENERATED = "PBKDF2$sha256$600000$c2FsdHNhbHRzYWx0$Z2VuZXJhdGVkZ2VuZXJhdGVkZ2VuZ
 
 
 def generated(pw=GENERATED):
-    """What Tautulli v2.19 writes on a fresh start (WP-261f): user ``tautulli`` and a random hash it also keeps."""
+    """What Tautulli v2.19 writes on a fresh start: user ``tautulli`` and a random hash it also keeps."""
     login = f"http_username = tautulli\nhttp_password = {pw}\nhttp_hashed_password = 1\nhttp_generated_password = {pw}\n"
     return BASE.replace("api_enabled = 0", "api_enabled = 1").replace("http_username =\nhttp_password =\n", login)
 
@@ -151,7 +151,7 @@ def blank(t, key):
 
 
 def test_a_generated_first_run_password_is_replaced_by_ours_and_marked_applied(pilot):
-    """WP-261f: v2.19 sets http_username=tautulli and a random hash copied into http_generated_password."""
+    """v2.19 sets http_username=tautulli and a random hash copied into http_generated_password."""
     env = pilot("tautulli")
     put(env, generated())
     t = text(env)
@@ -206,13 +206,13 @@ def test_rotate_clears_the_generated_password_notice(pilot):
 
 
 def legacy_hash(password, salt=b"0123456789abcdef"):
-    """The hash Stackhull wrote before WP-261f: base64 salt in the string, but PBKDF2 over the decoded salt bytes."""
+    """The hash StackHull wrote before the fix: base64 salt in the string, but PBKDF2 over the decoded salt bytes."""
     key = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600_000, 24)
     return f"PBKDF2$sha256$600000${base64.b64encode(salt).decode()}${base64.b64encode(key).decode()}"
 
 
 def test_the_seeded_hash_is_one_tautulli_itself_accepts():
-    """WP-261f: the old hash used the decoded salt, so Tautulli's check_hash refused every Stackhull-written password."""
+    """The old hash used the decoded salt, so Tautulli's check_hash refused every StackHull-written password."""
     h = tautulli_pbkdf2("a-password")
     assert verify(h, "a-password") and not verify(h, "another") and tautulli_verify("a-password", h)
     assert not tautulli_verify("another", h) and not tautulli_verify_legacy("a-password", h)
@@ -296,7 +296,7 @@ def tautulli_saves(t):
 
 
 def test_a_quoted_empty_slot_is_free_and_gets_the_provider(pilot):
-    """WP-95: Tautulli wrote ``pms_ip = ""`` after our unlink; that is not the operator's slot."""
+    """Tautulli wrote ``pms_ip = ""`` after our unlink; that is not the operator's slot."""
     env = pilot("tautulli", "plex")
     put(env, tautulli_saves(BASE))
     assert ini_get(text(env), "PMS", "pms_ip") == '""'
@@ -327,7 +327,7 @@ def test_a_quoted_foreign_slot_is_still_a_conflict_with_the_raw_value(pilot):
 
 
 def test_link_unlink_tautulli_save_link_round_trip_is_ok(pilot):
-    """The sandbox VM sequence (B-F11): Plex removed, Tautulli saves its config, Plex installed again."""
+    """The real-host sequence: Plex removed, Tautulli saves its config, Plex installed again."""
     env = pilot("tautulli", "plex")
     put(env)
     assert [r.status for r in run(env).results] == ["ok"]
@@ -345,7 +345,7 @@ def test_readback_of_a_quoted_empty_api_key_fails(pilot):
 
 
 def test_readback_waits_for_a_config_file_the_app_writes_a_little_late(pilot, monkeypatch, fake_config_wait):
-    """WP-38a item 9: the file appears after the health probe passes; the wait is on the fake clock."""
+    """The file appears after the health probe passes; the wait is on the fake clock."""
     from stackhull.links import formats
 
     env = pilot("tautulli")
@@ -368,7 +368,7 @@ def test_readback_still_fails_with_the_old_message_after_the_bounded_wait(pilot,
     assert not res.ok and "config.ini is not there yet" in str(res.error) and fake_config_wait[0] >= 60
 
 
-# -- WP-269: Jellyfin is a media server, but Tautulli's slot is Plex's ------------------------------------
+# -- Jellyfin is a media server, but Tautulli's slot is Plex's ------------------------------------
 
 
 def test_with_a_jellyfin_provider_the_slot_is_a_clear_note_and_the_config_is_untouched(pilot):

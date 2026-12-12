@@ -1,4 +1,4 @@
-/* WP-337(d): the timed grants as they stand: read-only, with each grant's expiry in words and its reachable
+/* the timed grants as they stand: read-only, with each grant's expiry in words and its reachable
    apps as in-app links. */
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'

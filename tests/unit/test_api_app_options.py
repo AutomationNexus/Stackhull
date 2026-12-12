@@ -1,4 +1,4 @@
-"""WP-34a1: ``GET``/``PUT /api/apps/{id}/options`` (per-field errors, credentials, pending_redeploy, forbidden keys)."""
+"""``GET``/``PUT /api/apps/{id}/options`` (per-field errors, credentials, pending_redeploy, forbidden keys)."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ TUNNEL = {"provider": "example", "type": "openvpn", "server_countries": ["Sweden
 
 
 def tunnel(rt):
-    """Set the one shared tunnel up (D22): an app's VPN is only its switch."""
+    """Set the one shared tunnel up: an app's VPN is only its switch."""
     records.upsert_app(rt.db, "vpn", options={"vpn": TUNNEL}, exposure="internal", auth_mode="none")
     for f, v in (("openvpn_user", "u-synthetic"), ("openvpn_password", "p-synthetic")):
         rt.secrets.set(f"vpn.{f}", v, kind="password", owner_app="vpn")
@@ -82,7 +82,7 @@ def test_a_gpu_option_on_an_app_without_the_capability_is_an_error(papi):
 
 
 def test_a_stored_vpn_group_renders_and_a_gpu_save_keeps_it(papi):
-    """The renderer takes the vpn group (WP-31): a valid one is stored and its dry render succeeds (D22)."""
+    """The renderer takes the vpn group: a valid one is stored and its dry render succeeds."""
     install(papi.rt, "gpuvpn")
     activate(papi.rt, "gpuvpn")
     tunnel(papi.rt)
@@ -93,7 +93,7 @@ def test_a_stored_vpn_group_renders_and_a_gpu_save_keeps_it(papi):
     m = papi.rt.registry.get("gpuvpn")
     assert options._hash(papi.rt, m, stored(papi.rt, "gpuvpn"), "internal")  # renders onto the shared tunnel
     assert stored(papi.rt, "gpuvpn")["vpn"] == {"enabled": True}  # no mode is stored
-    assert c.put("/api/apps/gpuvpn/options", json={"gpu": "none"}).status_code == 200  # WP-32 gpu beside it
+    assert c.put("/api/apps/gpuvpn/options", json={"gpu": "none"}).status_code == 200  # the gpu option beside it
     assert stored(papi.rt, "gpuvpn")["vpn"] == {"enabled": True}
 
 
@@ -134,7 +134,7 @@ def test_an_unknown_key_and_the_migration_only_keys_are_refused(papi):
     got = errors(papi.client().put("/api/apps/plain/options", json=body))
     assert got["bogus"] == "unknown option"
     assert got["mount_sources"] == "set by migration only"
-    assert all(got[k] == "written by Stackhull jobs only" for k in records.PRIVATE_OPTIONS)
+    assert all(got[k] == "written by StackHull jobs only" for k in records.PRIVATE_OPTIONS)
     assert stored(papi.rt, "plain") == {}
 
 
@@ -168,7 +168,7 @@ def test_the_exposure_must_be_allowed_and_is_not_changed_here(papi):
     assert "own card" in errors(c.put("/api/apps/plain/options", json={"exposure": "domain"}))["exposure"]
 
 
-def test_an_app_put_with_vpn_credentials_is_a_422_and_the_view_round_trips(papi):  # D22
+def test_an_app_put_with_vpn_credentials_is_a_422_and_the_view_round_trips(papi):
     install(papi.rt, "gpuvpn")
     tunnel(papi.rt)
     c = papi.client()
@@ -229,7 +229,7 @@ def test_gpu_modes_are_null_without_the_capability_and_per_mode_with_it(papi):
 
 
 def posted(papi, app_id, body, **kw):
-    """POST an install; these apps sit on a LAN port with no login, so the operator's acknowledgement rides along (WP-261c)."""
+    """POST an install; these apps sit on a LAN port with no login, so the operator's acknowledgement rides along."""
     return papi.client(**kw).post(f"/api/apps/{app_id}/install", json={"acknowledge": [app_id], **body})
 
 
@@ -257,7 +257,7 @@ def test_an_install_with_settings_stores_them_and_keeps_values_out_of_the_job(pa
 def test_install_choices_become_the_row_when_the_job_runs(papi, monkeypatch):
     monkeypatch.setattr(install_module, "redeploy_app", lambda *a, **k: None)
     monkeypatch.setattr(install_module, "_seed_secrets", lambda *a, **k: set())
-    r = posted(papi, "bypass", {"exposure": "domain", "auth_mode": "app"})  # WP-244: bypass's other mode
+    r = posted(papi, "bypass", {"exposure": "domain", "auth_mode": "app"})  # bypass's other mode
     assert r.status_code == 202, r.text
     choices = json.loads(job_params(papi.rt, r.json()["job_id"]))["choices"]
     install_module._install_one(StubCtx(papi.rt), "bypass", choices)
@@ -354,18 +354,18 @@ def _aged(papi, monkeypatch):
 
 
 @pytest.mark.parametrize("change", [
-    {"server_countries": ["Norway"]},  # the tunnel's settings: PUT /api/vpn (D22)
+    {"server_countries": ["Norway"]},  # the tunnel's settings: PUT /api/vpn
     {"provider": "other-example"},
     {"openvpn_password": "vpn-pass-synthetic-2"},
 ])  # fmt: skip
 def test_an_app_vpn_switch_needs_no_reauth_and_an_own_tunnel_setting_is_refused(papi, monkeypatch, change):
-    """AUD-2 moved with the tunnel (D22): an app's switch carries no credential and no endpoint."""
+    """AUD-2 moved with the tunnel: an app's switch carries no credential and no endpoint."""
     install(papi.rt, "gpuvpn")
     tunnel(papi.rt)
     b = _aged(papi, monkeypatch)
     assert b.request("PUT", "/api/apps/gpuvpn/options", json={"vpn": {"enabled": True}}).status_code == 200
     r = b.request("PUT", "/api/apps/gpuvpn/options", json={"vpn": {"enabled": True, **change}})
-    assert (r.status_code, r.json()["code"]) == (403, "reauth_required")  # a credential or a destination (S8)
+    assert (r.status_code, r.json()["code"]) == (403, "reauth_required")  # a credential or a destination
     assert stored(papi.rt, "gpuvpn")["vpn"] == {"enabled": True}
     assert not papi.rt.secrets.exists("gpuvpn.vpn_openvpn_password")
     # membership stays free, and so does a round trip of the view
@@ -387,7 +387,7 @@ PANEL_OFF = {"type": None, "provider": None, "endpoint_host": None, "endpoint_ip
 def test_the_panel_s_vpn_off_body_is_accepted_without_reauth_and_stored_as_off(papi, monkeypatch, mode):
     """Review #1 of #614: empty values are a clear, and ``mode: own`` on a group that is off is a no-op."""
     install(papi.rt, "gpuvpn", options={"vpn": {"enabled": True}})
-    b = _aged(papi, monkeypatch)  # an empty value is no endpoint change: no re-auth (S8)
+    b = _aged(papi, monkeypatch)  # an empty value is no endpoint change: no re-auth
     r = b.request("PUT", "/api/apps/gpuvpn/options", json={"vpn": {**PANEL_OFF, "mode": mode, **_VPN_VIEW}})
     assert r.status_code == 200, r.text
     assert stored(papi.rt, "gpuvpn")["vpn"] == {"enabled": False}
@@ -424,7 +424,7 @@ def test_legacy_own_round_trips_unchanged_and_null_clears_it_with_its_credential
 
 
 def test_the_legacy_own_doctor_warn_clears_once_legacy_own_is_put_to_null(papi):
-    """WP-166: the hint of ``vpn.legacy_own`` works; after the PUT the doctor no longer names the app."""
+    """The hint of ``vpn.legacy_own`` works; after the PUT the doctor no longer names the app."""
     from stackhull.core.checks import CheckContext
     from stackhull.net import preflight
 
@@ -446,7 +446,7 @@ def test_the_legacy_own_doctor_warn_clears_once_legacy_own_is_put_to_null(papi):
 
 
 def test_legacy_own_credentials_are_deleted_only_after_the_options_row_is_written(papi, monkeypatch):
-    """REV-614 re-review #4: a failed row write keeps both the old settings and their credentials."""
+    """A failed row write keeps both the old settings and their credentials."""
     old = {"provider": "mullvad"}
     install(papi.rt, "gpuvpn", options={"vpn": {"enabled": True, "legacy_own": old}})
     tunnel(papi.rt)
@@ -495,18 +495,18 @@ def test_a_pcd_token_or_a_new_mirror_needs_a_reauth_and_the_rest_does_not(papi):
 
 
 def test_workspace_configs_is_refused_for_an_app_without_the_config_root_mount(papi):
-    """WP-188 (ADR-084): only an app that declares the allowlisted ``config_root`` mount takes the option."""
+    """Only an app that declares the allowlisted ``config_root`` mount takes the option."""
     install(papi.rt, "plain")
     got = errors(papi.client().put("/api/apps/plain/options", json={"workspace_configs": True}))
     assert "cannot mount the config root" in got["workspace_configs"]
 
 
 def test_a_new_broad_lan_subnet_needs_acknowledgement_and_is_stored_once_confirmed(papi):
-    """WP-345a: a newly added lan_subnets entry that contains the Stackhull network is a 409 until acknowledged."""
+    """A newly added lan_subnets entry that contains the StackHull network is a 409 until acknowledged."""
     install(papi.rt, "gpuvpn")
     tunnel(papi.rt)
     c = papi.client()
-    body = {"vpn": {"enabled": True, "lan_subnets": ["172.30.0.0/16"]}}  # contains the Stackhull 172.30.0.0/24
+    body = {"vpn": {"enabled": True, "lan_subnets": ["172.30.0.0/16"]}}  # contains the StackHull 172.30.0.0/24
     r = c.put("/api/apps/gpuvpn/options", json=body)
     assert (r.status_code, r.json()["code"]) == (409, "guardrail_confirmation_required")
     assert r.json()["detail"] == {"lan_subnets": ["vpn.lan_subnets[0]"]}
@@ -514,5 +514,5 @@ def test_a_new_broad_lan_subnet_needs_acknowledgement_and_is_stored_once_confirm
     ok = c.put("/api/apps/gpuvpn/options", json={**body, "acknowledge": ["vpn.lan_subnets"]})
     assert ok.status_code == 200, ok.text
     assert stored(papi.rt, "gpuvpn")["vpn"]["lan_subnets"] == ["172.30.0.0/16"]
-    assert any("contains the Stackhull network" in w for w in ok.json()["warnings"])
+    assert any("contains the StackHull network" in w for w in ok.json()["warnings"])
     assert c.put("/api/apps/gpuvpn/options", json={"gpu": "none"}).status_code == 200  # no re-ask

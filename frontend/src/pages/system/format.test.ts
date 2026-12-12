@@ -1,4 +1,4 @@
-/* WP-337(d): the system page formatting helpers. */
+/* the system page formatting helpers. */
 import { expect, test } from 'vitest'
 import { bytes, duration, seconds, shortDigest } from './format'
 

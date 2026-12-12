@@ -1,4 +1,4 @@
-"""The adoption plan (WP-3): what ``cs adopt --dry-run`` prints and ``--json`` emits.
+"""The adoption plan: what ``cs adopt --dry-run`` prints and ``--json`` emits.
 
 Building the plan is read-only. Blockers make the command exit 2; nothing in this module
 writes to the host.
@@ -20,11 +20,11 @@ STEPS: tuple[tuple[str, str, str], ...] = (
      "/var/lib/cognitivesystems -> /var/lib/stackhull (same filesystem, so it is atomic)"),
     ("rename-etc", "rename the config dir",
      "/etc/cognitivesystems -> /etc/stackhull, then rewrite state_dir in cs.toml"),
-    ("install-unit", "write the Stackhull unit and markers", "stackhull.service with the predecessor's port"),
+    ("install-unit", "write the StackHull unit and markers", "stackhull.service with the predecessor's port"),
     ("start", "enable and start stackhull.service", "systemctl enable --now stackhull.service"),
     ("verify", "verify health, the app list and the containers",
      "GET /api/health, cs.db app count, managed container ids"),
-    ("finalize", "repoint the cognitivesystems command", "/usr/local/bin/cognitivesystems -> the Stackhull binary"),
+    ("finalize", "repoint the cognitivesystems command", "/usr/local/bin/cognitivesystems -> the StackHull binary"),
 )
 
 KEPT = (

@@ -1,6 +1,6 @@
-"""Generation upgrades (WP-233): the manual, one-way move of an installed app from generation N to N+1.
+"""Generation upgrades: the manual, one-way move of an installed app from generation N to N+1.
 
-A generation is an ``app.g<N>.yml`` next to ``app.yml`` (D32, ``apps.generations``). ``update.apply`` never crosses
+A generation is an ``app.g<N>.yml`` next to ``app.yml`` (``apps.generations``). ``update.apply`` never crosses
 one; the only path is the job kind ``app.generation_upgrade`` (``job``), which an operator queues and which hands
 the work to the app's ``Provider``. The framework owns what every provider shares: the operator-only rule, the
 checks every hop needs (``preflight``), the row (``state``, migration 2061), the 7-day rollback window and the

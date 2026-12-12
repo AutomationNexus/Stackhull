@@ -1,9 +1,9 @@
-"""Servarr link helpers: schema-driven bodies and the managed-entry rules (LINKS sections 4 and 5).
+"""Servarr link helpers: schema-driven bodies and the managed-entry rules.
 
 Notes
 -----
-Used by the Sonarr and Prowlarr link hooks (and later the other Servarr consumers). Owning work
-package: WP-21 (part b). Requests go through ``ctx.http`` (the consumer's own API key must already
+Used by the Sonarr and Prowlarr link hooks (and later the other Servarr consumers).
+Requests go through ``ctx.http`` (the consumer's own API key must already
 be in ``ctx.http.headers``); a request body is built from the app's own ``/schema`` so the field
 names are never guessed.
 """
@@ -20,7 +20,7 @@ from stackhull.links.markers import is_ours_name, strip_suffix, with_suffix
 
 MASK = "********"
 ADMIN_USER = "admin"  # the username StackHull's own Forms login is given (see ``configure``)
-READY_WAIT_S = 60.0  # how long a tested save waits for the app's own test of the entry to pass (WP-140)
+READY_WAIT_S = 60.0  # how long a tested save waits for the app's own test of the entry to pass
 READY_POLL_S = 5.0
 
 
@@ -99,7 +99,7 @@ def ensure_entry(ctx: Any, api: str, resource: str, kind: str, *, implementation
         if foreign:
             if not link.takeover:
                 raise ExistsUnmanaged(f"{ctx.app.name} already has a {implementation} entry "
-                                      f"{foreign[0]['name']!r} that Stackhull did not create")  # fmt: skip
+                                      f"{foreign[0]['name']!r} that StackHull did not create")  # fmt: skip
             cur = foreign[0]  # take over: renamed and rewritten below
     schema = _check(ctx, ctx.http.get(f"{path}/schema"), f"GET {path}/schema").json()
     body = build_body(schema, implementation, name, values, top, cur)
@@ -115,7 +115,7 @@ def ensure_entry(ctx: Any, api: str, resource: str, kind: str, *, implementation
 
 def tested_save(ctx: Any, api: str, resource: str, *, wait: float = READY_WAIT_S,
                 poll: float = READY_POLL_S) -> Callable[[str, str, dict], Any]:  # fmt: skip
-    """Return a ``save`` for an entry the app tests on save (Prowlarr's indexer proxy, WP-140).
+    """Return a ``save`` for an entry the app tests on save (Prowlarr's indexer proxy).
 
     Before the write it polls the app's own ``POST <resource>/test`` with the body for up to ``wait`` seconds, so the
     app's on-save test meets a provider that answers. A save the app still refuses with 400 waits once more and is sent
@@ -198,7 +198,7 @@ def link_plex(ctx: Any, provider: Any, api: str, *, import_flag: str = "onDownlo
     ``import_flag`` is the app's own name for "a download was imported": ``onDownload`` for Sonarr, Radarr and
     Whisparr, ``onReleaseImport`` for Lidarr (its schema has no ``onDownload``, so Plex would never be told).
     """
-    if provider.id != "plex":  # WP-269: the notification is Plex's; another media server has no entry here
+    if provider.id != "plex":  # the notification is Plex's; another media server has no entry here
         ctx.progress(f"{ctx.app.id}: the media server is not Plex; the Plex notification is skipped")
         return []
     ctx.http.headers["X-Api-Key"] = ctx.secrets.get("api_key").reveal()
@@ -239,13 +239,13 @@ def delete_refs(ctx: Any, api: str, resource: str, kind: str, refs: tuple[Manage
             _check(ctx, r, f"DELETE {api}/{resource}/{ref.id}")
 
 
-# -- the app's own hooks (sonarr, prowlarr; radarr and whisparr join in WP-27) ------------------
+# -- the app's own hooks (sonarr, prowlarr; radarr and whisparr join them) ------------------
 
 CONFIG_XML = "config.xml"
 
 
 def harvest(ctx: Any, api: str) -> None:
-    """``api_key``/``ui_password`` (LINKS section 3): preseed, readback with a ``config.xml`` fallback, rotate."""
+    """``api_key``/``ui_password``: preseed, readback with a ``config.xml`` fallback, rotate."""
     raw = ctx.files.read("config", CONFIG_XML)
     xml = raw.decode("utf-8", "replace") if raw else ""
     if ctx.stage == "preseed":
@@ -276,7 +276,7 @@ def adopt(ctx: Any, v1: Any) -> Any:
 
 
 def configure(ctx: Any, api: str) -> None:
-    """Forms login, required for all addresses (ADR-009, S23); the password goes only where it must.
+    """Forms login, required for all addresses; the password goes only where it must.
 
     A login the operator chose stays theirs. External authentication (their own proxy answers for the app) and an
     identity-provider (OIDC) login are never written, a rotation included: there is no password of ours to set and
@@ -297,7 +297,7 @@ def configure(ctx: Any, api: str) -> None:
         return
     own = method in ("forms", "basic") and bool(cur.get("username"))
     if own and cur.get("authenticationRequired") == "enabled" and ctx.stage != "rotate":
-        ctx.secrets.kept("ui_password")  # the app's own login stays (WP-190)
+        ctx.secrets.kept("ui_password")  # the app's own login stays
         return
     body = {**cur, "authenticationRequired": "enabled"}
     applied = not own or ctx.stage == "rotate"
@@ -311,16 +311,16 @@ def configure(ctx: Any, api: str) -> None:
         ctx.secrets.kept("ui_password")
 
 
-MEDIA = "/homeserver/data/media"  # ``media/<library>`` under the ``data`` mount (LINKS section 7)
+MEDIA = "/homeserver/data/media"  # ``media/<library>`` under the ``data`` mount
 
 
 def ensure_root_folder(ctx: Any, api: str, library: str, *,
                        more_fields: Callable[[Any], dict[str, Any] | None] | None = None) -> None:  # fmt: skip
-    """Give an arr with no root folder ``<data>/media/<library>`` (ADR-076); one with any root folder is left alone.
+    """Give an arr with no root folder ``<data>/media/<library>``; one with any root folder is left alone.
 
     The folder itself comes from the data tree (``storage.layout``, ``media.libraries``). A library missing from
     ``media.libraries`` or a refused request adds nothing and fails nothing: Seerr's link then names the missing
-    root folder (LINKS section 5). ``more_fields(ctx)`` adds the fields an app's root folder requires beyond ``path``
+    root folder. ``more_fields(ctx)`` adds the fields an app's root folder requires beyond ``path``
     (Lidarr: ``name`` and the default profile ids); ``None`` from it adds nothing.
     """
     if library not in ctx.settings.libraries:
@@ -342,7 +342,7 @@ def ensure_root_folder(ctx: Any, api: str, library: str, *,
 
 
 def verify(ctx: Any, api: str) -> dict[str, Any]:
-    """``verify_credentials`` (WP-192): the key on ``config/host``, then one login with ``ui_password``.
+    """``verify_credentials``: the key on ``config/host``, then one login with ``ui_password``.
 
     Forms: ``POST <urlBase>/login`` answers a redirect; ``loginFailed`` in it is a refusal, a new cookie a
     success. Basic: one ``system/status`` with the header only (never when local addresses skip auth). External

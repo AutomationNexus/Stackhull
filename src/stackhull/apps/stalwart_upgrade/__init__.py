@@ -1,4 +1,4 @@
-"""The Stalwart generation upgrade (WP-215e, D32/D33; WP-233a): Stalwart 0.15.5 -> 0.16.27 (on a copy) -> 1.2.x.
+"""The Stalwart generation upgrade: Stalwart 0.15.5 -> 0.16.27 (on a copy) -> 1.2.x.
 
 ``preflight`` refuses without mutating anything; ``steps`` holds the phases P1-P5 and the rollback; ``job`` runs
 them and ``provider`` registers the hop (stalwart, 0 -> 1) with the ``app.generation_upgrade`` kind (the old
@@ -22,7 +22,7 @@ from stackhull.apps.generation_upgrade import KIND as KIND
 from stackhull.apps.generation_upgrade import state as _state
 from stackhull.core.db import Database
 
-RETIRED_KIND = "stalwart.upgrade"  # WP-215e's kind: no longer registered (operator decision, WP-233)
+RETIRED_KIND = "stalwart.upgrade"  # the old kind: no longer registered (operator decision)
 PHRASE = "upgrade stalwart"
 ROLLBACK_PHRASE = "roll back stalwart"
 LABEL = "stalwart-upgrade"
@@ -104,7 +104,7 @@ def load_migrate_v016(path: Path) -> ModuleType:
     code = compile(data, str(path), "exec")
     saved = warnings.filters[:]
     try:
-        exec(code, mod.__dict__)  # noqa: S102  # nosec B102 - sha256-verified pinned upstream script (N1)
+        exec(code, mod.__dict__)  # noqa: S102  # nosec B102 - sha256-verified pinned upstream script
     finally:
         warnings.filters[:] = saved
     return mod
@@ -123,7 +123,7 @@ def create(db: Database, job_id: int | None) -> int:
 def update(db: Database, row_id: int, *, phase: str | None = None, state: str | None = None,
            snapshot_id: str | None = None, counts: dict[str, Any] | None = None,
            images: dict[str, Any] | None = None, verdict: str | None = None) -> None:  # fmt: skip
-    """Change the given columns of one row (``None`` leaves a column as it is); the verdict is redacted (S4)."""
+    """Change the given columns of one row (``None`` leaves a column as it is); the verdict is redacted."""
     if get(db, row_id) is None:
         raise KeyError(row_id)
     _state.update(db, row_id, phase=phase, state=state, snapshot_id=snapshot_id, counts=counts, images=images,

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Stackhull is MIT-licensed and contributions are welcome.
+Thanks for helping. StackHull is MIT-licensed and contributions are welcome.
 
 ## Development
 

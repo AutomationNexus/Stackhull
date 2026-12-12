@@ -1,4 +1,4 @@
-"""WP-233a: the generation-upgrade provider conformance recorder.
+"""The generation-upgrade provider conformance recorder.
 
 Every registered provider gets a harness here (invariant 9) and each harness is held to the framework's safety
 invariants through the real ``app.generation_upgrade`` job: 1 operator only and never queued by automation,

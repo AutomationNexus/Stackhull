@@ -1,4 +1,4 @@
-"""WP-338: job, kind, app and request id on every daemon log line."""
+"""Job, kind, app and request id on every daemon log line."""
 
 from __future__ import annotations
 
@@ -173,7 +173,7 @@ def test_unhandled_error_line_and_500_carry_the_request_id(probe, capsys):
     err = capsys.readouterr().err
     assert r.status_code == 500
     rid = r.headers["x-request-id"]
-    error_id = r.json()["detail"]["error_id"]  # WP-317 contract is untouched
+    error_id = r.json()["detail"]["error_id"]  # the error-id contract is untouched
     assert f"ERROR stackhull.api.errors [req={rid}]: unhandled RuntimeError error_id={error_id}" in err
 
 

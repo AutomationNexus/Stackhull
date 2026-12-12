@@ -1,4 +1,4 @@
-"""WP-3: resuming an interrupted adoption, and the boot guard that stops a half-moved host."""
+"""Resuming an interrupted adoption, and the boot guard that stops a half-moved host."""
 
 from __future__ import annotations
 

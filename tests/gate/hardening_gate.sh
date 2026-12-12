@@ -21,7 +21,7 @@
 #   restore        the exact commands that put every app back on its baseline exposure (MANUAL);
 #                  not selectable: it always runs last and prints nothing when the baseline step did not run
 # Environment (no default for any host or secret; nothing secret is passed on argv):
-#   CS_GATE_SANDBOX=1      required: confirms this is the disposable sandbox VM
+#   CS_GATE_SANDBOX=1      required: confirms this is the disposable test VM
 #   CS_GATE_CS             the cs binary
 #   CS_STATE_DIR           the state dir (cs.db, local-token, traefik/static.yml live here)
 #   CS_GATE_CS_TOML        cs.toml, for the manager's own port (default /etc/stackhull/cs.toml)

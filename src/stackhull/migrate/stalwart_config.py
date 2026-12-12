@@ -1,6 +1,6 @@
-"""Stalwart's Stackhull-managed ``config.toml`` keys back to v1's values on a rollback (MIGRATION section 6, WP-138).
+"""Stalwart's StackHull-managed ``config.toml`` keys back to v1's values on a rollback (MIGRATION section 6).
 
-The migration adopts v1's Stalwart config dir in place (D13), so step 5's ``configure`` (and every later
+The migration adopts v1's Stalwart config dir in place, so step 5's ``configure`` (and every later
 reconcile of it) edits v1's own ``etc/config.toml``: it adds ``certificate.cs`` as the one default and drops
 ``default`` from v1's own block (``certificate.traefik``), points ``authentication.fallback-admin.secret`` at
 ``CS_FALLBACK_ADMIN_HASH`` (an env var v1's container does not have), sets ``server.http.use-x-forwarded`` and
@@ -12,9 +12,9 @@ back whole. Stalwart has no ``on_cert_renew`` hook (step 6 only restarts ``cs-st
 the only writer.
 
 The file is edited only while neither ``cs-stalwart`` nor v1's container runs. The write is atomic, keeps the
-file's owner (911:911 after D19, which rollback leaves) and gives it v1's archived mode (``configure`` wrote it
+file's owner (911:911 from the migration, which rollback leaves) and gives it v1's archived mode (``configure`` wrote it
 0664). ``authentication.fallback-admin.secret`` and the certificate keys may hold secrets (an inline private key):
-values are never logged or put in the ledger, only key names (S1). A failure is a checklist item, never a
+values are never logged or put in the ledger, only key names. A failure is a checklist item, never a
 rollback failure: v1's Stalwart still comes back.
 """
 
@@ -125,7 +125,7 @@ def restore(env: Env, app: dict[str, Any]) -> bool:
     """
     found = _live(app)
     if found is None:
-        return False  # no config.toml in the mount: nothing Stackhull could have changed
+        return False  # no config.toml in the mount: nothing StackHull could have changed
     key, path = found
     stack = env.rt.paths.stacks / APP
     if (stack / "compose.yml").is_file():

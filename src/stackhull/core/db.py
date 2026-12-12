@@ -82,7 +82,7 @@ class Database:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA busy_timeout=5000")
             conn.execute("PRAGMA synchronous=NORMAL")
-            conn.execute("PRAGMA journal_size_limit=67108864")  # WP-341: cap the WAL at 64 MiB per connection
+            conn.execute("PRAGMA journal_size_limit=67108864")  # cap the WAL at 64 MiB per connection
             self._local.conn = conn
             self._local.depth = 0
             self._local.slot = slot = _Slot()

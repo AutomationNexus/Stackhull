@@ -1,4 +1,4 @@
-/* The installed page by stack (WP-255): sections in stack order, the roll-up line, Add apps and Remove. The list,
+/* The installed page by stack: sections in stack order, the roll-up line, Add apps and Remove. The list,
    filter, link and switch-banner behaviour stays in InstalledApps.test.tsx. */
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

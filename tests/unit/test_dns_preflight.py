@@ -1,4 +1,4 @@
-"""WP-15a2: the DNS preflight (injected resolver, interfaces and fetcher; no network)."""
+"""The DNS preflight (injected resolver, interfaces and fetcher; no network)."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_dns01_needs_the_token_secret_and_http01_does_not(rt):
     answers = {NAMES[0]: ["93.184.216.34"]}
     assert "certs.token" in [r.id for r in by(run(rt, answers), "fail")]
     token = next(r for r in by(run(rt, answers), "fail") if r.id == "certs.token")
-    assert "Zone:Read" in token.hint and "DNS:Edit" in token.hint  # lego needs both (WP-22a)
+    assert "Zone:Read" in token.hint and "DNS:Edit" in token.hint  # lego needs both
     rt.secrets.set(TOKEN_SECRET, "cf-test-token-0123456789-abcdef", kind="token")
     assert not by(run(rt, answers), "fail")
 

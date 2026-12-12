@@ -1,4 +1,4 @@
-"""RustDesk Server as a remote-desktop member with key-pair-only recipes (WP-223, D27, D29)."""
+"""RustDesk Server as a remote-desktop member with key-pair-only recipes."""
 
 from __future__ import annotations
 

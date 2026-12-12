@@ -185,7 +185,7 @@ test('says how many earlier lines were hidden', () => {
   expect(screen.getByRole('status')).toHaveTextContent('12 earlier lines hidden')
 })
 
-// WP-340b: a line that carries a journal timestamp shows it in local time, with its level in the title.
+// a line that carries a journal timestamp shows it in local time, with its level in the title.
 const localClock = (iso: string) => {
   const d = new Date(iso)
   const p = (n: number) => String(n).padStart(2, '0')

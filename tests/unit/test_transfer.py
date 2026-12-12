@@ -1,4 +1,4 @@
-"""WP-219: the switch transfer engine: path safety, owner, mode, hashes (D29)."""
+"""The switch transfer engine: path safety, owner, mode, hashes."""
 
 from __future__ import annotations
 
@@ -188,7 +188,7 @@ def test_owner_comes_from_the_target(runs_as, want):
 
 
 def test_the_targets_explicit_owner_wins():
-    """WP-278: a manifest that sets ``owner`` (a non-root image, e.g. Stalwart g1) copies files as that id."""
+    """A manifest that sets ``owner`` (a non-root image, e.g. Stalwart g1) copies files as that id."""
     assert target_owner("image", 1000, 1001, owner="2000:2000") == (2000, 2000)
     assert target_owner("uid", 1000, 1001, owner="2000:2000") == (2000, 2000)
 
@@ -239,7 +239,7 @@ def test_hash_files_refuses_a_link(dirs, tmp_path):
         hash_files(src, ["k"])
 
 
-# --- WP-219 review fixes: rollback, temp names, fd hygiene, depth -------------------------------------
+# --- review fixes: rollback, temp names, fd hygiene, depth -------------------------------------
 
 
 def fail_second_hash(monkeypatch):

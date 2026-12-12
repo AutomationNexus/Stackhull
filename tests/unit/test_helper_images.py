@@ -100,7 +100,7 @@ def test_owner_accepts_a_three_digit_wp_with_a_suffix():
 
 
 def test_docker_api_proxy_pin_is_a_multi_arch_index_digest():
-    """wollomatic/socket-proxy 1.14.0 (ADR-091): resolved from the Docker Hub registry API, never invented."""
+    """wollomatic/socket-proxy 1.14.0: resolved from the Docker Hub registry API, never invented."""
     assert images.pin_parts("docker-api-proxy") == (
         "docker.io/wollomatic/socket-proxy", "1.14.0",
         "sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045",

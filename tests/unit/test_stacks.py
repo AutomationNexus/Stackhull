@@ -1,4 +1,4 @@
-"""WP-253 (D35): the app stacks table, its agreement with the manifest ``group`` and the registry checks."""
+"""The app stacks table, its agreement with the manifest ``group`` and the registry checks."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from stackhull.apps.manifest import AppManifest, ManifestError, parse_manifest
 from stackhull.apps.registry import Registry, RegistryError
 from stackhull.apps.stacks import STACK_IDS, STACKS, Stack
 
-# Every bundled app and its stack (WP-253); traefik is built in.
+# Every bundled app and its stack; traefik is built in.
 EXPECTED = {
     "arr": ["bazarr", "jackett", "lidarr", "maintainerr", "profilarr", "prowlarr", "radarr", "seerr", "sonarr", "whisparr"],
     "media": ["audiobookshelf", "jellyfin", "plex", "stash", "tautulli", "threadfin", "wizarr"],

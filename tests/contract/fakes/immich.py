@@ -1,10 +1,10 @@
-"""An in-process Immich API (WP-271), over the shapes the pinned image answers.
+"""An in-process Immich API, over the shapes the pinned image answers.
 
 A fresh server says ``isInitialized: false`` at ``GET /api/server/config`` and takes the first admin at
 ``POST /api/auth/admin-sign-up`` (201; 400 once one exists). ``POST /api/auth/login`` answers 201 with an
 ``accessToken`` (401 on a wrong password; v3.4.2 really answers 201, not 200 — the smoke caught that), ``POST /api/api-keys`` needs the token and answers the key once (``secret``), and every
 ``/api`` route under a session wants the token (``Authorization: Bearer``) or the key (``x-api-key``) and is a 401
-without either. The manifest's ``login_check`` is a hook: it reads ``isInitialized`` and proves Stackhull's admin by
+without either. The manifest's ``login_check`` is a hook: it reads ``isInitialized`` and proves StackHull's admin by
 signing in, because ``/api/users/me`` is a 401 whether or not an admin exists.
 """
 
@@ -28,7 +28,7 @@ class FakeImmich:
         self.hardened = False  # True: ``/api/server/config`` sits behind a 401, as a hardened proxy makes it
 
     def add_admin(self, password: str, *, initialized: bool = True) -> None:
-        """An admin the operator made before Stackhull ran (a wrong stored password is then refused)."""
+        """An admin the operator made before StackHull ran (a wrong stored password is then refused)."""
         self.password, self.initialized = password, initialized
 
     @staticmethod

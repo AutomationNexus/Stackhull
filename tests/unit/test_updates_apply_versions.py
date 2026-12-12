@@ -1,4 +1,4 @@
-"""WP-208: apply a newer tag (snapshot, rollback), the auto policy, and never downgrade (apply and redeploy)."""
+"""Apply a newer tag (snapshot, rollback), the auto policy, and never downgrade (apply and redeploy)."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ def test_a_block_is_never_jumped_and_a_stale_offer_past_it_is_refused(upd):
 @pytest.mark.parametrize("upd", [V], indirect=True)
 @pytest.mark.parametrize("column", ["held_tag", "skipped_tag"])
 def test_a_held_offer_waits_for_a_manual_apply_and_a_skipped_one_is_never_applied(upd, column):
-    """R3: a manual apply overrides a hold (a rollback's), never a skip."""
+    """A manual apply overrides a hold (a rollback's), never a skip."""
     upd.reg.answers["example.com/web:1.2.4"] = NEW
     set_row(upd, **{column: "1.2.4"})
     if column == "held_tag":
@@ -204,7 +204,7 @@ def test_a_manual_rollback_restores_the_old_tag(upd):
     upd.rt.docker.calls.clear()
     assert upd.run(manual=False, actor="scheduler").status == "succeeded"
     assert pulls(upd) == []  # the rolled-back tag is held
-    rec = upd.run(manual=True)  # R3: re-applied by hand
+    rec = upd.run(manual=True)  # re-applied by hand
     assert rec.status == "succeeded", rec.error
     assert pulls(upd) == [f"example.com/web@{NEW}"]
     assert main_ref(upd) == {"repo": "example.com/web", "tag": "1.2.4", "digest": NEW}
@@ -214,7 +214,7 @@ def test_a_manual_rollback_restores_the_old_tag(upd):
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_manual_update_takes_the_rolled_back_tag_before_the_next_check(upd):
-    """R3 without waiting for a check: a rollback clears ``available_tag``, so a manual apply reads ``held_tag``."""
+    """Without waiting for a check: a rollback clears ``available_tag``, so a manual apply reads ``held_tag``."""
     upd.reg.answers["example.com/web:1.2.4"] = NEW
     assert upd.run(manual=True).status == "succeeded"
     rec = upd.rt.runner.run_inline(apply.ROLLBACK, {"app": "web", "actor": "operator"}, app_id="web",
@@ -250,7 +250,7 @@ def test_a_target_older_than_the_running_version_is_refused(upd):
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_after_a_version_update_nothing_is_pending(upd):
-    """B1: the dry render (options._hash) labels the running tag as the deploy render does."""
+    """The dry render (options._hash) labels the running tag as the deploy render does."""
     upd.reg.answers["example.com/web:1.2.4"] = NEW
     assert upd.run(manual=True).status == "succeeded"
     assert options.has_pending(upd.rt, upd.rt.registry.get("web")) is False
@@ -269,7 +269,7 @@ def test_a_redeploy_with_an_older_catalog_pin_keeps_the_running_newer_ref(upd, m
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_redeploy_with_a_newer_pin_keeps_the_ref_and_resolves_nothing(upd, monkeypatch):
-    """S1: a pin move reaches the app only through the update path."""
+    """A pin move reaches the app only through the update path."""
     repin(upd, "1.2.5")
     calls, before = resolves(upd, monkeypatch), len(upd.deployments())
     redeploy_app(StubCtx(upd.rt), "web")
@@ -280,7 +280,7 @@ def test_a_redeploy_with_a_newer_pin_keeps_the_ref_and_resolves_nothing(upd, mon
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_rotation_render_with_a_repinned_catalog_keeps_the_image(upd, monkeypatch):
-    """S4: rotate._apply re-renders through _prepare with no new digests: the image stays."""
+    """Rotate._apply re-renders through _prepare with no new digests: the image stays."""
     repin(upd, "1.2.5")
     rt, calls = upd.rt, resolves(upd, monkeypatch)
     m, app, active = rt.registry.get("web"), records.get_app(rt.db, "web"), records.active_deployment(rt.db, "web")
@@ -312,7 +312,7 @@ def test_a_check_offers_a_pin_above_the_running_version(upd):
 @pytest.mark.parametrize("upd", [V], indirect=True)
 @pytest.mark.parametrize(("applied", "pin", "want"), [(True, "1.2.3", "1.2.4"), (False, "1.2.5", "1.2.3")])
 def test_a_repository_change_resolves_the_running_tag_in_the_new_repository(upd, applied, pin, want):
-    """S3/R2: the running tag stays (a newer pin is an update); the digest is resolved in the new repository."""
+    """The running tag stays (a newer pin is an update); the digest is resolved in the new repository."""
     if applied:
         upd.reg.answers["example.com/web:1.2.4"] = NEW
         assert upd.run(manual=True).status == "succeeded"
@@ -359,7 +359,7 @@ def test_a_repository_change_keeps_a_floating_tag_else_takes_the_pin(upd, monkey
                                                ((("example.com/web2", "1.2.4"), ("example.com/web2", "latest")),
                                                 "1.2.5")])
 def test_a_repository_change_resolves_an_identified_floating_tags_release_first(upd, monkeypatch, missing, want):
-    """N3: the identified release, then the floating tag, then the pin (not below the identified release)."""
+    """The identified release, then the floating tag, then the pin (not below the identified release)."""
     upd.reg.answers["example.com/web:1.2.4"] = NEW
     floating(upd, NEW, ["1.2.3", "1.2.4"])  # running latest is 1.2.4, above the pin
     assert row(upd)["tag"] == "1.2.4"
@@ -392,7 +392,7 @@ def test_the_repository_comparison_normalises_the_registry_host():
 @pytest.mark.parametrize("upd", [{**V, "sidecar": True}], indirect=True)
 @pytest.mark.parametrize("stale", ["1.2.2", "1.3.0"])
 def test_a_scheduled_run_skips_a_stale_offer_and_still_applies_the_others(upd, stale):
-    """S2: a downgrade or blocked offer skips main on a schedule; the sidecar's digest update applies."""
+    """A downgrade or blocked offer skips main on a schedule; the sidecar's digest update applies."""
     if stale == "1.3.0":  # a block added to the catalog after the check stored the offer
         app_yml = upd.apps / "web" / "app.yml"
         text = app_yml.read_text(encoding="utf-8")
@@ -414,7 +414,7 @@ def test_a_scheduled_run_skips_a_stale_offer_and_still_applies_the_others(upd, s
 
 @pytest.mark.parametrize("upd", [{**V, "sidecar": True, "tags": ["1.2.3", "2.0.0"]}], indirect=True)
 def test_a_manual_major_without_allow_major_refuses_the_whole_job(upd):
-    """S5: a clear refusal, even though the sidecar has a digest update."""
+    """A clear refusal, even though the sidecar has a digest update."""
     upd.reg.answers["example.com/db:1"] = SIDE_NEW
     upd.reg.answers["example.com/web:2.0.0"] = NEW
     rec = upd.run(manual=True)
@@ -425,13 +425,13 @@ def test_a_manual_major_without_allow_major_refuses_the_whole_job(upd):
 def test_without_an_update_block_a_pin_change_keeps_todays_ref(upd):
     repin(upd, "2")
     redeploy_app(StubCtx(upd.rt), "web")
-    assert main_ref(upd) == {"repo": "example.com/web", "tag": "2", "digest": OLD}  # unchanged rule (WP-210 repins)
+    assert main_ref(upd) == {"repo": "example.com/web", "tag": "2", "digest": OLD}  # unchanged rule
     assert row(upd)["available_tag"] is None
 
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_scheduled_skip_still_applies_the_running_tags_digest_update(upd):
-    """N6: a stale offer skips the version move only; the same tag's new digest still applies."""
+    """A stale offer skips the version move only; the same tag's new digest still applies."""
     upd.reg.answers["example.com/web:1.2.3"] = NEW  # 1.2.3 rebuilt
     upd.reg.answers["example.com/web:1.2.2"] = NEWER
     set_row(upd, available_tag="1.2.2", bump="patch")  # a stale offer below the running version
@@ -441,7 +441,7 @@ def test_a_scheduled_skip_still_applies_the_running_tags_digest_update(upd):
     assert main_ref(upd) == {"repo": "example.com/web", "tag": "1.2.3", "digest": NEW}
 
 
-# R1/R4: a floating running tag (``latest``) joins the catalog pin's track, never downward
+# a floating running tag (``latest``) joins the catalog pin's track, never downward
 
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
@@ -459,7 +459,7 @@ def test_a_floating_tag_on_the_pins_digest_is_the_pin_and_a_redeploy_labels_it(u
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_floating_tag_on_the_pin_behind_eight_newer_releases_is_still_relabelled(upd, monkeypatch):
-    """S1: the pin is always among the identification HEADs."""
+    """The pin is always among the identification HEADs."""
     floating(upd, PIN, ["1.2.3"] + [f"1.2.{n}" for n in range(4, 12)])
     assert (row(upd)["tag"], row(upd)["available_tag"], row(upd)["bump"]) == ("1.2.3", "1.2.11", "patch")
     calls = resolves(upd, monkeypatch)
@@ -482,7 +482,7 @@ def test_a_floating_tag_on_the_pin_gets_the_normal_offer_from_the_pin(upd):
 
 @pytest.mark.parametrize("upd", [V, {"update": BLOCKED}], indirect=True)
 def test_a_floating_tag_on_a_release_above_the_pin_is_kept_and_never_moved_down(upd, monkeypatch):
-    """R4/S3: prod's ``latest`` already past the catalog pin (or past a block) keeps its image; the row knows it."""
+    """Prod's ``latest`` already past the catalog pin (or past a block) keeps its image; the row knows it."""
     upd.reg.answers["example.com/web:1.3.0"] = NEW
     floating(upd, NEW, ["1.2.3", "1.2.4", "1.3.0"])
     r = row(upd)
@@ -499,14 +499,14 @@ def test_a_floating_tag_on_a_release_above_the_pin_is_kept_and_never_moved_down(
 @pytest.mark.parametrize("upd", [V], indirect=True)
 @pytest.mark.parametrize(("tags", "want"), [(["1.2.3"], "1.2.3"), (["1.2.2", "1.2.3", "1.2.4"], "1.2.4")])
 def test_an_unmatched_floating_tag_gets_a_manual_only_track_offer(upd, tags, want):
-    """R1/R4: the pin itself counts; with no digest match the schedule never applies it, a manual apply does."""
+    """The pin itself counts; with no digest match the schedule never applies it, a manual apply does."""
     floating(upd, NEWER, tags)
     r = row(upd)
     assert (r["tag"], r["available_tag"], r["bump"]) == ("latest", want, "track_manual")
     assert apply._candidates(upd.rt) == []
     assert upd.run(manual=False, actor="scheduler").status == "succeeded"
     assert pulls(upd) == []
-    rec = upd.run(manual=True)  # WP-205 R1: no floor is known, so a plain manual apply is refused
+    rec = upd.run(manual=True)  # no floor is known, so a plain manual apply is refused
     assert rec.status == "failed" and "unverified_version" in rec.error and pulls(upd) == []
     rec = upd.run(manual=True, allow_major=True)  # the explicit confirmation
     assert rec.status == "succeeded", rec.error
@@ -542,7 +542,7 @@ def test_a_track_offer_stops_short_of_a_block_and_a_stale_one_past_it_is_refused
     assert pulls(upd) == [] and main_ref(upd)["tag"] == "latest"
 
 
-# R5: a floating tag's same-tag digest move is never automatic
+# a floating tag's same-tag digest move is never automatic
 
 
 @pytest.mark.parametrize(("upd", "top", "refused"), [({"update": BLOCKED}, "1.3.0", "blocked"),
@@ -568,7 +568,7 @@ def test_a_manual_digest_move_of_a_floating_tag_onto_a_release_at_the_pin_applie
     upd.reg.answers["example.com/web:latest"] = PIN  # latest now is the pin's image
     check.check_app(upd.rt, "web", client=upd.reg)
     assert upd.run(manual=False, actor="scheduler").status == "succeeded" and pulls(upd) == []
-    rec = upd.run(manual=True, allow_major=True)  # the track offer is unverified: confirmed (WP-205 R1)
+    rec = upd.run(manual=True, allow_major=True)  # the track offer is unverified: confirmed
     assert rec.status == "succeeded", rec.error
     assert main_ref(upd) == {"repo": "example.com/web", "tag": "1.2.3", "digest": PIN}  # labelled as the release
     assert row(upd)["tag"] == "1.2.3"
@@ -576,7 +576,7 @@ def test_a_manual_digest_move_of_a_floating_tag_onto_a_release_at_the_pin_applie
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_floating_tag_identified_above_the_pin_never_moves_down_to_an_older_release(upd):
-    """S3: running latest is 2.0.0 (pin 1.2.3); latest moving to 1.5.0 is a downgrade, refused by hand too."""
+    """Running latest is 2.0.0 (pin 1.2.3); latest moving to 1.5.0 is a downgrade, refused by hand too."""
     upd.reg.answers["example.com/web:2.0.0"] = NEWER
     upd.reg.answers["example.com/web:1.5.0"] = NEW
     floating(upd, NEWER, ["1.2.3", "1.5.0", "2.0.0"])
@@ -593,14 +593,14 @@ def test_a_floating_tag_identified_above_the_pin_never_moves_down_to_an_older_re
 @pytest.mark.parametrize("upd", [V], indirect=True)
 @pytest.mark.parametrize("skipped", [False, True])
 def test_an_unidentified_floating_tag_never_moves_by_digest_below_the_pin(upd, skipped):
-    """S3: with the running release unknown, the pin is the floor: its track offer applies, 1.2.2's digest never."""
+    """With the running release unknown, the pin is the floor: its track offer applies, 1.2.2's digest never."""
     upd.reg.answers["example.com/web:1.2.2"] = NEW
     floating(upd, NEWER, ["1.2.2", "1.2.3"])  # unmatched
     upd.reg.answers["example.com/web:latest"] = NEW  # latest now is 1.2.2's image
     check.check_app(upd.rt, "web", client=upd.reg)
     if skipped:  # without the track offer only the digest move is left
         set_row(upd, skipped_tag="1.2.3")
-    rec = upd.run(manual=True, allow_major=not skipped)  # the track offer is unverified: confirmed (WP-205 R1)
+    rec = upd.run(manual=True, allow_major=not skipped)  # the track offer is unverified: confirmed
     if skipped:
         assert rec.status == "failed" and "downgrade_refused" in rec.error and pulls(upd) == []
     else:
@@ -610,7 +610,7 @@ def test_an_unidentified_floating_tag_never_moves_by_digest_below_the_pin(upd, s
 
 @pytest.mark.parametrize("upd", [V], indirect=True)
 def test_a_floating_tags_new_digest_that_matches_no_release_is_refused_as_unidentified(upd):
-    """N1: a manual digest move needs to know what it moves to."""
+    """A manual digest move needs to know what it moves to."""
     floating(upd, NEWER, ["1.2.3"])
     upd.reg.answers["example.com/web:latest"] = NEW  # a build no listed release has
     check.check_app(upd.rt, "web", client=upd.reg)

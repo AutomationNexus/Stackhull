@@ -117,14 +117,14 @@ class Runtime:
                  docker: Any, registry: Registry, secrets: SecretStore, images: Any,
                  host: Any, fixtures: FixtureState | None = None,
                  packs: PackState | None = None) -> None:  # fmt: skip
-        self.fixtures = fixtures or FixtureState()  # the dev fixture apps dir (ADR-007)
+        self.fixtures = fixtures or FixtureState()  # the dev fixture apps dir
         self.packs = packs or PackState()  # the operator app packs
         self.bootstrap, self.paths, self.db, self.docker = bootstrap, paths, db, docker
         self.registry, self.secrets, self.images, self.host = registry, secrets, images, host
         self.store = SettingsStore(db)
         self.runner = JobRunner(self)
-        self.gpu_facts = detect_gpu_facts  # tests replace it with a callable returning GpuFacts (WP-32)
-        self.cleanup_previews = PreviewStore()  # WP-36e: image cleanup previews, ten minutes each
+        self.gpu_facts = detect_gpu_facts  # tests replace it with a callable returning GpuFacts
+        self.cleanup_previews = PreviewStore()  # image cleanup previews, ten minutes each
         self.abandoned = False  # set by the CLI after a second Ctrl-C left a job thread running
 
     @property
@@ -140,7 +140,7 @@ class Runtime:
                             packs=self.packs)  # fmt: skip
 
     def manifest_for(self, app_id: str) -> AppManifest:
-        """Return the manifest ``app_id`` runs on this host: its recorded generation (D32), else generation 0."""
+        """Return the manifest ``app_id`` runs on this host: its recorded generation, else generation 0."""
         return _manifest_for(self, app_id)
 
     def close(self) -> None:
@@ -180,7 +180,7 @@ def open_runtime(
                  secrets=secrets, images=images, host=host or SystemHostProbe(), fixtures=fixtures,
                  packs=packs)  # fmt: skip
     records.register_providers(db, registry)
-    custom.refresh(rt)  # the operator's custom apps join the registry in place (WP-35)
+    custom.refresh(rt)  # the operator's custom apps join the registry in place
     rt.runner.sweep()
     return rt
 
@@ -190,7 +190,7 @@ def bridge_endpoint(rt: Runtime, port: int | None = None) -> tuple[str, int] | N
 
     Configured, not live: it answers whether or not the bridge listener is up yet.
     """
-    # core by design (WP-289): the host answers at the core gateway; a segmented app on cs-<stack> reaches it through
+    # core by design: the host answers at the core gateway; a segmented app on cs-<stack> reaches it through
     # the host's routing table and the listener checks no source subnet, so nothing to widen here
     net = rt.settings.network
     if net.v4_subnet is None:

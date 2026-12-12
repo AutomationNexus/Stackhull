@@ -1,4 +1,4 @@
-"""WP-30a: the dry-run compares v1's Stalwart ``trusted-networks`` (global and per-listener keys)."""
+"""The dry-run compares v1's Stalwart ``trusted-networks`` (global and per-listener keys)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def test_no_trusted_networks_is_ok(tmp_path):
 
 
 def test_the_added_networks_are_the_adopted_bridge_subnets(tmp_path):
-    """WP-110 item 6b: v1 Stalwart has no trusted-networks keys, so the redesign's additions are the bridge's own subnets."""
+    """v1 Stalwart has no trusted-networks keys, so the redesign's additions are the bridge's own subnets."""
     from v1_fixture import V4, V6
 
     rep = stalwart(tmp_path, 'server.hostname = "mail"\n')
@@ -49,7 +49,7 @@ def test_the_added_networks_are_the_adopted_bridge_subnets(tmp_path):
 
 
 def test_the_numbered_form_is_read_as_a_list(tmp_path):
-    """WP-115 Scope 6: v1 writes ``trusted-networks.0000``; it is compared, not ignored."""
+    """v1 writes ``trusted-networks.0000``; it is compared, not ignored."""
     rep = stalwart(
         tmp_path,
         'server.listener.smtp.proxy.trusted-networks.0000 = "172.30.0.0/24"\n'

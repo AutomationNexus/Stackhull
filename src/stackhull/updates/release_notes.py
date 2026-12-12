@@ -1,4 +1,4 @@
-"""The release notes packaged in the wheel (WP-234, D34): one ``## X.Y.Z`` section per version.
+"""The release notes packaged in the wheel: one ``## X.Y.Z`` section per version.
 
 The file ``updates/release_notes.md`` ships inside the package, so the running version can show what changed
 between the version it replaced and itself, without any network. Before an update, ``preview`` can read the
@@ -56,7 +56,7 @@ class NotesError(ValueError):
 def clean(text: str) -> str:
     r"""Return notes text with ``\r\n`` normalised and every control character removed.
 
-    A terminal escape in upstream text must not reach ``cs`` output or the panel (WP-250 reuses this for
+    A terminal escape in upstream text must not reach ``cs`` output or the panel (this is reused for
     an app's own notes read from GitHub).
     """
     return _CONTROL.sub("", text.replace("\r\n", "\n"))
@@ -201,7 +201,7 @@ def read_url(url: str, *, opener: Any = None, timeout: float = PREVIEW_TIMEOUT, 
              label: str = "file host", clock: Any = time.monotonic) -> bytes:  # fmt: skip
     """Read ``url`` into memory with the preview's guarantees: verified HTTPS, no proxy, no redirect, capped.
 
-    WP-250 reads an app's own GitHub releases with this, so the caps and the deadline are shared, not copied.
+    An app's own GitHub releases are read with this, so the caps and the deadline are shared, not copied.
     """
     return _download(url, opener or build_opener(label=label), timeout=timeout, cap=cap, clock=clock, label=label)
 

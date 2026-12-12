@@ -1,4 +1,4 @@
-/* The one gate every link taken from the API passes (WP-318, UI-17). An app url, a release-notes url or a
+/* The one gate every link taken from the API passes. An app url, a release-notes url or a
    note's own link may come from a manifest, a custom app or a GitHub release, so it is never put into an
    `href` as given: `javascript:`, `data:`, `vbscript:` and `file:` would run or read something on click. */
 

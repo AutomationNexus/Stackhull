@@ -1,4 +1,4 @@
-"""WP-314 (NET-1): an inline namespace watch submits the single-flight vpn.boot_check; it is never a job itself."""
+"""An inline namespace watch submits the single-flight vpn.boot_check; it is never a job itself."""
 
 from __future__ import annotations
 

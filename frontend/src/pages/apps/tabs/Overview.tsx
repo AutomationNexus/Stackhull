@@ -37,7 +37,7 @@ export function AppStatusDot({ app }: { app: Schemas['AppDetail'] }) {
 
 const load = (p: number) => (p >= 90 ? 'fail' : p >= 75 ? 'warn' : undefined)
 
-/** Manual steps the operator still has to do in the app (LINKS section 8), with ticks kept in activity. */
+/** Manual steps the operator still has to do in the app, with ticks kept in activity. */
 function ChecklistPanel({ id }: { id: string }) {
   const loaded = useApi<Checklist>(`/api/apps/${id}/checklist`)
   const [latest, setLatest] = useState<Checklist | null>(null)
@@ -76,7 +76,7 @@ function ChecklistPanel({ id }: { id: string }) {
   )
 }
 
-/** The VPN container was recreated, so this app still points at the old one (ADR-046): restart re-joins it. */
+/** The VPN container was recreated, so this app still points at the old one: restart re-joins it. */
 function StaleVpn({ id, name, busy, onJob }: { id: string; name: string; busy: boolean; onJob: (jobId: number) => void }) {
   const [error, setError] = useState<string | null>(null)
   const stop = useStopConfirm({ appId: id, name, onStarted: (jobId) => onJob(jobId), onError: setError })

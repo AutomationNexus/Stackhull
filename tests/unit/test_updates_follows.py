@@ -1,4 +1,4 @@
-"""WP-271: a ``follows`` sidecar (Immich's machine learning) moves with its server, never on its own offer."""
+"""A ``follows`` sidecar (Immich's machine learning) moves with its server, never on its own offer."""
 
 from __future__ import annotations
 

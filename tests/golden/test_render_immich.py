@@ -96,7 +96,7 @@ def test_bound_containers_run_as_the_media_user_and_postgres_as_its_image():
     svc = services()
     for key in ("immich", "immich-redis", "immich-ml"):
         assert svc[key]["user"] == "911:911", key
-    # the Postgres entrypoint starts as root, chowns PGDATA and drops to postgres: the Stackhull dir is not its to own
+    # the Postgres entrypoint starts as root, chowns PGDATA and drops to postgres: the StackHull dir is not its to own
     assert "user" not in svc["immich-database"]
 
 

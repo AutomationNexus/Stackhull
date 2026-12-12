@@ -1,4 +1,4 @@
-"""WP-15a2: the issue job, coalescing, the daily check, backoff and the uncovered-host hook."""
+"""The issue job, coalescing, the daily check, backoff and the uncovered-host hook."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def rt(life, tmp_path, monkeypatch):
     monkeypatch.setattr(edge, "apply_edge", lambda ctx, **kw: rt.applies.append((kw, edge_held(rt))))
     monkeypatch.setattr(store, "apply_edge", lambda ctx: rt.applies.append(({"point": True}, edge_held(rt))))
     rt.docker.script_lego()
-    # WP-22: step 4 handshakes the edge; these tests have no TLS endpoint (test_certs_swap.py has them)
+    # step 4 handshakes the edge; these tests have no TLS endpoint (test_certs_swap.py has them)
     monkeypatch.setattr(swap, "wait_for_leaf", lambda *a, **kw: VerifyResult(True, "x", "x"))
     yield rt
     rt.runner.stop(timeout=5)
@@ -113,7 +113,7 @@ def test_a_bundle_with_the_active_serial_is_refused_and_cleaned(rt, monkeypatch)
     job = run(rt)
     row = CertStore(rt).row()
     assert job.status == "failed" and "no new certificate" in job.error
-    # WP-189: v1 is valid and still served, so the row stays active and carries the failure
+    # v1 is valid and still served, so the row stays active and carries the failure
     assert (row["status"], row["version"]) == ("active", 1) and "no new certificate" in row["last_error"]
     assert CertStore(rt).versions() == [1]
     assert not list(lego_dir(rt).glob("default.*"))
@@ -131,7 +131,7 @@ def test_a_failed_run_keeps_the_old_version_redacts_and_emits_cert_failed(rt):
         notify.SINKS.clear()
     row = CertStore(rt).row()
     assert job.status == "failed" and TOKEN not in (job.error or "") and TOKEN not in logtext(rt, job)
-    assert (row["status"], row["version"]) == ("active", 1) and TOKEN not in row["last_error"]  # WP-189
+    assert (row["status"], row["version"]) == ("active", 1) and TOKEN not in row["last_error"]
     assert row["last_attempt_at"] and len(row["last_error"]) <= 500
     assert sunk == [("cert_failed", {"job_id": job.id, "name": "default"})]
     assert not list(lego_dir(rt).glob("default.*"))
@@ -201,7 +201,7 @@ def test_secrets_stay_out_of_argv_env_job_log_and_activity(rt):
 
 
 def test_issues_of_one_certificate_run_one_at_a_time(rt):
-    """M3 gate run 3: two issues shared lego's data dir; one purged the other's certificate."""
+    """Seen on a real host: two issues shared lego's data dir; one purged the other's certificate."""
     held, release, out = threading.Event(), threading.Event(), {}
 
     def holder():
@@ -361,7 +361,7 @@ def test_the_renewal_threshold_is_30_days(rt):
     assert needs_issue(rt, now=not_after - timedelta(days=29)) == "29 days remain"
 
 
-# ------------------------------------------------------------------ WP-189: a failure never demotes a valid version
+# ------------------------------------------------------------------ a failure never demotes a valid version
 
 
 def test_a_failure_with_an_expired_version_marks_the_row_failed(rt, monkeypatch):

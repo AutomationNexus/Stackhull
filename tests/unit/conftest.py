@@ -162,14 +162,14 @@ def cheap_hash(monkeypatch):
     monkeypatch.setattr(auth, "_HASHER", hasher)
     return hasher
 
-from _update_helpers import upd  # noqa: E402, F401 - the WP-25 update fixture
+from _update_helpers import upd  # noqa: E402, F401 - the update fixture
 
-from _panel_helpers import bundled, papi  # noqa: E402, F401 - the WP-34 panel fixtures
+from _panel_helpers import bundled, papi  # noqa: E402, F401 - the panel fixtures
 
 
 @pytest.fixture(autouse=True)
 def _live_join_locks(request, monkeypatch):
-    """Run ``stack_net.reapply_app`` under the real locks a production job holds around it (WP-321).
+    """Run ``stack_net.reapply_app`` under the real locks a production job holds around it.
 
     Most lifecycle tests drive ``install_app``/``redeploy_app``/... bare, without the ``JobRunner`` that takes
     the kind's declared locks. The assertion in ``stack_net.reapply`` stays armed: this wrapper takes REAL

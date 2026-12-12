@@ -1,4 +1,4 @@
-/* WP-337(d): the certificate levels and choice, split out of the old helpers.test.ts so the inventory sees a
+/* the certificate levels and choice, split out of the old helpers.test.ts so the inventory sees a
    co-located test for cert.ts. */
 import { expect, test } from 'vitest'
 import type { Schemas } from '../../api/client'

@@ -1,4 +1,4 @@
-"""WP-19 part b: the ``/api/network/extra`` routes and the jobs behind them."""
+"""The ``/api/network/extra`` routes and the jobs behind them."""
 
 from __future__ import annotations
 

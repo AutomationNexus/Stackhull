@@ -1,4 +1,4 @@
-"""WP-90: the shared-VPN cascade restarts members providers-first (B-F4), not alphabetically."""
+"""The shared-VPN cascade restarts members providers-first, not alphabetically."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def test_a_stopped_or_held_provider_still_orders_its_dependents(crt, tmp_path, m
     crt.registry = registry(tmp_path, aa={"consumes": ["arr:tv"]}, mm={"provides": [{"capability": "arr:tv"}],
                             "consumes": ["torrent-client"]}, zz={"provides": TORRENT})  # fmt: skip
     members(crt, "aa", "mm", "zz")
-    records.set_desired_state(crt.db, "mm", "stopped")  # ADR-072: stays stopped
+    records.set_desired_state(crt.db, "mm", "stopped")  # stays stopped
     shared_vpn.cascade(StubCtx(crt), shared_vpn.Change(None, ["aa", "mm", "zz"], []))
     assert restarted(crt) == ["zz", "aa"]
 
@@ -105,7 +105,7 @@ def test_a_stopped_or_held_provider_still_orders_its_dependents(crt, tmp_path, m
     records.set_desired_state(crt.db, "mm", "running")
     monkeypatch.setattr(shared_vpn, "require_app_mounts", held)
     ctx = StubCtx(crt)
-    shared_vpn.cascade(ctx, shared_vpn.Change(None, ["aa", "mm", "zz"], []))  # R59: a hold is no failure
+    shared_vpn.cascade(ctx, shared_vpn.Change(None, ["aa", "mm", "zz"], []))  # a hold is no failure
     assert restarted(crt) == ["mm", "aa"]
     assert any("zz: skipped, held" in line for line in ctx.lines)
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# WP-3 adopt gate: rehearse `cs adopt` against a real cognitivesystems 1.10.1 host (the
-# disposable sandbox VM, as root). Never run this on the production VM.
+# Adopt gate: rehearse `cs adopt` against a real cognitivesystems 1.10.1 host (the
+# disposable test VM, as root). Never run this on the production VM.
 #
-# Setup on a fresh VM 202-like host:
+# Setup on a fresh, disposable host:
 #   - cognitivesystems 1.10.1 installed and serving several apps (its normal state)
-#   - Stackhull installed but not started:  sudo sh install.sh --no-start
+#   - StackHull installed but not started:  sudo sh install.sh --no-start
 #   - `cs` resolves to /opt/stackhull/current/bin/cs (install.sh links it)
 #
 # Stages (each prints PASS/FAIL lines and its own summary; run them in order):
@@ -23,7 +23,7 @@
 # Output masks public addresses the same way tests/gate/m1_gate.sh does; no secret is read.
 set -uo pipefail
 
-CS="${CS_BIN:-/opt/stackhull/current/bin/cs}"  # the Stackhull binary: after a rollback `cs` is the predecessor again
+CS="${CS_BIN:-/opt/stackhull/current/bin/cs}"  # the StackHull binary: after a rollback `cs` is the predecessor again
 CS_LINK=/usr/local/bin/cs
 OLD_STATE=/var/lib/cognitivesystems
 NEW_STATE=/var/lib/stackhull
@@ -116,7 +116,7 @@ summary() {
 stage_preflight() {
     note "preflight: detection is read-only, apply is gated"
     eq "the predecessor is the serving manager" active "$(systemctl is-active cognitivesystems.service 2>/dev/null)"
-    eq "Stackhull was installed but not started" inactive "$(systemctl is-active stackhull.service 2>/dev/null)"
+    eq "StackHull was installed but not started" inactive "$(systemctl is-active stackhull.service 2>/dev/null)"
 
     local db_before toml_before
     db_before=$(db_sha "$OLD_STATE/cs.db")
@@ -161,7 +161,7 @@ stage_apply() {
         && ok "cs.toml names the new state dir" || bad "cs.toml state_dir" "$(grep '^state_dir' "$NEW_ETC/cs.toml")"
     eq "the app count is unchanged" "$APP_COUNT" "$(app_count "$NEW_STATE/cs.db")"
     eq "no container id changed by the adoption itself" "$CONTAINERS" "$(containers)"
-    eq "the cs link points at the Stackhull binary" "$NEW_EXEC" "$(readlink "$CS_LINK")"
+    eq "the cs link points at the StackHull binary" "$NEW_EXEC" "$(readlink "$CS_LINK")"
     check_network_ids
 
     local legacy
@@ -246,7 +246,7 @@ stage_re_adopt() {
     health && ok "the panel answers" || bad "health" "no 200"
     eq "the app count is unchanged" "$APP_COUNT" "$(app_count "$NEW_STATE/cs.db")"
     eq "the managed container count is the baseline" "$CONTAINER_COUNT" "$(container_count)"
-    eq "the cs link points at the Stackhull binary" "$NEW_EXEC" "$(readlink "$CS_LINK")"
+    eq "the cs link points at the StackHull binary" "$NEW_EXEC" "$(readlink "$CS_LINK")"
     summary
 }
 
@@ -266,7 +266,7 @@ stage_fault() {
     local guard_state
     guard_state=$(systemctl is-active stackhull.service 2>/dev/null)
     [ "$guard_state" != active ] \
-        && ok "the boot guard keeps Stackhull from serving mid-adoption (state: $guard_state)" \
+        && ok "the boot guard keeps StackHull from serving mid-adoption (state: $guard_state)" \
         || bad "boot guard" "the service is active mid-adoption"
     health && bad "boot guard" "the panel answers mid-adoption" || ok "nothing answers on the port mid-adoption"
     journalctl -u stackhull.service --since "-1 min" --no-pager 2>/dev/null | grep -q "unfinished" \

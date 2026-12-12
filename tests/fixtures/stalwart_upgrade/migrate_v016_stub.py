@@ -1,4 +1,4 @@
-"""A stand-in for upstream ``migrate_v016.py`` (WP-215e): the surface the job calls, no AGPL code.
+"""A stand-in for upstream ``migrate_v016.py``: the surface the job calls, no AGPL code.
 
 The real script is downloaded at P1 from the pinned commit; the tests load this file through the same sha256 check
 (they patch the pinned hash to this file's). Like upstream it changes the warning filters at import, resolves

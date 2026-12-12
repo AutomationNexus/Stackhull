@@ -1,4 +1,4 @@
-"""Per-app settings for the panel: options, the login mode and the icon (WP-34a1)."""
+"""Per-app settings for the panel: options, the login mode and the icon."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class GpuModeOut(BaseModel):
 
 
 class SettingOut(BaseModel):
-    """One manifest setting (WP-238); its current value is ``options.settings[key]``, else the default."""
+    """One manifest setting; its current value is ``options.settings[key]``, else the default."""
 
     key: str
     env: str
@@ -104,7 +104,7 @@ def put_options(app_id: str, body: dict[str, Any], rt: Runtime, request: Request
     """
     m = _manifest(rt, app_id)
     require_no_update(rt, app_id)
-    # WP-345a: ``acknowledge`` is a request control, not an option key; remove it before validation.
+    # ``acknowledge`` is a request control, not an option key; remove it before validation.
     acknowledge = body.pop("acknowledge", [])
     if not isinstance(acknowledge, list):
         raise field_errors({"acknowledge": ["must be a list of option paths"]}, "invalid options")
@@ -122,7 +122,7 @@ def put_options(app_id: str, body: dict[str, Any], rt: Runtime, request: Request
             need = vpn.unacknowledged_lan_subnets(merged, stored, rt.settings.network.trusted_proxy_cidrs)
             if need and "vpn.lan_subnets" not in acknowledge:  # before anything is stored
                 raise ApiError(ErrorCode.GUARDRAIL_CONFIRMATION_REQUIRED,
-                               "a new LAN subnet contains the Stackhull network: its apps would skip the VPN",
+                               "a new LAN subnet contains the StackHull network: its apps would skip the VPN",
                                {"lan_subnets": need})
     saved = options.store(rt, m, body)
     if saved["changed"]:
@@ -154,7 +154,7 @@ def _state(rt: Any, m: Any) -> str:
     dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True},
 )  # fmt: skip
 def put_auth_mode(app_id: str, body: AuthModeIn, rt: Runtime) -> dict[str, Any]:
-    """Switch the app's login mode (ADR-009); ``app`` needs the app's own login to be on."""
+    """Switch the app's login mode; ``app`` needs the app's own login to be on."""
     m = _manifest(rt, app_id)
     require_no_update(rt, app_id)
     rec = records.get_app(rt.db, app_id)
@@ -165,7 +165,7 @@ def put_auth_mode(app_id: str, body: AuthModeIn, rt: Runtime) -> dict[str, Any]:
                    "invalid login mode")  # fmt: skip
     if body.mode != rec.auth_mode:
         if body.mode == "app" and (state := _state(rt, m)) != "on":
-            if state == "deferred":  # still on its adopted v1 image (WP-116)
+            if state == "deferred":  # still on its adopted v1 image
                 raise ApiError(ErrorCode.APP_LOGIN_OFF, f"{m.name}: {login_guard.DEFERRED}.", {"app": app_id})
             raise ApiError(ErrorCode.APP_LOGIN_OFF, f"{m.name}'s own login is off or could not be checked. "
                            "Turn it on in the app, then try again.", {"app": app_id})  # fmt: skip
@@ -180,7 +180,7 @@ def put_auth_mode(app_id: str, body: AuthModeIn, rt: Runtime) -> dict[str, Any]:
 
 
 class ExposureIn(BaseModel):
-    """Where to move the app (WP-261j); ``acknowledge`` names it once the operator was shown the risk of the landing place."""
+    """Where to move the app; ``acknowledge`` names it once the operator was shown the risk of the landing place."""
 
     model_config = ConfigDict(extra="forbid")
     exposure: str = Field(min_length=1, max_length=16)
@@ -188,7 +188,7 @@ class ExposureIn(BaseModel):
 
 
 class PortOut(BaseModel):
-    """One published port of an exposure option (WP-323a): what the landing publishes, and what it closes."""
+    """One published port of an exposure option: what the landing publishes, and what it closes."""
 
     container: str
     container_port: int
@@ -198,7 +198,7 @@ class PortOut(BaseModel):
 
 
 class LegacyPortOut(PortOut):
-    """One grandfathered published port of an internal app: the address families it binds, too (WP-323a)."""
+    """One grandfathered published port of an internal app: the address families it binds, too."""
 
     families: list[str] = []
 
@@ -211,13 +211,13 @@ class ExposureOptionOut(BaseModel):
     refusal: str | None = None  # why the app cannot go here, whatever is acknowledged (a sentence the panel shows as it is)
     refusal_code: Literal["not_allowed", "needs_domain", "lan_no_login"] | None = None
     auth_mode: str  # the mode the app has there
-    signin: Literal["cs", "own", "none"]  # Stackhull sign-in / the app's own login / none to speak of
+    signin: Literal["cs", "own", "none"]  # StackHull sign-in / the app's own login / none to speak of
     risks: list[exposure_default.LanRisk] = []  # to acknowledge before the move
     messages: dict[str, str] = {}  # the sentence of each risk
     url: str | None = None  # https address on a domain
     lan_port: int | None = None  # the host port on a LAN port
-    # WP-323a: a factory, so the schema carries no default and the generated type keeps the new fields optional:
-    # that is what makes them additive for the dashboard, whose typed fixtures predate them (WP-324 reads them)
+    # a factory, so the schema carries no default and the generated type keeps the new fields optional:
+    # that is what makes them additive for the dashboard, whose typed fixtures predate them
     published: list[PortOut] = Field(default_factory=list)  # the host ports the landing publishes
     would_close: list[PortOut] = Field(default_factory=list)  # the current host ports the landing stops publishing
 
@@ -229,7 +229,7 @@ class ExposureOut(BaseModel):
     exposure: str
     auth_mode: str
     domain: bool  # the host has a domain
-    # an internal app that keeps its host ports until the operator closes them (WP-323a); factories as above
+    # an internal app that keeps its host ports until the operator closes them; factories as above
     publish_legacy: bool = Field(default_factory=bool)
     legacy_ports: list[LegacyPortOut] = Field(default_factory=list)  # those ports
     options: list[ExposureOptionOut]
@@ -244,7 +244,7 @@ def _installed(rt: Any, app_id: str) -> Any:
 
 @router.get("/apps/{app_id}/exposure", response_model=ExposureOut)
 def get_exposure(app_id: str, rt: Runtime) -> dict[str, Any]:
-    """Return where the app is and, for each exposure it could have, the sign-in, the risks and the address (WP-261j)."""
+    """Return where the app is and, for each exposure it could have, the sign-in, the risks and the address."""
     m = _manifest(rt, app_id)
     return exposure_move.view(rt, m, _installed(rt, app_id))
 
@@ -254,11 +254,11 @@ def get_exposure(app_id: str, rt: Runtime) -> dict[str, Any]:
     dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True},
 )  # fmt: skip
 def put_exposure(app_id: str, body: ExposureIn, rt: Runtime, response: Response) -> dict[str, int]:
-    """Move an installed app between internal, LAN and domain; queue the job that makes the rest follow (WP-261j).
+    """Move an installed app between internal, LAN and domain; queue the job that makes the rest follow.
 
     The server decides the sign-in (``exposure_move.plan``); the client only names the exposure. A move is a 422 when
     the manifest does not allow it, when ``domain`` has no domain to be on, when a LAN port would have no login behind
-    it, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422, WP-261g). The job
+    it, and when the landing place is risky and the app is not in ``acknowledge`` (the install's 422). The job
     redeploys the app once, applies the edge, checks the result and puts the app back if the check fails; DNS, the
     certificate names and the app's links follow. It needs recent re-auth: a domain move puts the app on the internet.
     """
@@ -287,7 +287,7 @@ def put_exposure(app_id: str, body: ExposureIn, rt: Runtime, response: Response)
     dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True},
 )  # fmt: skip
 def close_ports(app_id: str, rt: Runtime, response: Response) -> dict[str, int]:
-    """Stop publishing a grandfathered internal app's host ports (WP-323a); queue ``app.close_ports``.
+    """Stop publishing a grandfathered internal app's host ports; queue ``app.close_ports``.
 
     The one way a published port is closed: the job clears the grandfather flag, redeploys the app and checks the
     result, and puts the flag back if the redeploy is rolled back. A 409 when the app publishes no legacy host ports
@@ -339,13 +339,13 @@ def put_checklist(app_id: str, item_id: str, body: ChecklistIn, rt: Runtime) -> 
     rec = records.get_app(rt.db, app_id)
     if rec is None or not rec.installed:
         raise ApiError(ErrorCode.CONFLICT, f"{app_id} is not installed")
-    # WP-261i's "own login unconfirmed" step is computed, not declared: it can be dismissed like any other
+    # The "own login unconfirmed" step is computed, not declared: it can be dismissed like any other
     dynamic = item_id == checklist.LOGIN_UNCONFIRMED and checklist.login_unconfirmed(rt, app_id)
     if item_id not in {c.id for c in m.checklist} and not dynamic:
         raise ApiError(ErrorCode.NOT_FOUND, f"{app_id} has no checklist step {item_id}")
     activity.record(rt.db, actor="operator", action=checklist.DONE if body.done else checklist.UNDONE,
                     target=checklist.target(app_id, item_id), detail=None)  # fmt: skip
-    reconcile.on_checklist_changed(rt, app_id)  # a link waiting on the step follows the tick (WP-83)
+    reconcile.on_checklist_changed(rt, app_id)  # a link waiting on the step follows the tick
     return {"app": app_id, "items": checklist.items(rt, m)}
 
 

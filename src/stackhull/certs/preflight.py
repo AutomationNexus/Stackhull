@@ -1,4 +1,4 @@
-"""The DNS preflight: do the names point at this host before anything is requested (ARCH section 14).
+"""The DNS preflight: do the names point at this host before anything is requested.
 
 Pure over injected readers (resolver, host interfaces, HTTP fetcher), so tests never touch the
 network. Only a ``fail`` blocks the issue job; ``warn`` results go to the job log and the API.
@@ -78,7 +78,7 @@ def dns_preflight(
     rt: Any, names: tuple[str, ...], *, resolver: Resolver = system_resolver,
     interfaces: Callable[[], set[str]] | None = None, fetch: Fetch = fetch_challenge,
 ) -> list[CheckResult]:  # fmt: skip
-    """Check the saved settings and each name's DNS answer; see the table in WP-15."""
+    """Check the saved settings and each name's DNS answer."""
     s = rt.settings
     http01 = s.certs.challenge == "http01"
     out: list[CheckResult] = []

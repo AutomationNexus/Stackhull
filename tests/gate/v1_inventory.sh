@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# WP-44 read-only inventory of a Docker host, run on the
+# read-only inventory of a Docker host, run on the
 # orchestrator's machine, never on the host. Every remote command is one transport call taken from ALLOWLIST
 # below; nothing is copied to the host or run there beyond that list. The same script captures the v1 host and
-# the sandbox VM's fresh install (the v2 side of parity_report.py).
+# the test VM's fresh install (the v2 side of parity_report.py).
 # Usage: v1_inventory.sh --out <dir> (--alias <ssh-alias> | --transport <exe>) [flags]
 #   --out <dir>            an existing directory outside this repository; the script creates <dir>/raw (0700:
 #                          the unmasked capture, for the private artifact store only, never committed) and

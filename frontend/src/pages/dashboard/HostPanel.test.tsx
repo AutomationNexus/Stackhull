@@ -1,4 +1,4 @@
-/* WP-337(d): host figures from the page's poller and the system facts from the shell's one poller: a readable
+/* host figures from the page's poller and the system facts from the shell's one poller: a readable
    host is tiles and meters, an unreadable one is a status line (never a row of zeroes), and a failed poll keeps
    the last figures beside its alert. */
 import { render, screen, within } from '@testing-library/react'

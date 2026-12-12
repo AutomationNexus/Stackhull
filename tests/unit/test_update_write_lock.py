@@ -1,4 +1,4 @@
-"""WP-148 (R30): config writes for an app are refused (409) while its update or rollback job runs."""
+"""Config writes for an app are refused (409) while its update or rollback job runs."""
 
 from __future__ import annotations
 

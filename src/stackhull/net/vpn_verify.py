@@ -1,4 +1,4 @@
-"""``cs vpn verify``: prove every VPN app is in its tunnel and leaks nothing (WP-152, ARCH section 18).
+"""``cs vpn verify``: prove every VPN app is in its tunnel and leaks nothing.
 
 For each installed VPN app that wants to run, six checks: ``applied`` (the main container joins a
 gluetun namespace), ``route`` (the namespace's routes leave through the tunnel device), ``bypass`` (a
@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 
 KIND = "vpn.verify"
 # what doctor ``vpn.egress`` runs; the rest takes time. ``sidecar-routes`` is the sidecars check without its
-# direct connect: one ``ip route show default`` per family in each sidecar, as cheap as ``route`` (WP-166).
+# direct connect: one ``ip route show default`` per family in each sidecar, as cheap as ``route``.
 CHEAP = ("applied", "route", "dns", "sidecar-routes")
 EVERYTHING = ("applied", "route", "bypass", "dns", "public-ip", "sidecars")
 ROUTE_PROBES = (("-4", "192.0.2.1"), ("-6", "2001:db8::1"))  # RFC 5737 / RFC 3849 documentation addresses
@@ -126,7 +126,7 @@ def gluetun_env(rt: Any, name: str) -> dict[str, str]:
 
 
 def env_ipv4_only(info: dict[str, Any] | None) -> bool | None:
-    """Say from an inspected container's ``WIREGUARD_ADDRESSES`` whether its tunnel is IPv4-only (WP-185).
+    """Say from an inspected container's ``WIREGUARD_ADDRESSES`` whether its tunnel is IPv4-only.
 
     ``None`` when the env cannot say (no env, no key, an unparsable or empty list): the caller falls back
     to the stored settings. Only address families are read; the values are never kept or logged.
@@ -205,19 +205,19 @@ class Verifier:
         return self._links[pid]
 
     def _on_old(self, app: str) -> bool:
-        """Say whether the app is a pending joiner still running in its old own tunnel (D22)."""
+        """Say whether the app is a pending joiner still running in its old own tunnel."""
         try:
             return on_old_gluetun(self.rt, app)
         except (DockerError, DockerUnavailable):
             return False  # unknown: the shared tunnel's stricter reading applies
 
     def _ipv4_only(self, app: str) -> bool:
-        """Judge the RUNNING shared tunnel's families; the stored settings only when it cannot be read (WP-185)."""
+        """Judge the RUNNING shared tunnel's families; the stored settings only when it cannot be read."""
         if self._running_v4 is None:
             self._running_v4 = (running_ipv4_only(self.rt, vpn.SHARED_CONTAINER),)
         if self._running_v4[0] is not None:
             return self._running_v4[0]
-        group = {**vpn_group(self.rt, vpn.SHARED_ID), "enabled": True}  # the one tunnel (D22)
+        group = {**vpn_group(self.rt, vpn.SHARED_ID), "enabled": True}  # the one tunnel
         try:
             return vpn.ipv4_only(vpn.VpnOptions.model_validate({k: v for k, v in group.items()
                                                                 if k not in vpn.SECRET_FIELDS}))
@@ -269,7 +269,7 @@ class Verifier:
         """Check that the namespace routes leave through the tunnel device."""
         if self._ifaces(pid) is None:
             return self._cant(app, "route", "cannot enter the network namespace (nsenter, root)")
-        # the shared group says nothing about an old own tunnel's IPv6: check its IPv4 route only (REV-166 M2)
+        # the shared group says nothing about an old own tunnel's IPv6: check its IPv4 route only
         old = self._on_old(app)
         v4only = not old and self._ipv4_only(app)
         for flag, dest in ROUTE_PROBES:
@@ -335,7 +335,7 @@ class Verifier:
             keys = list(self.rt.registry.get(app).vpn_sidecars)
         except Exception:  # an app without a manifest has no sidecars to check
             return []
-        # only the connect needs a target: the cheap row reads no env and resolves nothing (REV-166 M1)
+        # only the connect needs a target: the cheap row reads no env and resolves nothing
         targets = self._targets(gluetun_of(self.rt, app)) if connect else "not probed"
         rows = []
         for key in keys:

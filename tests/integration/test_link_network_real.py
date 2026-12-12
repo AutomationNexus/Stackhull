@@ -1,8 +1,8 @@
-"""The cs-observe link network on a real daemon (ADR-093), the WSL smoke automated.
+"""The cs-observe link network on a real daemon, automated.
 
 ``link_net.ensure_link_networks`` creates the network under a throwaway prefix; busybox ``httpd`` containers
 stand in for Loki (observe only) and for a member on both networks, and a plain container on a throwaway
-"Stackhull" network shows the isolation. Needs Linux and Docker (``-m "linux and docker"``), as
+"StackHull" network shows the isolation. Needs Linux and Docker (``-m "linux and docker"``), as
 ``test_shared_vpn_real.py``. Marked ``docker_heavy`` and an expected failure: the fixture builds a runtime
 without a database, and the network allocator now records its pick there. Every object
 is named ``linknet-it-<random>-*`` and removed by exact name.
@@ -43,7 +43,7 @@ def fetch(busybox: str, network: str, url: str) -> subprocess.CompletedProcess[s
 def smoke(busybox, monkeypatch):
     prefix = f"linknet-it-{secrets.token_hex(3)}-"
     names = {"cs": f"{prefix}cs", "observe": f"{prefix}observe", "loki": f"{prefix}loki", "both": f"{prefix}both"}
-    monkeypatch.setattr(link_net, "_held", lambda: {"network"})  # no Stackhull state dir: act as a lock holder does
+    monkeypatch.setattr(link_net, "_held", lambda: {"network"})  # no StackHull state dir: act as a lock holder does
     reg = Registry.load()
     rt = SimpleNamespace(docker=Docker(), host=SystemHostProbe(), registry=reg, db=None, paths=None)
     ctx = SimpleNamespace(runtime=rt, log=lambda s: None)
@@ -81,6 +81,6 @@ def test_members_reach_loki_by_alias_and_cs_only_does_not(smoke, busybox):
             names["loki"]).stdout.strip()  # fmt: skip
     assert ip
     assert fetch(busybox, names["cs"], f"http://{ip}:3100/ready").returncode != 0
-    assert fetch(busybox, names["cs"], "http://grafana:3000/ready").stdout.strip() == "ok"  # the Stackhull side works
+    assert fetch(busybox, names["cs"], "http://grafana:3000/ready").stdout.strip() == "ok"  # the StackHull side works
     nets = sh("inspect", "-f", "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}", names["loki"])
     assert nets.stdout.split() == [names["observe"]]

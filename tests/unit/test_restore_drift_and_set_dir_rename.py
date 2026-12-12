@@ -17,7 +17,7 @@ from stackhull.docker.controller import ContainerSummary
 from stackhull.lifecycle import drift, records
 from stackhull.lifecycle.health import PROJECT_LABEL, container_name
 
-# -- B-F6: a set directory copied under another name -------------------------------------------
+# -- a set directory copied under another name -------------------------------------------
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def test_a_broken_index_still_says_it_has_no_valid_index(h, tmp_path):
     assert h.go(dry_run=True, ref=str(copy)) == 1 and "no valid index.json" in h.text
 
 
-# -- B-F7: the restore's drift report is doctor's apps.drift -----------------------------------
+# -- the restore's drift report is doctor's apps.drift -----------------------------------
 
 
 class Containers:
@@ -102,7 +102,7 @@ def test_the_restore_drift_report_and_doctor_agree(hd, case):
     assert ("alpha" in report) == ("alpha" in want), report
 
 
-# -- B-F5: firefox's shared-mode DISPLAY move is gone --------------------------------------------
+# -- firefox's shared-mode DISPLAY move is gone --------------------------------------------
 
 
 def test_firefox_on_the_shared_vpn_sets_no_display():

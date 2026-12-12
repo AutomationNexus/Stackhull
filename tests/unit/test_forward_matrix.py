@@ -1,4 +1,4 @@
-"""WP-211: the per-cell matrix (family x vantage), its ladder, the verdict, storage, reason() and the doctor."""
+"""The per-cell matrix (family x vantage), its ladder, the verdict, storage, reason() and the doctor."""
 
 from __future__ import annotations
 

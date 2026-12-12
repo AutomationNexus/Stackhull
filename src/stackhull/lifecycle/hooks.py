@@ -1,4 +1,4 @@
-"""App hooks: the contract, the lazy loader and the runner (ARCH section 6, WP-20).
+"""App hooks: the contract, the lazy loader and the runner.
 
 A hook is a plain function in a bundled app's ``hooks.py``. It gets a scoped ``HookContext``
 (``hookctx.py``) and nothing else. Hooks are loaded by file location, never by import name.
@@ -34,16 +34,16 @@ PHASES: dict[str, tuple[tuple[str, ...], int]] = {
     "on_cert_renew": (("cert",), 300),
     "adopt": (("v1",), 300),
     "login_check": ((), 30),
-    "setup_check": ((), 30),  # D1: whether the app's first account exists (setup closed); read-only (check mode)
-    "verify_credentials": ((), 45),  # WP-192: one login per stored secret; read-only (check mode)
-    "dkim_records": (("zone",), 30),  # WP-200: the app's DKIM DNS records for ``zone``; read-only (check mode)
-    "listen_port": ((), 30),  # WP-323b: qBittorrent's actual listen port, returned; read-only (check mode)
-    "exchange": (("enable",), 300),  # WP-348b: Stalwart's Exchange (ActiveSync) service on or off, role step first
-    "exchange_status": ((), 30),  # WP-348b: Exchange flag, role marker and Autodiscover answer, returned; read-only
-    "dns_rewrites": (("action", "pairs"), 60),  # WP-202: AdGuard's rewrites: list, add or delete ``pairs``
+    "setup_check": ((), 30),  # whether the app's first account exists (setup closed); read-only (check mode)
+    "verify_credentials": ((), 45),  # one login per stored secret; read-only (check mode)
+    "dkim_records": (("zone",), 30),  # the app's DKIM DNS records for ``zone``; read-only (check mode)
+    "listen_port": ((), 30),  # qBittorrent's actual listen port, returned; read-only (check mode)
+    "exchange": (("enable",), 300),  # Stalwart's Exchange (ActiveSync) service on or off, role step first
+    "exchange_status": ((), 30),  # Exchange flag, role marker and Autodiscover answer, returned; read-only
+    "dns_rewrites": (("action", "pairs"), 60),  # AdGuard's rewrites: list, add or delete ``pairs``
     "rotate": (("name",), 120),  # #31: after a rotation's gate, refresh the app's own copy of secret ``name``
 }
-VERIFY_HTTP_TIMEOUT = 10.0  # WP-192: one attempt per request, never longer than this
+VERIFY_HTTP_TIMEOUT = 10.0  # one attempt per request, never longer than this
 
 
 class HookLoadError(Exception):
@@ -51,7 +51,7 @@ class HookLoadError(Exception):
 
 
 class ScopeError(Exception):
-    """A hook asked for something outside its scope (S10); an activity row was written."""
+    """A hook asked for something outside its scope; an activity row was written."""
 
 
 class HookRevoked(Exception):
@@ -59,32 +59,32 @@ class HookRevoked(Exception):
 
 
 class ExistsUnmanaged(Exception):
-    """A link hook found a matching entry it did not create (WP-21: status ``exists-unmanaged``)."""
+    """A link hook found a matching entry it did not create (status ``exists-unmanaged``)."""
 
 
 class SlotConflict(Exception):
-    """A link hook found the provider slot taken by another entry (WP-21: status ``conflict``)."""
+    """A link hook found the provider slot taken by another entry (status ``conflict``)."""
 
 
 class SqliteQueryError(Exception):
     """A ``ctx.files.sqlite_query`` SELECT failed: no such table or column, a corrupt file, a locked copy.
 
-    Hooks never import ``sqlite3`` (WP-20a's allowlist); this is the error they catch instead.
+    Hooks never import ``sqlite3`` (the hook import allowlist); this is the error they catch instead.
     """
 
 
 LINK_DEFERRED = "deferred: the consumer runs its v1 image until its upgrade (MIGRATION section 9)"
-# The link statuses that are not a failure (MIGRATION section 5 step 11); the migration's verify step and the
+# The link statuses that are not a failure; the migration's verify step and the
 # doctor's links check read the same set. A ``pending`` row is fine too while it is deferred (``LINK_DEFERRED``).
 LINK_OK = ("ok", "checklist", "inactive")
 
 
 class LinkDeferred(Exception):
-    """A link hook not run while its consumer runs a v1-line image (WP-116: reported ``deferred``, kept ``pending``)."""
+    """A link hook not run while its consumer runs a v1-line image (reported ``deferred``, kept ``pending``)."""
 
 
 class ChecklistPending(Exception):
-    """A link hook waits on an operator checklist item (WP-27c: status ``checklist``, not an error)."""
+    """A link hook waits on an operator checklist item (status ``checklist``, not an error)."""
 
     def __init__(self, item_id: str, message: str = "") -> None:
         super().__init__(message or item_id)
@@ -92,7 +92,7 @@ class ChecklistPending(Exception):
 
 
 class LinkFailed(Exception):
-    """A link hook failed with an operator-facing message (WP-21: status ``error``).
+    """A link hook failed with an operator-facing message (status ``error``).
 
     ``http_status`` and ``reason`` give the reconciler LINKS rule 9's "<app> returned 401 -> ..." form.
     """
@@ -132,7 +132,7 @@ class V1App:
     image_digest: str
     static_ips: Mapping[str, str] = field(default_factory=dict)
     ports: Mapping[str, int] = field(default_factory=dict)
-    picked_password: str | None = field(default=None, repr=False)  # a qBittorrent password WP-40 verified offline
+    picked_password: str | None = field(default=None, repr=False)  # a qBittorrent password verified offline
 
 
 @dataclass(frozen=True)
@@ -171,7 +171,7 @@ VERDICTS = ("accepted", "rejected", "unknown")
 
 @dataclass(frozen=True)
 class Verdict:
-    """What ``verify_credentials`` says of one stored secret (WP-192); it never carries a value, body or cookie.
+    """What ``verify_credentials`` says of one stored secret; it never carries a value, body or cookie.
 
     ``accepted``: the running app took the stored value; ``rejected``: it clearly refused it; ``unknown``:
     anything else (down, timeout, auth disabled, unexpected reply). ``reason`` is a short keyword phrase.
@@ -193,14 +193,14 @@ class HookResult:
     duration: float = 0.0
     value: Any = None
     error: BaseException | None = None
-    files_changed: int = 0  # files the hook wrote (WP-21 restarts a file-configured consumer)
+    files_changed: int = 0  # files the hook wrote (a file-configured consumer is restarted)
     cycled: bool = False  # the hook restarted a container itself
 
 
 def vpn_on(group: Any) -> bool:
-    """Say whether a stored ``options.vpn`` group is on, read as the core reads it (``vpn.is_on``, WP-166).
+    """Say whether a stored ``options.vpn`` group is on, read as the core reads it (``vpn.is_on``).
 
-    For hooks: they may import only this module (SECURITY S10). A group that is not an object is off.
+    For hooks: they may import only this module. A group that is not an object is off.
     """
     from stackhull.apps import vpn  # lazily: keep this module's import graph as it is
 
@@ -308,7 +308,7 @@ def run_hook(ctx: Any, fn: Callable[..., Any], *args: Any, timeout: float,
 
     start = time.monotonic()
     ctx.arm(timeout)
-    thread = logctx.start_thread(work, name=f"hook-{fn.__name__}")  # WP-338: keeps the job's log context
+    thread = logctx.start_thread(work, name=f"hook-{fn.__name__}")  # keeps the job's log context
     thread.join(timeout + GRACE)
     took = time.monotonic() - start
     files = getattr(ctx, "files", None)

@@ -1,4 +1,4 @@
-/* The extracted install-plan view (WP-255). The wizard's own cases live in InstallStep.test.tsx; these cover what the
+/* The extracted install-plan view. The wizard's own cases live in InstallStep.test.tsx; these cover what the
    extraction added: the URLs are props (the stack plan), names, the optional end button and the job-end callback. */
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

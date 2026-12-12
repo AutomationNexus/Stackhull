@@ -1,4 +1,4 @@
-"""``cs adopt``: move a cognitivesystems 1.x install to Stackhull in place (WP-3).
+"""``cs adopt``: move a cognitivesystems 1.x install to StackHull in place.
 
 In-process and pre-runtime, like ``cs uninstall``: it works with both services stopped, and the
 boot guard in ``open_runtime`` must not fire for the command that clears it.

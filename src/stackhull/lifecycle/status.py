@@ -23,7 +23,7 @@ def _ps(rt: Any, app_id: str) -> list[dict]:
 def _state(rows: list[dict], skip: frozenset[str] = frozenset()) -> str:
     """Return ``absent``, ``running``, ``partial`` or ``stopped`` for the app's compose rows.
 
-    A container in ``skip`` (an ``essential: false`` sidecar, D47) is not counted, so a crash-looping exporter never
+    A container in ``skip`` (an ``essential: false`` sidecar) is not counted, so a crash-looping exporter never
     makes its app read partial.
     """
     if not rows:
@@ -42,7 +42,7 @@ def app_links(rt: Any, m: Any, exposure: str, options: Any = None) -> dict[str, 
     """Return ``url`` (a ``domain`` app's HTTPS address) and ``lan_port`` (a ``lan`` app's host port).
 
     ``options`` are the app's stored options: the ``lan`` port is the web port's effective bind, so a port a first
-    install moved (WP-276), an operator's bind or a v1 migration's shows instead of the manifest's number. Without
+    install moved, an operator's bind or a v1 migration's shows instead of the manifest's number. Without
     them (an app not installed) it is the manifest's.
     """
     edge = rt.settings.edge
@@ -59,11 +59,11 @@ def app_links(rt: Any, m: Any, exposure: str, options: Any = None) -> dict[str, 
 
 
 def _manual_only(rt: Any, apps: set[str]) -> set[str]:
-    """Return the apps whose every available update is manual only (WP-209).
+    """Return the apps whose every available update is manual only.
 
     A floating tag's recorded digest move (``latest``), a ``track_manual`` offer, a major and a held offer are never
     applied by the schedule (``apply.auto_offer``), nor is anything on a container its manifest pins with
-    ``auto_update: false`` (immich's database and ml sidecars, paperless's Gotenberg, WP-349 OD3), so neither
+    ``auto_update: false`` (immich's database and ml sidecars, paperless's Gotenberg), so neither
     must read as an automatic update.
     """
     from stackhull.updates import policy  # policy imports the lifecycle
@@ -94,7 +94,7 @@ def app_summaries(rt: Any, *, links: bool = False) -> dict[str, Any]:
         skip = health.nonessential(m)
         where = exposure_default.install_exposure(m, rt.settings)  # a new install's exposure; None: needs a domain
         rec = records.get_app(rt.db, m.id)
-        # WP-323a: the binds an internal landing would stop publishing, the install gate's own helper (never silent)
+        # the binds an internal landing would stop publishing, the install gate's own helper (never silent)
         publishes = exposure_default.internal_ports(m, rec.options if rec else {}, rt.settings, where)
         extra = {}
         if links:
@@ -105,7 +105,7 @@ def app_summaries(rt: Any, *, links: bool = False) -> dict[str, Any]:
                      "update_manual_only": is_in and m.id in manual_only,
                      "install_exposure": where, "needs_domain": where is None,
                      "lan_risks": list(exposure_default.exposure_risks(
-                         m, where, getattr(m, "install_auth_mode", m.auth.default), publishes=publishes)),  # a new install renders SSO first (WP-261i)
+                         m, where, getattr(m, "install_auth_mode", m.auth.default), publishes=publishes)),  # a new install renders SSO first
                      "lan_risk_messages": exposure_default.risk_messages(m, "lan"),
                      "domain_risk_messages": exposure_default.domain_risk_messages(m),
                      "source": rt.registry.source_of(m.id),
@@ -176,7 +176,7 @@ def app_status(rt: Any, app_id: str) -> dict[str, Any]:
             })  # fmt: skip
         if health.vpn_enabled(rt, app_id):
             out["vpn_namespace_stale"] = health.namespace_stale(rt, app_id)
-            if health.tunnel_ok(rt, app_id) is False:  # WP-149: the container would egress directly
+            if health.tunnel_ok(rt, app_id) is False:  # the container would egress directly
                 out["vpn_applied"] = False
     return out
 
@@ -185,7 +185,7 @@ def system_status(rt: Any) -> dict[str, Any]:
     """Return the manager's own facts: version, state dir, network, app and job counts."""
     from stackhull import __version__
 
-    name = rt.settings.network.name  # the core network by design: the manager-wide fact; an app's own net is in its addresses rows (WP-289)
+    name = rt.settings.network.name  # the core network by design: the manager-wide fact; an app's own net is in its addresses rows
     count = lambda status: rt.db.connection().execute(  # noqa: E731
         "SELECT COUNT(*) FROM jobs WHERE status = ?", (status,)
     ).fetchone()[0]

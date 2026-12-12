@@ -1,4 +1,4 @@
-"""WP-261i: Stackhull claims Uptime Kuma's first admin over its own socket, and the login check can tell an open app.
+"""StackHull claims Uptime Kuma's first admin over its own socket, and the login check can tell an open app.
 
 The fake (``fakes/kuma.py``) is the server side of the Engine.IO long-polling the real client speaks. Each hook runs
 with the pilot's real secret store: the seeded ``admin_password`` is what the app must receive.

@@ -1,4 +1,4 @@
-/* WP-337(d): the shared container choice: nothing to pick with one container, a labelled select with more. */
+/* the shared container choice: nothing to pick with one container, a labelled select with more. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { ContainerPicker } from './ContainerPicker'

@@ -1,4 +1,4 @@
-"""WP-29b: the health gate probes main, then each sidecar that declares a probe, naming a failing one."""
+"""The health gate probes main, then each sidecar that declares a probe, naming a failing one."""
 
 from __future__ import annotations
 

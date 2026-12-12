@@ -1,6 +1,6 @@
 """Both IPv6 probes against a real dual-stack network (Linux + Docker, run as root).
 
-Skipped in CI. The real-host proof is WP-10 check 2 on the gate VM.
+Skipped in CI. The real-host proof is a check on a real host.
 """
 
 import secrets

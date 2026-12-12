@@ -1,4 +1,4 @@
-/* The network map page (WP-336). Tokens only: the status text colours are the ones the badges and alerts already
+/* The network map page. Tokens only: the status text colours are the ones the badges and alerts already
    use (4.5:1 in both themes), and no meaning rests on colour alone (every flag carries words, the wildcard also a
    glyph and a screen-reader "Warning"). The `.content` list rules (components.css) are one step more specific than
    a bare class, so the lists below name `ul` and `li` too. */

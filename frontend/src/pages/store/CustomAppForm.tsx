@@ -1,4 +1,4 @@
-/* The custom app form (WP-57c): the definition's sections as Panels, the live preview beside the form
+/* The custom app form: the definition's sections as Panels, the live preview beside the form
    at 1440 px and below it when narrower (styles/pages/store.css), and the guardrail acknowledgement
    through GuardrailDialog, one box per guardrail, unchanged. Every value is judged by the API, whose
    422s show at their field or, when the form has no field for them, in the form's alert. */
@@ -203,9 +203,9 @@ function Editor({ id, initial, installed }: { id: string | null; initial: Draft;
             <Field label="Auth" id="ca-auth" error={err('auth')}>
               <select id="ca-auth" aria-invalid={Boolean(err('auth')) || undefined} value={d.auth}
                 onChange={(e) => set('auth', e.target.value as Draft['auth'])}>
-                <option value="sso">Stackhull login on every page</option>
-                {/* a custom app has no bypass paths, so sso+bypass is plain sso (WP-244); kept only for an older definition */}
-                {d.auth === 'sso+bypass' && <option value="sso+bypass">Stackhull login on every page (older setting)</option>}
+                <option value="sso">StackHull login on every page</option>
+                {/* a custom app has no bypass paths, so sso+bypass is plain sso; kept only for an older definition */}
+                {d.auth === 'sso+bypass' && <option value="sso+bypass">StackHull login on every page (older setting)</option>}
                 <option value="app" disabled={!d.own_login}>Its own login only</option>
               </select>
             </Field>

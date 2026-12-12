@@ -1,4 +1,4 @@
-"""WP-173 (ADR-082 g, h): AdGuard's automatic DoT/DoQ on a fresh install, driven by ``adguard.dot_reconcile``."""
+"""AdGuard's automatic DoT/DoQ on a fresh install, driven by ``adguard.dot_reconcile``."""
 
 from __future__ import annotations
 
@@ -386,7 +386,7 @@ def test_the_bind_body_passes_the_real_options_validation(rt, monkeypatch):
     assert dot.reconcile(rt) == "bound" and len(binds(rt)) == 2
 
 
-# -- review follow-ups (REV-173) ----------------------------------------------------------------------------
+# -- review follow-ups ----------------------------------------------------------------------------
 
 
 def iso(ago_s=0):

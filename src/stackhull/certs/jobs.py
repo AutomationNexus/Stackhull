@@ -1,7 +1,7 @@
-"""The certificate issue job, its coalescing, the daily check and the uncovered-host hook (ARCH 14).
+"""The certificate issue job, its coalescing, the daily check and the uncovered-host hook.
 
 ``cert.issue`` declares only ``cert:<name>``: two issues of one certificate would share lego's data
-dir and the DNS-01 TXT record (M3 gate run 3). Lego can take minutes, so the body takes ``edge`` (plus
+dir and the DNS-01 TXT record. Lego can take minutes, so the body takes ``edge`` (plus
 ``app:traefik``, as ``edge.apply`` does) only around the edge apply and the store swap. An issue the
 hook or the daily check queued carries ``when_due`` and ends without lego when the issue that ran
 before it already covers every name.
@@ -88,7 +88,7 @@ def needs_issue(rt: Any, name: str = DEFAULT, now: datetime | None = None) -> st
 def in_backoff(rt: Any, name: str = DEFAULT, now: datetime | None = None) -> bool:
     """Return True within 24 h of a failed attempt (a manual issue ignores this).
 
-    A failed attempt is a ``failed`` row, or (WP-189) an ``active`` one that kept serving its valid
+    A failed attempt is a ``failed`` row, or an ``active`` one that kept serving its valid
     version and carries the attempt's ``last_error``; a successful issue clears ``last_error``. A staged
     bundle no failure was recorded against since it was staged does not back off: finishing its swap
     places no new order. Once its swap fails, the backoff applies as to any failure.
@@ -147,7 +147,7 @@ def queue_issue(rt: Any, name: str = DEFAULT, actor: str = "operator", when_due:
 def daily_check(rt: Any) -> int | None:
     """Queue every certificate that is due, in sorted name order, each under its own lock."""
     LAST_CHECK["at"] = now_iso()
-    for name in repair_status(rt.db):  # WP-189: a valid, served version is active even after a failed attempt
+    for name in repair_status(rt.db):  # a valid, served version is active even after a failed attempt
         log.info("certificate %s serves a valid version; status restored to active", name)
     queued = None
     store = CertStore(rt)
@@ -213,7 +213,7 @@ def _locked(ctx: JobContext) -> Any:
 
 
 def _record_failure(ctx: JobContext, name: str, exc: Exception) -> None:
-    """Record the failure and leave the notify seam; a row still serving a valid version stays active (WP-189).
+    """Record the failure and leave the notify seam; a row still serving a valid version stays active.
 
     Any earlier version stays referenced either way. Only a row with no valid version becomes ``failed``;
     ``last_error`` and ``last_attempt_at`` are written in both cases, so the status route, ``cs cert
@@ -229,9 +229,9 @@ def _record_failure(ctx: JobContext, name: str, exc: Exception) -> None:
             " last_attempt_at=excluded.last_attempt_at, updated_at=excluded.updated_at",
             (name, status, error, now_iso(), now_iso()),
         )  # fmt: skip
-    ctx.emitted.add("cert_failed")  # WP-33: this event replaces the generic job_failed
+    ctx.emitted.add("cert_failed")  # this event replaces the generic job_failed
     try:
-        emit("cert_failed", job_id=ctx.job_id, name=name)  # the WP-33 notify seam
+        emit("cert_failed", job_id=ctx.job_id, name=name)  # the notify seam
     except Exception:
         log.exception("cert_failed sink failed")
 
@@ -437,7 +437,7 @@ def _order(ctx: JobContext, name: str, names: tuple[str, ...]) -> tuple[bytes, b
     if failed := [r.summary for r in results if r.status == "fail"]:
         raise CertJobError("DNS preflight failed: " + " ".join(failed))
     ctx.step("request the certificate")
-    try:  # WP-201: None is lego's own fresh key (no TLSA in play); a hold fails before any ACME order
+    try:  # None is lego's own fresh key (no TLSA in play); a hold fails before any ACME order
         choice = tlsa_keys.issue_key(rt, name)
     except tlsa_keys.TlsaHold as hold:
         raise CertJobError(str(hold)) from None

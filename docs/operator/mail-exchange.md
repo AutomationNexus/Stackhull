@@ -1,6 +1,6 @@
 # Mail: Exchange (ActiveSync) on Stalwart
 
-Stalwart 1.2 can serve Exchange ActiveSync, so a phone or Outlook can sync mail, contacts and calendar without IMAP. Stackhull
+Stalwart 1.2 can serve Exchange ActiveSync, so a phone or Outlook can sync mail, contacts and calendar without IMAP. StackHull
 only switches the service on or off; it does not publish anything new. A fresh Stalwart install turns it on. An
 existing host keeps it **off** after an update until you turn it on.
 
@@ -45,7 +45,7 @@ mail host. Basic credentials go over TLS only. Keep Exchange off if you do not u
 
 ## DNS
 
-With DNS management on, Stackhull publishes the records Stalwart needs: an `autodiscover` CNAME to the mail host and the
+With DNS management on, StackHull publishes the records Stalwart needs: an `autodiscover` CNAME to the mail host and the
 `_autodiscover._tcp` SRV record. With it off, create those two by hand; point `autodiscover.example.com` at the mail
 host and never black-hole it (an apex that refuses or answers 404 is the intent, so a wrong discovery fails loudly).
 

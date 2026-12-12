@@ -1,4 +1,4 @@
-"""WP-23 part a2: ``cs backup run|list`` through the local API."""
+"""``cs backup run|list`` through the local API."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def test_help_lists_the_flags(cli, capsys, args, needle):
     assert needle in capsys.readouterr().out
 
 
-# -- restore (WP-23b1) --------------------------------------------------------------------------
+# -- restore --------------------------------------------------------------------------
 
 PREVIEW = ("POST", "/api/backups/20260102T000000Z-aaaa/restore/preview")
 APPLY = ("POST", "/api/backups/20260102T000000Z-aaaa/restore/apply")

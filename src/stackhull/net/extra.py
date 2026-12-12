@@ -1,8 +1,8 @@
-"""Extra Docker networks and ``gw_priority``: validate, create, delete, attach (WP-19, ARCH 10).
+"""Extra Docker networks and ``gw_priority``: validate, create, delete, attach (ARCH 10).
 
 ``validate`` and ``validate_attachments`` return ``Finding`` lists (``fail`` blocks, ``warn``
-informs); neither writes anything. ``create`` and ``delete`` touch only Stackhull-labelled networks.
-The default bridge and its ``<id>`` alias always stay on every service (LINKS section 6).
+informs); neither writes anything. ``create`` and ``delete`` touch only StackHull-labelled networks.
+The default bridge and its ``<id>`` alias always stay on every service.
 """
 
 from __future__ import annotations
@@ -127,7 +127,7 @@ def _overlaps(extra: ExtraNetwork, settings: Settings, docker: Any, host: Any, d
         used += [("a Docker network", n, None) for n in
                  (ipaddress.ip_network(s, strict=False) for s in docker.network_subnets())
                  if n not in own]  # fmt: skip
-        if db is not None:  # WP-320: the stack networks and the sidecar networks Stackhull stored; ipam_exclude is allowed here
+        if db is not None:  # the stack networks and the sidecar networks StackHull stored; ipam_exclude is allowed here
             used += [(f"the {who} network", n, None) for who, n in ipam.stored_subnets(settings_rt(settings), db.connection())
                      if who.split()[0] in ("stack", "sidecar") and n.version == subnet.version]  # fmt: skip
         seen: set[Any] = set()
@@ -170,7 +170,7 @@ def validate(
         live = docker.network_inspect(extra.name)
         if live is not None and not managed_labels(live.get("Labels")):
             out.append(Finding("fail", "foreign_network", f"a Docker network named {extra.name} already exists",
-                               "choose another name; Stackhull never takes over a network it did not create", "name"))  # fmt: skip
+                               "choose another name; StackHull never takes over a network it did not create", "name"))  # fmt: skip
         out += _overlaps(extra, settings, docker, host, db)
     except DockerUnavailable:
         out.append(Finding("fail", "docker_unavailable", "Docker is not reachable", None, ""))
@@ -199,7 +199,7 @@ def network_spec(extra: ExtraNetwork) -> dict[str, Any]:
 
 
 def assert_extra(extra: ExtraNetwork, docker: Any) -> dict:
-    """Compare the live network with ``extra`` (R15: ``EnableIPv6`` and both subnets); fail closed."""
+    """Compare the live network with ``extra`` (``EnableIPv6`` and both subnets); fail closed."""
     live = docker.network_inspect(extra.name)
     if live is None:
         raise NetworkAssertionError(extra.name, ["network does not exist"])
@@ -236,12 +236,12 @@ def create(extra: ExtraNetwork, docker: Any) -> str:
 
 
 def delete(name: str, docker: Any) -> str:
-    """Remove a Stackhull-labelled network; returns ``removed`` or ``absent``."""
+    """Remove a StackHull-labelled network; returns ``removed`` or ``absent``."""
     live = docker.network_inspect(name)
     if live is None:
         return "absent"
     if not managed_labels(live.get("Labels")):
-        raise NetworkConflict(f"network {name} is not managed by Stackhull")
+        raise NetworkConflict(f"network {name} is not managed by StackHull")
     docker.network_remove(name)
     return "removed"
 

@@ -11,7 +11,7 @@ import type { DnsStatus, Mode } from './types'
 
 const MODES: readonly (readonly [Mode, string])[] = [['off', 'Off'], ['review', 'Review'], ['auto', 'Auto']]
 
-/** The token check reads Cloudflare, so it is mounted only while DNS is not off (WP-214). */
+/** The token check reads Cloudflare, so it is mounted only while DNS is not off. */
 function TokenCheck() {
   const token = useApi<{ valid: boolean; zone_found: boolean }>('/api/dns/token/verify')
   if (!token.data) return null
@@ -41,10 +41,10 @@ export function DnsHeader({ status, onChanged }: { status: DnsStatus; onChanged:
       <Button variant="primary" disabled={status.mode === 'off'} onClick={() => void runNow()}>Run now</Button>}>
       <div className="stack">
         <Segmented label="DNS mode" value={status.mode as Mode} options={MODES} onChange={pick} />
-        {status.mode === 'off' && <p className="muted">DNS is off: Stackhull makes no Cloudflare call. Switch to Review to check the token, preview a plan or import the zone.</p>}
+        {status.mode === 'off' && <p className="muted">DNS is off: StackHull makes no Cloudflare call. Switch to Review to check the token, preview a plan or import the zone.</p>}
         {asking && (
           <div className="nu-confirm" role="alertdialog" aria-label="Switch to auto?">
-            <p>Stackhull creates and updates its own records automatically; deletes and changes to records it does not own still wait for you.</p>
+            <p>StackHull creates and updates its own records automatically; deletes and changes to records it does not own still wait for you.</p>
             <div className="actions row">
               <Button size="sm" variant="primary" onClick={() => void setMode('auto')}>Switch to auto</Button>
               <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>

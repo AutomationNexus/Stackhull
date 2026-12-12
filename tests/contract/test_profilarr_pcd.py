@@ -1,6 +1,6 @@
-"""WP-27d: profilarr's profile-database mirror, linked and then judged by outcome (ADR-015).
+"""Profilarr's profile-database mirror, linked and then judged by outcome.
 
-The ``/api/v1/databases`` shapes are modelled, not captured from the pinned image (WP-38 proves them).
+The ``/api/v1/databases`` shapes are modelled, not captured from the pinned image.
 """
 
 from __future__ import annotations
@@ -204,7 +204,7 @@ def test_a_check_snapshots_the_format_scores_of_the_expected_profiles_only(env):
 
 
 def test_check_reports_an_arr_only_format_the_sync_reset_to_zero_and_writes_nothing(env):
-    """R39: Profilarr's own PUT replaces the profile; Stackhull sends no write to the Arr and names what was lost."""
+    """Profilarr's own PUT replaces the profile; StackHull sends no write to the Arr and names what was lost."""
     phase(env, "configure", mode="install")
     mirror(env)
     _with_scores(env, **{"Arr Only": 50, "Mirror CF": 100})

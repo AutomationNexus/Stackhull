@@ -42,7 +42,7 @@ def test_the_list_has_facts_and_never_a_value(app):
         "rotated_at": None, "links": [], "derived_from": None, "in_use": True, "source": "operator",
         "verified_at": None, "last_check": None}  # fmt: skip
     assert r.json()["verifiable"] is False  # the fixture app ships no verify_credentials hook
-    assert got["fixed"]["rotatable"] is False and got["made"]["rotatable"] is False  # readback: not Stackhull-rotatable
+    assert got["fixed"]["rotatable"] is False and got["made"]["rotatable"] is False  # readback: not StackHull-rotatable
     assert got["pw_hash"]["derived_from"] == "pw" and got["pw_hash"]["set"] is False
     assert app.client().get("/api/apps/nope/credentials").status_code == 404
 
@@ -127,7 +127,7 @@ def test_a_rotation_with_undeployed_option_changes_is_409(app, monkeypatch):
 
 
 def test_the_list_and_reveal_say_when_a_value_is_not_in_use(app):
-    """WP-190: a generated value the app kept its own login over is flagged, never presented as working."""
+    """A generated value the app kept its own login over is flagged, never presented as working."""
     app.rt.secrets.mark("withsec.pw", False)
     got = {c["name"]: c for c in app.client().get("/api/apps/withsec/credentials").json()["credentials"]}
     assert got["pw"]["in_use"] is False and got["pw_hash"]["in_use"] is None  # unset: no state
@@ -135,7 +135,7 @@ def test_the_list_and_reveal_say_when_a_value_is_not_in_use(app):
     assert r.status_code == 200 and r.json()["in_use"] is False
 
 
-# -- verify (WP-192) ----------------------------------------------------------------------
+# -- verify ----------------------------------------------------------------------
 
 
 def test_verify_queues_one_job_reuses_a_queued_one_and_carries_no_value(app, monkeypatch):

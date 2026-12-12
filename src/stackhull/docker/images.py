@@ -1,4 +1,4 @@
-"""Helper-image pin table (SECURITY S15): every entry is digest-pinned, never a tag."""
+"""Helper-image pin table: every entry is digest-pinned, never a tag."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ _PINNED = re.compile(
     r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?"  # optional human tag
     r"@sha256:[0-9a-f]{64}"
 )
-_OWNER = re.compile(r"WP-\d{2,3}[a-z]?")  # WP-06, WP-215e
+_OWNER = re.compile(r"WP-\d{2,3}[a-z]?")
 
 
 def validate_pinned_ref(ref: str) -> bool:

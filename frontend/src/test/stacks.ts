@@ -1,4 +1,4 @@
-/* Fixtures for the stack API (WP-255): `StackOut` members and roll-ups as `/api/stacks` returns them. */
+/* Fixtures for the stack API: `StackOut` members and roll-ups as `/api/stacks` returns them. */
 import type { Schemas } from '../api/client'
 
 type Member = Schemas['StackMember']
@@ -9,22 +9,22 @@ export const member = (id: string, over: Partial<Member> = {}): Member => ({
   id, name: id, core: false, installed: false, state: 'absent', has_icon: false, switch: null,
   install_exposure: 'domain', needs_domain: false, lan_without_login: false, lan_risks: [], lan_risk_messages: {},
   domain_risk_messages: {}, skip_without_domain: false,
-  // WP-261i: no login facts unless a test states them, so a row says nothing about the login
+  // no login facts unless a test states them, so a row says nothing about the login
   own_login: false, install_auth_mode: null, login_policy: false, creates_admin: false, ...over,
 })
 
 /** The sentence the API words for each LAN risk of an app called `name` (`risk_message` in `exposure_default`). */
 export const riskText = (name: string): Record<'no_login' | 'first_visitor_admin' | 'needs_https', string> => ({
-  no_login: `${name} has no login of its own, and a LAN port skips the Stackhull sign-in: anyone on your network can open it.`,
+  no_login: `${name} has no login of its own, and a LAN port skips the StackHull sign-in: anyone on your network can open it.`,
   first_visitor_admin: `On a LAN port, whoever opens ${name} first creates its administrator, and that can be anyone on your network: create the account right after the install.`,
   needs_https: `${name} needs https and a LAN port is plain http, so its web page may not work properly there: set a domain to use it fully.`,
 })
 
-/** The sentence the API words for the first-visitor risk of an app called `name` on a domain (WP-261g). */
+/** The sentence the API words for the first-visitor risk of an app called `name` on a domain. */
 export const domainRiskText = (name: string): string =>
   `Anyone on the internet who opens ${name} before you finish its setup becomes its admin. Finish setup right after install.`
 
-/** The same member on a host with no domain (WP-262): an app that needs one has no exposure to install on. */
+/** The same member on a host with no domain: an app that needs one has no exposure to install on. */
 export const needsDomain = (id: string, over: Partial<Member> = {}): Member =>
   member(id, { install_exposure: null, needs_domain: true, skip_without_domain: true, ...over })
 
@@ -36,7 +36,7 @@ export const openOnLan = (id: string, over: Partial<Member> = {}): Member =>
   })
 
 /** A member that installs on a domain with no sign-in in front of it (its own login is the only one): the first visitor
-    becomes its admin (WP-261g), so the install needs the acknowledgement as on a LAN port. */
+    becomes its admin, so the install needs the acknowledgement as on a LAN port. */
 export const openOnDomain = (id: string, over: Partial<Member> = {}): Member =>
   member(id, {
     install_exposure: 'domain', lan_risks: ['first_visitor_admin'],

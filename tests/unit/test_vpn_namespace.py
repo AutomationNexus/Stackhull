@@ -1,6 +1,6 @@
-"""WP-31: a VPN app shares gluetun's network namespace, so a replaced gluetun strands it until it restarts.
+"""A VPN app shares gluetun's network namespace, so a replaced gluetun strands it until it restarts.
 
-The gluetun is always the shared ``cs-vpn-gluetun`` (D22); only a recorded member has its namespace.
+The gluetun is always the shared ``cs-vpn-gluetun``; only a recorded member has its namespace.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def pair(docker, app_stamp, side_stamp, **kw):
 
 @pytest.fixture
 def member(monkeypatch):
-    """The app is on the last ``cs-vpn`` render's member list (ADR-074)."""
+    """The app is on the last ``cs-vpn`` render's member list."""
     monkeypatch.setattr(health, "on_shared", lambda r, app_id: True)
 
 
@@ -89,7 +89,7 @@ def test_a_stopped_or_missing_container_is_never_stale(member):
     assert namespace_stale(SimpleNamespace(docker=docker), "web") is False
 
 
-def test_only_a_recorded_member_can_be_stale(monkeypatch):  # WP-158: a pending joiner never joined it
+def test_only_a_recorded_member_can_be_stale(monkeypatch):  # a pending joiner never joined it
     docker = ProbeDocker()
     pair(docker, OLD, NEW)
     monkeypatch.setattr(health, "on_shared", lambda r, app_id: False)
@@ -230,7 +230,7 @@ def gate(monkeypatch):
     docker.add_container(
         "cs-prowlarr", project="cs-prowlarr", service="prowlarr",
         inspect_extra={"HostConfig": {"NetworkMode": "container:cs-vpn-gluetun"}},
-    )  # joins no network: it lives in the shared gluetun's namespace (D22)
+    )  # joins no network: it lives in the shared gluetun's namespace
     docker.add_container(
         "cs-vpn-gluetun",
         project="cs-vpn",
@@ -290,7 +290,7 @@ def test_a_vpn_app_without_any_address_reports_it(gate):
     assert not result.ok
 
 
-def test_a_saved_vpn_no_redeploy_applied_yet_does_not_send_the_probe_to_a_missing_gluetun(gate):  # WP-82
+def test_a_saved_vpn_no_redeploy_applied_yet_does_not_send_the_probe_to_a_missing_gluetun(gate):
     # the VM's qbittorrent: a group was stored (enabled) but its running main is still on the bridge network, so
     # no gluetun namespace was joined; the probe followed the stored group and failed every links.sync
     app, rt, _ = gate

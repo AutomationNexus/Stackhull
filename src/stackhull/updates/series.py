@@ -1,4 +1,4 @@
-"""The version check (D25, WP-207): newer tags inside a container's pinned series, one listing per repo."""
+"""The version check: newer tags inside a container's pinned series, one listing per repo."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class Candidate:
     version: str | None = None
     bump: str | None = None
     blocked: str | None = None
-    # WP-349: the newest release above the tested ceiling (and below any block): offered, never automatic
+    # the newest release above the tested ceiling (and below any block): offered, never automatic
     untested_tag: str | None = None
     untested_version: str | None = None
     untested_bump: str | None = None
@@ -40,7 +40,7 @@ class SeriesInfo:
     error: str | None = None  # a class (``rate_limited``, ``truncated``, ...), informational when a candidate exists
     deferred: bool = False
     failed: bool = False  # nothing was learned: keep the old available_* values
-    identified: str | None = None  # the release a floating running tag's digest matched (WP-208)
+    identified: str | None = None  # the release a floating running tag's digest matched
 
 
 class TagRun:
@@ -93,7 +93,7 @@ def pick(tags: list[str], running: list[str], spec: UpdateSpec) -> Candidate | N
             cand = versions.newest(usable, cur, spec.scheme, spec.series)
     ceiling = ceiling_of(spec)
     untested = None
-    if ceiling is not None and cand is not None:  # split the usable tags at the ceiling (WP-349)
+    if ceiling is not None and cand is not None:  # split the usable tags at the ceiling
         inside, outside = [], []
         for t in usable:
             v = versions.parse(t, spec.scheme, spec.series)
@@ -160,7 +160,7 @@ def _track_pick(tags: list[str], pin: versions.Version, found: versions.Version 
         pool = [v for v in pool if v.key < bound.key]
     ceiling = ceiling_of(spec)
     outside: list[versions.Version] = []
-    if ceiling is not None:  # the newest release above the tested ceiling is the untested offer (WP-349)
+    if ceiling is not None:  # the newest release above the tested ceiling is the untested offer
         outside = [v for v in pool if not versions.within_ceiling(v, ceiling)]
         pool = [v for v in pool if versions.within_ceiling(v, ceiling)]
     extra: dict[str, str | None] = {}
@@ -185,7 +185,7 @@ Identify = Callable[[list[versions.Version]], tuple[versions.Version | None, boo
 
 def _track(got: TagList, running: list[str], spec: UpdateSpec, pin: str | None,
            identify: Identify | None) -> SeriesInfo:  # fmt: skip
-    """Check a running tag outside the series (``latest``, ``14``) against the pin's track, never downward (WP-208).
+    """Check a running tag outside the series (``latest``, ``14``) against the pin's track, never downward.
 
     The running digest is first compared with the newest releases (``identify``, a ``HEAD`` each). A match above
     the pin keeps the container as it is (no offer, ``series_mismatch``); a match at the pin is a normal check

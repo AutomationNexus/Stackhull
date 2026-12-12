@@ -1,4 +1,4 @@
-"""The dev fixture apps dir (ADR-007, SECURITY S20): ``cs.toml [dev] fixture_apps_dir``.
+"""The dev fixture apps dir: ``cs.toml [dev] fixture_apps_dir``.
 
 Off by default. Read once at daemon start and by the in-process CLI commands; never part of the
 settings model, the API or an installer. The chain is checked with ``lstat`` (no symlinks, root

@@ -1,4 +1,4 @@
-"""WP-258: the Prometheus bundled app (manifest, command flags, rendered config, capabilities)."""
+"""The Prometheus bundled app (manifest, command flags, rendered config, capabilities)."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { SystemInfoProvider } from './hooks/useSystemInfo'
 import { res, stubFetch } from './test/helpers'
 
-// The three pages these redirects land on are lazy chunks (WP-334). Load them once up front so a redirect test is not
+// The three pages these redirects land on are lazy chunks. Load them once up front so a redirect test is not
 // racing a cold module graph (the first dynamic import of a page took over 5 s on a busy runner).
 beforeAll(async () => {
   await Promise.all([import('./pages/Activity'), import('./pages/system/Connections'), import('./pages/system/Migration')])

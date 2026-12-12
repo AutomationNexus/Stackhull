@@ -1,7 +1,7 @@
-"""WP-348a: Stalwart 1.2 role-permission migration (marker-gated helper start) and Exchange on fresh installs.
+"""Stalwart 1.2 role-permission migration (marker-gated helper start) and Exchange on fresh installs.
 
 The 1.2 shapes in the fake (``x:Exchange``, the default roles) are modelled on the release notes, not captured from
-the image: they stay unverified until the R2 gate VM proves them.
+the image: they stay unverified until a real host proves them.
 """
 
 from __future__ import annotations
@@ -294,13 +294,13 @@ def test_a_failing_role_step_never_fails_configure_in_any_mode(pilot, monkeypatc
     env = pilot("stalwart")
     fake = existing(env, monkeypatch)
     break_role_helper(env, monkeypatch)
-    for n in range(2):  # and again: an operator-initiated retry shows the same text; a reconcile one is backed off (L1)
+    for n in range(2):  # and again: an operator-initiated retry shows the same text; a reconcile one is backed off
         jctx = LinkCtx(env.rt)
         res = hookctx.run_phase(jctx, "stalwart", "configure", mode=mode)
         assert res.ok, res.message
         tried = mode == "install" or n == 0
         assert tried == any("warning" in line and MANUAL in line for line in jctx.lines)
-    failed = rows(env, "hook.stalwart.role_migration_failed")  # N4: its own row, not the generic hook.failed
+    failed = rows(env, "hook.stalwart.role_migration_failed")  # its own row, not the generic hook.failed
     assert len(failed) == (2 if mode == "install" else 1) and not rows(env, "hook.failed")
     assert all(r.detail["reason"] == MANUAL for r in failed)
     assert marker(env) is None and not rows(env, "hook.stalwart.role_migration")

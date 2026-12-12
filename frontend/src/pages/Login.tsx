@@ -9,7 +9,7 @@ import { Field, Input, Toggle } from '../components/ui/Field'
 import { useTheme } from '../components/shell/useTheme'
 
 /**
- * The password step, and the code step WP-53b adds. The code step exists only after
+ * The password step, and the code step. The code step exists only after
  * `POST /api/auth/login` answers `{next: "totp"}` (the password was right, a code is still owed);
  * no session cookie exists until that code passes, so AuthContext.refresh stays anonymous and this
  * page keeps rendering. The challenge cookie is HttpOnly and scoped to `/api/auth`: the browser
@@ -27,7 +27,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null)
   const [lockedUntil, setLockedUntil] = useState(0)
   const [now, setNow] = useState(() => Date.now())
-  // The login page sits outside the shell, so it applies the stored theme itself (WP-52): a fresh load
+  // The login page sits outside the shell, so it applies the stored theme itself: a fresh load
   // straight at /login follows the operator's choice instead of always painting dark. Side effect only —
   // no auth behaviour changes here.
   useTheme()

@@ -1,4 +1,4 @@
-"""WP-215d (D33): no rendered Stalwart output carries the recovery admin variable.
+"""No rendered Stalwart output carries the recovery admin variable.
 
 The run-time half (the bootstrap against the fake Docker, logs, activity rows, controller calls) is
 ``test_the_bootstrap_leaks_neither_the_variable_nor_the_password`` in ``tests/contract/test_stalwart_hooks.py``,

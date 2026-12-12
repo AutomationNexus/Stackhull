@@ -1,4 +1,4 @@
-"""WP-70 (ADR-073 i-iii): the per-root sentinel and the per-app external bind declarations.
+"""The per-root sentinel and the per-app external bind declarations.
 
 Every fixture is a synthetic mount record under ``/srv`` or the test's temp dir: no real host, no
 block-device name, no network.

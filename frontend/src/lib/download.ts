@@ -1,4 +1,4 @@
-/* Download the loaded log lines (WP-329). The daemon's CSP has no `navigate-to` restriction, so a
+/* Download the loaded log lines. The daemon's CSP has no `navigate-to` restriction, so a
    blob: URL on an `<a download>` is a navigation/download and is allowed. A `fetch(blob:)` would be a
    `connect-src` (`default-src 'self'`) request and is never made; a data: URL is avoided (length limits). */
 import { ansiToText } from '../components/ui/ansi'

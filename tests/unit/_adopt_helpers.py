@@ -1,4 +1,4 @@
-"""Synthetic host tree for the ``cs adopt`` tests (WP-3): a CS 1.x install plus the --no-start one."""
+"""Synthetic host tree for the ``cs adopt`` tests: a CS 1.x install plus the --no-start one."""
 
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ def build(
     port: int = 8800, v1: bool = False, state_outside: bool = False,
     exec_start: str | None = None, target_exec: bool = True, prep: bool = True,
 ) -> Host:  # fmt: skip
-    """Create a CS 1.x tree and the preparatory Stackhull install under ``tmp_path``."""
+    """Create a CS 1.x tree and the preparatory StackHull install under ``tmp_path``."""
     root = tmp_path
     var_lib = root / "var/lib"
     state = root / "srv/csdata" if state_outside else var_lib / "cognitivesystems"

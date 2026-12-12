@@ -1,4 +1,4 @@
-"""WP-27c: maintainerr 3.x single slots (Plex, Sonarr, Radarr) through its settings API."""
+"""Maintainerr 3.x single slots (Plex, Sonarr, Radarr) through its settings API."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def test_second_sync_writes_nothing(pilot):
 
 
 def test_a_changed_plex_token_is_stored_again(pilot):
-    # the GET masks the stored token (M4 gate run 7): a masked match is no write, another token is one POST
+    # the GET masks the stored token: a masked match is no write, another token is one POST
     env = pilot(*APPS)
     run(env)
     env.maintainerr.settings["plex_auth_token"] = "someone-elses-token"
@@ -139,7 +139,7 @@ def test_unlink_clears_the_host_then_the_token(pilot):
     assert s["plex_hostname"] == "" and s["plex_auth_token"] is None
 
 
-# -- WP-269: Jellyfin is a media server, but the Plex slot is Plex's ---------------------------------------
+# -- Jellyfin is a media server, but the Plex slot is Plex's ---------------------------------------
 
 
 def test_with_a_jellyfin_provider_the_plex_slot_is_a_clear_note_and_nothing_is_written(pilot):
@@ -159,7 +159,7 @@ def test_plex_is_preferred_when_both_media_servers_are_installed(pilot):
     assert got == {"plex"} and env.maintainerr.settings["plex_hostname"] == "plex"
 
 
-# -- WP-299: the media-stats (Tautulli) slot ---------------------------------------------------------------
+# -- the media-stats (Tautulli) slot ---------------------------------------------------------------
 
 STATS_APPS = ("maintainerr", "tautulli")
 
@@ -181,7 +181,7 @@ def test_media_stats_fills_the_tautulli_slot_in_one_post(pilot):
 
 
 def test_media_stats_is_idempotent_when_the_operator_already_entered_the_same_pair(pilot):
-    # the live host's case: Tautulli linked by hand with the key Stackhull harvested
+    # the live host's case: Tautulli linked by hand with the key StackHull harvested
     env = stats_env(pilot)
     env.maintainerr.settings.update(tautulli_url="http://tautulli:8181/",  # the schema strips the trailing slash
                                     tautulli_api_key=env.key("tautulli", "api_key"))  # fmt: skip

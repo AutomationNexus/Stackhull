@@ -4,7 +4,7 @@ Real Linux + Docker only (``CS_TEST_DOCKER=1``, run as a user that may use the d
 ``CS_TEST_DOCKER_HEAVY=1`` because it pulls qBittorrent and takes about 90 s, so CI skips it. Needs the
 pinned images in the local cache or a network to pull them. Run with ``-s`` to see the printed classes.
 
-Stackhull sets no interface or address preference (``CS_PREFS`` is empty), so qBittorrent
+StackHull sets no interface or address preference (``CS_PREFS`` is empty), so qBittorrent
 stays dual-stack. libtorrent 1.2 adds ``&ipv6=`` only for a private torrent. This is an evidence test: a public
 torrent must announce no ``ipv6=``; a private torrent's class is printed and must be ``doc-prefix`` or ``absent``,
 never a non-doc address. The only address ever printed is one inside 2001:db8::/32.
@@ -29,7 +29,7 @@ pytestmark = [pytest.mark.linux, pytest.mark.docker, pytest.mark.docker_heavy]
 QBIT = "lscr.io/linuxserver/qbittorrent:5.3.1-libtorrentv1"  # the tag app.yml pins
 LISTENER = "python:3.12-alpine"
 DOC = ipaddress.ip_network("2001:db8::/32")
-CS_PREFS: dict = {}  # Stackhull sets no interface/address preference (ADR-057)
+CS_PREFS: dict = {}  # StackHull sets no interface/address preference
 LISTEN_PY = (
     "import http.server,sys\n"
     "class H(http.server.BaseHTTPRequestHandler):\n"

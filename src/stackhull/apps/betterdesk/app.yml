@@ -77,7 +77,7 @@ sidecars:
     runs_as: uid
     command: [/usr/local/bin/betterdesk-server, -mode, all, -key-file, /opt/rustdesk/id_ed25519]
     # the image HEALTHCHECK curls :21121, the console's client-API proxy, which this container never serves;
-    # the :21114 probe below is the health signal (ADR-053)
+    # the :21114 probe below is the health signal
     image_healthcheck: disable
     mounts:
       - { kind: config, subpath: server, target: /opt/rustdesk }
@@ -130,7 +130,7 @@ checklist:
       as a DNS-only record. The console's legacy client-API proxy (21121) is not published by default; bind it
       only for an older client. Without a domain clients need the host address.
 # the console and the server keep SQLite files in two config subdirectories, which one
-# config-relative glob cannot declare, so a backup stops the app briefly (ADR-020). The server/ directory also
+# config-relative glob cannot declare, so a backup stops the app briefly. The server/ directory also
 # holds the first-start admin login in a plain file the image's bootstrap script reads back, so a backup archive
 # carries that login: keep the archives where only the operator can read them
 snapshot: { stop: true }
@@ -138,10 +138,10 @@ auto_update: { default: true }
 v1:
   container_names: [BetterDesk_console]
   sidecars: { server: [BetterDesk_server] }
-# operator decision 2026-11-04 (ADR-077): betterdesk stays outside the VPN
+# operator decision 2026-11-04: betterdesk stays outside the VPN
 vpn_unsupported: "Remote RustDesk clients connect straight to its ports 21115-21119; behind a VPN its replies would leave through the tunnel."
 
-# switchable group (D27): one remote desktop server at a time
+# switchable group: one remote desktop server at a time
 switch:
   group: remote-desktop
   exclusive: true
@@ -153,7 +153,7 @@ switch:
         # keep the key so configured clients trust the server again; the mode is preserved and the owner comes from
         # the target. The server reads it with -key-file /opt/rustdesk/id_ed25519, and /opt/rustdesk is the config
         # mount's server/ subpath. CortenDesk keeps the pair under rustdesk/ in its data directory; its peer and
-        # console databases are NOT carried (D29)
+        # console databases are NOT carried
         - { src: rustdesk/id_ed25519, dst: server/id_ed25519, required: true }
         - { src: rustdesk/id_ed25519.pub, dst: server/id_ed25519.pub, required: true }
     rustdesk:
@@ -161,6 +161,6 @@ switch:
       drops: [device list (devices re-register)]
       files:
         # RustDesk Server keeps the pair in its config dir's server/ directory (/root in its containers); its peer
-        # database is NOT carried (D29)
+        # database is NOT carried
         - { src: server/id_ed25519, dst: server/id_ed25519, required: true }
         - { src: server/id_ed25519.pub, dst: server/id_ed25519.pub, required: true }

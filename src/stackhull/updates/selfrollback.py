@@ -1,4 +1,4 @@
-"""The manual rollback of the last self-update (WP-234, D34, ADR-086).
+"""The manual rollback of the last self-update.
 
 One step back only: the venv the last successful update replaced is kept (``selfupdate._prune``), and so is
 that update's pre-swap copy of ``cs.db`` (``selfupdate/<ts>/cs.db``). A rollback swaps ``current`` back to
@@ -8,10 +8,10 @@ pre-update copy is restored, after the live database is backed up under the roll
 
 It is refused (409, with the reason) when a later change cannot be undone by putting the old database back.
 Without a database restore: an app install or removal, an app switch, an app generation upgrade or a v1
-migration since the update (``RISKY_JOBS``). With one ("Refuse if risky", WP-234 review): any job whose kind
+migration since the update (``RISKY_JOBS``). With one ("Refuse if risky"): any job whose kind
 is not in the ``SAFE_JOBS`` allowlist (read-only probes and daemon-start or scheduled hooks a restore redoes)
 and whose ``CONDITIONALLY_SAFE`` predicate finds a change in its activity rows (the reason lists the kinds, with
-the predicate's reason for a conditional one; WP-237), and any change
+the predicate's reason for a conditional one), and any change
 to the security state since the update (the admin row, TOTP, recovery codes, a revoked session), which a
 restore would bring back. Otherwise the operator is told how many jobs and activity rows a restore would
 lose, and that settings changed since the update are reverted. The same kind and lock as the update run it
@@ -22,10 +22,10 @@ up healthy is undone: the newer venv and the live database come back. Its activi
 
 A job kind is normally harmless to forget because the normal path restores the pre-update database, which takes
 the job's ledger rows with it: a forgetting only matters when the database is kept (an update that migrated
-nothing). There, a kind the old code cannot run is harmless (WP-304): ``net.grant_expire`` (WP-297) writes only
+nothing). There, a kind the old code cannot run is harmless: ``net.grant_expire`` writes only
 to ``net_grants`` / the grant ties a tool holds, none of which a 1.6.x database has a handler or a table for, so
 an inherited ``job.net.grant_expire.start`` row is only history and its next run (whose kind the old code never
-submits) never touches Docker. ``net.stack_reconcile`` is not safe in that sense and stays ``REVERTIBLE`` (WP-292):
+submits) never touches Docker. ``net.stack_reconcile`` is not safe in that sense and stays ``REVERTIBLE``:
 its run leaves apps on the ``cs-<stack>`` networks a 1.6.x host cannot see, so the rollback reverts them first.
 """
 
@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from stackhull import __version__
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.db import Database
 from stackhull.core.jobs import JobContext
 from stackhull.core.paths import StatePaths, ensure_dir
@@ -68,7 +68,7 @@ RISKY_JOBS: dict[str, str] = {
     "job.migrate.apply.start": "a v1 migration ran",
     "job.migrate.rollback.start": "a v1 migration was rolled back",
     "job.migrate.finalize.start": "a v1 migration was finalized",
-    "job.app.close_ports.start": "an app stopped publishing its legacy host ports",  # WP-323a: the layout changed
+    "job.app.close_ports.start": "an app stopped publishing its legacy host ports",  # the layout changed
 }
 # Job kinds whose run since the update a DATABASE RESTORE may forget: they only read (probes, checks) or
 # re-derive from the database and the live host what they record, so the restored database is reconverged by
@@ -84,21 +84,21 @@ SAFE_JOBS = frozenset({
     "auth.login_check",  # runs an app's login_check hook (check mode)
     "credentials.verify",  # one read-only login per secret, the verdict recorded
     "mounts.reconcile",  # reads the database's intent, writes only the mount-hold file; reconverges
-    # WP-237: the daemon-start and scheduled housekeeping every update restart runs (a rollback was always refused)
+    # the daemon-start and scheduled housekeeping every update restart runs (a rollback was always refused)
     "cert.safety_net",  # never issues; its only possible database write is a status flip the next run redoes
     "jobs.prune",  # trims finished jobs
     "edge.reconcile",  # re-renders derived edge files from the database
     "app.pcd_check",  # judges profilarr's mirror by outcome; records the verdict the next run redoes
-    # WP-304: the net-grant expiry (WP-297) drafts no Docker layout of its own. A restored 1.6.x database has no
+    # the net-grant expiry drafts no Docker layout of its own. A restored 1.6.x database has no
     # ``net_grants`` table and 1.6.x registers no such kind, so the row a restore forgets is only history; a live
     # grant join cannot outlive the segmentation revert that a ``net.segment`` / ``net.stack_reconcile`` row
     # already forces before a 1.6.x swap.
     "net.grant_expire",
 })
-# WP-292: the stack-network jobs are not safe as they stand (the restored DB and 1.6.1 know nothing of the
+# the stack-network jobs are not safe as they stand (the restored DB and 1.6.1 know nothing of the
 # ``cs-<stack>`` networks the apps run on), but the rollback can undo them first (``segment.revert``). They are
-# dropped from the refusal when the caller is about to revert; a strict refusal still lists them. WP-304 keeps
-# ``net.stack_reconcile`` here (not in ``SAFE_JOBS``) for that reason: it is the revert, not a whitelist, that makes
+# dropped from the refusal when the caller is about to revert; a strict refusal still lists them. ``net.stack_reconcile`` stays
+# here (not in ``SAFE_JOBS``) for that reason: it is the revert, not a whitelist, that makes
 # its run forgettable. ``net.segment.retry`` is not a job kind, only the schedule that submits ``net.segment``.
 REVERTIBLE = frozenset({"net.segment", "net.stack_reconcile"})
 SEGMENT_RUNS = ("job.net.segment.start", "job.net.stack_reconcile.start")
@@ -109,7 +109,7 @@ SEGMENT_REVERT_WARNING = ("the stack-network migration is reverted first: every 
 
 
 # ``DISTINCT +action``: the planner would otherwise walk ``idx_activity_action_id`` end to end to avoid the DISTINCT
-# sort (WP-313); this way the ``ts`` range on ``idx_activity_ts_action`` (a covering index) bounds the scan to the
+# sort; this way the ``ts`` range on ``idx_activity_ts_action`` (a covering index) bounds the scan to the
 # rows since the update.
 RAN_SQL = "SELECT DISTINCT +action FROM activity WHERE ts >= ? AND action LIKE 'job.%.start'"
 _ROWS_SQL = "SELECT id, action, detail_json FROM activity WHERE ts >= ? AND action LIKE ? ORDER BY id"
@@ -151,10 +151,10 @@ def _login_guard_safe(conn: sqlite3.Connection, since: str) -> str | None:
 
 
 def _login_policy_safe(conn: sqlite3.Connection, since: str) -> str | None:
-    """``auth.login_policy`` (WP-261i) runs at every daemon start and every 15 minutes (WP-307, the NETSEG gate).
+    """``auth.login_policy`` runs at every daemon start and every 15 minutes (the NETSEG gate).
 
     A run that only enrolled or re-judged apps writes ``login_policy`` rows a restored database re-judges; one that
-    moved an app to its own login changed the edge, which a restore would put back behind the Stackhull sign-in.
+    moved an app to its own login changed the edge, which a restore would put back behind the StackHull sign-in.
     An operator's manual switch writes a reasonless ``app.auth_mode`` row too (``app_settings``), but the operator's
     choice is not an app's login being verified, so only a reasonless ``system`` row is refused.
     """
@@ -218,7 +218,7 @@ def _state_value(conn: sqlite3.Connection, key: str) -> Any:
 
 
 def _segment_safe(conn: sqlite3.Connection, since: str) -> str | None:
-    """WP-292: a stack-network run is undone by ``segment.revert`` when the revert marker is newer than it.
+    """Undo a stack-network run by ``segment.revert`` when the revert marker is newer than it.
 
     The marker is the ISO time the revert finished (``net_segment_state.reverted``); a ``net.segment`` or
     ``net.stack_reconcile`` run after it moved apps again and the revert must run once more. No table means the
@@ -237,7 +237,7 @@ def _segment_safe(conn: sqlite3.Connection, since: str) -> str | None:
 
 
 def _stalwart_exchange_safe(conn: sqlite3.Connection, since: str) -> str | None:
-    """WP-348b: safe only while Stalwart's Exchange service is off (a restore cannot turn it back off)."""
+    """Safe only while Stalwart's Exchange service is off (a restore cannot turn it back off)."""
     on = False
     for _action, raw in _rows(conn, since, "hook.stalwart.exchange"):
         d = _detail(raw)
@@ -277,8 +277,8 @@ CONDITIONALLY_SAFE: dict[str, Callable[[sqlite3.Connection, str], str | None]] =
     "dns.reconcile": _dns_safe,
     "links.sync": _links_safe,
     "vpn.boot_check": _vpn_boot_safe,
-    "stalwart.exchange": _stalwart_exchange_safe,  # WP-348b: only while Exchange is off
-    **{kind: _segment_safe for kind in REVERTIBLE},  # WP-292: safe once ``segment.revert`` has run
+    "stalwart.exchange": _stalwart_exchange_safe,  # only while Exchange is off
+    **{kind: _segment_safe for kind in REVERTIBLE},  # safe once ``segment.revert`` has run
 }
 SECURITY_SQL = {  # the security state a restore would bring back (0120_auth.sql, 0530_totp.sql)
     "admin": "SELECT id, username, argon2id_hash, password_changed_at FROM admin ORDER BY id",
@@ -305,7 +305,7 @@ def strict_login_refusal(conn: sqlite3.Connection) -> str | None:
     return (f"strict_login: {', '.join(ids)} {verb} the {STRICT_LOGIN} login mode, which the release a rollback returns "
             "to cannot render (its edge config and certificate renewals would stop); switch each to sso+bypass or "
             "app first, signed in to the panel with PUT /api/apps/<app>/auth-mode and {\"mode\": \"sso+bypass\"} "
-            "(or \"app\", which the app's Require Stackhull login switch sets when turned off), then roll back")  # fmt: skip
+            "(or \"app\", which the app's Require StackHull login switch sets when turned off), then roll back")  # fmt: skip
 
 
 class RollbackRefused(selfupdate.SelfUpdateError):  # the refusal shown to the operator
@@ -325,7 +325,7 @@ class Preview:
     changed_since: dict[str, int] | None = None  # jobs and activity rows a restore would lose
     update_ts: str | None = None
     warning: str | None = None
-    segment_revert: bool = False  # WP-292: the stack networks are reverted before the swap
+    segment_revert: bool = False  # the stack networks are reverted before the swap
 
     def out(self) -> dict[str, Any]:
         """Return the API shape."""
@@ -415,7 +415,7 @@ def unsafe_kinds(conn: sqlite3.Connection, since: str, *, revertible_ok: bool = 
 
     A kind outside ``SAFE_JOBS`` and ``CONDITIONALLY_SAFE`` is listed by name; a conditional kind whose
     predicate reports a change (or raises) is listed as ``kind (reason)``. ``revertible_ok`` drops the kinds
-    ``segment.revert`` undoes before the swap (WP-292); every other predicate still runs.
+    ``segment.revert`` undoes before the swap; every other predicate still runs.
     """
     rows = conn.execute(RAN_SQL, (since,))
     ran = {str(r[0])[4:-6] for r in rows} - SAFE_JOBS
@@ -438,7 +438,7 @@ def refusal(conn: sqlite3.Connection, backup: Path, uts: str, restore: bool, *,
 
     Without a database restore: ``RISKY_JOBS`` and the switch/generation tables (``risky_change``). With one,
     also every job kind outside ``SAFE_JOBS`` (``risky_jobs``) and a changed security state (``security_changed``).
-    ``revertible_ok`` (WP-292, the preview) lets the stack-network kinds through: the job reverts them first.
+    ``revertible_ok`` (the preview) lets the stack-network kinds through: the job reverts them first.
     Always, an installed app stored on ``sso+strict`` (``strict_login``): the operator switches it away first.
     """
     since = iso(uts)
@@ -495,7 +495,7 @@ def preview(rt: Any, opt: Path, *, running: str | None = None, exclude_job: int 
     if p.refused_reason:
         return p
     conn = rt.db.connection()
-    backup = paths.selfupdate / uts / "cs.db"
+    backup = paths.selfupdate / uts / naming.DB_FILE
     old_ids = backup_ids(backup)
     if old_ids is None:
         p.refused_reason = "the pre-update database backup is gone; a rollback could not undo the update's migrations"
@@ -506,7 +506,7 @@ def preview(rt: Any, opt: Path, *, running: str | None = None, exclude_job: int 
         "jobs": int(conn.execute("SELECT count(*) FROM jobs WHERE created_at > ?", (since,)).fetchone()[0]),
         "activity": int(conn.execute("SELECT count(*) FROM activity WHERE ts > ?", (since,)).fetchone()[0]),
     }
-    # WP-292: a stack-network run after the update is undone first, so the preview may pass where refusal would not.
+    # a stack-network run after the update is undone first, so the preview may pass where refusal would not.
     # Only when the rollback lands on a version that predates segmentation: the database goes back and its copy
     # has no 2110 migration. Between two segment-aware versions nothing is reverted and the strict check applies.
     revertible = bool(p.db_restore) and SEGMENT_MIGRATION not in old_ids
@@ -558,7 +558,7 @@ def run_job(ctx: JobContext, params: dict[str, Any], opt: Path) -> None:
     if not p.available:
         raise RollbackRefused(str(p.refused_reason))
     ctx.log(f"self-update rollback {p.from_version} -> {p.to_version}: {p.warning}")
-    if p.segment_revert:  # WP-292: the host must be the 1.6.1 layout before the venv and database go back
+    if p.segment_revert:  # the host must be the 1.6.1 layout before the venv and database go back
         from stackhull.lifecycle import segment  # lifecycle imports the updates tree
 
         ctx.step("segment_revert")
@@ -566,26 +566,26 @@ def run_job(ctx: JobContext, params: dict[str, Any], opt: Path) -> None:
             segment.revert(rt, ctx)
         except segment.SegmentRevertError as exc:
             raise RollbackRefused(f"the stack-network revert did not complete: {exc}") from None
-        backup = rt.paths.selfupdate / str(p.update_ts) / "cs.db"
+        backup = rt.paths.selfupdate / str(p.update_ts) / naming.DB_FILE
         if (strict := refusal(rt.db.connection(), backup, str(p.update_ts), bool(p.db_restore))) is not None:
             raise RollbackRefused(strict[1])  # a later change, or one the revert could not settle
     selfupdate.save_rollback(rt.paths, rts, **{
         "from": p.from_version, "to": p.to_version, "state": "pending", "collected": False, "update_ts": p.update_ts,
         "db_restore": bool(p.db_restore), "changed_since": p.changed_since, "job_id": ctx.job_id})  # fmt: skip
     try:
-        Systemd().run_transient(f"cs-selfrollback-{rts}",
-                                [str(opt / f"venv-{p.from_version}" / "bin" / "cs"), "_selfupdate-finish", rts])  # fmt: skip
+        Systemd().run_transient(naming.selfrollback_unit(rts),
+                                [str(opt / f"venv-{p.from_version}" / "bin" / naming.INTERNAL_EXEC), "_selfupdate-finish", rts])  # fmt: skip
     except SystemdError as exc:
         selfupdate.save_rollback(rt.paths, rts, state="failed", reason="finisher_not_started", collected=True)
         raise selfupdate.SelfUpdateError("could not start the finisher") from exc
-    ctx.log(f"the finisher cs-selfrollback-{rts} takes over; the service restarts shortly")
+    ctx.log(f"the finisher {naming.selfrollback_unit(rts)} takes over; the service restarts shortly")
 
 
 def _backup_live(paths: StatePaths, rts: str) -> bool:
     if not paths.db.is_file():
         return False
     ensure_dir(paths.selfupdate / rts)
-    dest = paths.selfupdate / rts / "cs.db"
+    dest = paths.selfupdate / rts / naming.DB_FILE
     os.close(os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
     selftest.copy_db(paths.db, dest)
     return True
@@ -605,7 +605,7 @@ def finisher_refusal(paths: StatePaths, opt: Path, doc: dict[str, Any]) -> tuple
         return "state_changed", "state_changed: the last update is no longer the one this rollback undoes"
     if selfupdate.installed_version(opt) != cur or not (opt / f"venv-{prev}" / "bin").is_dir():
         return "state_changed", "state_changed: the installed venvs changed since the rollback was queued"
-    backup = paths.selfupdate / uts / "cs.db"
+    backup = paths.selfupdate / uts / naming.DB_FILE
     if (old_ids := backup_ids(backup)) is None or not paths.db.is_file():
         return "state_changed", "state_changed: the pre-update database backup is gone"
     conn = _ro(paths.db, immutable=False)

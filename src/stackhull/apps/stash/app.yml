@@ -30,7 +30,7 @@ containers:
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
 login_check: { path: /, expect: ["3xx"], location: /login }

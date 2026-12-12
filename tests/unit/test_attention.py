@@ -1,4 +1,4 @@
-"""WP-332: ``GET /api/system/attention`` and the ``lifecycle.attention`` registry."""
+"""``GET /api/system/attention`` and the ``lifecycle.attention`` registry."""
 
 from __future__ import annotations
 
@@ -443,7 +443,7 @@ def test_job_failed_grouping_clearing_and_window(api):
 
 
 def test_job_failed_links_to_the_jobs_filter(api):
-    """The action opens the Jobs center on exactly this failure group (WP-331 renamed the activity page away)."""
+    """The action opens the Jobs center on exactly this failure group (the activity page was renamed away)."""
     rt = api.rt
     job(rt, "app.install", "failed", iso(-timedelta(hours=1)), "p", "boom")
     job(rt, "backup.run", "failed", iso(-timedelta(hours=1)), None, "boom")

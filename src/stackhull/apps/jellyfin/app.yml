@@ -7,7 +7,7 @@ containers:
     # The official image. Its tags are `12.4.20261026-211555` (major.minor.build date-time, the long form of the floating
     # `12.4`), so the series is the strict long form and pins the 12.x major; `latest`, `12.4` and the architecture
     # suffixed tags never match it. The upstream release tag is `v12.4`, which `{tag}`/`{version}` cannot build from
-    # the image tag, so there is no `release_notes` template; `notes.repo` reads the releases instead (WP-269)
+    # the image tag, so there is no `release_notes` template; `notes.repo` reads the releases instead
     image: docker.io/jellyfin/jellyfin
     tag: 12.4.20261026-211555
     update:
@@ -19,8 +19,8 @@ containers:
     runs_as: uid
     web_port: 8096
     # UDP 7359 is Jellyfin's client auto-discovery listener (always bound). UDP 1900 (SSDP, DLNA) is a multicast bind
-    # with address reuse like Plex's and is not counted (WP-89); it is not published either: discovery on the LAN is
-    # not offered, a client is pointed at the address (WP-269)
+    # with address reuse like Plex's and is not counted; it is not published either: discovery on the LAN is
+    # not offered, a client is pointed at the address
     listens: [7359]
     mounts:
       - { kind: config, subpath: config, target: /config }
@@ -28,14 +28,14 @@ containers:
       - { kind: data, target: /homeserver/data }
 exposure: { default: domain, allowed: [internal, lan, domain] }
 # Clients (apps, TVs) log in at /Users/AuthenticateByName themselves, so the CS sign-in must not stand in front of
-# them for good: the default is its own login, as Plex has. The CS sign-in stays allowed for the window WP-261i opens
+# them for good: the default is its own login, as Plex has. The CS sign-in stays allowed for a window
 # at install; bypassed in it are only what a client needs to find and log in to the server (its discovery, and the
 # login/session calls). The content APIs stay behind the CS sign-in until the policy flips to `app`, which is the
 # window's point; /Startup and /web (the admin UI) always stay behind it. The login_check probes the container
-# directly, never through the edge (WP-269)
+# directly, never through the edge
 auth: { default: app, allowed: [app, sso+bypass], bypass_paths: [/System/Info/Public, /Users] }
 own_login: true
-# WP-261i: CS sets the login up itself (the hook claims the first-run wizard with CS's admin password), so it starts
+# CS sets the login up itself (the hook claims the first-run wizard with CS's admin password), so it starts
 # behind the CS sign-in and moves to its own login once login_check confirms it works (lifecycle/login_policy.py).
 # There is no first_visitor_admin: the wizard is closed by the hook, nobody else gets to make the admin
 login_policy: true

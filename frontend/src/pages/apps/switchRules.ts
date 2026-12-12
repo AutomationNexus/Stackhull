@@ -1,6 +1,6 @@
 import type { Schemas } from '../../api/client'
 
-/** The D30 text, also sent by the API as `rollback_note`; the dialogs never show a rollback without it. */
+/** The data-loss text, also sent by the API as `rollback_note`; the dialogs never show a rollback without it. */
 export const DATA_LOSS =
   'Rolling back restores the old app as it was; data created in the new app during the window is lost.'
 

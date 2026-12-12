@@ -1,4 +1,4 @@
-"""WP-99: trawl runs as its image's user, its proxy env uses today's names, and doctor flags a restart loop."""
+"""Trawl runs as its image's user, its proxy env uses today's names, and doctor flags a restart loop."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def test_trawl_on_the_shared_vpn_keeps_its_mitm_port_and_listener():
     assert main["network_mode"] == f"container:{vpn.SHARED_CONTAINER}" and "user" not in main
     assert main["environment"]["MITM_PORT"] == "8192" and main["environment"]["MITM_HOST"] == "127.0.0.1"
     assert 8192 in vpn.main_ports(manifest("trawl"), shared=True)
-    assert manifest("trawl").containers.main.listens == (8192,)  # WP-89, never moved
+    assert manifest("trawl").containers.main.listens == (8192,)  # never moved
 
 
 def test_a_root_main_with_a_uid_sidecar_is_not_in_the_ownership_walk():

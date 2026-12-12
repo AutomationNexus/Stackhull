@@ -1,4 +1,4 @@
-"""WP-24 part a: the registry manifest HEAD used by the update check (ARCH section 15)."""
+"""The registry manifest HEAD used by the update check."""
 
 import base64
 import json
@@ -321,7 +321,7 @@ def test_sentinel_credential_never_leaks(store, caplog):
 
 
 class AddressFake:
-    """Answers ``ok()`` unless the address is in ``bad``, which fails like a dead route (WP-280)."""
+    """Answers ``ok()`` unless the address is in ``bad``, which fails like a dead route."""
 
     def __init__(self, bad=(), *, error=TimeoutError, answer=None, cost=0.0, clock=None):
         self.bad, self.addresses, self.timeouts = set(bad), [], []

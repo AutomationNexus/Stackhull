@@ -2,7 +2,7 @@ import type { components } from './types'
 
 export type Schemas = components['schemas']
 
-/** The server's one error body (WP-11): callers branch on `code`, never on `message`. */
+/** The server's one error body: callers branch on `code`, never on `message`. */
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -51,7 +51,7 @@ export function isTransportError(e: unknown): boolean {
   return !(e instanceof ApiError) && !isAbortError(e)
 }
 
-/** The daemon-side id an unexpected failure carries (`detail.error_id`, WP-317); plain hex only. */
+/** The daemon-side id an unexpected failure carries (`detail.error_id`); plain hex only. */
 const ERROR_ID = /^[0-9a-f]{6,32}$/
 
 export function errorIdOf(e: unknown): string | null {

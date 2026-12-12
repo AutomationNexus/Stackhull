@@ -1,4 +1,4 @@
-"""Docker support-matrix floors and the ``docker.version`` check result (D5, RISKS R20)."""
+"""Docker support-matrix floors and the ``docker.version`` check result."""
 
 from __future__ import annotations
 

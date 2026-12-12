@@ -5,7 +5,7 @@ manifest_version: 1
 containers:
   main:
     # the server and its machine learning are separate images that upstream pairs by version: `ml` follows this one
-    # (WP-271), so an update of the server moves it in the same transaction and the two never drift
+    #, so an update of the server moves it in the same transaction and the two never drift
     image: ghcr.io/immich-app/immich-server
     tag: v3.4.2
     update:
@@ -39,8 +39,8 @@ sidecars:
     # the image entrypoint starts as root, takes the data dir and drops to postgres; the CS-owned dir is 911:911
     runs_as: image
     auto_update: false
-    # WP-273a (audit L3): its root entrypoint chowns the data dir and drops to postgres with setuid, so it keeps the
-    # image's capabilities (the WSL smoke with cap_drop ALL: "chmod: Operation not permitted", then exit 1)
+    # its root entrypoint chowns the data dir and drops to postgres with setuid, so it keeps the
+    # image's capabilities (tried with cap_drop ALL: "chmod: Operation not permitted", then exit 1)
     hardened: false
     shm_size: 128mb
     env:
@@ -79,16 +79,16 @@ sidecars:
 # install window is pure `sso` and nothing is reachable without the CS sign-in until the hook has claimed the admin and
 # login_check passes (the hook reaches Immich over the CS network, not through Traefik). Under `sso` the Immich mobile
 # app cannot connect; `app` (Immich's own login, the default once the install settles) is the mode for mobile use
-# (WP-271 review)
+# That is why the install window is pure `sso`.
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app, allowed: [app, sso] }
 own_login: true
-# WP-261i: CS sets the admin up itself (the hook claims it at install), so the app starts behind the CS sign-in and
+# CS sets the admin up itself (the hook claims it at install), so the app starts behind the CS sign-in and
 # moves to its own login once login_check confirms it (lifecycle/login_policy.py)
 login_policy: true
 # 401 without a session proves Immich enforces its own login, but it answers 401 whether or not an admin exists, so
 # only a hook can tell "off" (no admin yet) from "on" (CS's own admin signs in) — it never claims the login without
-# proving CS holds the admin (WP-271 review)
+# proving CS holds the admin
 login_check: hook
 health: { http: { container: main, port: 2283, path: /api/server/ping, expect: [200] }, timeout: 300 }
 secrets:
@@ -109,10 +109,10 @@ secrets:
 # operator signs in themselves or puts the password back under Credentials, and the CS sign-in stays in front until then
 checklist:
   - id: admin-password
-    title: "Immich: sign in as admin (or add the admin password under Credentials) so Stackhull can manage it"
+    title: "Immich: sign in as admin (or add the admin password under Credentials) so StackHull can manage it"
     unless_secret: admin_password
 snapshot: { stop: true, exclude: [ml-cache] }
 auto_update: { default: true }
 install_note: "Immich needs about 2 GB of RAM, more while it indexes photos; machine learning is heavy on small hosts."
 # the machine learning container is the heavy one; CS's gpu option only reaches main (compose `_gpu`), so none is
-# declared rather than a switch that would do nothing (WP-271 records the choice)
+# declared rather than a switch that would do nothing

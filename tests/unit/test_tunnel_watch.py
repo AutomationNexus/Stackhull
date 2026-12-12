@@ -1,4 +1,4 @@
-"""WP-145: the IPv6 drop watch notifies once per drop episode and never fails a job (RISKS R68)."""
+"""The IPv6 drop watch notifies once per drop episode and never fails a job."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def test_a_failure_in_the_watch_never_raises(rt, sunk, monkeypatch):
     assert run(rt)[0] == [] and sunk == []
 
 
-def test_an_old_own_vpn_app_adds_no_tunnel_to_the_watch(rt, sunk):  # D22: the shared tunnel is the only one
+def test_an_old_own_vpn_app_adds_no_tunnel_to_the_watch(rt, sunk):  # the shared tunnel is the only one
     app(rt, "a", {**DUAL, "enabled": True})
     rt.docker.add_container("cs-a-gluetun", project="cs-a", service="a-gluetun")
     script(rt, True, False)

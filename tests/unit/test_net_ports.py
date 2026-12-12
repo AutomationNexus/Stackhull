@@ -1,4 +1,4 @@
-"""The port allocator, listener parsing and the backfill (WP-18a)."""
+"""The port allocator, listener parsing and the backfill."""
 
 import ipaddress as ip
 from pathlib import Path
@@ -149,7 +149,7 @@ def test_published_port_explains_the_listener(db):
     assert (c.kind, c.holder) == ("app", "web")
 
 
-def test_a_shared_vpn_publication_is_skipped_only_when_a_members_row_backs_it(db):  # PR #491 L1
+def test_a_shared_vpn_publication_is_skipped_only_when_a_members_row_backs_it(db):
     from stackhull.lifecycle import records
 
     d = FakeDocker()

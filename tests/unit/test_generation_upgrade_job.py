@@ -1,4 +1,4 @@
-"""WP-233a: the ``app.generation_upgrade`` job against a fake provider: operator only, the params, the framework
+"""The ``app.generation_upgrade`` job against a fake provider: operator only, the params, the framework
 checks before the provider runs, rollback (never after a finalize) and the framework-owned finalize."""
 
 from __future__ import annotations

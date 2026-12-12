@@ -6,12 +6,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stackhull"
-description = "Stackhull: self-hosted Docker app deployer with a web panel, app store, edge and backups."
+description = "StackHull: self-hosted Docker app deployer with a web panel, app store, edge and backups."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE", "NOTICES"]
-authors = [{ name = "Stackhull contributors" }]
+authors = [{ name = "StackHull contributors" }]
 keywords = ["docker", "compose", "homeserver", "deploy", "self-hosted"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -35,7 +35,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# ruff is pinned exactly, not floored (WP-342): the shared CI workflow
+# ruff is pinned exactly, not floored: the shared CI workflow
 # step in .github/workflows/ci.yml installs a pinned ruff via `ruff==`
 # so a floating pin here lets a new ruff release rewrite what CI enforces
 # without a commit. Moving this pin MUST move together with the lint job's
@@ -57,7 +57,7 @@ dev = [
 # Coverage is always reported; the integration job passes --no-cov.
 addopts = "--cov=stackhull --cov-report=term-missing"
 markers = [
-    # WP-296: tests/realdocker/ is collected by the normal gate but skipped unless DOCKER_REAL=1 and a daemon answers
+    # tests/realdocker/ is collected by the normal gate but skipped unless DOCKER_REAL=1 and a daemon answers
     "realdocker: needs a real Docker daemon (DOCKER_REAL=1, Engine >= 28, Compose >= 2.40); see docs/development/testing.md",
     "no_auto_live_join_locks: opt out of tests/unit/conftest.py wrapping reapply_app in real network + app locks",
     "docker_heavy: needs a real Docker daemon and heavy setup (root, iptables, image pulls, IPv6 networks); skipped unless CS_TEST_DOCKER_HEAVY=1",
@@ -136,8 +136,8 @@ ignore = [
     "S311",  # suspicious-non-cryptographic-random-usage (jitter, not crypto)
     "S314",  # suspicious-xml-element-tree-usage (test fixture only)
     "S701",  # jinja2-autoescape-false (test fixture only)
-    # SIM rewrites that change behaviour or need broad churn; tracked as WP-342
-    # follow-ups rather than risked in a behaviour-neutral WP.
+    # SIM rewrites that change behaviour or need broad churn; tracked as follow-ups
+    # rather than risked in a change with no behaviour to test.
     "SIM105",  # suppressible-exception (contextlib.suppress changes exception intent)
     "SIM115",  # open-file-with-context-handler (file is kept open across statements)
     "SIM117",  # multiple-with-statements (nested `with` conveys the pairing)
@@ -166,7 +166,7 @@ convention = "numpy"
 "tests/e2e/server.py" = ["UP017"]
 
 [tool.pyright]
-# WP-342: type-check only the shipped package, in basic (not strict) mode, against
+# type-check only the shipped package, in basic (not strict) mode, against
 # the package's minimum supported Python (requires-python >= 3.12). The code base is
 # not yet typed (strict typing is out of scope), so the categories that only reflect
 # un-modelled Optional / dynamic flow are turned off below, each with a one-line

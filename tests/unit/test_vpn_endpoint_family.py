@@ -1,4 +1,4 @@
-"""WP-77: a VPN endpoint's address family matches the tunnel, and a hostname may pin IPv6 (ADR-075)."""
+"""A VPN endpoint's address family matches the tunnel, and a hostname may pin IPv6."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ SET = frozenset({"wireguard_private_key"})
 
 @pytest.fixture
 def rt(bundled):
-    return bundled  # the shared tunnel holds the endpoint (D22): no app has to be installed
+    return bundled  # the shared tunnel holds the endpoint: no app has to be installed
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ def test_a_redeploy_keeps_the_stored_ip_when_the_family_has_no_record(rt, both, 
     assert recent(rt) == [] and len(lines) == 1 and "did not resolve" in lines[0]
 
 
-# -- WP-180: an IPv6-only tunnel is refused (gluetun's health check needs IPv4) ---------------------------------
+# -- an IPv6-only tunnel is refused (gluetun's health check needs IPv4) ---------------------------------
 
 V6_ONLY = ["2001:db8:64::2/128"]
 

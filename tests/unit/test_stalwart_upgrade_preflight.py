@@ -1,6 +1,6 @@
-"""WP-215e P0: every refusal of the Stalwart upgrade preflight, each with its fix, and no mutation.
+"""Every refusal of the Stalwart upgrade preflight, each with its fix, and no mutation.
 
-The v1-migration, not-installed and generation checks are the framework's since WP-233a: they are asserted here
+The v1-migration, not-installed and generation checks are the framework's: they are asserted here
 through ``generation_upgrade.preflight.run`` with the Stalwart provider (the full P0 the API shows).
 """
 
@@ -96,7 +96,7 @@ def test_every_refusal_carries_a_fix(rt, monkeypatch):
 
 
 def test_passes_without_any_setting(rt):
-    assert not hasattr(rt.settings, "stalwart")  # WP-232: the upgrade is always offered to a generation-0 host
+    assert not hasattr(rt.settings, "stalwart")  # the upgrade is always offered to a generation-0 host
     assert codes(rt) == []
 
 
@@ -110,7 +110,7 @@ def test_refuses_an_unfinalized_v1_migration(rt, monkeypatch):
 def test_refuses_generation_one(rt):
     generations.set_generation(rt.db, "stalwart", 1)
     assert full_codes(rt) == ["generation"] and codes(rt) == []
-    assert [r.code for r in pf.recheck(rt)] == ["generation"]  # still checked again under the job's locks (S6)
+    assert [r.code for r in pf.recheck(rt)] == ["generation"]  # still checked again under the job's locks
     assert "Stalwart already runs generation 1" in pf.recheck(rt)[0].message
 
 
@@ -150,7 +150,7 @@ def test_refuses_below_2_2_times_the_data_size(rt, monkeypatch):
     seen = []
     monkeypatch.setattr(pf, "_free", lambda path: seen.append(path) or 2199)
     rep = pf.preflight(rt)
-    assert seen == [rt.settings.paths.config_root]  # S1: the work dir's filesystem
+    assert seen == [rt.settings.paths.config_root]  # the work dir's filesystem
     assert [r.code for r in rep.refusals] == ["disk"]
     assert "2200" in rep.refusals[0].message
     monkeypatch.setattr(pf, "_free", lambda path: 2200)

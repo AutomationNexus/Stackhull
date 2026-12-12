@@ -122,7 +122,7 @@ test('a retired v1 (only its leftover state dir) is not announced: the wizard go
   expect(screen.queryByRole('heading', { name: 'A v1 install was found' })).toBeNull()
 })
 
-// WP-60: the progress rail
+// the progress rail
 const rail = () => within(screen.getByRole('list', { name: 'Setup steps' })).getAllByRole('listitem')
 const current = () => rail().filter((li) => li.getAttribute('aria-current') === 'step').map((li) => li.textContent)
 
@@ -154,7 +154,7 @@ test('a done step shows a labelled icon and keeps its item text', async () => {
   expect(within(rail()[1]).queryByRole('img', { name: 'Completed' })).toBeNull()
 })
 
-// WP-262: a step can send the operator to another step by id (the Apps step links to the Domain step)
+// a step can send the operator to another step by id (the Apps step links to the Domain step)
 const jumper = (): WizardStep => ({
   id: 'apps',
   title: 'Title apps',

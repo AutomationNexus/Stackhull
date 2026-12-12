@@ -1,8 +1,8 @@
-"""The managed ``ntfy-local`` notification channel: Stackhull's own alerts to the bundled ntfy (WP-260a).
+"""The managed ``ntfy-local`` notification channel: StackHull's own alerts to the bundled ntfy.
 
 Notes
 -----
-When the ``ntfy`` app is installed, exposed on the domain and has a host, Stackhull keeps one ``notify_channels`` row for it
+When the ``ntfy`` app is installed, exposed on the domain and has a host, StackHull keeps one ``notify_channels`` row for it
 (``ntfy-local``: the app's https URL, the topic ``cs-alerts``, the publish-only token of its ``cs-bot`` user), so the
 manager's own events reach the operator's phone without a hand-made channel. The manager is a host daemon and reaches
 the app the way a phone does, through its domain (the edge needs hairpin or split DNS for that); the channel's

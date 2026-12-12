@@ -1,4 +1,4 @@
-"""``cs switch``: switch an installed app for another of its group, and manage the parked old app (WP-226).
+"""``cs switch``: switch an installed app for another of its group, and manage the parked old app.
 
 ``cs switch <from> <to>`` previews, asks, then confirms with the preview's hash. ``ls``, ``show``, ``rollback``,
 ``finalize`` and ``alias rm`` use the ``/api/switches`` routes. The local token passes the re-auth check the

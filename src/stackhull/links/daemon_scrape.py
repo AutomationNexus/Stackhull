@@ -1,4 +1,4 @@
-"""Prometheus scrapes the daemon: ``scrape/cs-daemon.yml`` plus its credential file (WP-339b).
+"""Prometheus scrapes the daemon: ``scrape/cs-daemon.yml`` plus its credential file.
 
 Notes
 -----

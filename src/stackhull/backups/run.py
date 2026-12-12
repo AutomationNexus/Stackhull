@@ -1,8 +1,8 @@
-"""Backup sets (ARCH section 16): ``backup.run``, GFS retention, ``reindex`` and the schedule.
+"""Backup sets: ``backup.run``, GFS retention, ``reindex`` and the schedule.
 
 A set is ``<backup_target>/<set-id>/`` (0700) holding ``manager.tar.gz``, ``apps/<id>.tar.gz`` and,
 written last, ``index.json``; a directory without a valid index is ``incomplete``. With
-``backups.encrypt`` on, every archive is encrypted (ADR-014) and the index records ``key_id``.
+``backups.encrypt`` on, every archive is encrypted and the index records ``key_id``.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Any
 
 from stackhull import __version__
 from stackhull.backups import archive, keys
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.db import now_iso
 from stackhull.core.jobs import JobConflict, JobContext, register_kind
 from stackhull.core.locks import LockBusy, acquire
@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 
 KIND = "backup.run"
 LOCK_WAIT = 600.0  # seconds a part waits for its lock; tests shrink it
-MANAGER_KEEP = {"cs.db", "secrets", "stacks", "traefik", "certs"}
+MANAGER_KEEP = {naming.DB_FILE, "secrets", "stacks", "traefik", "certs"}
 SET_RE = re.compile(r"^(\d{8}T\d{6}Z)-[0-9a-f]{4}$")
 HEADROOM = 256 << 20
 STALE = timedelta(hours=24)
@@ -71,7 +71,7 @@ def _when(set_id: str) -> datetime:
 
 def _target(rt: Any) -> Path:
     paths = rt.settings.paths
-    t = paths.backup_target or rt.paths.root / "backups"  # ARCH section 3: backups/ in the state dir
+    t = paths.backup_target or rt.paths.root / "backups"  # backups/ in the state dir
     if not Path(t).is_absolute():
         raise _Fail("preflight_target")
     t = Path(os.path.abspath(t))
@@ -107,7 +107,7 @@ def manager_excludes(root: Path, include_db: bool) -> list[str]:
     ex = [e.name for e in Path(root).iterdir() if e.name not in MANAGER_KEEP]
     ex.append("secrets/backups.key")
     if not include_db:
-        ex.append("cs.db*")
+        ex.append(f"{naming.DB_FILE}*")
     return ex
 
 
@@ -157,7 +157,7 @@ def space_need(rt: Any, apps: list[str], with_manager: bool,
     """Return the backup target, the bytes a set of ``apps`` (and the manager) needs there, and its free bytes.
 
     The need is the uncompressed estimate x1.1 plus ``HEADROOM``, which is what ``_preflight`` refuses
-    below. Finalize asks for it before its pinned backup (WP-129). ``free`` replaces ``_free_bytes``.
+    below. Finalize asks for it before its pinned backup. ``free`` replaces ``_free_bytes``.
     """
     target = _target(rt)
     need = 0
@@ -184,7 +184,7 @@ def _schema_version(rt: Any) -> int:
 def _entry(res: archive.ArchiveResult, name: str, excludes: list[str]) -> dict[str, Any]:
     entry: dict[str, Any] = {"file": name, "sha256": res.sha256, "size": res.size, "excludes": excludes, "sqlite": res.methods}
     if res.refused:
-        entry["refused"] = list(res.refused)  # swapped after the walk (AUD-4)
+        entry["refused"] = list(res.refused)  # swapped after the walk
     if res.skipped_links:
         entry["skipped_links"] = list(res.skipped_links)  # left out: a restore's filter would refuse them
     return entry
@@ -284,7 +284,7 @@ def _write_index(setdir: Path, index: dict[str, Any]) -> None:
 
 
 def _notify(ctx: JobContext, err: str, app: str | None = None) -> None:
-    """Emit ``backup_failed`` (job id, the app if one, an error class) and mark it for WP-33."""
+    """Emit ``backup_failed`` (job id, the app if one, an error class) and mark it for the notifier."""
     fields: dict[str, Any] = {"job_id": ctx.job_id, "error": err}
     if app:
         fields["app"] = app
@@ -323,18 +323,18 @@ def _manager_part(ctx: JobContext, rt: Any, setdir: Path, run: _Run) -> None:
         ex = _manager_excludes(rt)
         with acquire("edge", timeout=LOCK_WAIT, owner=f"backup.run:{ctx.job_id}", paths=rt.paths):
             res = archive.archive_dir(
-                rt.paths.root, setdir / "manager.tar.gz", excludes=ex, sqlite_globs=["cs.db"],
+                rt.paths.root, setdir / "manager.tar.gz", excludes=ex, sqlite_globs=[naming.DB_FILE],
                 encrypt=run.key is not None, key=run.key, label="manager", log=ctx.log,
             )  # fmt: skip
         run.files.append(_entry(res, "manager.tar.gz", ex))
         run.methods.update({f"manager/{k}": v for k, v in res.methods.items()})
         _refused_db(ctx, run, res, None)
-        if res.methods.get("cs.db", "online") != "online":
+        if res.methods.get(naming.DB_FILE, "online") != "online":
             # The checked online copy failed (a damaged or unreadable database): the raw file is in the
             # archive, but nothing proved it is usable, so the set must not read as a good one.
             run.errors.append(("manager_db", None))
-            ctx.log("manager: failed (manager_db): cs.db did not pass the checked copy; the raw file was "
-                    "archived unchecked; run `cs doctor` and check db.integrity")  # fmt: skip
+            ctx.log(f"manager: failed (manager_db): {naming.DB_FILE} did not pass the checked copy; the raw file was "
+                    f"archived unchecked; run `{naming.cmd('doctor')}` and check db.integrity")  # fmt: skip
     except LockBusy:
         run.errors.append(("lock_busy", None))
         ctx.log("manager: skipped (busy)")
@@ -435,7 +435,7 @@ def _job(ctx: JobContext, params: dict[str, Any]) -> None:
             ctx.log("retention: failed")
     if status == "ok":
         return
-    err, app = (run.errors or [("archive", None)])[0]  # one failure, one message (WP-33)
+    err, app = (run.errors or [("archive", None)])[0]  # one failure, one message
     _notify(ctx, err, app)
     raise RuntimeError(f"backup {status}")
 
@@ -582,7 +582,7 @@ def list_sets(rt: Any) -> list[dict[str, Any]]:
     """Return every set, newest first, with ``apps`` and ``finished_at`` from its index (or ``None``).
 
     ``encrypted`` and ``key_id`` come from the same index; a set made while encryption was off is
-    listed as plain and stays plain (ADR-067).
+    listed as plain and stays plain.
     """
     reindex(rt)
     out = []

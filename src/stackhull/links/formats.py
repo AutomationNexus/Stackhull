@@ -2,8 +2,8 @@
 
 Notes
 -----
-Owning work package: WP-27 (part a); the TOML editor is WP-30 (part a), made table-aware in WP-38a; ``quote_userinfo`` is WP-28 (part c). Hooks may not import ``urllib`` or ``yaml``, so they use these
-helpers. ``edit_config`` is the file-consumer rule of LINKS section 4: compute the change on the
+Hooks may not import ``urllib`` or ``yaml``, so they use these
+helpers. ``edit_config`` is the file-consumer rule: compute the change on the
 current text first and write (and cycle the app) only when it changes the file.
 """
 
@@ -76,7 +76,7 @@ def ini_get(text: str, section: str, key: str) -> str | None:
 def ini_set(text: str, section: str, key: str, value: str) -> str:
     """Set ``key = value`` with a targeted line edit; the same text comes back when nothing changes.
 
-    A value with a line break is refused (WP-273a, audit L7): a line edit would end the value's line early and the
+    A value with a line break is refused: a line edit would end the value's line early and the
     rest would be read as another key, so an app-supplied or secret value could write settings of its own.
     """
     if "\r" in value or "\n" in value:
@@ -150,7 +150,7 @@ def _numbered(node: Any) -> Any:
 def toml_get(text: str, key: str) -> Any:
     """Return the value of the dotted ``key`` (``None`` when absent); ``ValueError`` on bad TOML or ``[[x]]``.
 
-    A table numbered ``key.0000``, ``key.0001``, ... reads as a list (WP-115).
+    A table numbered ``key.0000``, ``key.0001``, ... reads as a list.
     """
     _toml_check_key(key)
     node: Any = _toml_parse(text)
@@ -263,7 +263,7 @@ def toml_del(text: str, key: str) -> str:
 
 
 def trusted_networks(cidrs: Any) -> list[str]:
-    """Return the CIDRs allowed to send a PROXY header (WP-30): IPv4 subnets first, then IPv6 ones.
+    """Return the CIDRs allowed to send a PROXY header: IPv4 subnets first, then IPv6 ones.
 
     A hook module may define only hook functions, so this pure helper lives here, not in ``hooks.py``.
     """
@@ -300,7 +300,7 @@ def poll_until(fetch: Callable[[], Any], *, timeout: float = WAIT_S, poll: float
 def wait_for_config(ctx: Any, rel: str, *, timeout: float = WAIT_S, poll: float = POLL_S) -> bytes:
     """Return the config file ``rel``, polling for up to ``timeout`` seconds while the app has not written it yet.
 
-    Several apps write their config a little after the health probe first passes (WP-38a: seerr, tautulli).
+    Several apps write their config a little after the health probe first passes (seerr, tautulli).
     Past the timeout this fails with the same ``LinkFailed`` message a missing file always had.
     """
     deadline = _clock() + timeout
@@ -315,7 +315,7 @@ def edit_config(ctx: Any, rel: str, edit: Callable[[str], str]) -> bool:
     """Apply ``edit`` to the config file ``rel``; stop the app around a real change (LINKS rule 11).
 
     Returns True when the file changed. A no-op writes nothing and never cycles the app. A stopped
-    app is edited in place and left stopped: the operator stopped it (the WP-22a rule).
+    app is edited in place and left stopped: the operator stopped it.
     """
     raw = wait_for_config(ctx, rel)
     if edit(raw.decode("utf-8", "replace")) == raw.decode("utf-8", "replace"):

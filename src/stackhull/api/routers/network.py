@@ -1,7 +1,7 @@
 """``network`` routes: the static address and port tables, port checks and the app network options.
 
 The extra-network routes (``/network/extra``) preview unless ``apply`` is true, then queue a job (202).
-The per-app options route here is the ``network`` group only; WP-34's general
+The per-app options route here is the ``network`` group only; the general
 ``PUT /api/apps/{id}/options`` must call ``alloc.validate_network_options`` for that group.
 """
 
@@ -170,7 +170,7 @@ class MapPort(BaseModel):
 
 
 class MapApp(BaseModel):
-    """One installed app's configured place: its home, joins, ports and the two DNAT facts (WP-323a/c)."""
+    """One installed app's configured place: its home, joins, ports and the two DNAT facts."""
 
     id: str
     stack: str | None
@@ -215,7 +215,7 @@ class MapSegmentation(BaseModel):
 
 
 class MapHost(BaseModel):
-    """The operator's publish addresses (WP-323c); null is the wildcard bind (today's behaviour)."""
+    """The operator's publish addresses; null is the wildcard bind (today's behaviour)."""
 
     publish_ip_v4: str | None
     publish_ip_v6: str | None
@@ -459,7 +459,7 @@ def _describe(e: ExtraNetwork) -> str:
 
 
 def _known(rt: Any, name: str) -> ExtraNetwork:
-    if name == rt.settings.network.name:  # only core is special; a cs-<stack> name is just not an extra network (WP-289)
+    if name == rt.settings.network.name:  # only core is special; a cs-<stack> name is just not an extra network
         raise ApiError(ErrorCode.CONFLICT, "the default network cannot be changed or deleted here")
     found = next((e for e in rt.settings.network.extra_networks if e.name == name), None)
     if found is None:

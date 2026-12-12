@@ -17,7 +17,7 @@ Posting order, so every link in the copy already works:
 
 ## 1. README badge block
 
-Insert directly under the `# Stackhull` heading, above the existing blockquote.
+Insert directly under the `# StackHull` heading, above the existing blockquote.
 
 ```markdown
 [![CI](https://github.com/AutomationNexus/StackHull/actions/workflows/ci.yml/badge.svg)](https://github.com/AutomationNexus/StackHull/actions/workflows/ci.yml)
@@ -40,7 +40,7 @@ Once the domain exists, replace the docs badge and link with:
 **Title** (75 characters):
 
 ```
-Show HN: Stackhull – install and wire self-hosted apps on one Linux host
+Show HN: StackHull – install and wire self-hosted apps on one Linux host
 ```
 
 **URL:** `https://stackhull.dev/` (or `https://github.com/AutomationNexus/StackHull` until the domain
@@ -49,13 +49,13 @@ is live)
 **Body:**
 
 ```
-Hi HN — Stackhull installs and manages self-hosted apps (the Arr media stack, Plex/Jellyfin,
+Hi HN — StackHull installs and manages self-hosted apps (the Arr media stack, Plex/Jellyfin,
 downloads, mail, files, dashboards) on one Linux host with Docker, in the spirit of swizzin.
 
 The part I always missed in other setups is the wiring. Every app ends up needing something from
 another one — Sonarr needs an indexer, the Arr apps need a download client, the media server wants
 the same library paths — and that glue is usually a wiki page and twenty minutes of copying API
-keys. Stackhull's app manifests declare what each app provides and consumes, and the manager
+keys. StackHull's app manifests declare what each app provides and consumes, and the manager
 applies those links on install, on update and after a restore.
 
 What else is in the box: a Traefik edge with Let's Encrypt (HTTP-01 or Cloudflare DNS-01
@@ -105,13 +105,13 @@ comment with a real answer, and do not re-post the same link to HN within a year
 **Title:**
 
 ```
-Stackhull: install and wire self-hosted apps on one Linux host (MIT, open source)
+StackHull: install and wire self-hosted apps on one Linux host (MIT, open source)
 ```
 
 **Body:**
 
 ```
-I've been building Stackhull, an MIT-licensed manager that installs and runs self-hosted apps on
+I've been building StackHull, an MIT-licensed manager that installs and runs self-hosted apps on
 one Linux host with Docker. It grew out of the script-and-wiki experience of the classic media
 stack (swizzin was the inspiration) and my frustration with the glue between apps.
 
@@ -161,7 +161,7 @@ The list takes a PR against `awesome-selfhosted/awesome-selfhosted`. The categor
 alphabetically:
 
 ```markdown
-- [Stackhull](https://stackhull.dev/) - Install and manage self-hosted apps on a single Linux host with Docker: app store with automatic app-to-app wiring, Let's Encrypt edge and single sign-on, digest-pinned updates with health-gated rollback, encrypted backups. ([Source Code](https://github.com/AutomationNexus/StackHull)) `MIT` `Python/Docker/Shell`
+- [StackHull](https://stackhull.dev/) - Install and manage self-hosted apps on a single Linux host with Docker: app store with automatic app-to-app wiring, Let's Encrypt edge and single sign-on, digest-pinned updates with health-gated rollback, encrypted backups. ([Source Code](https://github.com/AutomationNexus/StackHull)) `MIT` `Python/Docker/Shell`
 ```
 
 PR checklist for the maintainers:

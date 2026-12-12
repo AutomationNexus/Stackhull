@@ -1,4 +1,4 @@
-"""Adopt a foreign-labelled dual-stack network and probe IPv6 egress on it (RISKS R14).
+"""Adopt a foreign-labelled dual-stack network and probe IPv6 egress on it.
 
 Needs Linux, a Docker daemon (``CS_TEST_DOCKER=1``) and root. It is marked ``docker_heavy``, so it also
 needs ``CS_TEST_DOCKER_HEAVY=1`` and is skipped in CI. Skipped otherwise, with a reason, by the ``linux``,

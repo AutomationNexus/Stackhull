@@ -1,7 +1,7 @@
 """Remove one app: ``compose down`` for ``cs-<id>`` only; config, data, secrets and network stay.
 
 An app that reads the Docker API (``docker_api: read``) also loses its socket-proxy volume, the one named volume
-Stackhull makes: ``compose down`` keeps it and it holds a unix socket, never data (WP-261b).
+StackHull makes: ``compose down`` keeps it and it holds a unix socket, never data.
 """
 
 from __future__ import annotations
@@ -78,16 +78,16 @@ def remove_app(ctx: JobContext, app_id: str) -> None:
     ctx.step("down")
     if compose_file.is_file():
         _compose(ctx, "down", rt.docker.compose_down, app_id)
-    if dockerapi.enabled(rt.registry.get(app_id)):  # every docker_api app, not Alloy alone (WP-261b)
+    if dockerapi.enabled(rt.registry.get(app_id)):  # every docker_api app, not Alloy alone
         _drop_proxy_volume(ctx, app_id)
-    remove_stale_gluetun(ctx, app_id)  # an old own tunnel (D22) is in no render, so the down left it
-    records.set_desired_state(rt.db, app_id, "stopped")  # ADR-072: nothing may start it again
+    remove_stale_gluetun(ctx, app_id)  # an old own tunnel is in no render, so the down left it
+    records.set_desired_state(rt.db, app_id, "stopped")  # nothing may start it again
     ctx.step("release ports")
     ctx.log(f"released {alloc.release_app(rt.db, app_id)} port and address rows")  # only after down
     if change := shared_vpn.reconcile(ctx, app_id, leaving=True):  # its ports and alias leave the shared tunnel
         shared_vpn.cascade(ctx, change)
     shared_vpn.drop_sidecar_network(ctx, app_id)  # cs-vpn held it during the compose down above
-    # D50: a stack network (cs-observe included) is a stack's, never dropped with an app
+    # a stack network (cs-observe included) is a stack's, never dropped with an app
     ctx.step("remove stack")
     shutil.rmtree(stack, ignore_errors=True)
     if app:  # a half-installed app may have no row
@@ -96,21 +96,21 @@ def remove_app(ctx: JobContext, app_id: str) -> None:
     if runtime_state.delete(rt.db, edge.MOVE_PREFIX + app_id):
         # a change that never finished describes a row the reinstall will not have
         ctx.log(f"cleared an unfinished exposure change record of {app_id}")
-    clear_generation(rt.db, app_id)  # D32: a reinstall is a fresh install and picks its generation again
+    clear_generation(rt.db, app_id)  # a reinstall is a fresh install and picks its generation again
     ctx.log(f"removed {app_id}; config, data and secrets are kept")
 
 
 def app_config_root(rt: Any, app_id: str) -> Path:
     """Return ``app_id``'s app root ``<config_root>/<Name>``: every config mount without an override, as backups see it.
 
-    A finalize deletes this whole dir (WP-230): the first mount alone would leave BetterDesk's ``console``
+    A finalize deletes this whole dir: the first mount alone would leave BetterDesk's ``console``
     (password hashes, TOTP secrets) behind.
     """
     return switch_paths.app_root(rt, app_id)
 
 
 def purge_retained(rt: Any, app_id: str, path: str | os.PathLike[str]) -> bool:
-    """Delete the retained config dir of a parked, not installed app (switch finalize, D28); True if deleted.
+    """Delete the retained config dir of a parked, not installed app (switch finalize); True if deleted.
 
     Refuses (``LifecycleError``) an installed app, a path that is not ``app_id``'s app root
     (``<config_root>/<Name>``) or under it,
@@ -174,7 +174,7 @@ def _remove_job(ctx: JobContext, p: dict[str, Any]) -> None:
     trigger_apply(ctx.runtime)  # drop the app's route file
     from stackhull.lifecycle import watchers  # watchers imports hookctx, which imports this
 
-    watchers.after_change(ctx)  # a watcher's own tiles drop the app that is gone (WP-272); its lock is in _remove_locks
+    watchers.after_change(ctx)  # a watcher's own tiles drop the app that is gone; its lock is in _remove_locks
 
 
 def _remove_locks(p: dict[str, Any], rt: Any) -> list[str]:

@@ -1,4 +1,4 @@
-"""The shared VPN tunnel: its settings, its members and its redeploy (ADR-074, WP-76)."""
+"""The shared VPN tunnel: its settings, its members and its redeploy."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class SharedVpnOut(BaseModel):
 
     options: dict[str, Any]
     problems: list[VpnProblem]  # empty when an app can join
-    members: list[str]  # installed apps whose VPN is on (D22)
+    members: list[str]  # installed apps whose VPN is on
     deployed: list[str]  # the members cs-vpn was last rendered with
     running: bool
     pending_redeploy: bool  # saved settings have not reached the running tunnel
@@ -53,11 +53,11 @@ def get_vpn(rt: Runtime) -> dict[str, Any]:
 def put_vpn(body: dict[str, Any], rt: Runtime, request: Request) -> dict[str, Any]:
     """Validate and store the shared tunnel's settings; an omitted credential keeps its value. Never redeploys.
 
-    Setting a credential or changing the endpoint needs a recent re-auth (S8); the rest stays free.
+    Setting a credential or changing the endpoint needs a recent re-auth; the rest stays free.
     """
     if vpn.needs_reauth(shared_vpn.group(rt), body):
         require_recent_reauth(request)
-    # WP-345a: ``acknowledge`` is a request control, not a tunnel field; remove it before validation.
+    # ``acknowledge`` is a request control, not a tunnel field; remove it before validation.
     acknowledge = body.pop("acknowledge", [])
     if not isinstance(acknowledge, list):
         raise field_errors({"acknowledge": ["must be a list of option paths"]}, "invalid VPN settings")
@@ -68,7 +68,7 @@ def put_vpn(body: dict[str, Any], rt: Runtime, request: Request) -> dict[str, An
                                           rt.settings.network.trusted_proxy_cidrs)  # fmt: skip
     if need and "vpn.lan_subnets" not in acknowledge:  # before anything is stored
         raise ApiError(ErrorCode.GUARDRAIL_CONFIRMATION_REQUIRED,
-                       "a new LAN subnet contains the Stackhull network: its apps would skip the VPN",
+                       "a new LAN subnet contains the StackHull network: its apps would skip the VPN",
                        {"lan_subnets": need})
     saved = shared_vpn.store(rt, body)
     if saved["changed"]:
@@ -91,7 +91,7 @@ class VpnVerifyIn(BaseModel):
 
 
 # It probes inside every VPN app's namespace and may connect to an operator-given target, so a panel session
-# needs a recent re-auth (S8, WP-166). The CLI's local token passes; the panel's client opens its re-auth dialog
+# needs a recent re-auth. The CLI's local token passes; the panel's client opens its re-auth dialog
 # on ``reauth_required`` and retries once. (A comment, not the docstring: that is the OpenAPI description.)
 @router.post("/vpn/verify", response_model=JobAccepted, status_code=202,
              dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True})  # fmt: skip

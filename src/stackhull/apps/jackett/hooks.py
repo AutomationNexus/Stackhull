@@ -1,4 +1,4 @@
-"""Jackett hooks: key readback, the seeded admin password and the FlareSolverr slot (LINKS sections 3, 5)."""
+"""Jackett hooks: key readback, the seeded admin password and the FlareSolverr slot."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def configure(ctx):
             d["AdminPassword"] = _hash(pw, str(d.get("APIKey", "")))
 
     edit_config(ctx, CFG, _edit(mutate))
-    if seen.get("ours", True):  # WP-190: ours, or seeded now
+    if seen.get("ours", True):  # ours, or seeded now
         ctx.secrets.applied("admin_password")
     else:
         ctx.secrets.kept("admin_password")

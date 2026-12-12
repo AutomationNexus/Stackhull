@@ -1,8 +1,8 @@
-"""``cs adopt --rollback``: put the predecessor install back exactly as it was (WP-3).
+"""``cs adopt --rollback``: put the predecessor install back exactly as it was.
 
 Probe-driven like the apply: renames are undone only when the target paths hold the adoption's
 content, the snapshot's database replaces the one the new service touched, and cs.toml is
-restored byte-for-byte from the snapshot. The predecessor unit is started again; Stackhull's
+restored byte-for-byte from the snapshot. The predecessor unit is started again; StackHull's
 unit and /opt/stackhull stay installed but disabled.
 """
 
@@ -130,5 +130,5 @@ def rollback(
         if rec.get("state") in ("running", "done", "failed"):
             rec["state"], rec["error"] = "reverted", None
     led.set_state("rolled_back")
-    ctx.out("rolled back: the predecessor is serving again; Stackhull stays installed but disabled")
+    ctx.out("rolled back: the predecessor is serving again; StackHull stays installed but disabled")
     return led

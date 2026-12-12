@@ -1,6 +1,6 @@
-"""WP-264: lidarr's hooks against the in-process fakes (the Servarr shape of sonarr, on ``/api/v1``, with ``music``).
+"""Lidarr's hooks against the in-process fakes (the Servarr shape of sonarr, on ``/api/v1``, with ``music``).
 
-The three places Lidarr differs from sonarr are each pinned here and were observed on the pinned image in the WSL smoke:
+The three places Lidarr differs from sonarr are each pinned here and were observed on the pinned image in a smoke run:
 the download client's category field is ``musicCategory``, a root folder POST needs a name and the two profile ids, and
 the Plex notification's import flag is ``onReleaseImport`` (it has no ``onDownload``).
 """

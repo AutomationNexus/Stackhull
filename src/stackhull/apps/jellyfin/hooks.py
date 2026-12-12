@@ -1,8 +1,8 @@
-"""Jellyfin hooks: close the first-run wizard with Stackhull's admin, make the API key Stackhull uses, create the first libraries.
+"""Jellyfin hooks: close the first-run wizard with StackHull's admin, make the API key StackHull uses, create the first libraries.
 
 Notes
 -----
-Verified on a throwaway 12.4 container (WP-269 smoke):
+Verified on a throwaway 12.4 container (smoke test):
 
 * The image runs two processes: the setup one answers ``/health`` and ``/System/Info/Public`` 200 a few seconds after
   start, with a camelCase body (``startupWizardCompleted``), while every other endpoint answers 503 with its loading
@@ -11,7 +11,7 @@ Verified on a throwaway 12.4 container (WP-269 smoke):
 * ``POST /Startup/User`` only *updates* the first user; it answers 404 while no user exists (12.4
   ``StartupController.UpdateStartupUser``). ``GET /Startup/User`` runs ``UserManager.InitializeAsync``, which creates
   the first user (named after the container's user) and returns it. So the claim is ``GET /Startup/User``, then
-  ``POST /Startup/User`` with Stackhull's name and password, then ``POST /Startup/Complete``; the wizard's config call sets the
+  ``POST /Startup/User`` with StackHull's name and password, then ``POST /Startup/Complete``; the wizard's config call sets the
   language first. Once complete, the ``/Startup/*`` calls answer 401: nobody can claim twice.
 * ``POST /Users/AuthenticateByName`` (an ``Authorization: MediaBrowser Client=..`` header, ``{"Username", "Pw"}``) returns
   an ``AccessToken``. With it ``POST /Auth/Keys?app=<name>`` makes an API key (204, no body) and ``GET /Auth/Keys`` lists
@@ -19,7 +19,7 @@ Verified on a throwaway 12.4 container (WP-269 smoke):
 * A key is accepted only as ``Authorization: MediaBrowser Token="<key>"`` (``X-Emby-Token``, ``Bearer`` and ``?api_key=``
   all answer 401), which is why ``provides.auth`` carries a ``value`` template.
 * The session token the login made is logged out again: one login per readback must not leave one device row each.
-* A refused login never repeats: Jellyfin counts failed logins toward a lockout, so a password that is not Stackhull's ends
+* A refused login never repeats: Jellyfin counts failed logins toward a lockout, so a password that is not StackHull's ends
   the run with ``kept`` and a clear message.
 * ``GET /Library/VirtualFolders`` is ``[]`` on a fresh server; ``POST /Library/VirtualFolders?name=&collectionType=&
   paths=&refreshLibrary=true`` creates one (204) and the next GET lists it with its paths.
@@ -33,7 +33,7 @@ from stackhull.links.harvest import ensure_secret
 from stackhull.links.markers import CURRENT, NAMES
 
 USER = "admin"
-KEY_NAME = CURRENT  # the AppName of the key Stackhull makes (written under the current spelling), and finds again
+KEY_NAME = CURRENT  # the AppName of the key StackHull makes (written under the current spelling), and finds again
 CLIENT = 'MediaBrowser Client="Stackhull", Device="cs", DeviceId="stackhull", Version="1"'
 DATA = "/homeserver/data"  # the ``data`` mount of the container
 READY_WAIT_S = 300.0  # the manifest's health timeout: the main app takes over ~45-60 s after start on a cold host
@@ -70,7 +70,7 @@ def _public(ctx):
 
 
 def _claim(ctx, pw):
-    """Close the open wizard with Stackhull's admin; safe to repeat (a run that stopped half way resumes here)."""
+    """Close the open wizard with StackHull's admin; safe to repeat (a run that stopped half way resumes here)."""
     _need(ctx, ctx.http.post("/Startup/Configuration", json=WIZARD_CONFIG), "POST /Startup/Configuration")
     # GET creates the first user (12.4: POST 404s while none exists) and returns its name, which POST replaces
     _need(ctx, ctx.http.get("/Startup/User"), "GET /Startup/User")
@@ -80,7 +80,7 @@ def _claim(ctx, pw):
 
 
 def _login(ctx, pw):
-    """Return a session token for Stackhull's admin, or ``None`` when Jellyfin refuses the password (once, never retried)."""
+    """Return a session token for StackHull's admin, or ``None`` when Jellyfin refuses the password (once, never retried)."""
     ctx.remember(pw)
     got = ctx.http.post("/Users/AuthenticateByName", headers={"Authorization": CLIENT}, auth=True,
                         json={"Username": USER, "Pw": pw})  # fmt: skip
@@ -95,14 +95,14 @@ def _login(ctx, pw):
 
 
 def _find_key(ctx, token):
-    """Return the AccessToken of the key Stackhull made, or ``None``."""
+    """Return the AccessToken of the key StackHull made, or ``None``."""
     got = _need(ctx, ctx.http.get("/Auth/Keys", headers=_token_header(token)), "GET /Auth/Keys", (200,))
     items = (got.json() or {}).get("Items") or []
     return next((i["AccessToken"] for i in items if i.get("AppName") in NAMES and i.get("AccessToken")), None)
 
 
 def _make_key(ctx, token):
-    """Find the Stackhull key, else make it; the one source of the ``api_key`` secret."""
+    """Find the StackHull key, else make it; the one source of the ``api_key`` secret."""
     key = _find_key(ctx, token)
     if key is None:
         _need(ctx, ctx.http.post(f"/Auth/Keys?app={KEY_NAME}", headers=_token_header(token)), "POST /Auth/Keys")
@@ -145,7 +145,7 @@ def harvest(ctx):
         return
     token = _login(ctx, ctx.secrets.get("admin_password").reveal())
     if token is None:
-        ctx.secrets.kept("admin_password")  # WP-190: another login: not ours, never counted as in use
+        ctx.secrets.kept("admin_password")  # another login: not ours, never counted as in use
         raise LinkFailed(REFUSED.format(name=KEY_NAME))
     ctx.secrets.applied("admin_password")
     try:
@@ -154,7 +154,7 @@ def harvest(ctx):
         ctx.http.post("/Sessions/Logout", headers=_token_header(token), auth=True)  # the session was only for this
     ctx.secrets.put("api_key", key)
     if claimed:
-        ctx.progress("jellyfin: closed the first-run wizard with the Stackhull admin")
+        ctx.progress("jellyfin: closed the first-run wizard with the StackHull admin")
 
 
 def _folders(ctx):

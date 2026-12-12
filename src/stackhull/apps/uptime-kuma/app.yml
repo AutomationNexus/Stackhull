@@ -15,7 +15,7 @@ containers:
       notes:
         repo: louislam/uptime-kuma
     runs_as: uid
-    # ADR-093: on the private cs-observe network
+    # on the private cs-observe network
     link_networks: [observe]
     web_port: 3001
     env:
@@ -27,20 +27,20 @@ containers:
 exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app }
 own_login: true
-# WP-261i: CS sets the login up itself; it starts behind the CS sign-in and moves to its own
+# CS sets the login up itself; it starts behind the CS sign-in and moves to its own
 # login once login_check confirms it works (lifecycle/login_policy.py)
 login_policy: true
-# WP-261i: CS claims Kuma's first admin itself (post_install), so the CS login stands in front only until the
+# CS claims Kuma's first admin itself (post_install), so the CS login stands in front only until the
 # login check confirms it. first_visitor_admin stays: between the first start and the claim anyone who reaches it can
 # still take it, and the panel warns with it (the transitional SSO step covers the domain until the claim).
 first_visitor_admin: true
-# WP-261i: only the socket's needSetup tells an unclaimed Kuma from a claimed one (/metrics answers 401 either way);
+# only the socket's needSetup tells an unclaimed Kuma from a claimed one (/metrics answers 401 either way);
 # the hook logs in with CS's password, or reads Kuma's own loginRequired/autoLogin for an admin CS did not make
 login_check: hook
 # `/` answers 302 to the setup or login page
 health: { http: { container: main, port: 3001, path: /api/entry-page, expect: [200] }, timeout: 120 }
 secrets:
-  # WP-261i: CS makes this and claims the first admin with it; `post_install` never touches an app that has one
+  # CS makes this and claims the first admin with it; `post_install` never touches an app that has one
   - { name: admin_password, kind: password, harvest: none }
   # Kuma keeps an API key hashed and shows the clear key (uk<id>_...) once, so no hook can read it back: the operator
   # creates the key in Kuma and saves it here. Prometheus sends it as the password of a basic login
@@ -48,14 +48,14 @@ secrets:
 provides:
   - { capability: metrics, port: 3001, path: /metrics, auth: { header: Authorization, scheme: Basic, secret: api_key } }
 checklist:
-  # WP-261i: the first admin is CS's (username admin, the password under Credentials); post_install claims it
+  # the first admin is CS's (username admin, the password under Credentials); post_install claims it
   # the id is the secret's name with a hyphen: Prometheus's link names this step while the key is not saved
   - id: api-key
-    title: "Uptime Kuma: open Settings, then API Keys, create a key named Stackhull, and save it under Credentials in StackHull (Uptime Kuma, Metrics API key) so Prometheus can scrape it"
+    title: "Uptime Kuma: open Settings, then API Keys, create a key named StackHull, and save it under Credentials in StackHull (Uptime Kuma, Metrics API key) so Prometheus can scrape it"
     unless_secret: api_key
   - id: monitors
     title: "Uptime Kuma: add a monitor for each app you want watched; the apps' addresses are on StackHull's Installed page"
   - id: ntfy
-    title: "Optional, with ntfy installed: in Uptime Kuma open Settings, then Notifications, add ntfy with ntfy's address and the topic cs-kuma, and use an access token made in ntfy's web app (Account, Access tokens) as admin, not Stackhull's publish token"
+    title: "Optional, with ntfy installed: in Uptime Kuma open Settings, then Notifications, add ntfy with ntfy's address and the topic cs-kuma, and use an access token made in ntfy's web app (Account, Access tokens) as admin, not StackHull's publish token"
 snapshot: { sqlite: [kuma.db] }
 auto_update: { default: true }

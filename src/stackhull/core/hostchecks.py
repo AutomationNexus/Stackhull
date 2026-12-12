@@ -1,4 +1,4 @@
-"""OS and state-directory doctor checks (WP-09 part b; SUPPORT.md rows, SECURITY S2)."""
+"""OS and state-directory doctor checks (SUPPORT.md rows)."""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ log = logging.getLogger(__name__)
 
 _ARCH = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
 _ACME_UID = 65534
-# a manager restore's stage and its kept pre-restore copy (WP-23): the moved parts keep their own rules
+# a manager restore's stage and its kept pre-restore copy: the moved parts keep their own rules
 _RESTORE_DIR = re.compile(r"^\.(?:pre-)?restore-\d{8}T\d{6}Z$")
 _MAX_LISTED = 8
-# WP-341: a WAL this large means the nightly checkpoint is being starved by a long-lived reader or writer
+# a WAL this large means the nightly checkpoint is being starved by a long-lived reader or writer
 WAL_WARN_BYTES = 256 * 1024 * 1024
 # The first CPython of each line with the tarfile extraction-filter fixes (CVE-2025-4517, CVE-2025-4330,
-# CVE-2025-4138, CVE-2024-12718, CVE-2025-4435): a restore extracts archives as root (WP-23). install.sh
+# CVE-2025-4138, CVE-2024-12718, CVE-2025-4435): a restore extracts archives as root. install.sh
 # refuses a 3.12 below PYTHON_FLOORS[(3, 12)]; a later line than the newest listed has them from its start.
 PYTHON_FLOORS = {(3, 12): (3, 12, 11), (3, 13): (3, 13, 4)}
 
@@ -38,7 +38,7 @@ def check_systemd(ctx: CheckContext) -> CheckResult:
     if out is not None and out[0] == 0:
         return CheckResult("os.systemd", "ok", "systemd is running")
     return CheckResult("os.systemd", "fail", "systemd is required",
-                       "Stackhull runs as a systemd service.")  # fmt: skip
+                       "StackHull runs as a systemd service.")  # fmt: skip
 
 
 def check_arch(ctx: CheckContext) -> CheckResult:
@@ -66,7 +66,7 @@ def check_kernel(ctx: CheckContext) -> CheckResult:
 
 
 def check_time_sync(ctx: CheckContext) -> CheckResult:
-    """Report NTP synchronisation: a TOTP admin is locked out once the clock drifts past 30 s (R56)."""
+    """Report NTP synchronisation: a TOTP admin is locked out once the clock drifts past 30 s."""
     out = ctx.host.run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"])
     state = out[1].strip().lower() if out is not None and out[0] == 0 else ""
     if state == "yes":
@@ -96,7 +96,7 @@ def python_result(implementation: str, version: tuple[int, ...]) -> CheckResult:
 
 
 def check_python(ctx: CheckContext) -> CheckResult:
-    """Report the running interpreter against ``PYTHON_FLOORS`` (WP-104, WP-42 AUD-6)."""
+    """Report the running interpreter against ``PYTHON_FLOORS``."""
     return python_result(sys.implementation.name, tuple(sys.version_info[:3]))
 
 
@@ -107,7 +107,7 @@ def _rule(parts: tuple[str, ...], is_dir: bool, pgid: int) -> tuple[tuple[int, .
     # an update's snapshot copies stacks/<app>/ verbatim so a rollback restores files/ exactly
     if len(parts) >= 5 and parts[0] == "snapshots" and parts[3:5] == ("stack", "files"):
         return ((0o750,) if is_dir else (0o640, 0o750)), pgid, None
-    # the net.segment migration's copies (snapshots/_netseg/<app>/) do the same for its revert (WP-291)
+    # the net.segment migration's copies (snapshots/_netseg/<app>/) do the same for its revert
     if len(parts) >= 4 and parts[0] == "snapshots" and parts[1] == "_netseg" and parts[3] == "files":
         return ((0o750,) if is_dir else (0o640, 0o750)), pgid, None
     if parts and parts[0] == "certs":
@@ -122,7 +122,7 @@ def _rule(parts: tuple[str, ...], is_dir: bool, pgid: int) -> tuple[tuple[int, .
 
 
 def check_perms(ctx: CheckContext) -> CheckResult:
-    """Walk the state dir with ``lstat``: modes, owners and symlinks (S2)."""
+    """Walk the state dir with ``lstat``: modes, owners and symlinks."""
     root, uid, pgid = ctx.paths.root, ctx.host.geteuid(), ctx.settings.media.pgid
     bad: list[dict[str, str]] = []
     checked = 0

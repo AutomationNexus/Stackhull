@@ -1,4 +1,4 @@
-"""Cross-process locks taken in the fixed ARCH section 9 order.
+"""Cross-process locks taken in one fixed order.
 
 Names are ``self_update``, ``setup``, ``network``, ``cert:<name>``, ``edge``, ``packs`` and ``app:<id>``; the canonical
 order is ``self_update`` < ``setup`` < ``network`` < ``cert:*`` < ``edge`` < ``packs`` < ``app:*`` (certs and apps
@@ -9,8 +9,8 @@ serializes ``system.setup`` jobs, which take ``network`` themselves; ``cert:<nam
 ``cert.issue`` jobs for one certificate, which take ``edge`` and apps inside. The kernel lock is the
 authority; the owner JSON in the lock file is diagnostics only.
 
-Live joins and leaves (WP-321): a live join or leave of app ``X``'s containers needs ``app:X`` (``require`` asserts
-it); creating or removing a Stackhull network needs ``network``; a job that does both takes ``network`` first. A caller
+Live joins and leaves: a live join or leave of app ``X``'s containers needs ``app:X`` (``require`` asserts
+it); creating or removing a StackHull network needs ``network``; a job that does both takes ``network`` first. A caller
 that holds app locks but not ``network`` never goes on without it: ``link_net._network_lock`` raises instead.
 """
 

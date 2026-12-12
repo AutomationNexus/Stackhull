@@ -221,7 +221,7 @@ test('the blocked reason is an info line', async () => {
   stubFetch(routes([offer({ blocked_reason: 'version 4.0.2 is on the block list' })]))
   open()
   expect(await screen.findByText(
-    'Blocked: version 4.0.2 is on the block list Update Stackhull; a release that handles this raises the tested version.',
+    'Blocked: version 4.0.2 is on the block list Update StackHull; a release that handles this raises the tested version.',
   )).toHaveAttribute('role', 'note')
 })
 
@@ -325,12 +325,12 @@ test.each([
 test('an untested refusal notice reads as a mapped message', async () => {
   stubFetch(routes([row({ notice: { kind: 'refused', at: '2026-12-01T03:00:00Z', error_class: 'untested_requires_allow', message: 'raw server text' } })]))
   open()
-  const note = await screen.findByText(/Update refused: this version is newer than Stackhull has tested/)
+  const note = await screen.findByText(/Update refused: this version is newer than StackHull has tested/)
   expect(note).toHaveAttribute('role', 'note')
   expect(screen.queryByText('raw server text')).toBeNull()
 })
 
-// WP-349: the untested offer is its own tier; it applies only after the acknowledgement, never by default.
+// the untested offer is its own tier; it applies only after the acknowledgement, never by default.
 const untested = (over = {}) => row({
   current_tag: '4.0.1', available_tag: null, available_version: null, available_digest: null, bump: null,
   ceiling: '4.0', untested_tag: '4.1.0', untested_version: '4.1.0', untested_bump: 'minor', ...over,
@@ -341,7 +341,7 @@ test('the untested-only row reads Update (not validated) and confirms with allow
   open()
   await userEvent.click(await screen.findByRole('button', { name: 'Update (not validated)' }))
   const dialog = await screen.findByRole('dialog', { name: 'Confirm not yet validated update' })
-  expect(dialog).toHaveTextContent('This version is newer than Stackhull has tested')
+  expect(dialog).toHaveTextContent('This version is newer than StackHull has tested')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   expect(sent(f, 'POST /api/updates/apply')).toBeUndefined()
   await userEvent.click(screen.getByRole('button', { name: 'Update (not validated)' }))
@@ -355,7 +355,7 @@ test('an untested major move needs both acknowledgements', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Update (not validated)' }))
   const dialog = await screen.findByRole('dialog', { name: 'Confirm major and not yet validated update' })
   expect(dialog).toHaveTextContent('This includes a major update — read the release notes')
-  expect(dialog).toHaveTextContent('This version is newer than Stackhull has tested')
+  expect(dialog).toHaveTextContent('This version is newer than StackHull has tested')
   expect(dialog).toHaveTextContent('This applies to: main.')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Apply anyway' }))
   expect(body(f, 'POST /api/updates/apply')).toEqual({ app: 'sonarr', allow_major: true, allow_untested: true })
@@ -377,7 +377,7 @@ test('an untested target from an unidentified running tag needs both acknowledge
   await userEvent.click(await screen.findByRole('button', { name: 'Update (not validated)' }))
   const dialog = await screen.findByRole('dialog', { name: 'Confirm unverified and not yet validated update' })
   expect(dialog).toHaveTextContent('The running version could not be identified')
-  expect(dialog).toHaveTextContent('This version is newer than Stackhull has tested')
+  expect(dialog).toHaveTextContent('This version is newer than StackHull has tested')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Apply anyway' }))
   expect(body(f, 'POST /api/updates/apply')).toEqual({ app: 'sonarr', allow_major: true, allow_untested: true })
 })
@@ -431,7 +431,7 @@ test('Unhold shows once per app, however many containers are held', async () => 
   expect(screen.getAllByRole('button', { name: 'Unhold sonarr' })).toHaveLength(1)
 })
 
-// WP-205 S6: allow_major, skip, hold and unhold need a recent re-auth; the shared client retries once.
+// allow_major, skip, hold and unhold need a recent re-auth; the shared client retries once.
 const reauthOnce = (ok: unknown, status = 200) => {
   let n = 0
   const fn = () => { n += 1; return n === 1 ? res({ code: 'reauth_required', message: 'confirm your password' }, 403) : res(ok, status) }

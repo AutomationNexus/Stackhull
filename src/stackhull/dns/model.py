@@ -1,4 +1,4 @@
-"""The DNS record model: identity, the owner comment and content normalisation (D24, ADR-085)."""
+"""The DNS record model: identity, the owner comment and content normalisation."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ _OUR_WORDS = frozenset(w.lower() for w in PRODUCT_WORDS)
 class Record:
     """One desired or live record. ``name`` is a lowercase FQDN without a trailing dot.
 
-    ``proxied`` is the live Cloudflare orange-cloud state for an A, AAAA or CNAME; Stackhull never sets it
+    ``proxied`` is the live Cloudflare orange-cloud state for an A, AAAA or CNAME; StackHull never sets it
     on a desired record (``None``) and only carries it back from a live record so an update keeps it.
     """
 
@@ -46,7 +46,7 @@ class Record:
 
 
 def is_ours(owner: str | None) -> bool:
-    """Whether an owner value (a live record's or a backup row's) marks a record Stackhull manages."""
+    """Whether an owner value (a live record's or a backup row's) marks a record StackHull manages."""
     return owner in OURS
 
 
@@ -56,7 +56,7 @@ def key(record: Record) -> tuple[str, str, str]:
 
 
 def comment_for(record: Record) -> str:
-    """Return the owner comment Stackhull writes on a record it manages."""
+    """Return the owner comment StackHull writes on a record it manages."""
     text = f"{OWNER_TAG} [{record.source}]"
     if len(text) > MAX_COMMENT or parse_comment(text) != record.source:
         raise ValueError("record source does not fit the owner comment")

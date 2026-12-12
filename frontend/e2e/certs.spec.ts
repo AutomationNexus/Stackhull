@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-// WP-337(e): the seeded server holds one active certificate for media.example.com (tests/e2e/server.py
+// the seeded server holds one active certificate for media.example.com (tests/e2e/server.py
 // `seed_ops_rows`). @fake-only: that row and the settings form are the fake backend's, so a real host would
 // need a real issuance before the list has anything.
 test('@fake-only Domain & certs refuses a bad hostname and lists the seeded certificate', async ({ page }) => {

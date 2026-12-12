@@ -1,6 +1,6 @@
-"""WP-130: a rollback recreates v1 from v1's own compose file, and a snapshot never copies a snapshot copy.
+"""A rollback recreates v1 from v1's own compose file, and a snapshot never copies a snapshot copy.
 
-Before WP-130 a rollback passed the snapshot copy as ``--file``, so the recreated v1 container's
+Before the fix a rollback passed the snapshot copy as ``--file``, so the recreated v1 container's
 ``config_files`` label named ``<state>/migration/<run>/v1/compose/<copy>``. Synthetic names and paths only.
 """
 
@@ -117,7 +117,7 @@ def test_step_10_undo_recreates_a_leftover_from_v1s_own_file(e, tmp_path):
 
 
 def test_step_10_undo_maps_a_snapshot_copy_label_back_to_v1s_file(e, tmp_path):
-    """Redis was recreated by a pre-WP-130 rollback from an old run that has since been pruned."""
+    """Redis was recreated by an older rollback from an old run that has since been pruned."""
     wd, _snap = own_project(e, tmp_path)
     gone = tmp_path / "old" / "migration" / "r0" / "v1" / "compose" / "02-02-docker-compose.yml"
     e.docker.containers[REDIS].labels[FILES_LABEL] = str(gone)
@@ -207,7 +207,7 @@ def test_the_dry_run_warns_when_v1_labels_point_into_a_run_dir(tmp_path):
     s9 = rep.sections[8]
     assert s9.data["labels_in_run_dir"] == [
         {"container": "Radarr", "label": copy.as_posix(), "original": (wd / "docker-compose.yml").as_posix()}]
-    assert any(w.startswith("Radarr: its compose label names a Stackhull snapshot copy (r1/v1/compose/")
+    assert any(w.startswith("Radarr: its compose label names a StackHull snapshot copy (r1/v1/compose/")
                for w in s9.warnings)  # fmt: skip
     assert "v1_compose_in_run_dir" not in {b["code"] for b in rep.blockers}
     assert not [p for p in s9.data["unmanaged_leftovers"] if p.endswith("Radarr/docker-compose.yml")]
@@ -220,7 +220,7 @@ def test_the_dry_run_blocks_when_no_original_is_left(tmp_path):
     (wd / "docker-compose.yml").unlink()
     rep = dry(fx, tmp_path)
     b = next(b for b in rep.blockers if b["code"] == "v1_compose_in_run_dir")
-    assert b["section"] == 9 and b["message"].startswith("Radarr: its compose label names a Stackhull snapshot copy")
+    assert b["section"] == 9 and b["message"].startswith("Radarr: its compose label names a StackHull snapshot copy")
     assert rep.sections[8].data["labels_in_run_dir"][0]["original"] is None
 
 

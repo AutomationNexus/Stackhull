@@ -1,4 +1,4 @@
-"""WP-272: the socket proxy's allow regex is per app — a base read set plus a closed set of container endpoints."""
+"""The socket proxy's allow regex is per app — a base read set plus a closed set of container endpoints."""
 
 from __future__ import annotations
 

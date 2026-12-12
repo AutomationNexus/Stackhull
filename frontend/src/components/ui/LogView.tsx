@@ -1,7 +1,7 @@
-/* LogView (WP-329): one log pane for the app Logs tab and JobView. Follow with "Jump to latest", stable
+/* LogView: one log pane for the app Logs tab and JobView. Follow with "Jump to latest", stable
    entry ids, 200-line memoised blocks, search over the ANSI-stripped text, ANSI colour, a wrap toggle, a
    download of the loaded lines, and keyboard scrolling. No `innerHTML`: every node is built from strings.
-   A line that carries a journal timestamp (the daemon log, WP-340b) shows it as a local `HH:MM:SS` prefix, and its
+   A line that carries a journal timestamp (the daemon log) shows it as a local `HH:MM:SS` prefix, and its
    journald priority tints the row and names the level in the prefix's title; other lines render as before. */
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, UIEvent } from 'react'
@@ -12,7 +12,7 @@ import { Toggle } from './Field'
 import { Toolbar } from './Toolbar'
 import type { LogEntry } from '../../hooks/useLogStream'
 
-/** The WP-51b shape stays exported: callers without ids keep working. */
+/** The shape stays exported: callers without ids keep working. */
 export type LogLine = {
   text: string; stream?: 'stdout' | 'stderr'; meta?: string; id?: number; ts?: string; priority?: number
 }

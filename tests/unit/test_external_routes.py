@@ -1,4 +1,4 @@
-"""WP-187a: external routes: validation, storage, the edge provider, the guards and the doctor check."""
+"""External routes: validation, storage, the edge provider, the guards and the doctor check."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def test_nat64_and_6to4_wrapping_a_lan_address_are_allowed(url):
     "http://192.0.2.10:8o", "http://2001:db8::5", "http://[2001:db8::5", "http://192.0.2.10`)",
     "http://nas example.com", "http://nas.example.com\n", "http://-bad.example.com", "http://1.2.3", "http://",
     "http://" + "a" * 2050,
-    # WP-187 review: reserved, 0/8, broadcast, localhost.*, numbers in disguise, wrapped IPv4
+    # reserved, 0/8, broadcast, localhost.*, numbers in disguise, wrapped IPv4
     "http://240.0.0.1", "http://255.255.255.255", "http://0.1.2.3", "http://localhost.example.com",
     "http://0x7f000001", "http://2130706433", "http://0x7f.0x0.0x0.0x1", "http://nas.0x10",
     "http://[64:ff9b::7f00:1]", "http://[2002:7f00:1::1]", "http://[64:ff9b::a9fe:a9fe]", "http://[100::1]",
@@ -168,7 +168,7 @@ def dashboard_on(rt):
 
 
 def test_the_traefik_dashboard_host_is_reserved_while_on(env):
-    """WP-261h: ``traefik`` is the dashboard's while it is on (the same check every external route goes through)."""
+    """``traefik`` is the dashboard's while it is on (the same check every external route goes through)."""
     dashboard_on(env)
     with pytest.raises(RouteConflict, match="the Traefik dashboard"):
         add(env, "traefik")

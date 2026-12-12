@@ -1,4 +1,4 @@
-"""``system`` routes: health, info, doctor, stats, schedules (ARCH section 21)."""
+"""``system`` routes: health, info, doctor, stats, schedules."""
 
 from __future__ import annotations
 

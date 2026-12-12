@@ -1,4 +1,4 @@
-// Sparkline (WP-51b): inline SVG, decorative; the current value is shown next to it as text.
+// Sparkline: inline SVG, decorative; the current value is shown next to it as text.
 export function Sparkline({ data, height = 32 }: { data: number[]; height?: number }) {
   if (data.length < 2) return null
   const max = Math.max(...data)

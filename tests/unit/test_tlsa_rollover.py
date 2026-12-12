@@ -1,4 +1,4 @@
-"""WP-201: the DANE key rollover of the mail certificate, as a timeline with a fake clock.
+"""The DANE key rollover of the mail certificate, as a timeline with a fake clock.
 
 Synthetic keys and certificates only; example.com names.
 """

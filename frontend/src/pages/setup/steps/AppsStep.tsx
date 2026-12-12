@@ -1,9 +1,9 @@
-/* The wizard's Apps step (WP-255 adds stacks): one fieldset per stack, titled by the stack and in stack order, with
+/* The wizard's Apps step: one fieldset per stack, titled by the stack and in stack order, with
    the stack's core apps ticked the first time the step renders and its exclusive members (the desk servers) as a
    radio set. `/api/stacks` sits behind the same admin session as `/api/apps`, which this step already needs, so
    it is reachable here; if the read fails the legend falls back to the group id and nothing is pre-ticked.
-   With no domain (WP-262) an app that needs one is disabled with that reason and a button to the domain step, and
-   it is never sent: a pick left over from before the domain was dropped is filtered out. WP-261c: a row whose LAN
+   With no domain an app that needs one is disabled with that reason and a button to the domain step, and
+   it is never sent: a pick left over from before the domain was dropped is filtered out. A row whose LAN
    port puts something at risk shows the server's warning, and Continue keeps the ticked ones as `acknowledge` for the
    install (the server refuses a risky LAN install without it). */
 import { useId, useState } from 'react'

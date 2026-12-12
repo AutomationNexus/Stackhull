@@ -1,4 +1,4 @@
-"""Install one app (ARCH section 8); re-installing an installed app is an idempotent redeploy."""
+"""Install one app; re-installing an installed app is an idempotent redeploy."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def _kernel_modules(ctx: JobContext, app_ids: list[str]) -> None:
 
 
 def one_shot_inputs(rt: Any, m: Any) -> list[Any]:
-    """Return the one-shot secret specs an install of ``m`` asks for; one whose ``unless_secret`` exists is met (WP-78)."""
+    """Return the one-shot secret specs an install of ``m`` asks for; one whose ``unless_secret`` exists is met."""
     return [s for s in m.secrets
             if s.one_shot and not (s.unless_secret and rt.secrets.exists(f"{m.id}.{s.unless_secret}"))]  # fmt: skip
 
@@ -81,7 +81,7 @@ def _preflight(ctx: JobContext) -> None:
 
 
 def _host_conflicts(ctx: JobContext, app_id: str) -> None:
-    """Refuse an app whose host labels collide with the panel, an installed app or an external route (ARCH 9)."""
+    """Refuse an app whose host labels collide with the panel, an installed app or an external route."""
     rt = ctx.runtime
     owners = {rt.settings.edge.panel_host: "the panel"}
     for other in records.installed_apps(rt.db):
@@ -93,7 +93,7 @@ def _host_conflicts(ctx: JobContext, app_id: str) -> None:
             for h in hosts:
                 owners.setdefault(h, other)
     routes = set(external_routes.stored_hosts(rt.db))
-    for h in sorted(routes):  # WP-187: an external route holds its host, enabled or not
+    for h in sorted(routes):  # an external route holds its host, enabled or not
         owners.setdefault(h, f"the external route {h}")
     own = app_hosts(rt.registry.get(app_id))
     for h, who in switch_names.held_hosts(rt, own).items():  # a group name or alias; an alias the app owns is released
@@ -110,12 +110,12 @@ def _host_conflicts(ctx: JobContext, app_id: str) -> None:
 
 
 def _seed_secrets(ctx: JobContext, app_id: str, *, first: bool = False) -> set[str]:
-    """Generate every missing ``preseed`` secret; return the names of the values it replaced (WP-274).
+    """Generate every missing ``preseed`` secret; return the names of the values it replaced.
 
     ``first`` (the app is not installed now): a kept ``format: api_key_alnum`` key in a shape its exporter refuses
     is replaced too. A removed app keeps its secrets, so the reinstalled exporter would crash-loop on the old key
-    (an ``essential: false`` sidecar no longer fails the install, D47, but its metrics would be dead until a manual
-    rotation). An installed app's key is never replaced here: its metrics link asks for a rotation instead (D46).
+    (an ``essential: false`` sidecar no longer fails the install, but its metrics would be dead until a manual
+    rotation). An installed app's key is never replaced here: its metrics link asks for a rotation instead.
     """
     rt = ctx.runtime
     replaced: set[str] = set()
@@ -136,7 +136,7 @@ def _seed_secrets(ctx: JobContext, app_id: str, *, first: bool = False) -> set[s
 
 
 def first_exposure(rt: Any, m: Any, existing: Any, choices: dict[str, Any] | None) -> str:
-    """Return the exposure a row gets when ``_install_one`` writes it (WP-262).
+    """Return the exposure a row gets when ``_install_one`` writes it.
 
     The operator's explicit choice wins, then the stored row's (a re-install keeps it). A new row takes the
     manifest default, or, on a host with no domain, the LAN fallback of ``exposure_default``; an app with no such
@@ -149,7 +149,7 @@ def first_exposure(rt: Any, m: Any, existing: Any, choices: dict[str, Any] | Non
 
 
 def _media_names(ctx: JobContext, m: Any) -> None:
-    """Add the categories/libraries ``m``'s ``media`` block names to the stored settings, before the app is written (WP-264).
+    """Add the categories/libraries ``m``'s ``media`` block names to the stored settings, before the app is written.
 
     Append-only, then the follow-up ``PUT /api/settings/media`` runs (folders, torrent-client re-sync). The app's own
     ``configure`` hook reads the lists afterwards, so a root folder and a download-client category find them.
@@ -168,9 +168,9 @@ def _risk_row(rt: Any, app_id: str, choices: dict[str, Any] | None
               ) -> tuple[Any, str | None, str | None, dict[str, Any]] | None:  # fmt: skip
     """Return the ``(manifest, exposure, auth_mode, options)`` a FIRST install of ``app_id`` takes, or ``None`` if installed.
 
-    An installed app keeps what it has and is never asked again (WP-261g); a row that is not installed (a stale one)
+    An installed app keeps what it has and is never asked again; a row that is not installed (a stale one)
     still decides where a new install lands, as in ``first_exposure``. The options are the merge the install will
-    store, so the risk gate judges the ports it would publish (WP-323a).
+    store, so the risk gate judges the ports it would publish.
     """
     existing = records.get_app(rt.db, app_id)
     if existing is not None and existing.installed:
@@ -185,7 +185,7 @@ SYSTEM_INSTALLS = frozenset({"traefik"})
 
 
 def require_risk_acknowledged(rt: Any, plan: Iterable[tuple[str, dict[str, Any] | None]], acknowledged: Iterable[str]) -> None:
-    """Refuse a first install on a risky placement that ``acknowledged`` does not cover (WP-261g, SEC-W1b LOW-1/LOW-2).
+    """Refuse a first install on a risky placement that ``acknowledged`` does not cover (SEC-W1b LOW-1/LOW-2).
 
     The job is the enforcement point: the API gate answers a 422 up front, but a stale row, a plan retry or skip, a
     cleared domain and the switch reach the job without it. ``plan`` is ``(app id, choices)`` of each app that could be
@@ -201,7 +201,7 @@ def require_risk_acknowledged(rt: Any, plan: Iterable[tuple[str, dict[str, Any] 
 
 
 def _move_taken_default_ports(ctx: JobContext, app_id: str, m: Any) -> None:
-    """Move a lan web port that something already holds to the next free one, on a first install (WP-276, D48).
+    """Move a lan web port that something already holds to the next free one, on a first install.
 
     A stack or setup plan has no screen to choose a port, so two apps on the same web port (qBittorrent and SABnzbd
     both serve 8080 on a LAN port) would dead-end the second. The move is stored in the app's ``network.binds`` (the
@@ -224,10 +224,10 @@ def _move_taken_default_ports(ctx: JobContext, app_id: str, m: Any) -> None:
 def _install_one(ctx: JobContext, app_id: str, choices: dict[str, Any] | None,
                  pre_up: Callable[[JobContext], None] | None = None, import_tar: Path | None = None,
                  acknowledged: Iterable[str] = ()) -> None:  # fmt: skip
-    """Install or redeploy one app; ``pre_up`` is the switch transfer seam of ``redeploy_app`` (WP-220a).
+    """Install or redeploy one app; ``pre_up`` is the switch transfer seam of ``redeploy_app``.
 
-    ``import_tar`` (WP-240) seeds the config dir before the first start of a new install. ``acknowledged`` are the app
-    ids whose risk the operator was shown (WP-261g): a first install on a risky placement that is not in it is refused,
+    ``import_tar`` seeds the config dir before the first start of a new install. ``acknowledged`` are the app
+    ids whose risk the operator was shown: a first install on a risky placement that is not in it is refused,
     here, whatever path led to this call.
     """
     rt = ctx.runtime
@@ -266,7 +266,7 @@ def _install_one(ctx: JobContext, app_id: str, choices: dict[str, Any] | None,
         if existing is None:  # first install only: a re-install keeps the operator's toggle
             records.set_auto_update(rt.db, app_id, install_default(m, rt.settings))
     if (existing is None or not existing.installed) and m.install_auth is not None:
-        # D1 is a first-install rule, and a removed app's reinstall is a fresh install: its row survives removal, so
+        # This is a first-install rule, and a removed app's reinstall is a fresh install: its row survives removal, so
         # read the mode that is stored now (a reinstall with no choices kept the row it found).
         row = records.get_app(rt.db, app_id)
         if row is not None:
@@ -275,7 +275,7 @@ def _install_one(ctx: JobContext, app_id: str, choices: dict[str, Any] | None,
             login_policy.stage_first_install(rt, m, row.auth_mode)
     if not (existing and existing.installed):  # an installed app's redeploy never moves a port
         _move_taken_default_ports(ctx, app_id, m)
-        # WP-323a: a first install clears the grandfather flag before it allocates, so a reinstall publishes nothing
+        # a first install clears the grandfather flag before it allocates, so a reinstall publishes nothing
         records.set_publish_legacy(rt.db, app_id, 0)
     ctx.step(f"secrets ({app_id})")
     first = not (existing and existing.installed)
@@ -299,7 +299,7 @@ def _install_one(ctx: JobContext, app_id: str, choices: dict[str, Any] | None,
 
 
 def _stop_quietly(ctx: JobContext, app_id: str) -> None:
-    """Stop a failed import's containers before its files go (WP-241); a failure here is only logged."""
+    """Stop a failed import's containers before its files go; a failure here is only logged."""
     rt = ctx.runtime
     stack = rt.paths.stacks / app_id
     if not stack.exists():
@@ -313,7 +313,7 @@ def _stop_quietly(ctx: JobContext, app_id: str) -> None:
 
 
 def _settle_generated(rt: Any, names: set[str]) -> None:
-    """Mark a first install's freshly generated values in use: they went into the new app (WP-190).
+    """Mark a first install's freshly generated values in use: they went into the new app.
 
     Only values this install created and that no hook settled (``kept`` stays 0) are marked; a value
     that existed before (adopted, entered, an earlier install's) keeps its own state.
@@ -334,9 +334,9 @@ def install_app(
     """Preflight, install any missing ``requires`` (when allowed), then the app itself.
 
     ``acknowledged`` are the app ids whose risk (``exposure_default.exposure_risks``) the operator accepted; a NEW
-    app of the plan on a risky placement that is not in it stops the batch before the first app is installed (WP-261g).
+    app of the plan on a risky placement that is not in it stops the batch before the first app is installed.
 
-    The manager's mount invariant is reconciled first (R59): any installed app already running
+    The manager's mount invariant is reconciled first: any installed app already running
     against an absent declared mount is stopped and held, and a hold whose mount is back is
     released. That sweep never raises for one app, so it cannot abort the install it precedes.
     """
@@ -350,13 +350,13 @@ def install_app(
         return
     plan = install_plan(rt.registry, app_id, installed)
     missing = plan[:-1]
-    for new in plan:  # the backstop of the API refusal (D27): a late port clash is the last resort
+    for new in plan:  # the backstop of the API refusal: a late port clash is the last resort
         if clash := group_conflict(rt, new):
             raise LifecycleError(clash.message)
     if missing and not with_requires:
         raise LifecycleError(f"{app_id} requires: {', '.join(missing)}")
     acknowledged = list(acknowledged)
-    for new in plan:  # a required app that needs a domain stops the batch before the first app is installed (WP-262)
+    for new in plan:  # a required app that needs a domain stops the batch before the first app is installed
         first_exposure(rt, rt.registry.get(new), records.get_app(rt.db, new), choices if new == app_id else None)
     require_risk_acknowledged(rt, [(new, choices if new == app_id else None) for new in plan], acknowledged)
     _preflight(ctx)
@@ -379,7 +379,7 @@ def _locks(params: dict[str, Any], runtime: Any) -> list[str]:
 
 
 def _options_check(ctx: JobContext, p: dict[str, Any]) -> tuple[str | None, Path | None]:
-    """Check ``take_over_route`` and ``import`` before anything is written (WP-240); return them."""
+    """Check ``take_over_route`` and ``import`` before anything is written; return them."""
     rt = ctx.runtime
     host, name = p.get("take_over_route"), p.get("import")
     host = route_takeover.normalize_host(rt, host) if host else host
@@ -419,7 +419,7 @@ def _install_job(ctx: JobContext, p: dict[str, Any]) -> None:
                     raise failure from exc
                 raise
 
-        # WP-350: the with_requires plan is read again under the locks; a dependency that appeared is locked too
+        # the with_requires plan is read again under the locks; a dependency that appeared is locked too
         ok, _ = ctx.run_locked(lambda: _locks(p, rt), locked_install, label=f"install {p['app']}")
         if not ok:
             raise LifecycleError(f"{p['app']}: the set of required apps kept changing; nothing was installed, try again")
@@ -430,7 +430,7 @@ def _install_job(ctx: JobContext, p: dict[str, Any]) -> None:
         with ctx.shielded():  # a failed or cancelled install (and a takeover's rollback) may have changed the set
             watchers.after_change(ctx, before)
         raise
-    watchers.after_change(ctx)  # a watcher's own tiles follow the installed set (WP-272)
+    watchers.after_change(ctx)  # a watcher's own tiles follow the installed set
 
 
 register_kind("app.install", _install_job, locks=lambda p, rt: [])  # _install_job locks

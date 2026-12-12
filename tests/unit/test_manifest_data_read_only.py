@@ -1,4 +1,4 @@
-"""WP-27c: ``data {read_only}`` renders ``:ro``; the default renders as before."""
+"""``data {read_only}`` renders ``:ro``; the default renders as before."""
 
 from __future__ import annotations
 

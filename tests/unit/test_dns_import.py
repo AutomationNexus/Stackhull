@@ -1,4 +1,4 @@
-"""WP-199: zone import / adoption against the in-memory Cloudflare zone (GETs only, nothing written)."""
+"""Zone import / adoption against the in-memory Cloudflare zone (GETs only, nothing written)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def _wide(monkeypatch):
 
 @pytest.fixture
 def rt(bundled):
-    return setup(bundled, mode="review")  # WP-214: import needs review (off makes no Cloudflare call)
+    return setup(bundled, mode="review")  # import needs review (off makes no Cloudflare call)
 
 
 def imp(rt, zone, **kw):

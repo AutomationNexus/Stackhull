@@ -1,4 +1,4 @@
-"""WP-258/259/260b: the scrape (and its credential file), datasource and Alloy files the Observe links write (``links/observe.py``)."""
+"""The scrape (and its credential file), datasource and Alloy files the Observe links write (``links/observe.py``)."""
 
 from __future__ import annotations
 
@@ -196,10 +196,10 @@ def test_the_linked_config_holds_the_whole_pipeline_in_order():
 
 
 def test_the_linked_pipeline_never_collects_loki_so_its_own_error_lines_never_reach_the_panel():
-    """WP-261b: ``deletion_mode: disabled`` makes Loki log one ``gennumber_loader`` error per query ("deletion is not
+    """``deletion_mode: disabled`` makes Loki log one ``gennumber_loader`` error per query ("deletion is not
     available for this tenant"). Those lines stay out of the Errors and warnings panel only because no Loki line is
     ever shipped: the Loki container is dropped at discovery, before ``labelkeep``, and the one source reads only
-    the relabelled targets. WSL smoke: with this rule the ``app`` label has no ``loki`` value; without it 47 such
+    the relabelled targets. Smoke run: with this rule the ``app`` label has no ``loki`` value; without it 47 such
     lines arrived within a minute."""
     text = obs.alloy_config("http://loki:3100/loki/api/v1/push")
     targets = text[text.index('discovery.relabel "targets"') : text.index('discovery.relabel "labels"')]
@@ -219,7 +219,7 @@ def test_a_push_url_that_is_not_plain_http_text_never_reaches_the_file(url):
         obs.alloy_config(url)
 
 
-# -- WP-260a: Grafana's contact point for an alert-sink provider ------------------------------------------------------
+# -- Grafana's contact point for an alert-sink provider ------------------------------------------------------
 
 
 def test_the_contact_point_url_is_the_providers_alias_port_and_path_then_the_grafana_topic_and_template():

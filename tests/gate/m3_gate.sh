@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# WP-26 M3 gate, run as root on the remote sandbox VM from a snapshot `base` after the setup wizard
-# (see WP-26-m3-gate.md). Two modes:
+# M3 gate, run as root on the remote test VM from a snapshot `base` after the setup wizard
+# Two modes:
 #   m3_gate.sh            checks 1-34 plus H1 (the human attests the LAN reach at a prompt on /dev/tty).
 #   m3_gate.sh --cleanup  undoes everything the gate set up; idempotent.
 # Inputs (environment): CS_GATE_DOMAIN (the test domain), CS_GATE_MACVLAN_PARENT, CS_GATE_MACVLAN_SUBNET,
@@ -410,7 +410,7 @@ if miss:
     print("BAD the set lacks installed apps: " + ",".join(miss))
 PYEOF
 
-# argv: set | qc, set dir [, out file]. `set`: index.json hashes, size, archive contents (S17).
+# argv: set | qc, set dir [, out file]. `set`: index.json hashes, size, archive contents.
 # `qc`: extract tls-echo's app.db (to the out file) and run PRAGMA quick_check.
 read -r -d '' SET_PY <<'PYEOF' || true
 import hashlib
@@ -1144,7 +1144,7 @@ sys.exit(0 if any(a["id"] == "adguard" and a["installed"] for a in json.load(sys
     wait_fams udp "$hport" "v4 v6" || reason="${reason}udp both: listeners '$(ss_fams udp "$hport")', want v4 and v6; "
     csx network bind adguard "${cport}/udp" --remove --yes
     [ "$RC" = 0 ] || reason="${reason}udp bind --remove exit ${RC}; "
-    # the p2p rule (WP-323b): a torrent port rides the VPN's forwarded port, never a host bind
+    # the p2p rule: a torrent port rides the VPN's forwarded port, never a host bind
     q0="$(sha_of "$STATE_DIR/stacks/qbittorrent/compose.yml")"
     csx network bind qbittorrent 42069/tcp --host-port 42071 --family v4 --yes
     [ "$RC" != 0 ] || reason="${reason}the p2p bind exited 0; "
@@ -1272,7 +1272,7 @@ check_18() {
     body="$(cs_api GET /api/settings | pyrun "$CONSUMERS_PY" add tls-echo)"
     cs_api PUT /api/settings/certs "$body" >/dev/null || { bad 18 "$n" "PUT /api/settings/certs failed"; return; }
     # the fixture lands on its manifest default `internal`, so the install needs the risk acknowledged
-    # (WP-323a: an internal landing publishes no host ports) and the consumer is probed on its stack address
+    # (an internal landing publishes no host ports) and the consumer is probed on its stack address
     csx install tls-echo --yes --yes-risk
     [ "$RC" = 0 ] || reason="install exit ${RC}; "
     allout | grep -q 'health gate passed' || reason="${reason}no 'health gate passed'; "
@@ -1470,7 +1470,7 @@ check_28() {
     [ -d "$DATA_ROOT/torrents" ] || { bad 28 "$n" "${DATA_ROOT}/torrents does not exist (not creating it)"; return; }
     head -c "$SENTINEL_BYTES" /dev/urandom >"$DATA_ROOT/torrents/$SENTINEL_NAME" || { bad 28 "$n" "cannot write the sentinel"; return; }
     BK_STARTED="$(started tls-echo)"
-    # checks 29-30 open the set's archives directly (S17), so the set is produced with encryption off
+    # checks 29-30 open the set's archives directly, so the set is produced with encryption off
     csx backup encryption off
     [ "$RC" = 0 ] || reason="backup encryption off exit ${RC}: $(tail -n 2 "$TMP/err" | tr '\n' ' '); "
     csx backup run
@@ -1601,13 +1601,13 @@ check_34() {
         -o -path "$STATE_DIR/snapshots/*/*/stack/files" -o -path "$p/certs" -o -path "$p/acme/webroot" -o -path "$p/stacks/*/files" \
         -o -path "$p/snapshots/*/*/stack/files" \) -prune -o ! -type l -perm /077 -print 2>&1 | head -n 5 | tr '\n' ' ')"
     [ -z "$found" ] || reason="state entries open to group or other: ${found}; "
-    # the S2 exceptions pruned above, each held to its own rule (SECURITY S2)
+    # the exceptions pruned above, each held to its own rule
     for f in "$STATE_DIR/acme/webroot" "$STATE_DIR"/.pre-restore-*/acme/webroot; do
         [ -d "$f" ] || continue
         found="$(find "$f" -type d \( ! -perm 755 -o ! -user 65534 \) -print 2>&1 | head -n 5 | tr '\n' ' ')"
         [ -z "$found" ] || reason="${reason}acme/webroot dirs not 0755 owner 65534: ${found}; "
     done
-    # an update snapshot copies stacks/<app>/ verbatim, files/ included (SECURITY S2)
+    # an update snapshot copies stacks/<app>/ verbatim, files/ included
     for f in "$STATE_DIR"/stacks/*/files "$STATE_DIR"/snapshots/*/*/stack/files "$STATE_DIR"/.pre-restore-*/stacks/*/files \
         "$STATE_DIR"/.pre-restore-*/snapshots/*/*/stack/files; do
         [ -d "$f" ] || continue

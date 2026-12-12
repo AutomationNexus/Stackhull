@@ -1,11 +1,11 @@
-/* Certificate figures (WP-56): the `CertExpiryTile` logic (WP-22b) moved into the counter row, so the
+/* Certificate figures: the `CertExpiryTile` logic moved into the counter row, so the
    tile component and its test are gone. */
 import type { Schemas } from '../../api/client'
 
 export type CertLevel = 'ok' | 'warn' | 'bad'
 
 /**
- * Amber under 30 days, red under 7 days or when the certificate failed (WP-22b). WP-189: a still-valid
+ * Amber under 30 days, red under 7 days or when the certificate failed. A still-valid
  * certificate whose last issue or renewal failed stays `active` with a `last_error`, so that is at least
  * amber: it serves today but will not renew until the error is fixed.
  */
@@ -17,7 +17,7 @@ export function certLevel(c: Pick<Schemas['CertOut'], 'days_left' | 'status' | '
 
 /**
  * The counter's one certificate: a failed one first (it needs the operator now, whatever its expiry
- * says), then one whose last issue failed (WP-189), then the fewest days left, then — when no row
+ * says), then one whose last issue failed, then the fewest days left, then — when no row
  * carries an expiry — the first row.
  */
 export function soonest(certs: Schemas['CertOut'][] | undefined): Schemas['CertOut'] | undefined {

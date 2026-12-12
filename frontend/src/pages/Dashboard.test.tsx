@@ -1,4 +1,4 @@
-/* The dashboard as an operations overview (WP-56). Every route the page reads is stubbed, so each test
+/* The dashboard as an operations overview. Every route the page reads is stubbed, so each test
    states its own fixture data; the polling hook has its own suite (`hooks/useHostStats.test.ts`). */
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -382,7 +382,7 @@ test('a url that is not http or https gets no open link', async () => {
   for (const a of screen.getAllByRole('link')) expect(a.getAttribute('href')).not.toMatch(/^(javascript|data):/i)
 })
 
-// Test 12 (WP-333)
+// Test 12
 test('the Needs attention panel is the first block after the heading, before the counters', async () => {
   stubFetch(routes({
     'GET /api/system/attention': res(attentionDoc([

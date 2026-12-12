@@ -7,4 +7,4 @@ positional arguments:
 options:
   -h, --help         show this help message and exit
   --no-tls-verify    accept the https backend's certificate without checking it
-  --auth {sso,none}  sso (default): the Stackhull login first; none: no Stackhull login
+  --auth {sso,none}  sso (default): the StackHull login first; none: no StackHull login

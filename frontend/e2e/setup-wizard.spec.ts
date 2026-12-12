@@ -44,8 +44,8 @@ test('@fake-only the first-run wizard, token to dashboard', async ({ page }) => 
   await expect(page.getByRole('radio', { name: /Safe auto/ })).toBeChecked()
   await page.getByRole('button', { name: 'Continue' }).click()
 
-  // WP-262, "No domain for now": an app that needs a domain is not ticked, is disabled, and says why with a way back to
-  // the Domain step; the others say where they will live. WP-261i: an app with no login of its own can no longer take a
+  // "No domain for now": an app that needs a domain is not ticked, is disabled, and says why with a way back to
+  // the Domain step; the others say where they will live. An app with no login of its own can no longer take a
   // LAN port, so Heimdall needs a domain too and the no-login warning is never offered
   for (const name of ['Stalwart', 'Vaultwarden', 'Heimdall']) {
     const box = page.getByRole('checkbox', { name, exact: true })
@@ -55,7 +55,7 @@ test('@fake-only the first-run wizard, token to dashboard', async ({ page }) => 
     await expect(page.getByRole('button', { name: `Set a domain for ${name}` })).toBeVisible()
   }
   await expect(page.getByText('LAN', { exact: true }).first()).toBeVisible() // the Arr apps fall back to a LAN port
-  await expect(page.getByText(/has no login of its own, and a LAN port skips the Stackhull sign-in/)).toHaveCount(0)
+  await expect(page.getByText(/has no login of its own, and a LAN port skips the StackHull sign-in/)).toHaveCount(0)
   await expect(page.getByText('Securing… then switches to its own login').first()).toBeVisible() // sonarr: login policy
   await expect(page.locator('.app-where').filter({ hasText: /^Domain$/ })).toHaveCount(0) // no app will live on a domain that is not there
 

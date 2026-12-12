@@ -1,4 +1,4 @@
-/* Dashboard formatting (WP-56): timestamps, percentages and the per-app sums. Every string is
+/* Dashboard formatting: timestamps, percentages and the per-app sums. Every string is
    timezone-independent, so a table reads the same in tests as on the operator's host. */
 import type { Schemas } from '../../api/client'
 import { bytes } from '../system/format'
@@ -14,7 +14,7 @@ export function when(iso: string | null | undefined): string {
 }
 
 /** A moment as a short relative reading ("just now", "5 min ago", "3 h ago", "2 d ago"); unparsable input reads as nothing.
-    Shared by the topbar's recent events and the "Needs attention" rows (WP-333). */
+    Shared by the topbar's recent events and the "Needs attention" rows. */
 export function ago(ts: string): string {
   const t = Date.parse(ts)
   if (Number.isNaN(t)) return ''

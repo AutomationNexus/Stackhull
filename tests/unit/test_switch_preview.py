@@ -1,4 +1,4 @@
-"""WP-220b: the switch preview (D28-D31) and the hash a confirm repeats."""
+"""The switch preview and the hash a confirm repeats."""
 
 from __future__ import annotations
 
@@ -37,14 +37,14 @@ def test_betterdesk_to_cortendesk_shows_every_field(env):
                           "shared": ["21115/tcp", "21116/tcp", "21116/udp", "21117/tcp"]}  # fmt: skip
     new = p["forwards"]["new"]
     assert [(f["port"], f["proto"]) for f in new] == [(21115, "tcp"), (21116, "tcp"), (21116, "udp"), (21117, "tcp")]
-    assert {f["state"] for f in new} == {"open"}  # every forward of `to` starts unverified (D28)
+    assert {f["state"] for f in new} == {"open"}  # every forward of `to` starts unverified
     assert all(f["on_router"] for f in new) and {f["need"] for f in new} == {"required"}
     assert [(f["port"], f["proto"]) for f in p["forwards"]["no_longer_needed"]] == [
         (21118, "tcp"), (21119, "tcp"), (21122, "tcp")]
     dns = p["dns"]
     assert dns["group_name"] == {"name": "desk.example.com", "from_app": "betterdesk", "to_app": "cortendesk"}
     assert dns["names_added"] == ["cortendesk.example.com"]
-    assert dns["aliases_added"] == ["betterdesk.example.com"]  # from's own name is kept as an alias (D31)
+    assert dns["aliases_added"] == ["betterdesk.example.com"]  # from's own name is kept as an alias
     assert dns["names_dropped"] == [] and dns["aliases_kept"] == []
     assert p["relinks"] == [] and p["keep_days"] == 7
     assert "betterdesk" in p["rollback_note"] and "finalized" in p["rollback_note"]

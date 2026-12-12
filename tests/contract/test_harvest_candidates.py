@@ -1,4 +1,4 @@
-"""WP-21c: the LINKS section 3.1 candidate parsers and the offline pick (no login, no write to a source)."""
+"""The candidate parsers and the offline pick (no login, no write to a source)."""
 
 from __future__ import annotations
 

@@ -1,8 +1,8 @@
-"""``switches`` routes (WP-220b, D28-D31): the switch rows, the switch groups and their aliases.
+"""``switches`` routes: the switch rows, the switch groups and their aliases.
 
 A switch row's report holds what a rollback restores, ``from``'s options among it: it is never returned as
 it is. ``SwitchOut`` names every field it shows (an allowlist); option values, image refs and the key file
-digests stay in the database. Rollback and finalize (WP-221) queue jobs behind a recent re-auth.
+digests stay in the database. Rollback and finalize queue jobs behind a recent re-auth.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class SwitchOut(BaseModel):
     rollback_error: str | None  # the last failed rollback, cleared when one succeeds
     rollback_warnings: list[str]
     aliases_dropped: list[str]  # the aliases the rollback released
-    degraded: bool  # a relink after the switch failed: its links need a sync (WP-321b)
+    degraded: bool  # a relink after the switch failed: its links need a sync
     degraded_apps: list[str]
     created_at: str
     updated_at: str
@@ -66,7 +66,7 @@ class SwitchList(BaseModel):
 
 
 class AliasOut(BaseModel):
-    """A name ``from`` kept after a switch (D31) until the operator removes it."""
+    """A name ``from`` kept after a switch until the operator removes it."""
 
     label: str
     name: str | None  # ``<label>.<zone>``; null without a domain
@@ -191,7 +191,7 @@ def _submit(rt: Any, response: Response, kind: str, params: dict[str, Any]) -> d
 
 @router.post("/switches/{switch_id}/rollback", **_SENSITIVE)
 def rollback_switch(switch_id: int, rt: Runtime, response: Response) -> dict[str, int]:
-    """Queue ``app.switch.rollback`` (D30): a parked or interrupted switch only; the job verifies the rest."""
+    """Queue ``app.switch.rollback``: a parked or interrupted switch only; the job verifies the rest."""
     from stackhull.lifecycle import switch  # inside: lifecycle.switch imports the install path
 
     s = _row(rt, switch_id)
@@ -203,10 +203,10 @@ def rollback_switch(switch_id: int, rt: Runtime, response: Response) -> dict[str
 
 @router.post("/switches/{switch_id}/finalize", **_SENSITIVE)
 def finalize_switch(switch_id: int, body: FinalizeSwitchBody, rt: Runtime, response: Response) -> dict[str, int]:
-    """Queue ``app.switch.finalize`` (D28) after the typed phrase ``FINALIZE <the parked app>``.
+    """Queue ``app.switch.finalize`` after the typed phrase ``FINALIZE <the parked app>``.
 
     The job deletes the parked app's retained config, unpins its snapshot and retires its secrets; aliases are
-    kept (D31).
+    kept.
     """
     from stackhull.lifecycle import switch  # inside: lifecycle.switch imports the install path
 
@@ -245,9 +245,9 @@ def list_switch_groups(rt: Runtime) -> dict[str, Any]:
 @router.delete("/switch-groups/{group}/aliases/{label}", response_model=AliasRemoved,
                dependencies=[Depends(require_recent_reauth)], openapi_extra={"x-sensitive": True})  # fmt: skip
 def remove_alias(group: str, label: str, rt: Runtime) -> dict[str, Any]:
-    """Drop an alias (D31): its route goes with the next ``edge.apply``; its DNS record is never deleted here.
+    """Drop an alias: its route goes with the next ``edge.apply``; its DNS record is never deleted here.
 
-    ``dns.reconcile`` is queued (unless DNS is off): a record Stackhull no longer wants is a delete, and every delete
+    ``dns.reconcile`` is queued (unless DNS is off): a record StackHull no longer wants is a delete, and every delete
     waits in the DNS review for the operator.
     """
     from stackhull.lifecycle.edge import trigger_apply  # edge imports the lifecycle modules
@@ -262,10 +262,10 @@ def remove_alias(group: str, label: str, rt: Runtime) -> dict[str, Any]:
         trigger_apply(rt)
     job_id = None
     if rt.settings.dns.mode == "off":
-        note = (f"{label} is no longer routed. DNS is off, so Stackhull changes no record: delete it at your DNS provider "
+        note = (f"{label} is no longer routed. DNS is off, so StackHull changes no record: delete it at your DNS provider "
                 "if you no longer want it.")  # fmt: skip
     else:
-        note = (f"{label} is no longer routed. Stackhull deletes no DNS record by itself: the delete waits in the DNS "
+        note = (f"{label} is no longer routed. StackHull deletes no DNS record by itself: the delete waits in the DNS "
                 "review (Settings, DNS) for you to apply it.")  # fmt: skip
         with contextlib.suppress(JobConflict):  # one already queued plans the same delete
             job_id = rt.runner.submit(DNS_KIND, {"source": "trigger"}, actor="operator")

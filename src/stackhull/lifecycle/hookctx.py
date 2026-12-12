@@ -1,4 +1,4 @@
-"""The scoped ``HookContext`` a hook runs with, and ``run_phase`` (ARCH section 6, SECURITY S10).
+"""The scoped ``HookContext`` a hook runs with, and ``run_phase``.
 
 Every accessor fails closed: an out-of-scope request writes an activity row and raises
 ``ScopeError``. A hook never sees the runtime, the database or the whole secret store.
@@ -51,7 +51,7 @@ _LINUX = sys.platform.startswith("linux")  # the dir_fd walk needs O_DIRECTORY a
 # the modes a hook may pick instead of a config file's 0664 (``Files.write(mode=)``): the owner keeps its write,
 # other users read nothing, never setuid/setgid/sticky
 _WRITE_MODES = frozenset({0o600, 0o640, 0o660, 0o700, 0o750, 0o770})
-HELPER_LABEL = "io.stackhull.helper"  # on a hook's throwaway container: the app it works for (D33)
+HELPER_LABEL = "io.stackhull.helper"  # on a hook's throwaway container: the app it works for
 HOOK_FILES = ".hook-files"  # stacks/<id>/: the stack files a hook wrote; write_stack keeps them
 
 
@@ -64,11 +64,11 @@ class AppView:
     options: Mapping[str, Any]
     exposure: str
     http_port: int | None
-    host: str | None = None  # the host the edge routes it on (ADR-077: Plex advertises it)
-    # the migration cut it over from v1 (its active deployment's refs are marked adopted/v1, WP-119): the v1
-    # install's own logins and users were kept, so a name Stackhull would have created is not known to exist (WP-192)
+    host: str | None = None  # the host the edge routes it on (Plex advertises it)
+    # the migration cut it over from v1 (its active deployment's refs are marked adopted/v1): the v1
+    # install's own logins and users were kept, so a name StackHull would have created is not known to exist
     adopted: bool = False
-    generation: int = 0  # the manifest generation this host runs (D32, WP-215c): a hook may branch on it
+    generation: int = 0  # the manifest generation this host runs: a hook may branch on it
 
 
 @dataclass(frozen=True)
@@ -83,16 +83,16 @@ class SettingsView:
     umask: str
     network: str
     categories: tuple[str, ...] = ()
-    subnets: tuple[str, ...] = ()  # the Stackhull network's subnets (set by system.setup)
-    libraries: tuple[str, ...] = ()  # ``media.libraries`` (plex creates its sections from them, ADR-056)
-    mta_sts_mode: str = "testing"  # ``dns.mta_sts_mode`` (stalwart writes its MTA-STS policy with it, WP-200)
-    dns_mode: str = "off"  # ``dns.mode``: stalwart writes the MTA-STS policy only when it is not ``off`` (WP-205)
-    forwarded_port: int | None = None  # the VPN provider's forwarded port, handed over by the reconcile (WP-323b)
+    subnets: tuple[str, ...] = ()  # the StackHull network's subnets (set by system.setup)
+    libraries: tuple[str, ...] = ()  # ``media.libraries`` (plex creates its sections from them)
+    mta_sts_mode: str = "testing"  # ``dns.mta_sts_mode`` (stalwart writes its MTA-STS policy with it)
+    dns_mode: str = "off"  # ``dns.mode``: stalwart writes the MTA-STS policy only when it is not ``off``
+    forwarded_port: int | None = None  # the VPN provider's forwarded port, handed over by the reconcile
 
 
 @dataclass(frozen=True)
 class InstalledView:
-    """One installed app as a hook may read it: its name, stack and the address a browser opens (WP-272).
+    """One installed app as a hook may read it: its name, stack and the address a browser opens.
 
     ``url`` is the domain's HTTPS address for a ``domain`` app, or a LAN app's ``http://<host>:<port>`` (the
     host being ``edge.lan_domain`` or the panel host under the domain; ``None`` when there is no name to give).
@@ -157,7 +157,7 @@ class HookContext:
         self._deadline = time.monotonic() + timeout
 
     def notify(self, event: str, **fields: Any) -> None:
-        """Offer a catalogue notification; never raises, and never on a dry run or after a revoke (WP-348b).
+        """Offer a catalogue notification; never raises, and never on a dry run or after a revoke.
 
         A hook cannot import the notification catalogue (the import allowlist), so it asks the context; the seam is
         ``notify.events.emit``, which drops an unknown event and catches every sink failure.
@@ -241,7 +241,7 @@ class _Activity:
 
 
 class _Checklist:
-    """Read-only: whether the operator ticked one of the app's own checklist items (LINKS section 8, WP-83)."""
+    """Read-only: whether the operator ticked one of the app's own checklist items (LINKS section 8)."""
 
     def __init__(self, ctx: HookContext, is_done: Callable[[str], bool]) -> None:
         self._c, self._is_done = ctx, is_done
@@ -253,7 +253,7 @@ class _Checklist:
 
 
 class _Installed:
-    """Read-only: the apps installed right now and the address a browser opens for each (WP-272)."""
+    """Read-only: the apps installed right now and the address a browser opens for each."""
 
     def __init__(self, ctx: HookContext, load: Callable[[], tuple[InstalledView, ...]]) -> None:
         self._c, self._load = ctx, load
@@ -297,7 +297,7 @@ class Secrets:
     def put(self, name: str, value: str, *, generated: bool = False) -> bool:
         """Store a secret this app's manifest declares; an unchanged value is a no-op.
 
-        A value read from the app (the default) is its live one (WP-190); ``generated=True`` marks a
+        A value read from the app (the default) is its live one; ``generated=True`` marks a
         value the hook just made, unknown until ``applied``/``kept`` (or a fresh install) settles it.
         """
         c = self._c
@@ -334,11 +334,11 @@ class Secrets:
         return bool(self._store.mark(f"{c.app.id}.{name}", in_use, only_unknown_generated=not in_use))
 
     def applied(self, name: str) -> bool:
-        """Record that the app now uses the stored value of ``name`` (the hook wrote or verified it, WP-190)."""
+        """Record that the app now uses the stored value of ``name`` (the hook wrote or verified it)."""
         return self._mark(name, True, "applied")
 
     def kept(self, name: str) -> bool:
-        """Record that the app kept its own login, so a generated, unconfirmed ``name`` is not in use (WP-190).
+        """Record that the app kept its own login, so a generated, unconfirmed ``name`` is not in use.
 
         Never downgrades a value that was adopted, read back, entered, rotated or already confirmed.
         """
@@ -410,7 +410,7 @@ class Docker:
     @contextlib.contextmanager
     def helper(self, env: Mapping[str, str], port: int, *, pause: str | None = None,
                min_time: float = 0.0) -> Iterator[Http]:
-        """Run a throwaway copy of the main container (its image and mounts), reach it, and always remove it (D33).
+        """Run a throwaway copy of the main container (its image and mounts), reach it, and always remove it.
 
         The main container must be stopped first (the store is single-writer). ``env`` goes to the daemon only:
         it is in no rendered file, deployment row or job parameter, and every value is added to the scrub list.
@@ -510,7 +510,7 @@ def _no_links(base: Path, parts: list[str]) -> Path:
 
 
 class Files:
-    """Reads and writes under ``stack`` (``stacks/<id>/files``) and ``config``; ``source`` is read-only (WP-219)."""
+    """Reads and writes under ``stack`` (``stacks/<id>/files``) and ``config``; ``source`` is read-only."""
 
     def __init__(self, ctx: HookContext, roots: Mapping[str, Path | None], templates: Mapping[str, str],
                  tmpl_ctx: Mapping[str, Any], gid: int, uid: int) -> None:  # fmt: skip
@@ -600,7 +600,7 @@ class Files:
 
         ``reread=True``: the app reads the file afresh on every use, so a change needs no consumer restart.
         ``mode``: a config file's mode instead of the default 0664, from a short list that keeps the owner's write and
-        never another user's read (WP-273a: ``sabnzbd.ini`` holds the UI password and API key, so it is 0660, not
+        never another user's read (``sabnzbd.ini`` holds the UI password and API key, so it is 0660, not
         0664: the app still writes it as its own uid, and no other host user can read it).
         """
         c = self._c
@@ -745,7 +745,7 @@ class Files:
                secret: bool = False, **variables: Any) -> bool:  # fmt: skip
         """Render one of the app's own ``files/`` templates (sandboxed) and write it.
 
-        ``secret`` is ``write``'s flag (root:<pgid> 0640), never a template variable (WP-125).
+        ``secret`` is ``write``'s flag (root:<pgid> 0640), never a template variable.
         """
         self._c.live()
         src = self._templates.get(template.removesuffix(".j2"))
@@ -774,7 +774,7 @@ class Files:
             try:
                 con.execute("PRAGMA query_only=1")
                 return [tuple(r) for r in con.execute(stmt, tuple(params)).fetchall()]
-            except sqlite3.Error as exc:  # a hook catches this type, never sqlite3 (WP-20a's allowlist)
+            except sqlite3.Error as exc:  # a hook catches this type, never sqlite3 (the hook import allowlist)
                 raise SqliteQueryError(str(exc)) from None
             finally:
                 con.close()
@@ -801,7 +801,7 @@ class Http:
         self.writes, self.recorded = 0, []
         self.cookies: dict[str, str] = {}
         self.headers: dict[str, str] = {}
-        self.cap = 30.0  # the longest single request; verify_credentials lowers it (WP-192)
+        self.cap = 30.0  # the longest single request; verify_credentials lowers it
 
     def request(self, method: str, path: str, *, json: Any = None, data: bytes | str | None = None,
                 headers: Mapping[str, str] | None = None, auth: bool = False) -> Response:  # fmt: skip
@@ -872,7 +872,7 @@ class ProviderView:
     secret: Callable[[str], Secret]
     http: Http
     provides: Any = None  # the ProvidesEntry of the link's capability (path, port, auth); None outside a link
-    # WP-274: the provider's declared secrets (name, kind, format, harvest, env names; never a value), so a link hook
+    # the provider's declared secrets (name, kind, format, harvest, env names; never a value), so a link hook
     # can see which of them a program parses strictly. Empty when the manifest was not looked up.
     secret_specs: Mapping[str, Any] = field(default_factory=dict)
     webhook: Any = None  # the provide's webhook payload spec (``ProvideWebhook``), when it declares one
@@ -927,7 +927,7 @@ def _own_network(rt: Any, m: Any) -> tuple[str, Any]:
     """Return ``(name, network view)`` of the network app ``m`` runs on: its stack net while segmented, else core.
 
     Hooks that build trusted networks (Stalwart) or whitelists (qBittorrent) and the bootstrap helper
-    (``Container.helper`` joins ``settings.network``) must use the network the app truly shares (WP-289).
+    (``Container.helper`` joins ``settings.network``) must use the network the app truly shares.
     """
     from stackhull.lifecycle import stack_net  # stack_net imports the lifecycle tree
 
@@ -945,7 +945,7 @@ def _db_linked(db: Any) -> Callable[[str, str], bool]:
                 "SELECT 1 FROM links WHERE consumer=? AND provider=? AND mode != 'off'",
                 (consumer, provider),
             ).fetchone()
-        except sqlite3.OperationalError:  # the links table arrives with WP-21
+        except sqlite3.OperationalError:  # the links table may not exist yet
             return False
         return row is not None
 
@@ -964,7 +964,7 @@ def build_context(jctx: Any, app_id: str, *, mode: str, stage: str | None = None
                   transport: Any = None, source: Path | None = None) -> HookContext:  # fmt: skip
     """Build the scoped context for one hook run of ``app_id`` (``provider`` for a link hook).
 
-    ``source`` (a switch's retained config dir, WP-219) becomes the read-only ``files`` root ``source``.
+    ``source`` (a switch's retained config dir) becomes the read-only ``files`` root ``source``.
     """
     rt = jctx.runtime
     m, s = manifest_for(rt, app_id), rt.settings
@@ -972,8 +972,8 @@ def build_context(jctx: Any, app_id: str, *, mode: str, stage: str | None = None
 
     rec = records.get_app(rt.db, app_id)
     options = MappingProxyType(dict(rec.options if rec else {}))
-    live = running(rt, m)  # the ports its main listens on now (ADR-077)
-    m = vpn.effective(m, options)  # as rendered: the shared VPN's fixed alternate ports (ADR-077)
+    live = running(rt, m)  # the ports its main listens on now
+    m = vpn.effective(m, options)  # as rendered: the shared VPN's fixed alternate ports
     cfg = render_config_dir(m, s.paths.config_root, dict(options))
     paths = PathsView(rt.paths.stacks / app_id / "files", Path(cfg) if cfg else None)
     from stackhull.lifecycle.edge import app_fqdn, route_domain  # edge imports the lifecycle
@@ -982,7 +982,7 @@ def build_context(jctx: Any, app_id: str, *, mode: str, stage: str | None = None
     view = AppView(app_id, m.name, options, rec.exposure if rec else m.exposure.default, m.http_port,
                    app_fqdn(rt, m), adopted=bool(dep and adopted_refs(dep.image_refs)),
                    generation=_generation(rt, app_id))
-    own_net, own_view = _own_network(rt, m)  # WP-289: the network the app truly shares (stack net, else core)
+    own_net, own_view = _own_network(rt, m)  # the network the app truly shares (stack net, else core)
     sview = SettingsView(s.edge.domain or "", s.paths.config_root, s.paths.data_root,
                          s.media.puid, s.media.pgid, s.media.umask, own_net,
                          tuple(s.media.categories), _trusted(own_view, s.network), tuple(s.media.libraries),
@@ -1014,11 +1014,11 @@ def build_context(jctx: Any, app_id: str, *, mode: str, stage: str | None = None
 
 
 def _view(ctx: HookContext, rt: Any, provider: str, transport: Any) -> ProviderView:
-    p = running(rt, rt.registry.get(provider))  # a provider on the shared VPN serves its moved port (ADR-077)
+    p = running(rt, rt.registry.get(provider))  # a provider on the shared VPN serves its moved port
     cap = str(ctx.link.capability) if ctx.link else None
     entry = next((e for e in parse_provides(p) if e.capability == cap), None)
-    side = entry.container if entry else None  # a provide served by a sidecar (WP-267): its own alias, port and address
-    port = (entry.port if side else p.http_port) or (entry.port if entry else None)  # no web port (Traefik, WP-257)
+    side = entry.container if entry else None  # a provide served by a sidecar: its own alias, port and address
+    port = (entry.port if side else p.http_port) or (entry.port if entry else None)  # no web port (Traefik)
     alias = alias_of(provider, side)
     return ProviderView(
         provider, p.name, alias, port, f"http://{alias}:{port}",
@@ -1049,7 +1049,7 @@ def _linked_providers(db: Any, consumer: str) -> list[str]:
 
 
 def _installed_views(rt: Any) -> tuple[InstalledView, ...]:
-    """Return every installed app with the address a browser opens for it (WP-272).
+    """Return every installed app with the address a browser opens for it.
 
     A ``domain`` app gets its HTTPS URL on the host the edge routes it on (``app_fqdn``: its certificate's base
     domain first, as the edge's rule is built); a ``lan`` app ``http://<host>:<port>`` with the operator's
@@ -1090,7 +1090,7 @@ V1_SKIPPED = "the app still runs its v1 image; this runs once it is upgraded off
 
 
 def _v1_skipped(rt: Any, app_id: str, phase: str) -> HookResult | None:
-    """Return the skip of a hook while main runs a v1-line image (WP-116), else ``None``.
+    """Return the skip of a hook while main runs a v1-line image, else ``None``.
 
     A link or unlink hook (the app as consumer) is always deferred: the reconciler reports it ``deferred`` and keeps
     the link ``pending`` until the upgrade off the image. A phase in ``v1.cutover.skip_hooks`` passes as ``skipped``.

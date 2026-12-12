@@ -1,4 +1,4 @@
-"""``cs auth``: the admin login's second factor (status, and the host-side disable of R50).
+"""``cs auth``: the admin login's second factor (status, and the host-side disable).
 
 Notes
 -----

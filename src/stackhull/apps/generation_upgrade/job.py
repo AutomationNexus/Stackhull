@@ -1,4 +1,4 @@
-"""The ``app.generation_upgrade`` job kind (WP-233a): ``upgrade``, ``rollback`` or ``finalize`` one app's hop.
+"""The ``app.generation_upgrade`` job kind: ``upgrade``, ``rollback`` or ``finalize`` one app's hop.
 
 Params ``{"app", "to_generation", "action"}``. The kind is single-flight (one generation upgrade per host) and
 manual only (safety invariant 1): a job whose recorded actor is not ``operator`` refuses before anything runs, so

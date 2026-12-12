@@ -1,7 +1,7 @@
-"""WP-144 (R66): live listeners in the shared VPN namespace, undeclared ones included, are a clash too.
+"""Live listeners in the shared VPN namespace, undeclared ones included, are a clash too.
 
 Campaign D leg (b): heimdall's php-fpm (127.0.0.1:9000) and portainer's or snappymail's 9000 met in one namespace.
-WP-89 declared the ones it found; this reads ``/proc`` (faked here) so an undeclared one is caught as well.
+The manifests declare the ones already found; this reads ``/proc`` (faked here) so an undeclared one is caught as well.
 """
 
 from __future__ import annotations
@@ -237,7 +237,7 @@ def test_doctor_reports_a_live_clash_on_the_shared_namespace(srt, proc):  # noqa
     got = preflight.check_vpn_listeners(ctx)
     assert (got.id, got.status) == ("vpn.listeners", "warn")
     assert got.data["clashes"] == ["port 9000/tcp is held by a and b at once"]
-    assert "alternate port (vpn_shared.ports) or turn one app's VPN off" in got.hint  # D22
+    assert "alternate port (vpn_shared.ports) or turn one app's VPN off" in got.hint
 
 
 def test_doctor_reports_an_undeclared_listener_on_a_members_declared_port(srt, proc):  # noqa: F811

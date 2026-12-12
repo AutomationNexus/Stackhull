@@ -1,4 +1,4 @@
-"""WP-40 part d: rollback after cutover, edge and removals (fake daemon, recording systemd)."""
+"""Rollback after cutover, edge and removals (fake daemon, recording systemd)."""
 
 from __future__ import annotations
 
@@ -192,7 +192,7 @@ def test_forget_releases_ports(x):
 
 
 def test_a_leftover_that_cannot_be_recreated_leaves_the_rollback_incomplete(x):
-    """WP-127: no silent ``rolled_back`` without v1's Redis; recreating it by hand lets the rerun finish."""
+    """No silent ``rolled_back`` without v1's Redis; recreating it by hand lets the rerun finish."""
     from _cutover_helpers import DIGEST, V1_PROJECT
     from _edge_helpers import REDIS
 

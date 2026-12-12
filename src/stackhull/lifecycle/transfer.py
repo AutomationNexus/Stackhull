@@ -1,4 +1,4 @@
-"""The switch transfer engine: copy a declared file map between config dirs, safely (WP-219, D29).
+"""The switch transfer engine: copy a declared file map between config dirs, safely.
 
 A recipe (``switch.from.<source>.files``) names files and dirs under the source app's retained config
 dir and where each goes under the target's config dir. Nothing here executes a shell or follows a link:

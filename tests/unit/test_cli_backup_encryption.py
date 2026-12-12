@@ -1,4 +1,4 @@
-"""WP-54a: ``cs backup encryption status|on|off``, ``cs backup recovery-key [--ack]`` and ``run --pin --label``.
+"""``cs backup encryption status|on|off``, ``cs backup recovery-key [--ack]`` and ``run --pin --label``.
 
 The recovery key is a credential: the CLI prints it only when asked, and the ack row (or the log)
 never carries it.
@@ -35,7 +35,7 @@ def test_status_reports_the_setting_and_the_key(env, capsys):
 
 def test_on_shows_a_new_key_once_and_off_keeps_it(env, capsys):
     root = env.rt.paths.root
-    assert env.run("backup", "encryption", "off") == 0  # a fresh install starts out on (ADR-067)
+    assert env.run("backup", "encryption", "off") == 0  # a fresh install starts out on
     assert "the key is kept" not in capsys.readouterr().out  # there was no key yet
     assert env.run("backup", "encryption", "on") == 0
     first = capsys.readouterr().out

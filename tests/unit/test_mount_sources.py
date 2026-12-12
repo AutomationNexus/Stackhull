@@ -1,4 +1,4 @@
-"""WP-30 part b: ``options.mount_sources`` -- the shared validator and the compose host-source override."""
+"""``options.mount_sources`` -- the shared validator and the compose host-source override."""
 
 from __future__ import annotations
 

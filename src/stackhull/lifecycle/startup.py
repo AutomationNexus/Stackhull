@@ -1,4 +1,4 @@
-"""Manager-owned startup: the scheduled reconcile for apps Docker no longer restores (WP-67, ADR-072).
+"""Manager-owned startup: the scheduled reconcile for apps Docker no longer restores.
 
 Notes
 -----
@@ -7,23 +7,23 @@ so neither dockerd's boot restore nor its own crash restart brings it back: dock
 ``unless-stopped`` containers before ``docker.service`` finishes and creates a missing bind source,
 which is the write that fills ``/``. The manager owns that startup instead. One sweep:
 
-1. runs WP-66's :func:`reconcile_mounts`, which verifies every installed app's declared mounts,
+1. runs :func:`reconcile_mounts`, which verifies every installed app's declared mounts,
    stops and records a hold for each container bound to a root that is gone, and starts back only
    the containers the manager itself held once that root returns;
 2. starts the apps whose recorded intent is ``running``, whose mounts verify now, and that the
    manager is not holding — providers first (``order.start_order``), each through the ordinary
    ``start_app`` gate and health gate, one app at a time, so one app's absent mount cannot keep an
-   app that does not bind it from starting (R60).
+   app that does not bind it from starting.
 
 Two pieces of durable state, each fail-closed:
 
-* the hold set, ``<state>/mount-holds.json`` (WP-66) — a missing or damaged file holds nothing and
+* the hold set, ``<state>/mount-holds.json`` — a missing or damaged file holds nothing and
   therefore starts nothing;
 * the intent, ``apps.desired_state`` (migration ``0670``) — anything other than exactly ``running``
   is read as ``stopped``, so a damaged row never causes a start.
 
 This module adds no second observation path and no second hold store: the mount table, the
-declarations and the hold bookkeeping are WP-64/65/66's.
+declarations and the hold bookkeeping stay with the existing mount modules.
 """
 
 from __future__ import annotations
@@ -51,12 +51,12 @@ from stackhull.render.compose import required_mount_keys
 log = logging.getLogger(__name__)
 
 KIND = "mounts.reconcile"
-INTERVAL_S = 180.0  # "every few minutes": the boot window R60 accepts, plus crash recovery between boots
+INTERVAL_S = 180.0  # "every few minutes": the allowed boot window, plus crash recovery between boots
 JITTER_S = 30.0
 
 
 def required_roots(rt: Any) -> frozenset[str]:
-    """Return the declarations whose policy is ``required_external`` (WP-65 roots, ADR-073 app binds)."""
+    """Return the declarations whose policy is ``required_external`` (the roots and the app binds)."""
     return required_mount_keys(rt.settings.paths)
 
 
@@ -70,7 +70,7 @@ def _not_running(rt: Any, app_id: str, skip: frozenset[str] = frozenset()) -> li
 
     ``None`` means ``compose start`` has nothing to act on (the stack was removed outside the
     manager), so the sweep reports it once per run instead of failing the same way forever. A
-    container in ``skip`` (an ``essential: false`` sidecar, D47) is never pending: a crash-looping
+    container in ``skip`` (an ``essential: false`` sidecar) is never pending: a crash-looping
     exporter would otherwise queue a start of its app on every sweep.
     """
     containers = rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"})
@@ -80,7 +80,7 @@ def _not_running(rt: Any, app_id: str, skip: frozenset[str] = frozenset()) -> li
 
 
 def _update_pending(rt: Any, app_id: str) -> bool:
-    """Return whether an interrupted update's journal row still owns the app (D21/ADR-010).
+    """Return whether an interrupted update's journal row still owns the app.
 
     The ``pending`` deployment row is the crash journal; ``updates.apply.recover_interrupted``
     settles it at daemon start. While it is there the update transaction owns the app's stack, and
@@ -92,7 +92,7 @@ def _update_pending(rt: Any, app_id: str) -> bool:
 
 
 def reconcile(ctx: JobContext) -> list[str]:
-    """One sweep; return every refusal, and never raise for one app (R59, R60).
+    """One sweep; return every refusal, and never raise for one app.
 
     One app's failure is a refused gate, a failed health gate or a daemon API error on its own
     containers: it becomes that app's ``<app>: <reason>`` refusal, logged as it happens, and the
@@ -100,7 +100,7 @@ def reconcile(ctx: JobContext) -> list[str]:
 
     With nothing declared ``required_external`` no service renders ``restart: "no"``, so Docker's
     own restore owns startup: the sweep then does nothing at all (the mount table is never read and
-    no container is started) and an install without declarations behaves exactly as before WP-67.
+    no container is started) and an install without declarations behaves exactly as it did before declarations existed.
     """
     rt = ctx.runtime
     required = required_roots(rt)
@@ -136,7 +136,7 @@ def reconcile(ctx: JobContext) -> list[str]:
             if not pending:
                 continue  # already up
             ctx.step(f"start {app_id}")
-            ctx.mark_acted()  # WP-312b: a start was attempted, success or not; traceable for the normal retention
+            ctx.mark_acted()  # a start was attempted, success or not; traceable for the normal retention
             try:
                 ctx.log(f"starting {app_id}: its declared mounts verify and its intent is running")
                 start_app(ctx, app_id)  # re-verifies the mounts in this same operation

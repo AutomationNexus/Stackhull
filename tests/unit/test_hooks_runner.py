@@ -1,4 +1,4 @@
-"""WP-20a: the runner (deadline, revocation, redaction) and ``run_phase``."""
+"""The runner (deadline, revocation, redaction) and ``run_phase``."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def test_run_phase_hands_the_context_secrets_and_docker_only(world):
     assert res.value == (True, [], True, True, None)
 
 
-# -- WP-20b: the install pipeline half
+# -- the install pipeline half
 
 from _lifecycle_helpers import serve  # noqa: E402
 

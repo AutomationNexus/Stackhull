@@ -1,4 +1,4 @@
-"""WP-172: the probes, the two vantages and the state transitions they may cause (ADR-082)."""
+"""The probes, the two vantages and the state transitions they may cause."""
 
 from __future__ import annotations
 
@@ -378,7 +378,7 @@ def test_no_address_or_domain_in_any_detail(bundled, sunk, monkeypatch):
         assert secret not in blob
 
 
-# -- REV-172 -------------------------------------------------------------------------------------------------
+# -- follow-ups -------------------------------------------------------------------------------------------------
 
 
 def _refused(rt, runs, **kw):

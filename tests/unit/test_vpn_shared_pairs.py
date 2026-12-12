@@ -1,6 +1,6 @@
-"""WP-86: firefox and paperless move on the shared VPN, so every VPN-capable app can share one tunnel (ADR-077).
+"""Firefox and paperless move on the shared VPN, so every VPN-capable app can share one tunnel.
 
-chrome keeps Selkies' defaults and firefox moves its ports by env (its X display is first-come, WP-92); portainer keeps 8000 and
+chrome keeps Selkies' defaults and firefox moves its ports by env (its X display is first-come); portainer keeps 8000 and
 paperless moves its web server by ``PAPERLESS_PORT``. Both moves apply in shared mode only.
 in every mode (operator decision 2026-11-04), so crossseed keeps 2468 and the two never clash.
 """
@@ -27,7 +27,7 @@ def test_every_vpn_capable_app_but_one_php_fpm_app_can_be_a_shared_member_at_onc
     ports = {m.id: vpn.main_ports(m, shared=True) for m in apps}
     assert {"chrome", "firefox", "paperless", "portainer"} <= set(ports)
     for m in apps:
-        # WP-89: heimdall and snappymail both run php-fpm on 9000, which neither can move: one of them is refused
+        # heimdall and snappymail both run php-fpm on 9000, which neither can move: one of them is refused
         others = {a: p for a, p in ports.items() if a not in (m.id, "snappymail" if m.id != "snappymail" else "heimdall")}
         assert vpn.clashes(m, others) == [], m.id  # the 422 on vpn.mode a join would get
         assert vpn.problems(m, SHARED, False) == [], m.id
@@ -58,7 +58,7 @@ def test_firefoxs_shared_render_carries_the_two_port_env_vars_and_its_other_rend
     assert {k: shared[k] for k in SELKIES} == SELKIES
     env = services(render("firefox", OFF, exposure="domain"))["firefox"]["environment"]
     assert not set(SELKIES) & set(env)
-    assert services(render("firefox", WG, exposure="domain"))["firefox"]["environment"] == shared  # D22: own is shared
+    assert services(render("firefox", WG, exposure="domain"))["firefox"]["environment"] == shared  # own is shared
     assert vpn.moves(manifest("firefox"), {"vpn": OFF}) == {} and vpn.moves(manifest("firefox"), {}) == {}
 
 
@@ -68,7 +68,7 @@ def test_firefoxs_shared_render_carries_the_two_port_env_vars_and_its_other_rend
 def test_paperless_moves_to_8010_and_drops_its_image_healthcheck_on_the_shared_vpn_only():
     m = manifest("paperless")
     assert vpn.moves(m, {"vpn": OFF}) == {} and vpn.moves(m, {}) == {}
-    assert vpn.moves(m, {"vpn": WG}) == {8000: 8010}  # an old own group is on the shared VPN too (D22)
+    assert vpn.moves(m, {"vpn": WG}) == {8000: 8010}  # an old own group is on the shared VPN too
     moved = vpn.effective(m, {"vpn": SHARED})
     main = moved.containers.main
     assert (moved.http_port, moved.health.probe().port, main.web_port, main.env["PAPERLESS_PORT"]) == (8010, 8010, 8010, "8010")
@@ -82,7 +82,7 @@ def test_paperless_moves_to_8010_and_drops_its_image_healthcheck_on_the_shared_v
 
 def test_paperless_and_portainer_share_the_tunnel_and_portainer_keeps_8000():
     pt, pl = manifest("portainer"), manifest("paperless")
-    assert tuple(pt.containers.main.listens) == (8000, 9443) and 8000 not in pt.vpn_shared.ports  # WP-89 moves 9000 only
+    assert tuple(pt.containers.main.listens) == (8000, 9443) and 8000 not in pt.vpn_shared.ports  # only 9000 moves
     assert vpn.clashes(pl, {"portainer": vpn.main_ports(pt, shared=True)}) == []
     assert vpn.clashes(pt, {"paperless": vpn.main_ports(pl, shared=True)}) == []
 

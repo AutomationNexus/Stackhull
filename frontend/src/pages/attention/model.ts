@@ -1,4 +1,4 @@
-/* The pure side of "Needs attention" (WP-333): the severity tables, the kind-to-icon lookup and the one gate a
+/* The pure side of "Needs attention": the severity tables, the kind-to-icon lookup and the one gate a
    server-supplied address passes before it becomes a link. The kind list is open-ended (later work packages add
    kinds), so every lookup has a fallback and nothing here throws on a value this build has not seen. */
 import { safeNext, type Schemas } from '../../api/client'

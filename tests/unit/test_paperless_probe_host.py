@@ -1,4 +1,4 @@
-"""WP-281: Paperless is behind Django's ALLOWED_HOSTS, so Stackhull probes it with the one Host it accepts."""
+"""Paperless is behind Django's ALLOWED_HOSTS, so StackHull probes it with the one Host it accepts."""
 
 from __future__ import annotations
 

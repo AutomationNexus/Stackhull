@@ -106,7 +106,7 @@ def no_probe_network(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_restore_settle(monkeypatch):
-    """A restored v1 container's settle window is 0 s in tests; ``test_migrate_restore_settle`` sets its own (WP-118)."""
+    """A restored v1 container's settle window is 0 s in tests; ``test_migrate_restore_settle`` sets its own."""
     from stackhull.migrate import cutover
 
     monkeypatch.setattr(cutover, "RESTORE_SETTLE", 0.0)
@@ -114,7 +114,7 @@ def no_restore_settle(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fake_config_wait(monkeypatch):
-    """The bounded wait for an app's first-boot config file runs on a fake clock: no test really sleeps (WP-38a)."""
+    """The bounded wait for an app's first-boot config file runs on a fake clock: no test really sleeps."""
     from stackhull.links import formats
 
     now = [0.0]
@@ -129,7 +129,7 @@ def fake_config_wait(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def fake_probe_retry(monkeypatch, fake_config_wait):
-    """The reconciler's bounded probe retry shares the fake clock: a down provider costs no real time (WP-38b)."""
+    """The reconciler's bounded probe retry shares the fake clock: a down provider costs no real time."""
     from stackhull.links import reconcile
 
     monkeypatch.setattr(reconcile, "_clock", lambda: fake_config_wait[0])
@@ -138,7 +138,7 @@ def fake_probe_retry(monkeypatch, fake_config_wait):
 
 @pytest.fixture(autouse=True)
 def fake_pull_sleep(monkeypatch):
-    """The install pull's retry backoff never really sleeps; the delays it asked for are recorded (WP-38b)."""
+    """The install pull's retry backoff never really sleeps; the delays it asked for are recorded."""
     from stackhull.lifecycle import redeploy
 
     delays: list[float] = []
@@ -148,7 +148,7 @@ def fake_pull_sleep(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_v1_on_this_host(monkeypatch):
-    """The v1 guard asks ``detect_v1`` on every run outside /opt; tests see a host without v1 (WP-39a)."""
+    """The v1 guard asks ``detect_v1`` on every run outside /opt; tests see a host without v1."""
     from stackhull.cli import commands
 
     monkeypatch.setattr(commands._common, "detect_v1", lambda *a, **k: None)
@@ -156,7 +156,7 @@ def no_v1_on_this_host(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_raw_capture(monkeypatch):
-    """The forward check's arrival probe never opens a packet socket or sends a raw packet in tests (WP-211).
+    """The forward check's arrival probe never opens a packet socket or sends a raw packet in tests.
 
     A test that wants the real functions keeps a reference taken at import time (``REAL = arrival.open_capture``).
     """
@@ -182,10 +182,10 @@ def isolate_logging(request, monkeypatch):
     names = ("", "uvicorn", "uvicorn.error", "uvicorn.access", "urllib3")
     saved = {n: (list(lg.handlers), lg.level, lg.propagate) for n in names for lg in [logging.getLogger(n)]}
     last_resort, raise_exc = logging.lastResort, logging.raiseExceptions
-    # one test's rate-limit window or "warned once" flag must not hide another test's line (WP-312b A3)
+    # one test's rate-limit window or "warned once" flag must not hide another test's line
     logsetup.reset_limits()
     monkeypatch.setattr(logsetup, "_warned_level", False)
-    # Note (WP-312 N4): a real ``configure_logging()`` (``test_logsetup.py`` only) runs ``dictConfig``, which
+    # Note: a real ``configure_logging()`` (``test_logsetup.py`` only) runs ``dictConfig``, which
     # closes every handler on the root logger, including pytest's ``--log-file`` handler.
     if request.module.__name__.rsplit(".", 1)[-1] != "test_logsetup":
         noop = lambda **_kw: None  # noqa: E731

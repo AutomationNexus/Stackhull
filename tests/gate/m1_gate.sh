@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-10 M1 gate: 14 checks on a real Linux + Docker host (the sandbox VM), run as root.
+# M1 gate: 14 checks on a real Linux + Docker host (the test VM), run as root.
 #
 # Run AFTER `install.sh` and
 #   cs setup --yes --config-root /srv/cs-gate/config --data-root /srv/cs-gate/data --v6-mode nat66

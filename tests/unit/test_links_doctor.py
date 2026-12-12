@@ -56,7 +56,7 @@ def test_a_conflict_fails(rt):
 
 
 def test_an_exists_unmanaged_row_warns(rt):
-    seed(rt, "exists-unmanaged", "an entry Stackhull did not make")
+    seed(rt, "exists-unmanaged", "an entry StackHull did not make")
     res = reconcile.check_links(ctx(rt))
     assert res.status == "warn" and "exists-unmanaged" in res.summary and "Take over" in res.hint
 
@@ -78,7 +78,7 @@ def test_the_intended_states_do_not_fail(rt, status, error):
 @pytest.mark.parametrize("status,error", [
     ("error", "provider returned 500"),
     ("pending", None),
-    ("exists-unmanaged", "an entry Stackhull did not make"),
+    ("exists-unmanaged", "an entry StackHull did not make"),
 ])  # fmt: skip
 def test_a_manual_link_is_not_checked(rt, status, error):
     seed(rt, status, error, mode="manual")  # the operator's own decision, not a fault

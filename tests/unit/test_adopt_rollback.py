@@ -1,4 +1,4 @@
-"""WP-3: ``cs adopt --rollback`` and ``--purge-old`` on a synthetic host."""
+"""``cs adopt --rollback`` and ``--purge-old`` on a synthetic host."""
 
 from __future__ import annotations
 

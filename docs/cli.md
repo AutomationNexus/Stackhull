@@ -100,7 +100,7 @@ Only `auto` links count: a `manual` or `off` link never changes the exit code.
 | `cs network grant <tool> <app> [--for DUR]`, `cs network grants`, `cs network revoke` | The same grants under the `network` verb |
 | `cs app close-ports <app> [--no-wait]` | Close the host ports an app still publishes from an earlier layout |
 | `cs app legacy-ports [--json]` | List the apps that still publish host ports from an earlier layout |
-| `cs forwards list [--json]`, `cs forwards confirm [ID ...] [--all] [--undo]` | List the port forwards Stackhull checks, or confirm (or undo the confirmation of) one |
+| `cs forwards list [--json]`, `cs forwards confirm [ID ...] [--all] [--undo]` | List the port forwards StackHull checks, or confirm (or undo the confirmation of) one |
 | `cs network show [--json]` | The static addresses and host binds of every app |
 | `cs network ports [--check PORT/PROTO] [--family v4\|v6\|both] [--host-ip IP] [--json]` | Every host bind; `--check` tests one port and suggests a free one |
 | `cs network set-ip <app> [--container C] [--v4 auto\|ADDR\|none] [--v6 auto\|ADDR\|none]` | Set or clear a container's static address on the bridge |
@@ -111,7 +111,7 @@ Only `auto` links count: a `manual` or `off` link never changes the exit code.
 | `cs network extra add <name> --driver macvlan\|ipvlan\|bridge [--parent IF] [--ipvlan-mode l2\|l3] [--v4-subnet ...] [--v6-subnet ...]` | Create an extra network |
 | `cs network extra rm <name> [--detach]` | Remove an extra network (`--detach` detaches its apps first) |
 | `cs app takeover-undo <app> [--yes]` | Undo an install's external route takeover (7 days): remove the app, keep its data, restore the route |
-| `cs routes list [--json]` | The external routes (edge routes to backends that are not Stackhull apps) |
+| `cs routes list [--json]` | The external routes (edge routes to backends that are not StackHull apps) |
 | `cs routes add <host> <backend-url> [--no-tls-verify] [--auth sso\|none]` | Publish a backend on `<host>.<domain>` (SSO by default) |
 | `cs routes set <host> [--enable\|--disable] [--auth sso\|none] [--backend URL] [--tls-verify\|--no-tls-verify]` | Change an external route |
 | `cs routes remove <host>` | Remove an external route |
@@ -241,7 +241,7 @@ migration guide, [migration-from-v1.md](migration-from-v1.md).
 | `cs adopt --purge-old [--confirm PHRASE]` | Remove the predecessor unit and `/opt` tree after a verified adoption (phrase `purge the old install`) |
 
 `--yes` is refused by `cs adopt --apply/--rollback/--purge-old`: the phrase is always typed.
-Install Stackhull with `install.sh --no-start` first. The full procedure is in the adoption
+Install StackHull with `install.sh --no-start` first. The full procedure is in the adoption
 guide, [adopting-from-cognitivesystems.md](adopting-from-cognitivesystems.md).
 
 Two hidden verbs, `_install-unit` and `_selfupdate-finish`, are used by `install.sh` and the

@@ -1,4 +1,4 @@
-"""WP-40 part d: finalize (recording systemd, argv runner, temp unit and link dirs)."""
+"""Finalize (recording systemd, argv runner, temp unit and link dirs)."""
 
 from __future__ import annotations
 

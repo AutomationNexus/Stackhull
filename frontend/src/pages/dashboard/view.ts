@@ -1,4 +1,4 @@
-/* The remembered apps view (WP-56, "By stack" added in WP-255): `localStorage` is a convenience, never a requirement. Every access
+/* The remembered apps view (including "By stack"): `localStorage` is a convenience, never a requirement. Every access
    is inside try/catch, and a browser that refuses storage still gets a working grid/table toggle. */
 export type AppView = 'grid' | 'table' | 'stack'
 

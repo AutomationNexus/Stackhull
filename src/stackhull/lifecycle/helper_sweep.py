@@ -1,4 +1,4 @@
-"""Startup sweep: a one-shot helper container (D33) left by a crashed run is removed, and its app is started again.
+"""Startup sweep: a one-shot helper container left by a crashed run is removed, and its app is started again.
 
 A helper is only ever started with its app's main container stopped (the store is single-writer), so finding one
 at startup means the run that owned it died before it could clean up. The recovery admin in its environment is

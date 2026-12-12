@@ -1,4 +1,4 @@
-"""WP-323a: ``options.effective`` is a pure value merge, and no credential ever reaches ``apps.options``.
+"""``options.effective`` is a pure value merge, and no credential ever reaches ``apps.options``.
 
 The install risk gate merges the stored options with the request's to see where a body publishes a port. That merge
 must have no side effect: it takes no runtime, writes no secret and mutates neither input. The pcd token and a secret

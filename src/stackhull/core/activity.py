@@ -69,7 +69,7 @@ def list_recent(
     """Return the newest rows first, filtered; ``action`` is exact or ``prefix.*``.
 
     ``since`` is inclusive and ``until`` exclusive (stored timestamps); ``before`` is a row id; ``exclude_actor``
-    hides every row of the listed actors (WP-313: by default only the ``scheduler`` actor is hidden).
+    hides every row of the listed actors (by default only the ``scheduler`` actor is hidden).
     """
     where, args = [], []
     for col, val in (("actor", actor), ("target", target)):

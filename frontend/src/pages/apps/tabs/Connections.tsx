@@ -19,7 +19,7 @@ interface Props {
   onJob: (jobId: number) => void
 }
 
-/** The app's links as compact rows: status, mode, Test, Sync and Take over (LINKS sections 3-4); Re-sync in the toolbar. */
+/** The app's links as compact rows: status, mode, Test, Sync and Take over; Re-sync in the toolbar. */
 export function Connections({ app, busy, onJob }: Props) {
   const links = useApi<Link[]>(`/api/apps/${app.id}/links`)
   const { error, run } = useAction()
@@ -54,7 +54,7 @@ export function Connections({ app, busy, onJob }: Props) {
       {links.data?.length === 0 && <p>This app has no connections.</p>}
       {!!links.data?.length && (
         <>
-          {/* Column heads for the eye; each row stays a named list item (the selector contract, ADR-065). */}
+          {/* Column heads for the eye; each row stays a named list item (the selector contract). */}
           <div className="app-links-head" aria-hidden="true">
             <span>Link</span><span>Status</span><span>Last sync</span><span>Mode and actions</span>
           </div>
@@ -66,7 +66,7 @@ export function Connections({ app, busy, onJob }: Props) {
                   <span><strong>{l.consumer} → {l.provider}</strong> <span className="muted">{l.capability}</span></span>
                   <span>
                     <Badge tone={st.tone} dot>{st.label}</Badge>
-                    {l.status === 'exists-unmanaged' && <span className="muted"> Not managed by Stackhull</span>}
+                    {l.status === 'exists-unmanaged' && <span className="muted"> Not managed by StackHull</span>}
                     {st.deferred && <span className="muted">{` ${DEFERRED_NOTE}`}</span>}
                   </span>
                   <span className="num">

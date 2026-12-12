@@ -8,11 +8,11 @@ import { NoteText } from './NoteText'
 type Notes = Schemas['AppNotesOut']
 
 /**
- * An app's own release notes for the offered move (WP-250), read from its GitHub releases on request, so the
+ * An app's own release notes for the offered move, read from its GitHub releases on request, so the
  * update can be judged inside the panel instead of on another site. Nothing leaves the host until the button
  * is pressed; the server caches the answer for six hours, so pressing it again is cheap. The move's warning is
  * shown by the summary above, not repeated here. Notes kept over a failed re-read say when they were read and
- * why the newer read failed (WP-252).
+ * why the newer read failed.
  */
 export function AppNotes({ app, container }: { app: string; container: string }) {
   const [notes, setNotes] = useState<Notes | null>(null)

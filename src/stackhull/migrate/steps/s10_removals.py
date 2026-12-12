@@ -1,15 +1,15 @@
-"""Step 10, removals and the kept-data list (MIGRATION section 5 step 10, WP-40 part c).
+"""Step 10, removals and the kept-data list.
 
 The out-of-set containers (Rarrnomore and the like) and the leftovers (Redis) are stopped and removed
 by name through the guarded controller methods, then v1's Traefik and cert dumper last. Volumes, images
-and directories are never removed (R14); the bind-mount directories of each removed container, the
+and directories are never removed; the bind-mount directories of each removed container, the
 config dirs that belong to no container and the data left behind are written to the ledger and the log
 as the operator's kept-data list. ``undo`` recreates a removed non-edge container from the snapshot
 compose file (``v1_scoped_up_no_deps``) and stops it again when it was stopped; the edge containers
 belong to step 6's undo. Where a container came from (compose working dir, config files, service) is
-read from the ledger's ``removed`` fact, then the plan row, then the snapshot inspect labels (WP-127),
+read from the ledger's ``removed`` fact, then the plan row, then the snapshot inspect labels,
 and a container that cannot be recreated fails the undo with its reason, so the rollback is incomplete
-rather than ``rolled_back`` without it (WP-40: ``rolled_back`` only when every undo worked).
+rather than ``rolled_back`` without it (``rolled_back`` only when every undo worked).
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def do(env: Env) -> None:
             continue
         removed[name] = {
             "was_running": bool((info.get("State") or {}).get("Running")), "kind": c["kind"],
-            "compose": compose_ref((info.get("Config") or {}).get("Labels") or {}),  # the undo's source (WP-127)
+            "compose": compose_ref((info.get("Config") or {}).get("Labels") or {}),  # the undo's source
         }  # fmt: skip
         led.note("removed", removed)  # before the removal: an interruption's undo still knows the container
         docker.v1_stop(name)
@@ -96,7 +96,7 @@ def _compose_file(env: Env, ref: dict[str, Any]) -> Path:
     idx = cutover._index(snap)
     service, wdir = ref["compose_service"], ref.get("compose_working_dir")
     srcs = [compose_source(wdir, f) for f in ref.get("compose_files") or []]
-    wanted = [(original_compose(p, wdir, service) or p).as_posix() for p in srcs]  # a snapshot-copy label (WP-130)
+    wanted = [(original_compose(p, wdir, service) or p).as_posix() for p in srcs]  # a snapshot-copy label
     by_src = {v: k for k, v in (idx.get("compose_sources") or {}).items()}
     names = [by_src[w] for w in wanted if w in by_src] if by_src and wanted else list(idx.get("compose") or [])
     found = next((snap / "compose" / n for n in names if service in _services(snap / "compose" / n)), None)
@@ -107,11 +107,11 @@ def _compose_file(env: Env, ref: dict[str, Any]) -> Path:
 
 
 def _recreate(env: Env, name: str, fact: dict[str, Any]) -> None:
-    """Recreate one removed container as MIGRATION section 6 says; raise with the reason when it cannot."""
+    """Recreate one removed container as the migration rules say; raise with the reason when it cannot."""
     ref = _ref(env, name, fact)
     if not ref:
         raise StepError("no_restore_path", "no compose labels in the ledger, the plan or the snapshot")
-    compose_file = cutover.v1_compose_file(env, _compose_file(env, ref), ref["compose_service"])  # v1's own (WP-130)
+    compose_file = cutover.v1_compose_file(env, _compose_file(env, ref), ref["compose_service"])  # v1's own
     pdir = ref.get("compose_working_dir") or cutover._project_dir(env, {})
     res = env.rt.docker.v1_scoped_up_no_deps(
         ref["compose_service"], compose_file=compose_file, project_dir=Path(pdir), on_line=env.ctx.log,

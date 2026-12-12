@@ -1,4 +1,4 @@
-"""WP-30a: stalwart's ``configure`` / ``adopt`` hooks and the pure ``trusted_networks``."""
+"""Stalwart's ``configure`` / ``adopt`` hooks and the pure ``trusted_networks``."""
 
 from __future__ import annotations
 
@@ -189,7 +189,7 @@ def test_configure_edits_the_v015_first_boot_file_with_table_headers(pilot):
 def test_adopt_is_read_only_and_returns_four_notes(pilot):
     env = pilot("stalwart")
     env.rt.settings = env.rt.settings.model_copy(update={"edge": env.rt.settings.edge.model_copy(
-        update={"domain": None})})  # WP-200: without a domain there is no MTA-STS note  # fmt: skip
+        update={"domain": None})})  # without a domain there is no MTA-STS note  # fmt: skip
     put(env, 'authentication.fallback-admin.user = "admin"\n')
     before = text(env)
     res = phase(env, "adopt", V1App("Stalwart", "/old", {}, "sha256:0"), mode="adopt")
@@ -199,7 +199,7 @@ def test_adopt_is_read_only_and_returns_four_notes(pilot):
     assert "PROXY" in notes[0] and "IPv6 /80" in notes[1] and "143 and 587" in notes[2] and "Credentials" in notes[3]
 
 
-# WP-200: the MTA-STS policy keys and the read-only DKIM read
+# the MTA-STS policy keys and the read-only DKIM read
 
 ZONE = "example.com"
 MANAGED_ADMIN = 'authentication.fallback-admin.user = "admin"\nauthentication.fallback-admin.secret = "%{env:CS_FALLBACK_ADMIN_HASH}%"\n'
@@ -211,7 +211,7 @@ def with_zone(env, zone=ZONE, dns_mode="review"):
     env.rt.settings = env.rt.settings.model_copy(update={"edge": edge, "dns": dns})
 
 
-def test_dns_off_leaves_the_mta_sts_keys_untouched(pilot):  # WP-205 R-B1: nothing changes until the opt-in
+def test_dns_off_leaves_the_mta_sts_keys_untouched(pilot):  # nothing changes until the opt-in
     env = pilot("stalwart")
     with_zone(env, dns_mode="off")
     v1 = 'session.mta-sts.mx = ["mx.example.net"]\nsession.mta-sts.mode = "enforce"\n'
@@ -360,7 +360,7 @@ def test_dkim_records_is_a_read_only_check_phase():
     assert PHASES["dkim_records"] == (("zone",), 30)
 
 
-# WP-215c: generation 1 (Stalwart 1.x) over JMAP, against the WP-215a fake
+# generation 1 (Stalwart 1.x) over JMAP, against the fake
 
 from fakes.stalwart_jmap import FakeStalwartJmap  # noqa: E402
 
@@ -500,7 +500,7 @@ def test_g1_dkim_records_returns_the_zone_file(pilot, monkeypatch):
     assert phase(env, "dkim_records", ZONE, mode="check").value == {"reason": "request failed"}
 
 
-# WP-215d: a fresh generation-1 install bootstraps through a one-shot recovery container (D33)
+# a fresh generation-1 install bootstraps through a one-shot recovery container
 
 from fakes.stalwart_bootstrap import FreshStalwart  # noqa: E402
 
@@ -515,7 +515,7 @@ MOUNTS = {"Mounts": [
 
 
 def fresh(env, monkeypatch):
-    """A just-installed generation-1 host: main is up on the Stackhull network, the store has no account yet."""
+    """A just-installed generation-1 host: main is up on the StackHull network, the store has no account yet."""
     with_zone(env)
     set_generation(env.rt.db, "stalwart", 1)
     docker, net = env.rt.docker, env.rt.settings.network.name
@@ -553,7 +553,7 @@ def test_a_fresh_g1_install_bootstraps_once_and_leaves_no_helper(pilot, monkeypa
 
     monkeypatch.setattr(StalwartJmap, "set_hostname", spy)
     fake = fresh(env, monkeypatch)
-    # WP-348f: a fresh 1.2.3 store seeds an unresolved placeholder defaultDomainId (proven on gate VM 202)
+    # a fresh 1.2.3 store seeds an unresolved placeholder defaultDomainId (seen on a real host)
     fake.single["SystemSettings"]["defaultDomainId"] = "p333333333333"
     res = phase(env, "configure", mode="install")
     assert res.ok, res.message
@@ -573,7 +573,7 @@ def test_a_fresh_g1_install_bootstraps_once_and_leaves_no_helper(pilot, monkeypa
     for name, (port, *_rest) in LISTENERS.items():
         assert listener(fake, name)["bind"] == {f"[::]:{port}": True}
     assert fake.single["Http"]["clientIpSource"] == "xForwardedFor"
-    # WP-348e/348f: a fresh 1.2 store has an absent or unresolved placeholder defaultDomainId, and its
+    # a fresh 1.2 store has an absent or unresolved placeholder defaultDomainId, and its
     # SystemSettings patch validates that required field
     did = fake.named("Domain", ZONE)["id"]
     assert seen and all(host == f"mail.{ZONE}" and dom == did and apply for host, dom, apply in seen)
@@ -581,7 +581,7 @@ def test_a_fresh_g1_install_bootstraps_once_and_leaves_no_helper(pilot, monkeypa
 
 
 def test_the_bootstrap_leaks_neither_the_variable_nor_the_password(pilot, monkeypatch, caplog):
-    """D33: the recovery password and ``STALWART_RECOVERY_ADMIN=`` reach no log, activity row, db row or call record."""
+    """The recovery password and ``STALWART_RECOVERY_ADMIN=`` reach no log, activity row, db row or call record."""
     import json
     import secrets
 
@@ -683,7 +683,7 @@ def test_the_hook_view_and_the_manifest_agree_on_a_pending_fresh_pick(state_dir)
     db.close()
 
 
-# WP-215d review: the restore does not depend on the hook's context, and a dead run leaves nothing behind
+# the restore does not depend on the hook's context, and a dead run leaves nothing behind
 
 from stackhull.lifecycle.hooks import HookRevoked  # noqa: E402
 
@@ -771,7 +771,7 @@ def restarts(env):
 
 
 def test_g1_configure_restarts_stalwart_only_when_a_listener_or_the_certificate_changed(pilot, monkeypatch):
-    """1.1.1 binds listeners at start: a JMAP listener/certificate change waits for a restart (WP-215g clone run)."""
+    """1.1.1 binds listeners at start: a JMAP listener/certificate change waits for a restart (seen on a clone run)."""
     env = pilot("stalwart")
     fake = g1(env, monkeypatch)
     res = phase(env, "configure", mode="reconcile")

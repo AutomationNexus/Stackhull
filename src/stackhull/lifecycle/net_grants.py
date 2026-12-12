@@ -1,4 +1,4 @@
-"""Timed network grants (WP-297, Phase NetSeg): let an installed tool reach one stack network for a bounded time.
+"""Timed network grants (Phase NetSeg): let an installed tool reach one stack network for a bounded time.
 
 After segmentation a browser or admin tool reaches other apps only through Traefik; some tasks need raw access to a
 whole stack for a while (claiming Plex at ``plex:32400`` from a headless browser, poking an app's internal API). An
@@ -30,7 +30,7 @@ _DURATION = re.compile(r"^\s*(\d+)\s*([mhMH])\s*$")
 
 
 class GrantRefused(Exception):
-    """A grant, extension or revoke the operator asked for that Stackhull refuses (the message says why)."""
+    """A grant, extension or revoke the operator asked for that StackHull refuses (the message says why)."""
 
 
 def parse_minutes(text: str) -> int:
@@ -194,7 +194,7 @@ def _vpn_carriers(rt: Any, network: str) -> list[str]:
 
 
 def _locked_reapply(rt: Any, app_id: str, ctx: Any = None) -> bool:
-    """Reapply ``app_id``'s live joins under its lock (WP-321); return whether it ran.
+    """Reapply ``app_id``'s live joins under its lock; return whether it ran.
 
     In the ``net.grant_expire`` job (``ctx``) the scope is ``network`` + ``app:<id>``. On an API thread it is
     ``app:<id>`` with a bounded wait; when that stays busy the grant row is already committed, and one
@@ -288,7 +288,7 @@ def expire(rt: Any, ctx: Any = None) -> list[dict[str, Any]]:
 
 
 def _job(ctx: Any, params: dict[str, Any]) -> None:
-    """``net.grant_expire``: every expired grant loses its join (startup queues one too, WP-297)."""
+    """``net.grant_expire``: every expired grant loses its join (startup queues one too)."""
     gone = expire(ctx.runtime, ctx)
     ctx.log(f"expired grants: {len(gone)}" if gone else "expired grants: none")
     if gone:
@@ -315,7 +315,7 @@ def due(rt: Any) -> bool:
 
 
 def _submit_if_due(rt: Any) -> int | None:
-    """Submit the job unless it is provably a no-op (WP-313): no job while nothing is due. A failing check submits, never skips."""
+    """Submit the job unless it is provably a no-op: no job while nothing is due. A failing check submits, never skips."""
     try:
         if not due(rt):
             return None

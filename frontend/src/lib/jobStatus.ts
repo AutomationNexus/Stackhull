@@ -1,4 +1,4 @@
-/* What the job views share (WP-330b): the badge tone of each status, which statuses are still moving, and the
+/* What the job views share: the badge tone of each status, which statuses are still moving, and the
    filters the Jobs list keeps in its address. Plain data, so the list, the detail page and JobView agree. */
 import type { Tone } from '../components/ui/Badge'
 

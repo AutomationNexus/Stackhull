@@ -23,7 +23,7 @@ exposure: { default: domain, allowed: [internal, lan, domain] }
 auth: { default: app, allowed: [app] }
 own_login: true
 # a first install has no account until the operator's media-server sign-in (Plex, Jellyfin or Emby) finishes the wizard:
-# start behind StackHull's sign-in and switch to Seerr's own login once ``initialized`` is true (D1, new installs only)
+# start behind StackHull's sign-in and switch to Seerr's own login once ``initialized`` is true (new installs only)
 install_auth: sso
 setup_check: hook
 first_visitor_admin: true  # with no user yet, the first media-server sign-in becomes Seerr's admin, and StackHull preseeds none
@@ -31,7 +31,7 @@ first_visitor_admin: true  # with no user yet, the first media-server sign-in be
 # /api/v1/settings/public is local only (and is the path upstream's own health check uses)
 health: { http: { container: main, port: 5055, path: /api/v1/settings/public, expect: [200] }, timeout: 120 }
 consumes:
-  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only (WP-269)
+  - { capability: media-server, need: optional, cardinality: one, prefer: [plex] }  # Plex only
   - { capability: arr:tv, need: optional, cardinality: one }
   - { capability: arr:movies, need: optional, cardinality: one }
 secrets:

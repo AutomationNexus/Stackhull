@@ -178,7 +178,7 @@ test('any other cancel failure is an error banner with the API text', async () =
   expect(screen.queryByText(/no longer be cancelled/)).not.toBeInTheDocument()
 })
 
-// Audit: a 16-digit id can pass the digit check and still not be a safe integer, so it would be asked for as a
+// a 16-digit id can pass the digit check and still not be a safe integer, so it would be asked for as a
 // different number.
 test.each(['9007199254740993', '123456789012345678901'])('the id %s is not a safe integer and asks nothing', (id) => {
   const f = stubFetch({})

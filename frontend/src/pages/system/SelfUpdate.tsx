@@ -39,7 +39,7 @@ function Confirm({ from, to, onYes, onNo }: { from: string; to: string; onYes: (
   const ref = useModal()
   return (
     <dialog ref={ref} aria-modal="true" aria-labelledby="su-title" onCancel={onNo}>
-      <h2 id="su-title">Update Stackhull?</h2>
+      <h2 id="su-title">Update StackHull?</h2>
       <p>{`${from} to ${to}. The service restarts and the panel is unavailable for a short while. If the new version does not start, the old one and its database are restored.`}</p>
       <p>{RESTART_NOTE}</p>
       <div className="actions">
@@ -69,7 +69,7 @@ function RollbackDialog({ r, onSubmit, onCancel }: { r: Rollback; onSubmit: () =
   if (r.db_restore) {
     // PhraseDialog shows an ApiError's message inline and stays open, so a refusal is re-thrown as one.
     return (
-      <PhraseDialog title="Roll back Stackhull?" phrase={ROLLBACK_PHRASE} confirmLabel="Roll back" requireExact onCancel={onCancel}
+      <PhraseDialog title="Roll back StackHull?" phrase={ROLLBACK_PHRASE} confirmLabel="Roll back" requireExact onCancel={onCancel}
         onSubmit={async () => {
           try { await onSubmit() } catch (e) { throw new ApiError(0, 'rollback_failed', problem(e)) }
         }}>
@@ -79,7 +79,7 @@ function RollbackDialog({ r, onSubmit, onCancel }: { r: Rollback; onSubmit: () =
   }
   return (
     <dialog ref={ref} aria-modal="true" aria-labelledby="su-rb-title" onCancel={onCancel}>
-      <h2 id="su-rb-title">Roll back Stackhull?</h2>
+      <h2 id="su-rb-title">Roll back StackHull?</h2>
       {body}
       {err && <p role="alert">{err}</p>}
       <div className="actions">
@@ -94,7 +94,7 @@ function RollbackDialog({ r, onSubmit, onCancel }: { r: Rollback; onSubmit: () =
   )
 }
 
-/** The running and latest version, an Update button, the job while it runs, and the last result (ARCH section 20). */
+/** The running and latest version, an Update button, the job while it runs, and the last result. */
 export function SelfUpdate() {
   const { error, run } = useAction()
   const [info, setInfo] = useState<Info | null>(null)
@@ -170,7 +170,7 @@ export function SelfUpdate() {
         : info.latest ? <span>Up to date.</span> : <Badge tone="warn" dot>Unknown</Badge>
   return (
     <div className="self-update">
-      <PageHeader title="Self-update" summary="The Stackhull program itself, from PyPI."
+      <PageHeader title="Self-update" summary="The StackHull program itself, from PyPI."
         actions={canUpdate ? <Button variant="primary" onClick={() => setAsk(true)}>{`Update to ${target}`}</Button> : undefined} />
       {error && <p role="alert">{error}</p>}
       {loadError && !info && <p role="alert">{loadError}</p>}

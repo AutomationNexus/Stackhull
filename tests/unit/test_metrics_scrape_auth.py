@@ -1,4 +1,4 @@
-"""WP-339b: the scrape-only bearer is valid for exactly ``GET /api/metrics``, on both listeners."""
+"""The scrape-only bearer is valid for exactly ``GET /api/metrics``, on both listeners."""
 
 from __future__ import annotations
 

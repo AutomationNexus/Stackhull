@@ -1,4 +1,4 @@
-"""WP-09 part a: parser, exit codes, runtime wiring, output hygiene, Ctrl-C."""
+"""Parser, exit codes, runtime wiring, output hygiene, Ctrl-C."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Portainer hooks: only the stored admin password's check against the running app (WP-192)."""
+"""Portainer hooks: only the stored admin password's check against the running app."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import stackhull.links.verify as cv
 def verify_credentials(ctx):
     """One ``POST /api/auth`` as ``admin``: 200 is a success, 401/422 a refusal (``Invalid credentials``).
 
-    ``admin`` is the user ``--admin-password-file`` creates on a Stackhull install: an app adopted from v1 kept its own
-    admin, whose name Stackhull does not know, so it is not checked (no request).
+    ``admin`` is the user ``--admin-password-file`` creates on a StackHull install: an app adopted from v1 kept its own
+    admin, whose name StackHull does not know, so it is not checked (no request).
     """
 
     def run():

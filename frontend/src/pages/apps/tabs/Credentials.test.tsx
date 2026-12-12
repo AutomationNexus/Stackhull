@@ -224,8 +224,8 @@ test('a password the app does not use says so; reveal still works and is labelle
     'POST /api/apps/sonarr/credentials/admin_password/reveal': res({ name: 'admin_password', value: 'test-value-1', in_use: false }) })
   show()
   const note = await screen.findByRole('note')
-  expect(note).toHaveTextContent("The app still uses its own password; Stackhull's stored value is not applied. "
-    + "Enter the app's real password with Use as current value, or Rotate to let Stackhull set a new one.")
+  expect(note).toHaveTextContent("The app still uses its own password; StackHull's stored value is not applied. "
+    + "Enter the app's real password with Use as current value, or Rotate to let StackHull set a new one.")
   expect(screen.getByText('Stored value, not in use by the app')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Reveal' }))
   const shown = await screen.findByLabelText('Revealed admin_password')

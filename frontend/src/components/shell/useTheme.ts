@@ -1,4 +1,4 @@
-/* The theme (WP-52): dark by default, `data-theme` on the root element, persisted when storage allows.
+/* The theme: dark by default, `data-theme` on the root element, persisted when storage allows.
    Both the shell and the login page apply it, so signing out does not flash the wrong theme. */
 import { useCallback, useEffect, useState } from 'react'
 import { readTheme, writeTheme, type Theme } from './storage'

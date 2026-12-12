@@ -1,4 +1,4 @@
-"""WP-30c: the sftpgo path-continuity probe (OQ-4) and its dry-run section 3 blocker."""
+"""The sftpgo path-continuity probe (OQ-4) and its dry-run section 3 blocker."""
 
 from __future__ import annotations
 

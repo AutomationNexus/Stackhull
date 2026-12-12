@@ -1,4 +1,4 @@
-"""WP-36 part a: the container stats sampler and the ``system``/``apps`` stats routes."""
+"""The container stats sampler and the ``system``/``apps`` stats routes."""
 
 from __future__ import annotations
 

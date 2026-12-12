@@ -1,6 +1,6 @@
-"""Durable state of an app switch (D28): the ``switches`` and ``switch_aliases`` tables (migration 2040).
+"""Durable state of an app switch: the ``switches`` and ``switch_aliases`` tables (migration 2040).
 
-Typed row access only; the jobs that drive a switch and its rollback are WP-220a and WP-221. A parked
+Typed row access only; the jobs that drive a switch and its rollback live elsewhere. A parked
 app's data is never deleted from here: ``set_state`` changes a label, it removes nothing.
 """
 
@@ -15,8 +15,8 @@ from typing import Any
 from stackhull.core.db import now_iso
 
 STATES = ("running", "parked", "rolling_back", "rolled_back", "finalized", "failed", "interrupted")
-# the states that still hold their group; ``interrupted`` (a dead job, or a switch whose restore failed, WP-220a)
-# holds it until an operator rolls it back (WP-221): ``from`` may be neither installed nor parked
+# the states that still hold their group; ``interrupted`` (a dead job, or a switch whose restore failed)
+# holds it until an operator rolls it back: ``from`` may be neither installed nor parked
 ACTIVE = ("running", "parked", "rolling_back", "interrupted")
 NON_TERMINAL = ("running", "rolling_back")  # a live job must own these
 _COLUMNS = frozenset({"to_snapshot_id", "snapshot_id", "retained_path", "window_end", "job_id", "phase"})
@@ -170,7 +170,7 @@ def parked_members(db: Any, group: str) -> tuple[str, ...]:
 def sweep_interrupted(rt: Any) -> list[int]:
     """Startup: a ``running`` or ``rolling_back`` switch whose job is not live becomes ``interrupted``.
 
-    Returns the swept ids. Nothing is resumed and no data is touched; WP-221 raises the doctor check.
+    Returns the swept ids. Nothing is resumed and no data is touched; the doctor raises the check.
     """
     rows = rt.db.connection().execute(
         "SELECT s.id FROM switches s LEFT JOIN jobs j ON j.id = s.job_id"

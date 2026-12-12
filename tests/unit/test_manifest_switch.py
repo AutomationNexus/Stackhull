@@ -1,4 +1,4 @@
-"""The ``switch:`` manifest contract and the groups table (WP-216, D27, D29)."""
+"""The ``switch:`` manifest contract and the groups table."""
 
 from __future__ import annotations
 

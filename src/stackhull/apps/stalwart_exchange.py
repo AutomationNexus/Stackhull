@@ -1,4 +1,4 @@
-"""The Stalwart Exchange (ActiveSync) toggle (WP-348b): the ``stalwart.exchange`` job and its helpers.
+"""The Stalwart Exchange (ActiveSync) toggle: the ``stalwart.exchange`` job and its helpers.
 
 The job runs the Stalwart hook phase ``exchange`` under ``app:stalwart``; the role-permission step, the flag, the restart
 and the idempotence live in that hook (``apps/stalwart/hooks.py``). Nothing here keeps its own state: the flag is in

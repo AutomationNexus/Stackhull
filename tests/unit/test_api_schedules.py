@@ -1,4 +1,4 @@
-"""WP-46: ``GET /api/system/schedules`` and ``POST /api/system/schedules/{name}/run`` (ADR-062)."""
+"""``GET /api/system/schedules`` and ``POST /api/system/schedules/{name}/run``."""
 
 from __future__ import annotations
 

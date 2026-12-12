@@ -26,8 +26,8 @@ provides:
   - { capability: cf-solver, port: 8191 }
 auto_update: { default: true }
 v1: { container_names: [FlareSolverr] }
-# on the shared VPN trawl keeps 8191 (ADR-077)
+# on the shared VPN trawl keeps 8191
 vpn_shared: { ports: { 8191: 8195 }, env: { PORT: "8195" } }
 
-# switchable group (D27): the solvers coexist, so the group is not exclusive
+# switchable group: the solvers coexist, so the group is not exclusive
 switch: { group: cf-solver, exclusive: false, from: { byparr: {} } }

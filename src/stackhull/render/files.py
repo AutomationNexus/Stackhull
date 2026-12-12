@@ -1,4 +1,4 @@
-"""The sandboxed Jinja environment, template loader and non-secret context (WP-05)."""
+"""The sandboxed Jinja environment, template loader and non-secret context."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class RenderError(ValueError):
 
 
 class PortMap(dict):
-    """The published ports of an app's main container, keyed ``container_port/proto`` (WP-323a).
+    """The published ports of an app's main container, keyed ``container_port/proto``.
 
     It is a ``dict`` on purpose: ``dict.get`` never calls ``__getitem__``, so an optional read keeps working (Plex
     reads its port with a ``get`` and an ``or`` fallback). A template that *indexes* a port its exposure does not

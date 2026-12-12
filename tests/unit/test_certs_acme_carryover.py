@@ -60,7 +60,7 @@ def test_http_maps_to_http01_tls_and_other_dns_providers_have_no_equivalent():
     tls = v1_acme.derive(info(cmd=["--certificatesresolvers.websecure.acme.tlschallenge=true"]))
     assert (tls.kind, tls.challenge, tls.email) == ("tls", None, None) and "TLS-ALPN-01" in tls.reason
     r53 = v1_acme.derive(info("--certificatesresolvers.le.acme.dnschallenge.provider=route53"))
-    assert (r53.challenge, r53.reason) == (None, "the route53 DNS provider has no Stackhull equivalent")
+    assert (r53.challenge, r53.reason) == (None, "the route53 DNS provider has no StackHull equivalent")
 
 
 def test_the_resolver_choice_prefers_the_certificates_then_websecures_else_refuses_to_guess():
@@ -181,7 +181,7 @@ def test_a_tls_alpn_v1_without_acme_json_checklists_the_challenge(world):
     c = certs(world)
     assert (c.challenge, c.email, c.staging) == (None, None, True)
     assert any("no ACME challenge is set" in line for line in world.led.data["checklist"])
-    assert any("TLS-ALPN-01 has no Stackhull equivalent" in line for line in world.ctx.lines)
+    assert any("TLS-ALPN-01 has no StackHull equivalent" in line for line in world.ctx.lines)
 
 
 # ------------------------------------------------------------------ A: the dry-run

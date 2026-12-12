@@ -1,4 +1,4 @@
-"""Real-Docker network tests for the per-stack segmentation (WP-296): every fact the 2026-12-01 experiments
+"""Real-Docker network tests for the per-stack segmentation: every fact the 2026-12-01 experiments
 established on WSL Ubuntu, asserted against a live daemon.
 
 Skipped unless ``DOCKER_REAL=1`` and the local default daemon answers (see :mod:`realdocker._guard`); CI has no
@@ -36,7 +36,7 @@ _LOCK_PATHS = StatePaths(Path(tempfile.gettempdir()) / "csrd-locks")
 
 @contextmanager
 def _app_scope(rt, app_id):
-    """Hold what the production path holds around a live join (``_alloc_lock``): ``network``, then the app (WP-321)."""
+    """Hold what the production path holds around a live join (``_alloc_lock``): ``network``, then the app."""
     from stackhull.core import locks
 
     with locks.acquire("network", f"app:{app_id}", timeout=10, owner="realdocker", paths=rt.paths):
@@ -130,7 +130,7 @@ def _reapply_over_real_docker(monkeypatch, home: Net, others: list[Net], desired
 
 def test_join_lost_on_recreate_and_reapplied(lab, monkeypatch):
     """A live join made by the production ``stack_net.reapply`` survives a plain restart, is lost on a Compose
-    recreate, and reapply puts it back with the same alias (the WP-287 contract); it leaves again on unlink.
+    recreate, and reapply puts it back with the same alias (the contract); it leaves again on unlink.
 
     The default route is asserted separately (``test_live_join_keeps_the_home_default_route``).
     """
@@ -176,7 +176,7 @@ def test_join_lost_on_recreate_and_reapplied(lab, monkeypatch):
 
 def test_live_join_keeps_the_home_default_route(lab, monkeypatch):
     """After the production reapply joins a provider net, the app's default route (v4 and v6) stays on its home
-    net (WP-303: the live join passes ``gw_priority: -1``, so a joined net whose name sorts first does not win).
+    net (the live join passes ``gw_priority: -1``, so a joined net whose name sorts first does not win).
     Measured on Docker 29.1.3: without the priority it does (``csrd-aaa`` < ``csrd-zzz``, as ``cs-arr`` <
     ``cs-media`` in production).
     """
@@ -251,7 +251,7 @@ def test_firefox_to_vaultwarden_refused(lab):
     assert _open(via[v4(edge.ip4(remote), 1800)], "csrd-vaultwarden 8080")
 
 
-# ---- the gluetun port filter (WP-294) ---------------------------------------------------------------------------
+# ---- the gluetun port filter ---------------------------------------------------------------------------
 
 MEMBER = "csrd-qb"
 ARR_PORT, DL_PORT, STRAY = 8080, 8081, 9998  # arr's member port, dl's member port, a port no net may reach
@@ -259,7 +259,7 @@ ARR_PORT, DL_PORT, STRAY = 8080, 8081, 9998  # arr's member port, dl's member po
 
 def _assert_chainless(gluetun_name: str, family: str, subnets: list[str], label: str) -> None:
     """Every rule for our subnets is a plain ACCEPT or DROP in INPUT, each net's ACCEPT ABOVE its own DROP, and
-    INPUT jumps to no custom chain at all (no ``CS_IN``, no RETURN verdict; WP-294 B1)."""
+    INPUT jumps to no custom chain at all (no ``CS_IN``, no RETURN verdict)."""
     cmd = "iptables" if family == "v4" else "ip6tables"
     whole = docker("exec", gluetun_name, cmd, "-S").stdout  # every chain: the -N lines live here, not in -S INPUT
     custom = {ln.split()[1] for ln in whole.splitlines() if ln.startswith("-N ")}
@@ -396,7 +396,7 @@ def _reconnect(lab: Lab, env: dict) -> None:
 
 
 def test_gluetun_filter_survives_reconnects_and_a_restart(vpn_lab, lab):
-    """WP-294 review S1 addendum: gluetun runs the file once per process start -- not on a reconnect. After
+    """Gluetun runs the file once per process start -- not on a reconnect. After
     each of two control-API reconnects and after a plain ``docker restart`` the same verdicts hold (cold v6
     included) and the rules are the same chainless ACCEPT-above-DROP pairs."""
     env = vpn_lab
@@ -422,7 +422,7 @@ def test_live_rules_reads_the_real_listing(lab):
     INPUT`` of a filtered gluetun: per joined subnet a DROP and exactly the rendered ports.
 
     Real iptables prints the DROP's state match as ``--ctstate INVALID,NEW`` (kernel bit order), not the rendered
-    ``NEW,INVALID`` (WP-302: the parser compares the state set, so either order reads back). A setup failure is a
+    ``NEW,INVALID`` (the parser compares the state set, so either order reads back). A setup failure is a
     ``pytest.fail``, never this test's assertion.
     """
     from stackhull.render import port_filter as pf
@@ -442,7 +442,7 @@ def test_live_rules_reads_the_real_listing(lab):
 
 def test_core_with_more_ports_than_one_multiport_rule(lab):
     """Core carries more distinct member ports than one ``-m multiport`` rule takes (15): the renderer splits them
-    (``pf.MULTIPORT_MAX``, WP-302), gluetun runs every line, and every port is reachable from core (v4 and v6)
+    (``pf.MULTIPORT_MAX``), gluetun runs every line, and every port is reachable from core (v4 and v6)
     while the per-net matrix still holds."""
     from stackhull.render import port_filter as pf
 

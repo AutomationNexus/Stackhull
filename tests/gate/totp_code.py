@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the current TOTP code for a base32 secret: standalone, stdlib only, WP-53a.
+"""Print the current TOTP code for a base32 secret: standalone, stdlib only.
 
 It exists so the orchestrator can compute a code on its own machine during a gate run without
 importing ``stackhull``. The secret is read from stdin and never echoed.

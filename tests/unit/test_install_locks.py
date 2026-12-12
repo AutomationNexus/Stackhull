@@ -1,4 +1,4 @@
-"""WP-21a: ``app.install`` locks inside the job; nothing the registered lock list gave is lost."""
+"""``app.install`` locks inside the job; nothing the registered lock list gave is lost."""
 
 from __future__ import annotations
 

@@ -104,7 +104,7 @@ export function ChannelForm({ channel, events, onSaved, onCancel }: Props) {
           </Field>
         ))}
         {spec.secrets.map((f) => (
-          // write-only (SECURITY S1): uncontrolled, never prefilled; a stored value shows only as "set"
+          // write-only: uncontrolled, never prefilled; a stored value shows only as "set"
           <Field key={`${kind}-${f.name}`} label={f.label} id={`nu-secret-${kind}-${f.name}`}
             help={stored(f.name) ? 'Set. Leave empty to keep it.' : channel ? 'Not set.' : undefined}>
             <Input type="password" name={`secret-${f.name}`} autoComplete="off"

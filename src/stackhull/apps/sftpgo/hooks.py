@@ -1,10 +1,10 @@
-"""SFTPGo hooks: refuse the cutover when a stored path would stop resolving (WP-30 part c, OQ-4).
+"""SFTPGo hooks: refuse the cutover when a stored path would stop resolving (OQ-4).
 
 Notes
 -----
-Expected, unverified (WP-38 proves them on the pinned image; sources: the SFTPGo ``sqlite`` provider schema
+Expected, unverified (not yet proven on the pinned image; sources: the SFTPGo ``sqlite`` provider schema
 in ``internal/dataprovider/sqlcommon.go``): ``users.username`` / ``users.home_dir`` and ``folders.name`` /
-``folders.path`` hold the stored paths. v1 mounted the whole storage root at ``/homeserver``; Stackhull mounts only
+``folders.path`` hold the stored paths. v1 mounted the whole storage root at ``/homeserver``; StackHull mounts only
 ``data_root`` at ``/homeserver/data``, so a stored path resolves only under ``/homeserver/data`` and only when
 the adopted ``data_root`` is v1's ``<storage_root>/data``. The hook is read-only and never prints a path's contents.
 """
@@ -41,7 +41,7 @@ def adopt(ctx, v1):
     bad = sorted({f"{name}: {path}" for name, path in rows if path and not _ok(str(path))})
     if bad:
         raise LinkFailed(f"{len(bad)} stored path(s) would stop resolving ({'; '.join(bad[:5])}). {HINT}")
-    ctx.secrets.kept("admin_password")  # WP-190: only a generated value is downgraded, never v1's own
+    ctx.secrets.kept("admin_password")  # only a generated value is downgraded, never v1's own
     return AdoptResult(notes=[
         "sftpgo: v1's admin is kept; the default-admin variables do nothing on an existing database",
         "sftpgo: a TLS certificate path set in the v1 shared certs dir must be changed to /opt/certs/current/",
@@ -49,7 +49,7 @@ def adopt(ctx, v1):
 
 
 def verify_credentials(ctx):
-    """One ``GET /api/v2/token`` with Basic ``admin`` (WP-192); an admin with two-factor auth checks nothing.
+    """One ``GET /api/v2/token`` with Basic ``admin``; an admin with two-factor auth checks nothing.
 
     Only when the store has an ``admin`` row: an unreadable store or another admin name is not checked.
     """

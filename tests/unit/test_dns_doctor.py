@@ -1,4 +1,4 @@
-"""WP-203: the ``dns.*`` doctor checks and the carry-overs (DKIM refusal cache, served MTA-STS mode, TLSA pins).
+"""The ``dns.*`` doctor checks and the carry-overs (DKIM refusal cache, served MTA-STS mode, TLSA pins).
 
 Only documentation addresses (192.0.2.0/24, 2001:db8::/32), example.com and synthetic tokens and keys.
 """
@@ -82,7 +82,7 @@ def test_off_mode_is_silent_except_the_mode(rt, monkeypatch):
     monkeypatch.setattr(doctor, "CloudflareClient", lambda token, **kw: CloudflareClient(token, opener=zone, backoff=0))
     c = ctx(rt)
     assert [f(c) for f in ALL[1:]] == [None] * (len(ALL) - 1)
-    tok = doctor.check_token_scope(c)  # WP-214: says why it is not checked, and makes no Cloudflare call
+    tok = doctor.check_token_scope(c)  # says why it is not checked, and makes no Cloudflare call
     assert tok.status == "ok" and "DNS management is off" in tok.summary and tok.data == {"probe": "off"}
     assert zone.calls == []
     res = doctor.check_mode(c)
@@ -118,7 +118,7 @@ def fake_client(monkeypatch, zone):
 def test_token_scope_paths(rt, monkeypatch):
     res = doctor.check_token_scope(ctx(rt))
     assert res.status == "fail" and "no Cloudflare token" in res.summary and "DNS:Edit" in res.hint
-    assert "cs cert cloudflare-token" in res.hint and "Domain & certs" in res.hint  # WP-205: commands that exist
+    assert "cs cert cloudflare-token" in res.hint and "Domain & certs" in res.hint  # commands that exist
     assert "cs dns token" not in res.hint
     rt.secrets.set(TOKEN_SECRET, TOKEN, kind="token")
     zone = Zone()
@@ -419,7 +419,7 @@ def test_lan_rewrites(rt):
     assert doctor.check_lan_rewrites(ctx(rt)) is None  # no adguard
     install(rt, "adguard")
     ran(rt)
-    assert doctor.check_lan_rewrites(ctx(rt)) is None  # WP-229: off by default
+    assert doctor.check_lan_rewrites(ctx(rt)) is None  # off by default
     rt.store.update("dns", {"lan_rewrites": True}, actor="operator")
     store.set_state(rt.db, lan.LAST, json.dumps({"status": "skipped", "reason": "the LAN subnet is unknown"}))
     res = doctor.check_lan_rewrites(ctx(rt))
@@ -570,7 +570,7 @@ def test_a_mode_change_during_a_redeploy_keeps_the_rendered_mode_and_queues_a_fo
 
 
 def test_a_stalwart_restore_refreshes_the_served_mode_and_runs_dns_once(rt):
-    # WP-205 R4: a backup.restore re-runs Stalwart's configure; the served mode follows what it rendered
+    # a backup.restore re-runs Stalwart's configure; the served mode follows what it rendered
     install(rt, "stalwart", exposure="domain")
     mail.mark_served(rt, "testing")
     rt.store.update("dns", {"mta_sts_mode": "enforce"}, actor="operator")
@@ -617,13 +617,13 @@ def test_startup_seeds_the_served_mode_of_an_older_install(rt):
     assert mail.served_mode(rt) == "testing"
 
 
-def test_dns_off_seeds_no_served_mode_and_turning_it_on_redeploys_stalwart(rt):  # WP-205 R-B1
+def test_dns_off_seeds_no_served_mode_and_turning_it_on_redeploys_stalwart(rt):
     install(rt, "stalwart", exposure="domain")
     rt.store.update("dns", {"mode": "off"}, actor="operator")
     rt2 = SimpleNamespace(db=rt.db, settings=rt.settings, runner=SimpleNamespace(add_listener=lambda f: None),
                           store=SimpleNamespace(add_listener=lambda f: None))  # fmt: skip
     reconcile.start_triggers(rt2)
-    assert mail.served_mode(rt) is None  # off: configure wrote no policy, so none is served by Stackhull
+    assert mail.served_mode(rt) is None  # off: configure wrote no policy, so none is served by StackHull
     submitted = []
     runner = SimpleNamespace(submit=lambda kind, params, **kw: submitted.append(kind) or len(submitted))
     listen = reconcile._on_settings(SimpleNamespace(db=rt.db, settings=rt.settings, runner=runner))
@@ -639,7 +639,7 @@ def test_dns_off_seeds_no_served_mode_and_turning_it_on_redeploys_stalwart(rt): 
     assert submitted == ["app.redeploy"]  # review -> auto with the policy already served: no redeploy
 
 
-# -- WP-214: the bounded MTA-STS redeploy retry, R4b seed ------------------------------------------------------
+# -- the bounded MTA-STS redeploy retry, R4b seed ------------------------------------------------------
 
 def sts_rt(rt, submitted, *, conflict=False):
     """A runtime whose runner records submits (job ids 101, 102, ...) and reads every job as a Stalwart redeploy."""
@@ -718,7 +718,7 @@ def test_a_conflicting_retry_is_left_to_the_follow_up_and_dns_off_ends_the_track
     rt.store.update("dns", {"mta_sts_mode": "enforce"}, actor="operator")
     mail.set_sts_retry(rt, {"want": "enforce", "attempt": 1, "job": 7, "state": "failed", "at": "2026-01-01T00:00:00+00:00"})
     busy = []
-    assert reconcile.sts_retry(sts_rt(rt, busy, conflict=True)) == "retried"  # WP-214 review S3: it counts
+    assert reconcile.sts_retry(sts_rt(rt, busy, conflict=True)) == "retried"  # it counts
     assert store.get_state(rt.db, reconcile.STS_REQUEUE) == "1" and busy == []
     track = mail.sts_retry(rt)
     assert (track["attempt"], track["job"], track["state"]) == (2, None, "running")
@@ -731,7 +731,7 @@ def test_a_conflicting_retry_is_left_to_the_follow_up_and_dns_off_ends_the_track
 
 
 def test_conflicting_retries_never_redeploy_more_than_the_bound(rt, monkeypatch):
-    """WP-214 review S3: each retry that met a pending job counts, so the redeploys stay at 1 + STS_RETRY_MAX."""
+    """Each retry that met a pending job counts, so the redeploys stay at 1 + STS_RETRY_MAX."""
     install(rt, "stalwart", exposure="domain")
     mail.mark_served(rt, "testing")
     rt.store.update("dns", {"mta_sts_mode": "enforce"}, actor="operator")
@@ -749,7 +749,7 @@ def test_conflicting_retries_never_redeploy_more_than_the_bound(rt, monkeypatch)
     assert [d["attempt"] for d in sts_rows(rt, "dns.mta_sts_retry")] == [3, 2, 1]
 
 
-def test_a_corrupt_served_value_counts_as_not_recorded(rt):  # WP-214 review N3
+def test_a_corrupt_served_value_counts_as_not_recorded(rt):
     store.set_state(rt.db, mail.STS_SERVED, "garbage")
     assert mail.served_mode(rt) is None and not mail.served_recorded(rt)
     mail.forget_served(rt)
@@ -764,7 +764,7 @@ def test_the_reconcile_job_runs_the_retry_and_a_retry_error_never_fails_it(rt, m
     assert seen == [rt]
 
 
-def test_startup_never_reseeds_a_served_mode_a_stopped_restore_cleared(rt):  # WP-214 R4b
+def test_startup_never_reseeds_a_served_mode_a_stopped_restore_cleared(rt):
     install(rt, "stalwart", exposure="domain")
     mail.mark_served(rt, "testing")
     mail.forget_served(rt)
@@ -781,7 +781,7 @@ def test_startup_never_reseeds_a_served_mode_a_stopped_restore_cleared(rt):  # W
 def test_no_token_address_or_zone_in_any_result(tlsa_rt, monkeypatch):
     rt = tlsa_rt
     install(rt, "adguard")
-    rt.store.update("dns", {"lan_rewrites": True}, actor="operator")  # WP-229: off by default
+    rt.store.update("dns", {"lan_rewrites": True}, actor="operator")  # off by default
     rt.secrets.set(TOKEN_SECRET, TOKEN, kind="token")
     fake_client(monkeypatch, Zone())
     store.set_state(rt.db, reconcile.HOST_V6, A6)
@@ -802,7 +802,7 @@ def test_no_token_address_or_zone_in_any_result(tlsa_rt, monkeypatch):
         assert bad not in text
 
 
-# -- WP-215c: the mail check on a generation-1 Stalwart (JMAP fake) ----------------------------------------------
+# -- the mail check on a generation-1 Stalwart (JMAP fake) ----------------------------------------------
 
 
 def _g1_rt(rt, monkeypatch, fake):

@@ -118,7 +118,7 @@ def test_backups_row_stored_by_an_older_version_still_loads(store):
 
 
 def test_backups_encrypt_defaults_on_and_round_trips(store):
-    assert Settings().backups.encrypt is True  # ADR-067: a fresh install encrypts from the first set
+    assert Settings().backups.encrypt is True  # a fresh install encrypts from the first set
     store.update("backups", {"encrypt": False}, actor="operator")
     assert store.load().backups.encrypt is False
     store.update("backups", {"encrypt": True}, actor="operator")
@@ -199,7 +199,7 @@ def test_mount_declarations_are_validated():
 
 @pytest.mark.parametrize("stored", ["true", "false"])
 def test_a_stale_stored_stalwart_group_loads_and_migration_2060_deletes_it(tmp_path, stored):
-    """WP-232: a host that stored ``{"upgrade_enabled": ...}`` keeps loading, and migration 2060 drops the row."""
+    """A host that stored ``{"upgrade_enabled": ...}`` keeps loading, and migration 2060 drops the row."""
     from stackhull.core.settings import GROUPS, SettingsStore
 
     assert "stalwart" not in GROUPS and not hasattr(Settings(), "stalwart")

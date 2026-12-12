@@ -56,7 +56,7 @@ def backup(client: LocalClient, a: Any) -> int:
 
 
 def _print_recovery(text: str) -> None:
-    """Print the recovery key on its own line; ``say()`` would redact it, as in ``cs setup`` (S1)."""
+    """Print the recovery key on its own line; ``say()`` would redact it, as in ``cs setup``."""
     print(text, flush=True)
 
 
@@ -161,7 +161,7 @@ def _export_set(client: LocalClient, a: Any) -> int:
 
 
 def restore_manager(a: Any) -> int:
-    """``cs backup restore SET --manager``: runs in this process with the service stopped (ADR-006)."""
+    """``cs backup restore SET --manager``: runs in this process with the service stopped."""
     from stackhull.backups import restore as _restore
 
     cfg = _common.load_bootstrap_config()

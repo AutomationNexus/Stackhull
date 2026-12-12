@@ -1,4 +1,4 @@
-"""Notification channels: validation, ``notify_channels`` rows, and their secrets (S1, S8).
+"""Notification channels: validation, ``notify_channels`` rows, and their secrets.
 
 Secret fields live in the secrets store as ``notify.<channel id>.<field>``; ``config_json``
 holds their names, never their values. A secret that is omitted on save keeps its value.
@@ -26,7 +26,7 @@ KINDS: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
     "smtp": (("password",), (), ("host", "port", "security", "username", "from", "to")),
 }
 
-# the config fields that say where a send goes (and so where a kept secret goes): changing one needs a re-auth (S8)
+# the config fields that say where a send goes (and so where a kept secret goes): changing one needs a re-auth
 DESTINATION: dict[str, tuple[str, ...]] = {"ntfy": ("server",), "discord": (), "telegram": ("chat_id",),
                                            "smtp": ("host", "port", "security", "to")}  # fmt: skip
 
@@ -97,7 +97,7 @@ def _row(r: Any) -> Channel:
 
 def needs_reauth(store: SecretStore, old: Channel | None, channel_id: str, kind: str, config: dict[str, Any],
                  secret_values: dict[str, str]) -> bool:  # fmt: skip
-    """Say whether a save needs a re-auth: it sets a secret, adopts a stored one, or moves a kept one (AUD-2)."""
+    """Say whether a save needs a re-auth: it sets a secret, adopts a stored one, or moves a kept one."""
     if secret_values:
         return True
     if old is None:  # a create with no secret: only a leftover secret under this id would be adopted

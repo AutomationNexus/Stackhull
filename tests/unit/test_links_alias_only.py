@@ -1,4 +1,4 @@
-"""WP-323a (D52): a link reaches its provider by alias and container port, never through a published host port.
+"""A link reaches its provider by alias and container port, never through a published host port.
 
 That is why a host port can follow the exposure: closing the ports of an ``internal`` app breaks no link. The pins:
 a provider's URL is ``http://<alias>:<port>`` whatever the app publishes, the observability URLs are built from the

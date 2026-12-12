@@ -1,13 +1,13 @@
-"""The shared gluetun's INPUT port filter, written as gluetun's ``/iptables/post-rules.txt`` (WP-294, Phase NETSEG).
+"""The shared gluetun's INPUT port filter, written as gluetun's ``/iptables/post-rules.txt`` (Phase NETSEG).
 
 gluetun accepts INPUT from every attached subnet on every port (measured on gluetun v3.41.3), so after
 segmentation any app on a network the tunnel joins would reach every listening port of every member. The filter
 ACCEPTs, per joined network, only the members' TCP ports on that network's subnet, and DROPs the rest (v4 and v6).
 The verdict is ACCEPT, not RETURN: these rules sit in the built-in INPUT chain, whose policy gluetun sets to DROP,
-and RETURN from INPUT applies that policy -- every allowed port would be dropped (WP-294 review B1).
+and RETURN from INPUT applies that policy -- every allowed port would be dropped.
 
 The networks are those gluetun is attached to: the core network, every stack network a member joins, and every
-member's own internal sidecar network (``cs-<app>-vpn``, ADR-079). A sidecar net carries its member's ports only:
+member's own internal sidecar network (``cs-<app>-vpn``). A sidecar net carries its member's ports only:
 its helpers legitimately connect to that member, and nothing else may reach the namespace through it::
 
     compute([(("cs-arr", "cs-a-vpn"), {8080})], {"core": (...), "cs-arr": (...), "cs-a-vpn": (...)}, "core")
@@ -28,16 +28,16 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from stackhull.apps import vpn  # RESERVED_PORTS only: the same trigger render_shared_vpn uses (N2)
+from stackhull.apps import vpn  # RESERVED_PORTS only: the same trigger render_shared_vpn uses
 
 POST_RULES = "post-rules.txt"  # the file under the stack's ``files/``
 MOUNT = "/iptables/post-rules.txt"  # where gluetun reads it; always mounted read-only
 # gluetun's control API. It listens on 127.0.0.1 only (HTTP_CONTROL_SERVER_ADDRESS, 18000 when a member's port
-# collides, ADR-077), so this rule is dormant today: it exists so a future bind change, and the documented
+# collides), so this rule is dormant today: it exists so a future bind change, and the documented
 # operator reach from the core network, do not find the tunnel's own API filtered out.
 CONTROL_PORT = 8000
 # Where gluetun moves that listener when a member's own port collides (``apps.vpn.MOVED_LISTENERS``: the control
-# API becomes 127.0.0.1:18000, ADR-077). The rule must list the port gluetun actually listens on.
+# API becomes 127.0.0.1:18000). The rule must list the port gluetun actually listens on.
 MOVED_CONTROL_PORT = 18000
 # The state guard every rule carries: it must be here, not a blanket jump (see render()).
 GUARD = "--ctstate NEW,INVALID"
@@ -78,10 +78,10 @@ def compute(members: Iterable[tuple[Iterable[str], Iterable[int]]], subnets: Map
         return ()
     # core carries the UNION of every member's ports plus the control port, not just 8000: render_shared_vpn gives
     # gluetun every member's alias on core, so Traefik (on core and every net) may resolve an alias to gluetun's
-    # core address; host-published ports (docker-proxy) and Stackhull's own health probes arrive from the core gateway;
+    # core address; host-published ports (docker-proxy) and StackHull's own health probes arrive from the core gateway;
     # and legacy (not yet segmented) apps reach members via core during the migration.
     union = set().union(*ports.values())
-    # N2: the port gluetun really listens on. The trigger is ``apps.vpn.moves_listeners`` -- a member holding
+    # the port gluetun really listens on. The trigger is ``apps.vpn.moves_listeners`` -- a member holding
     # ANY reserved listener port (8000 the control API, 9999 the health server) moves BOTH to 18xxx/19xxx, so
     # keying on 8000 alone would list a dead port and omit the live one (e.g. stash alone holds 9999).
     control = MOVED_CONTROL_PORT if union & vpn.RESERVED_PORTS else CONTROL_PORT
@@ -132,7 +132,7 @@ def render(nets: Sequence[FilterNet]) -> str:
     line emitted ends up first), which also makes a second run harmless: its whole block lands ABOVE the first run's
     and decides every packet, so an identical file only duplicates rules with identical verdicts, and a CHANGED file
     (it is part of the render hash, so its change recreates gluetun) decides every packet too, even if the container
-    was merely restarted and the old rules survived in its namespace. The WP-296 real-Docker suite asserts all of
+    was merely restarted and the old rules survived in its namespace. The real-Docker suite asserts all of
     this after two reconnects and a plain ``docker restart``.
     """
     nets = sorted(nets, key=lambda n: n.name)
@@ -151,7 +151,7 @@ def render(nets: Sequence[FilterNet]) -> str:
             # Subnet match, never ``-i <iface>``: interface indices are randomised on every recreate.
             # Never ACCEPT a whole net: ACCEPT the subnet's member ports, DROP the rest. The verdict must be ACCEPT,
             # not RETURN: in the built-in INPUT chain RETURN terminates traversal and applies gluetun's DROP policy
-            # (review B1: RETURN made every allowed port fail while the doctor saw "RETURN above DROP" and passed).
+            # (RETURN made every allowed port fail while the doctor saw "RETURN above DROP" and passed).
             # ``--ctstate NEW,INVALID`` on the DROP only: a blanket drop killed the members' own replies (gluetun
             # relies on its ESTABLISHED accept below these rules), while established/related packets never reach
             # them. The ACCEPT is ``--ctstate NEW`` only and sits ABOVE the DROP, so an allowed new connection is
@@ -192,7 +192,7 @@ def live_rules(iptables_s: str) -> dict[str, tuple[set[int] | None, bool]]:
     foreign ``NEW,RELATED`` ACCEPT or a ``NEW``-only DROP never passes for ours (the doctor must not go green on a
     look-alike). A ``--dports`` RETURN is deliberately NOT read as allowed ports:
     that is the pre-review rule, which in the built-in INPUT chain applies gluetun's DROP policy and breaks every
-    member (review B1), so the doctor must report it as a missing allowed-port rule, never accept it.
+    member, so the doctor must report it as a missing allowed-port rule, never accept it.
     """
     out: dict[str, tuple[set[int] | None, bool]] = {}
     for line in iptables_s.splitlines():
@@ -200,7 +200,7 @@ def live_rules(iptables_s: str) -> dict[str, tuple[set[int] | None, bool]]:
         # The state set is matched as a set: ``iptables -S`` prints it in the kernel's bit order, not as written, so
         # the rendered ``--ctstate NEW,INVALID`` DROP reads back as ``--ctstate INVALID,NEW`` (verified on
         # gluetun v3.41.3, iptables 1.8.11 nf_tables). A substring match on ``--ctstate NEW`` missed every real DROP
-        # and made the doctor report each net as "not dropped" (WP-302).
+        # and made the doctor report each net as "not dropped".
         if (not line.startswith("-A INPUT ") or (st := _STATE.search(line)) is None or st.group(1)
                 or (m := _SRC.search(line)) is None):  # fmt: skip
             continue

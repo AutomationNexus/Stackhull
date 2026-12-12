@@ -1,4 +1,4 @@
-"""WP-211: the nonce-arrival probe (frames, checksums, the BPF filter, matching and the probe loop)."""
+"""The nonce-arrival probe (frames, checksums, the BPF filter, matching and the probe loop)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-149: a failed shared-VPN join never leaves a VPN app on the plain network."""
+"""A failed shared-VPN join never leaves a VPN app on the plain network."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ OLD_ID = "cd" * 32  # the 64-hex id Docker records in NetworkMode for a compose 
 
 
 def old_own(rt, app_id="a", status="running", health="healthy"):
-    """An upgraded own app: main runs in its own cs-<app>-gluetun's namespace, by that gluetun's id (D22)."""
+    """An upgraded own app: main runs in its own cs-<app>-gluetun's namespace, by that gluetun's id."""
     rt.docker.add_container(f"cs-{app_id}-gluetun", project=f"cs-{app_id}", service=f"{app_id}-gluetun",
                             labels=MANAGED, status=status, inspect_extra={"Id": OLD_ID})  # fmt: skip
     if health:
@@ -68,7 +68,7 @@ def old_own(rt, app_id="a", status="running", health="healthy"):
     plain_main(rt, app_id, extra={"HostConfig": {"NetworkMode": f"container:{OLD_ID}"}})
 
 
-def test_an_old_own_mode_joiner_that_fails_goes_back_onto_its_own_tunnel(srt):  # D22, REV-614 #3
+def test_an_old_own_mode_joiner_that_fails_goes_back_onto_its_own_tunnel(srt):
     ctx = StubCtx(srt)
     old_own(srt)
     srt.docker.fail_next("compose_up", srt.docker._result(False, ["port is already allocated"], None))
@@ -99,7 +99,7 @@ def test_an_old_own_mode_joiner_whose_gluetun_cannot_start_again_is_left_stopped
 
 
 def on_tunnel(rt, app_id="a"):
-    """Record ``app_id`` in the last cs-vpn render: a member, not a pending joiner (WP-158)."""
+    """Record ``app_id`` in the last cs-vpn render: a member, not a pending joiner."""
     row = records.get_app(rt.db, "vpn")
     records.upsert_app(rt.db, "vpn", options={**row.options, "members": [app_id]}, exposure="internal",
                        auth_mode="none")
@@ -173,7 +173,7 @@ def test_vpn_applied_check(srt):
     assert applied(srt).status == "ok"
 
 
-def test_a_failed_joiner_starts_only_once_its_old_gluetun_is_healthy_again(srt, monkeypatch):  # REV-614 re-review #1
+def test_a_failed_joiner_starts_only_once_its_old_gluetun_is_healthy_again(srt, monkeypatch):
     ctx = StubCtx(srt)
     old_own(srt)
     polls = []
@@ -221,7 +221,7 @@ def test_a_failed_joiner_whose_old_gluetun_has_no_healthcheck_stays_stopped(srt)
     assert_held_off(srt, ctx)
 
 
-# --- the old own gluetun matched by its real 64-hex container Id (WP-166) --------------------------------------
+# --- the old own gluetun matched by its real 64-hex container Id --------------------------------------
 
 
 def old_own_by_real_id(rt, app_id="a"):
@@ -244,7 +244,7 @@ def test_an_old_gluetun_is_matched_by_its_real_64_hex_id_and_only_by_it(srt):
         assert not health.on_old_gluetun(srt, "a"), other
 
 
-def test_a_joiner_on_its_old_gluetun_by_real_id_that_fails_goes_back_onto_it(srt):  # D22, REV-614 #3
+def test_a_joiner_on_its_old_gluetun_by_real_id_that_fails_goes_back_onto_it(srt):
     ctx = StubCtx(srt)
     full = old_own_by_real_id(srt)
     srt.docker.fail_next("compose_up", srt.docker._result(False, ["port is already allocated"], None))

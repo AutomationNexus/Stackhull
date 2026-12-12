@@ -1,4 +1,4 @@
-"""WP-08b item 11: install, restart, stop/start and remove one real app on a real daemon.
+"""Install, restart, stop/start and remove one real app on a real daemon.
 
 Needs Linux and Docker (``-m "linux and docker"``); the test host must reach the container
 bridge, since the health gate probes the container's own address. busybox serves the page.

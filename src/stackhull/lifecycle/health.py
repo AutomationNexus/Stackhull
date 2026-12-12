@@ -1,4 +1,4 @@
-"""The health gate: an app is recorded as installed only after its probe passes (D9, ARCH 8)."""
+"""The health gate: an app is recorded as installed only after its probe passes."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ POLL_S = 2
 NOTE_S = 10
 LOOP_RESTARTS = 3
 LOG_TAIL = 200
-# One HTTP probe request's timeout: byparr's /health drives a browser and answered in 5-6.5 s on the M4 gate VM,
+# One HTTP probe request's timeout: byparr's /health drives a browser and answered in 5-6.5 s on a real host,
 # so 5 s timed out every round (run 7). The gate's deadline still bounds the whole wait.
 HTTP_PROBE_S = 15
 
@@ -47,12 +47,12 @@ class ProbeResult:
 
 
 def container_name(app_id: str, key: str) -> str:
-    """Return ``cs-<id>`` for ``main`` and ``cs-<id>-<key>`` for a sidecar (ARCH 7)."""
+    """Return ``cs-<id>`` for ``main`` and ``cs-<id>-<key>`` for a sidecar."""
     return f"cs-{app_id}" if key == "main" else f"cs-{app_id}-{key}"
 
 
 def on_v1_image(rt: Any, m: Any) -> bool:
-    """Return True while main runs a v1-line image (its ``v1-image`` label, ``manifest.on_v1_line``; WP-116).
+    """Return True while main runs a v1-line image (its ``v1-image`` label, ``manifest.on_v1_line``).
 
     The running container decides: the label is rendered from the deployment's ``v1`` mark, so an update's new
     container (gated while the v1 row is still active) never has it and a rollback's recreate has it.
@@ -64,24 +64,24 @@ def on_v1_image(rt: Any, m: Any) -> bool:
 
 
 def v1_cutover(rt: Any, m: Any) -> Any:
-    """Return ``m.v1.cutover`` while main runs its adopted v1 image, else ``None`` (WP-116)."""
+    """Return ``m.v1.cutover`` while main runs its adopted v1 image, else ``None``."""
     cut = getattr(getattr(m, "v1", None), "cutover", None)
     return cut if cut is not None and on_v1_image(rt, m) else None
 
 
 def _cutover_health(rt: Any, m: Any) -> Any:
-    """Return ``m`` with ``v1.cutover.health`` as its probe while main runs its adopted v1 image (WP-116)."""
+    """Return ``m`` with ``v1.cutover.health`` as its probe while main runs its adopted v1 image."""
     cut = v1_cutover(rt, m)
     return m.model_copy(update={"health": cut.health}) if cut is not None and cut.health is not None else m
 
 
 def gluetun_name(app_id: str) -> str:
-    """Return ``cs-<id>-gluetun``, the removed own mode's sidecar (D22): only to find and remove a stale one."""
+    """Return ``cs-<id>-gluetun``, the removed own mode's sidecar: only to find and remove a stale one."""
     return f"{container_name(app_id, 'main')}-{vpn.GLUETUN}"
 
 
 def old_gluetun(rt: Any, app_id: str) -> dict[str, Any] | None:
-    """Return the inspect of the app's ``cs-<app>-gluetun`` from the removed own mode, if its project made it (D22).
+    """Return the inspect of the app's ``cs-<app>-gluetun`` from the removed own mode, if its project made it.
 
     ``None`` without one, for a container of that name in another compose project, and for the ``vpn`` record:
     ``cs-vpn-gluetun`` is the shared tunnel, never an old own one.
@@ -96,7 +96,7 @@ def old_gluetun(rt: Any, app_id: str) -> dict[str, Any] | None:
 
 
 def on_old_gluetun(rt: Any, app_id: str) -> bool:
-    """Say whether an upgraded own app still runs on its own tunnel: not a member yet, main live in it (D22).
+    """Say whether an upgraded own app still runs on its own tunnel: not a member yet, main live in it.
 
     True only when the app is not on the recorded shared members, its old ``cs-<app>-gluetun`` is running, and
     its main is running with ``NetworkMode: container:<that gluetun's id or name>``: it has a live tunnel
@@ -137,8 +137,8 @@ def on_shared(rt: Any, app_id: str) -> bool:
 def pending_join(rt: Any, app_id: str) -> bool:
     """Say whether the stored group chooses the shared tunnel but the last ``cs-vpn`` render did not carry the app.
 
-    Such an app has no tunnel to start in: only a join (its redeploy) creates the namespace it must run in
-    (WP-158). Never true for the ``vpn`` record itself.
+    Such an app has no tunnel to start in: only a join (its redeploy) creates the namespace it must run in..
+    Never true for the ``vpn`` record itself.
     """
     return app_id != vpn.SHARED_ID and vpn.is_shared(vpn_group(rt, app_id)) and not on_shared(rt, app_id)
 
@@ -154,7 +154,7 @@ def in_tunnel(mode: str) -> bool:
 
 
 def tunnel_ok(rt: Any, app_id: str) -> bool | None:
-    """Say whether a VPN-enabled app's existing main container joins a tunnel (WP-149).
+    """Say whether a VPN-enabled app's existing main container joins a tunnel.
 
     ``None``: not applicable (VPN off, or no main container yet). ``False``: the container's recorded
     ``NetworkMode`` is anything but a gluetun namespace, so starting it would give the app direct egress.
@@ -172,7 +172,7 @@ def vpn_routed(rt: Any, app_id: str) -> bool:
     """Say whether the probe goes through a gluetun: :func:`vpn_enabled`, unless the running main is not in one.
 
     A saved group that no redeploy applied yet (a joiner not in ``members``) has no tunnel to probe through;
-    the main container's ``container:`` network decides then (WP-82).
+    the main container's ``container:`` network decides then.
     """
     if not vpn_enabled(rt, app_id):
         return False
@@ -182,7 +182,7 @@ def vpn_routed(rt: Any, app_id: str) -> bool:
 
 
 def running(rt: Any, m: Any) -> Any:
-    """Return ``m`` as its containers run now: on ``cs-vpn``, with its fixed alternate ports (ADR-077).
+    """Return ``m`` as its containers run now: on ``cs-vpn``, with its fixed alternate ports.
 
     The recorded member list decides, as for :func:`on_shared`, so a joiner whose redeploy has not run yet is
     still probed, routed and linked on the ports its running container listens on.
@@ -193,10 +193,10 @@ def running(rt: Any, m: Any) -> Any:
 
 
 def gluetun_of(rt: Any, app_id: str) -> str:
-    """Return the gluetun whose namespace the app joins: always the shared ``cs-vpn-gluetun`` (ADR-074, D22).
+    """Return the gluetun whose namespace the app joins: always the shared ``cs-vpn-gluetun``.
 
     A joiner that is not a member yet (:func:`pending_join`) names it too: the namespace it is to join, never
-    a ``cs-<app>-gluetun`` that does not exist (WP-158).
+    a ``cs-<app>-gluetun`` that does not exist.
     """
     return vpn.SHARED_CONTAINER
 
@@ -219,7 +219,7 @@ def _started_key(info: dict | None) -> tuple[int, int] | None:
 def namespace_stale(rt: Any, app_id: str) -> bool:
     """Say whether the app started before its gluetun did, so it still holds the old network namespace.
 
-    Only a shared member has one: a pending joiner never joined ``cs-vpn-gluetun`` (WP-158).
+    Only a shared member has one: a pending joiner never joined ``cs-vpn-gluetun``.
     """
     if not on_shared(rt, app_id):
         return False
@@ -231,7 +231,7 @@ def namespace_stale(rt: Any, app_id: str) -> bool:
 def namespace_gone(rt: Any, app_id: str) -> bool:
     """Say whether a shared member was created on a ``cs-vpn-gluetun`` that is gone, running or not.
 
-    Docker pins ``container:<name>`` to the id at create time (ARCH 18): such a member can neither
+    Docker pins ``container:<name>`` to the id at create time: such a member can neither
     restart nor start again; only a recreate moves it onto the current tunnel.
     """
     if not on_shared(rt, app_id):
@@ -258,11 +258,11 @@ def _address(rt: Any, name: str, info: dict | None) -> str | None:
     """Return ``name``'s bridge IPv4; a VPN-routed app has none, so use its gluetun sidecar's.
 
     A custom app in ``network_mode: host`` has no bridge address: its ports are on this host's loopback too.
-    A sidecar of a VPN app sits only on its app's internal ``cs-<app>-vpn`` network (WP-150); this host
-    still reaches it there (the bridge carries a host address), so that IPv4 is used instead (WP-155).
-    The order (WP-289) is the app's own home network (its ``cs-<stack>`` net, else the core one), then every other
+    A sidecar of a VPN app sits only on its app's internal ``cs-<app>-vpn`` network; this host
+    still reaches it there (the bridge carries a host address), so that IPv4 is used instead.
+    The order is the app's own home network (its ``cs-<stack>`` net, else the core one), then every other
     ``cs-*`` bridge by sorted name (a provider's stack net via a live link join, or an observe-only app such as
-    Loki, ADR-093), then the core net when the container is on it but it is not home (a segmented app's join to a
+    Loki), then the core net when the container is on it but it is not home (a segmented app's join to a
     legacy provider), then ``cs-<app>-vpn``. This host routes every bridge, so any works; the order keeps answers stable.
     """
     if ((info or {}).get("HostConfig") or {}).get("NetworkMode") == "host":
@@ -281,7 +281,7 @@ def _address(rt: Any, name: str, info: dict | None) -> str | None:
         return ip or None
     mode = str(((info or {}).get("HostConfig") or {}).get("NetworkMode") or "")
     if mode.startswith("container:") and (side := rt.docker.inspect_container(other := mode.split(":", 1)[1])):
-        return _address(rt, other, side)  # the namespace it joined (ADR-074)
+        return _address(rt, other, side)  # the namespace it joined
     return None
 
 
@@ -343,7 +343,7 @@ def _one(rt: Any, name: str, probe: Any, restarts: dict[str, int]) -> ProbeResul
 def http_get(rt: Any, name: str, port: int, path: str, host: str | None = None) -> tuple[int, dict[str, str]] | None:
     """GET ``path`` on container ``name``'s bridge IPv4 (5 s, no redirects); ``(status, headers)`` or None.
 
-    ``host`` is the ``Host`` header, for an app that answers 400 to any other (WP-281, Paperless); unset keeps
+    ``host`` is the ``Host`` header, for an app that answers 400 to any other (Paperless); unset keeps
     http.client's ``<ip>:<port>``, which most apps accept.
     """
     info = rt.docker.inspect_container(name)
@@ -364,7 +364,7 @@ def http_get(rt: Any, name: str, port: int, path: str, host: str | None = None) 
 
 
 def nonessential(app: Any) -> frozenset[str]:
-    """Return the container names of the app's ``essential: false`` sidecars (WP-275, D47)."""
+    """Return the container names of the app's ``essential: false`` sidecars."""
     return frozenset(container_name(app.id, k) for k, s in app.sidecars.items() if not getattr(s, "essential", True))
 
 
@@ -383,11 +383,11 @@ def _project(rt: Any, app_id: str, skip: frozenset[str] = frozenset()) -> ProbeR
 
 
 def _ipv6_off(rt: Any, app_id: str, side: str) -> ProbeResult | None:
-    """Fail a VPN-routed app whose IPv4-only sidecar did not get IPv6 switched off (ADR-064).
+    """Fail a VPN-routed app whose IPv4-only sidecar did not get IPv6 switched off.
 
     Only the rendered sysctl is asserted: a runtime with no stored group (or no db) asserts nothing.
     """
-    if not on_shared(rt, app_id):  # only the shared tunnel's settings decide a sysctl (D22)
+    if not on_shared(rt, app_id):  # only the shared tunnel's settings decide a sysctl
         return None
     group = {k: v for k, v in {**vpn_group(rt, vpn.SHARED_ID), "enabled": True}.items() if k not in vpn.SECRET_FIELDS}
     try:
@@ -411,7 +411,7 @@ def probe_once(
     probes = app.health.probes()
     lines: list[str] = []
     # A pending joiner still runs in its old own tunnel: its project probe judges that tunnel's container, not
-    # the shared one it is to join (WP-158). Anything else routed through a tunnel probes the shared sidecar.
+    # the shared one it is to join. Anything else routed through a tunnel probes the shared sidecar.
     side = gluetun_of(rt, app.id) if vpn_routed(rt, app.id) and not on_old_gluetun(rt, app.id) else None
     if side is not None:  # the tunnel's own health first: the app probe cannot pass without it
         g = _one(rt, side, DockerProbe(container=side), restarts)
@@ -441,7 +441,7 @@ def probe_once(
 
 
 def _proxy_roundtrip(rt: Any, app: Any, spec: Any) -> ProbeResult:
-    """TLS-connect an edge TCP entrypoint and expect the app's greeting (WP-291).
+    """TLS-connect an edge TCP entrypoint and expect the app's greeting.
 
     Traefik passes the app a PROXY v2 header on these entrypoints; an app whose trusted peers do not include the
     network Traefik reaches it from refuses the header and the TLS session gets no greeting. Only the greeting is
@@ -470,7 +470,7 @@ EXTRA_CHECKS: dict[str, Any] = {"proxy_roundtrip": _proxy_roundtrip}
 
 
 def run_extra(app: AppManifest, rt: Any) -> ProbeResult:
-    """Run the manifest's ``health.extra`` checks once (WP-291); ``probe_once`` never does.
+    """Run the manifest's ``health.extra`` checks once; ``probe_once`` never does.
 
     The shared probe gates install, update, restart, the notify sweep and links, which run before ``configure`` or
     before an edge route exists; these checks are only valid after the app is configured, so the one caller is the
@@ -479,7 +479,7 @@ def run_extra(app: AppManifest, rt: Any) -> ProbeResult:
     lines: list[str] = []
     for spec in app.health.extra:
         fn = EXTRA_CHECKS.get(spec.check)
-        if fn is None:  # a typo must fail its gate, never pass silently (WP-291 review)
+        if fn is None:  # a typo must fail its gate, never pass silently
             return ProbeResult(False, f"unknown health check {spec.check!r}", container_name(app.id, "main"))
         r = fn(rt, app, spec)
         if not r.ok:
@@ -513,7 +513,7 @@ def wait_ready(
 
     ``timeout`` defaults to the app's own ``health.timeout`` and counts from ``start`` (default now); it
     always probes at least once. ``note(result)`` is called every ``NOTE_S`` while it waits. The health gate
-    and migration step 11 share this wait (WP-135).
+    and migration step 11 share this wait.
     """
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     start = clock() if start is None else start
@@ -546,7 +546,7 @@ def health_gate(
     for line in result.detail.splitlines():
         ctx.log(f"health probe {line} after {clock() - start:.0f}s")
     ctx.log(PASS_LINE)
-    _heal_links(ctx, app.id)  # the one tunnel is watched for an IPv6 drop by vpn.redeploy (WP-145)
+    _heal_links(ctx, app.id)  # the one tunnel is watched for an IPv6 drop by vpn.redeploy
 
 
 def _heal_links(ctx: Any, app_id: str) -> None:
@@ -571,7 +571,7 @@ def _fail(ctx: Any, result: ProbeResult) -> None:
             lines = ctx.runtime.docker.logs(name, tail=LOG_TAIL)
         except Exception as exc:  # the container may be gone; the reason is already logged
             lines = [f"(no logs: {type(exc).__name__})"]
-        for line in lines:  # gluetun's settings summary carries key previews (WP-154)
+        for line in lines:  # gluetun's settings summary carries key previews
             ctx.log(redact_summary_line(line))
     raise HealthGateFailed(result.detail)
 

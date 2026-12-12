@@ -1,4 +1,4 @@
-/* WP-328 (audit UI-9): `useAction` reports `pending` while a request runs, keeps the API's error text
+/* `useAction` reports `pending` while a request runs, keeps the API's error text
    (with its id) and clears it at the start of the next run. Local deferred promises; no network. */
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'

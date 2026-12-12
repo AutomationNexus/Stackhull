@@ -1,4 +1,4 @@
-/* ANSI SGR colour for the log pane (WP-329, UI-2). Pure text in, spans out: the renderer never sees markup,
+/* ANSI SGR colour for the log pane. Pure text in, spans out: the renderer never sees markup,
    only strings and a fixed set of class names. Only SGR (`ESC[...m`) is mapped: the 8 normal and 8 bright
    foreground colours, bold, and the resets. 256-colour, truecolour and backgrounds are dropped (the text
    stays), every other escape sequence and C0 control (except TAB) is stripped. State is per line: a colour

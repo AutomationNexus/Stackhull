@@ -1,4 +1,4 @@
-"""WP-197: the desired record set and the family rule (ADR-085)."""
+"""The desired record set and the family rule."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def by(res, name):
 
 
 def test_the_traefik_dashboard_name_only_while_on(rt):
-    """WP-261h: ``traefik.<zone>`` is wanted while the dashboard is on, and only then."""
+    """``traefik.<zone>`` is wanted while the dashboard is on, and only then."""
     assert by(desired.desired_records(rt, facts()), f"traefik.{Z}") == []
     rt.store.update("edge", {"traefik_dashboard": True}, actor="operator")
     res = desired.desired_records(rt, facts())
@@ -146,7 +146,7 @@ def test_wildcard_only_with_adguard_853(rt):
     res = desired.desired_records(rt, facts(nat4={(443, "tcp"): "ok", (853, "tcp"): "ok"}))
     assert by(res, f"*.{Z}") == [("A", V4), ("AAAA", A6)]
     assert {r.source for r in res.records if r.name == f"*.{Z}"} == {"wildcard"}
-    # WP-357: the nested wildcard the DoT/DoQ client names need, under the same proof
+    # the nested wildcard the DoT/DoQ client names need, under the same proof
     assert by(res, f"*.adguard.{Z}") == [("A", V4), ("AAAA", A6)]
     assert {r.source for r in res.records if r.name == f"*.adguard.{Z}"} == {"wildcard"}
     res = desired.desired_records(rt, facts(nat4={(443, "tcp"): "ok"}))
@@ -155,7 +155,7 @@ def test_wildcard_only_with_adguard_853(rt):
 
 
 def test_the_nested_client_record_only_for_domain_exposure(rt):
-    # WP-357: the nested wildcard mirrors the certificate's domain-only gate; the flat one is older and blind to it
+    # the nested wildcard mirrors the certificate's domain-only gate; the flat one is older and blind to it
     install(rt, "adguard", exposure="lan")
     bind(rt, "adguard", "main", 853)
     res = desired.desired_records(rt, facts(nat4={(443, "tcp"): "ok", (853, "tcp"): "ok"}))
@@ -171,7 +171,7 @@ def test_internal_apps_are_excluded_and_vpn_members_keep_their_name(rt, monkeypa
     before = by(res, f"heimdall.{Z}")
     monkeypatch.setattr(forward, "_on_vpn", lambda rt_, app: app == "heimdall")
     res = desired.desired_records(rt, facts())
-    assert by(res, f"heimdall.{Z}") == before  # Traefik serves a shared-VPN member on the host (WP-213)
+    assert by(res, f"heimdall.{Z}") == before  # Traefik serves a shared-VPN member on the host
 
 
 def test_external_routes_are_included(rt):
@@ -195,10 +195,10 @@ def test_stalwart_aliases_are_excluded_and_mail_needs_the_mail_ports(rt):
     for port in (25, 465, 993):
         bind(rt, "traefik", "main", port)
     res = desired.desired_records(rt, facts(nat4={**OK, (25, "tcp"): "ok", (465, "tcp"): "ok", (993, "tcp"): "unknown"}))
-    for alias in ("autodiscover", "autoconfig", "mta-sts"):  # WP-200: a CNAME to mail, never an A/AAAA
+    for alias in ("autodiscover", "autoconfig", "mta-sts"):  # a CNAME to mail, never an A/AAAA
         assert by(res, f"{alias}.{Z}") == [("CNAME", f"mail.{Z}")]
         assert f"{alias}.{Z}" not in res.unknown_a
-    spf = ("TXT", "v=spf1 a -all")  # WP-200's SPF of the mail host
+    spf = ("TXT", "v=spf1 a -all")  # the SPF of the mail host
     assert by(res, f"mail.{Z}") == [("AAAA", A6), spf] and f"mail.{Z}" in res.unknown_a
     assert PANEL not in res.unknown_a
     res = desired.desired_records(rt, facts(nat4={**OK, (25, "tcp"): "ok", (465, "tcp"): "ok", (993, "tcp"): "ok"}))

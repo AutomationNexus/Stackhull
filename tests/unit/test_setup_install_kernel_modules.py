@@ -1,4 +1,4 @@
-"""WP-73: the setup batch (and the install route) refuse a kernel module the host has not loaded, up front."""
+"""The setup batch (and the install route) refuse a kernel module the host has not loaded, up front."""
 
 from __future__ import annotations
 

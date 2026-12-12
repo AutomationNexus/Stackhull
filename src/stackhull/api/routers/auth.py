@@ -1,4 +1,4 @@
-"""``auth`` routes: setup, login, logout, session, reauth, password, verify (ARCH section 21)."""
+"""``auth`` routes: setup, login, logout, session, reauth, password, verify."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class SetupBody(BaseModel):
 
 
 class LoginBody(BaseModel):
-    """A login; ``rd`` is the forwardAuth return address (WP-14 validates it)."""
+    """A login; ``rd`` is the forwardAuth return address."""
 
     username: Username
     password: Password
@@ -126,7 +126,7 @@ class TotpEnrollResult(BaseModel):
 
 
 class TotpConfirmResult(BaseModel):
-    """The ten recovery codes: shown once, never again (S1)."""
+    """The ten recovery codes: shown once, never again."""
 
     recovery_codes: list[str]
 
@@ -230,14 +230,14 @@ def setup(body: SetupBody, request: Request, response: Response, rt: Runtime) ->
 
 
 def _fresh_host_networks(rt: Any) -> None:
-    """Create a fresh host's stack networks and mark the migration ``done`` before its first install (WP-291)."""
+    """Create a fresh host's stack networks and mark the migration ``done`` before its first install."""
     from stackhull.lifecycle import segment  # the lifecycle tree imports the API's deps
 
     segment.fresh_install(rt)
 
 
 def _eager_backup_key(rt: Any) -> None:
-    """Create ``secrets/backups.key`` once the admin row has committed (ADR-067).
+    """Create ``secrets/backups.key`` once the admin row has committed.
 
     A fresh install encrypts from its first set, so the key must exist before the first scheduled
     backup. A failure is logged without key material and leaves setup successful;
@@ -257,7 +257,7 @@ def login(body: LoginBody, request: Request, response: Response, rt: Runtime) ->
     """Sign in; a wrong username and a wrong password look the same.
 
     With a second factor enabled the password only earns a challenge: no session cookie is set
-    and the IP's failure record is kept until the code passes (ADR-066).
+    and the IP's failure record is kept until the code passes.
     """
     web.check_origin(request)
     ip = _locked(request)
@@ -336,7 +336,7 @@ def reauth(body: ReauthBody, request: Request, rt: Runtime) -> dict[str, str]:
 
 @router.post("/auth/password", status_code=204)
 def change_password(body: PasswordBody, request: Request, rt: Runtime) -> None:
-    """Replace the password and revoke every other login; with TOTP on it needs a code too (S8)."""
+    """Replace the password and revoke every other login; with TOTP on it needs a code too."""
     session, ip = _session(request), _locked(request)
     username = core.admin_row(rt.db)["username"]
     if not core.verify_login(rt.db, username, body.current_password):
@@ -351,7 +351,7 @@ def change_password(body: PasswordBody, request: Request, rt: Runtime) -> None:
     _ok(rt, "auth.password_changed", ip)
 
 
-# --- the second factor: status, enrol, confirm, disable (WP-53a, ADR-066) -------------------
+# --- the second factor: status, enrol, confirm, disable -------------------
 
 
 @router.get("/auth/totp", response_model=TotpStatus)
@@ -364,7 +364,7 @@ def totp_status(rt: Runtime) -> dict[str, Any]:
 @router.post("/auth/totp/enroll", response_model=TotpEnrollResult,
              dependencies=REAUTH, openapi_extra=SENSITIVE)  # fmt: skip
 def totp_enroll(request: Request, response: Response, rt: Runtime) -> dict[str, str]:
-    """Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once (S1)."""
+    """Start an enrolment: a fresh pending secret and its ``otpauth://`` URI, shown once."""
     _session(request)  # the panel only: the local token has no admin session, as on /auth/logout
     if core.totp_enabled(rt.db):
         raise ApiError(ErrorCode.CONFLICT, "the second factor is already enabled")
@@ -405,7 +405,7 @@ def totp_confirm(body: TotpConfirmBody, request: Request, response: Response,
 
 @router.delete("/auth/totp", status_code=204, dependencies=REAUTH, openapi_extra=SENSITIVE)  # fmt: skip
 def totp_disable(request: Request, rt: Runtime) -> None:
-    """Turn the factor off and forget its secrets, codes and challenges (the R50 host path)."""
+    """Turn the factor off and forget its secrets, codes and challenges."""
     core.disable_totp(rt.db)
     rt.secrets.delete(core.TOTP_SECRET)
     rt.secrets.delete(core.TOTP_PENDING)
@@ -419,7 +419,7 @@ def _verify_ok(request: Request, extra: dict[str, str]) -> Response:
 
 
 def _login_redirect(request: Request, rt: Any) -> Response:
-    """Send a browser without ``cs_sso`` to the panel login, carrying where it was going (S6)."""
+    """Send a browser without ``cs_sso`` to the panel login, carrying where it was going."""
     edge, h = rt.settings.edge, request.headers
     if h.get("x-forwarded-method", "").upper() not in ("GET", "HEAD"):
         raise ApiError(ErrorCode.UNAUTHORIZED, "authentication required", headers=_NO_STORE)
@@ -433,7 +433,7 @@ def _login_redirect(request: Request, rt: Any) -> Response:
 
 @router.get("/auth/verify", response_class=Response)
 def verify(request: Request, rt: Runtime, mode: str | None = None) -> Response:
-    """Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login (S5, S6).
+    """Answer forwardAuth: 200 plus the filtered ``Cookie`` or a 302 to the panel login.
 
     ``mode=strip`` only filters the cookies. Forwarded headers are read from the edge alone.
     """

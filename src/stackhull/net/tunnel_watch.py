@@ -1,4 +1,4 @@
-"""The IPv6 drop watch behind ``vpn_ipv6_drop`` (WP-145, R68).
+"""The IPv6 drop watch behind ``vpn_ipv6_drop``.
 
 It reuses the ``vpn.ipv6`` doctor probe: after a tunnel comes up and on a schedule. A tunnel that has an
 IPv6 address and passes IPv4 but not IPv6 raises ONE notification per drop episode. The episode state is the

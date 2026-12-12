@@ -1,4 +1,4 @@
-"""WP-297: timed network grants — storage, guards, live membership, expiry, activity and the doctor check."""
+"""Timed network grants — storage, guards, live membership, expiry, activity and the doctor check."""
 
 from __future__ import annotations
 
@@ -146,7 +146,7 @@ def test_desired_includes_an_active_grant_and_reapply_joins_without_aliases(grt,
 
 def test_expiry_and_revoke_disconnect_and_revoked_or_expired_are_not_desired(grt, clock):
     # sonarr (cs-arr): a net firefox holds only by this grant (its static ``extra_hosts`` target is on cs-media,
-    # WP-295, so a grant there could never be disconnected and would not prove anything)
+    # so a grant there could never be disconnected and would not prove anything)
     net_grants.create(grt, "firefox", "sonarr", 60)
     net_grants.revoke(grt, net_grants.active(grt.db)[0]["id"])
     assert disconnects(grt, "cs-arr") and "cs-arr" not in nets_of(grt, "cs-firefox")
@@ -327,7 +327,7 @@ def test_the_doctor_ignores_a_join_the_tools_own_link_keeps(grt, clock):
 
 
 def test_the_doctor_ignores_a_join_an_extra_hosts_target_keeps(grt, clock):
-    """WP-295: firefox's ``extra_hosts`` target plex makes cs-media a static compose membership, so an expired
+    """Firefox's ``extra_hosts`` target plex makes cs-media a static compose membership, so an expired
     grant to cs-media leaves the join behind by design: it is compose's, not the grant's, and not a leak."""
     net_grants.create(grt, "firefox", "plex", 5)
     clock.tick(minutes=6)

@@ -94,11 +94,11 @@ def otpauth_uri(secret: str, username: str) -> str:
     )
 
 
-# --- the doctor check (R35, R56) ----------------------------------------------------------
+# --- the doctor check ----------------------------------------------------------
 
 
 def check_totp_off_domain_mode(ctx: CheckContext) -> CheckResult | None:
-    """Warn while an internet-reachable panel has no second factor (R35, ADR-066)."""
+    """Warn while an internet-reachable panel has no second factor."""
     edge = getattr(ctx.settings, "edge", None)
     domain = getattr(edge, "domain", None)
     if ctx.db is None or not domain:
@@ -115,7 +115,7 @@ def check_totp_off_domain_mode(ctx: CheckContext) -> CheckResult | None:
 
 
 def check_session_caps(ctx: CheckContext) -> CheckResult | None:
-    """Warn while a stored session-policy value is above its cap; reads clamp it (WP-103, AUD-1)."""
+    """Warn while a stored session-policy value is above its cap; reads clamp it."""
     from stackhull.core.settings import AUTH_CAPS, over_caps  # settings imports nothing of this
 
     if ctx.db is None or not (keys := over_caps(ctx.db)):

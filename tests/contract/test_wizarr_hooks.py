@@ -1,4 +1,4 @@
-"""WP-27c: wizarr's Plex setup is a ``checklist`` item; WP-83: the operator's "Done" tick makes the link ``ok``."""
+"""Wizarr's Plex setup is a ``checklist`` item; the operator's "Done" tick makes the link ``ok``."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def test_manifest_shape():
     assert m.own_login and m.auth.allowed == ("app",) and [c.id for c in m.checklist] == ["plex-setup"]
     assert [mount.subpath for mount in m.containers.main.mounts] == ["database"]
     assert m.snapshot.sqlite == ("database/database.db",)
-    (media,) = m.consumes  # WP-269: the setup wizard is given Plex when both media servers exist
+    (media,) = m.consumes  # the setup wizard is given Plex when both media servers exist
     assert str(media.capability) == "media-server" and media.prefer == ("plex",)
     assert "Jellyfin" in m.checklist[0].title  # the operator's manual path to Jellyfin is in the wording
 
@@ -54,7 +54,7 @@ def test_the_media_server_link_is_always_a_checklist_and_never_an_error(pilot):
     env = pilot("wizarr", "plex")
     for n in range(3):  # retried every sync, never escalates
         report = sync(LinkCtx(env.rt))
-        # the first sync's writes are plex's own first libraries (ADR-056), not the link's
+        # the first sync's writes are plex's own first libraries, not the link's
         assert [r.status for r in report.results] == ["checklist"] and report.writes_total == (2 if n == 0 else 0)
         assert report.results[0].writes == 0
     row = env.rt.db.connection().execute("SELECT status, fail_count FROM links").fetchone()

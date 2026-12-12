@@ -1,4 +1,4 @@
-"""Finalize: drop v1 for good (MIGRATION section 5 step 12, WP-40 part d).
+"""Finalize: drop v1 for good.
 
 Allowed only from ``applied``. A pinned ``pre-finalize`` backup comes first; then the recorded v1 units
 and the pipx install go, the snapshot goes, the v1 state root is kept and listed (it holds v1 secrets),
@@ -113,7 +113,7 @@ def _panel_port(rt: Any, cs_toml: Path) -> int | None:
 
 
 def _space(env: Env) -> None:
-    """Refuse, with the numbers and before anything changes, a pre-finalize backup that cannot fit (WP-129)."""
+    """Refuse, with the numbers and before anything changes, a pre-finalize backup that cannot fit."""
     try:
         target, need, free = space_need(env.rt, records.installed_apps(env.rt.db), True, env.seams.free_bytes)
     except Exception:  # not measurable here: the backup's own preflight still refuses it

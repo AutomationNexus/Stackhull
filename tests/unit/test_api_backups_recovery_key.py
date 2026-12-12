@@ -1,4 +1,4 @@
-"""WP-54a: the recovery-key routes, the doctor check and the list/preview flags (ADR-067, S17).
+"""The recovery-key routes, the doctor check and the list/preview flags.
 
 The recovery key is a credential: only the re-auth'd reveal route returns it, the ack row names the
 key id alone, and the state route reports whether it was saved without carrying any value.

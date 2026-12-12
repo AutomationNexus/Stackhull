@@ -1,4 +1,4 @@
-"""WP-39a: the v1 guard refuses everything but the read-only verbs when v1's interpreter runs the redesign (R26)."""
+"""The v1 guard refuses everything but the read-only verbs when v1's interpreter runs the redesign."""
 
 from __future__ import annotations
 

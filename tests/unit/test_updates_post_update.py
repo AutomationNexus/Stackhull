@@ -1,4 +1,4 @@
-"""WP-348a: the generic ``post_update`` hook phase runs after a successful update only, never rolls anything back."""
+"""The generic ``post_update`` hook phase runs after a successful update only, never rolls anything back."""
 
 from __future__ import annotations
 

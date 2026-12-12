@@ -1,4 +1,4 @@
-"""Doctor check ``certs.renewal``: a certificate in use that cannot renew (WP-189).
+"""Doctor check ``certs.renewal``: a certificate in use that cannot renew.
 
 A migration from v1 imported a valid certificate but left the ``certs`` settings at their defaults, so
 the daily check's issue failed its preflight ("No ACME challenge is chosen. No account email is set.")

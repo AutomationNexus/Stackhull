@@ -1,4 +1,4 @@
-"""WP-29a: ``preflight.kernel_modules`` fails an install before any write (ARCH section 19)."""
+"""``preflight.kernel_modules`` fails an install before any write."""
 
 from __future__ import annotations
 

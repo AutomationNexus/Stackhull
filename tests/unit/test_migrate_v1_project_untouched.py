@@ -229,7 +229,7 @@ def test_the_fake_rejects_an_unknown_service(tmp_path):
         FakeDocker().v1_scoped_up_no_deps("db", compose_file=f, project_dir=tmp_path)
 
 
-# ------------------------------------------------------------------ part c: the edge, links and removals
+# ------------------------------------------------------------------ the edge, links and removals
 
 EDGE_NAMES = (EDGE, DUMPER, REDIS, RARR)
 

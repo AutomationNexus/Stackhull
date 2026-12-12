@@ -1,4 +1,4 @@
-"""WP-215e S2/S8: ``migrate_v016.py`` is fetched at runtime from the pinned commit, hash-checked, never shipped.
+"""``migrate_v016.py`` is fetched at runtime from the pinned commit, hash-checked, never shipped.
 
 Offline: ``_download`` is replaced and the pinned hash is pointed at the fixture stand-in, so the fetch, the check
 and the loader run on a file with the upstream surface but no AGPL code.
@@ -47,7 +47,7 @@ def test_fetch_writes_0600_and_the_loader_restores_the_warning_filters(stub, tmp
         assert path.stat().st_mode & 0o777 == 0o600
     before = warnings.filters[:]
     mod = su.load_migrate_v016(path)
-    assert warnings.filters == before  # N1: its import-time simplefilter is undone
+    assert warnings.filters == before  # its import-time simplefilter is undone
     assert callable(mod.cmd_convert) and callable(mod.cmd_dump) and callable(mod.build_parser)
     assert su.check_download() is None
 
@@ -156,7 +156,7 @@ def test_other_macros_still_refuse_next_to_a_certificate_leftover(stub, tmp_path
     ("file", "/opt/certs/../etc/x", "%{file:/opt/certs/../etc/x}% is outside /opt/stalwart"),
     ("file", "/opt/certs", "%{file:/opt/certs}% is outside /opt/stalwart"),
     ("file", "relative.pem", "%{file:relative.pem}% is outside /opt/stalwart"),
-    ("env", "HOME", "%{env:HOME}% would read the Stackhull process environment"),
+    ("env", "HOME", "%{env:HOME}% would read the StackHull process environment"),
 ])  # fmt: skip
 def test_the_macro_classifier_truth_table(kind, arg, want):
     assert steps.classify_macro(kind, arg) == want

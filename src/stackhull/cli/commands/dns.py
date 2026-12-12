@@ -1,4 +1,4 @@
-"""``cs dns``: DNS management through the local API (WP-199): status, plan, review, manual rows, import, restore.
+"""``cs dns``: DNS management through the local API: status, plan, review, manual rows, import, restore.
 
 The human output masks nothing (the operator's own terminal) and never prints the token (no answer carries it).
 ``old-zone`` and ``restamp`` are the exceptions: they mask the zone name in what they print, like the other DNS
@@ -372,7 +372,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     acc = act.add_parser("accept", help="create manual rows from import suggestions")
     acc.add_argument("ids", nargs="+", metavar="id")
     read("backups", "the zone backups")
-    rs = act.add_parser("restore", help="restore the Stackhull records of a backup", epilog=_EXIT3)
+    rs = act.add_parser("restore", help="restore the StackHull records of a backup", epilog=_EXIT3)
     rs.add_argument("id", type=int)
     rs.add_argument("--force", action="store_true", help="go past the write cap")
     act.add_parser("run", help="queue a reconcile now")

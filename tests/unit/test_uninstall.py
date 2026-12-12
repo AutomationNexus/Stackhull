@@ -1,4 +1,4 @@
-"""WP-39a: ``cs uninstall`` removes the program and keeps the operator's data unless a purge is typed."""
+"""``cs uninstall`` removes the program and keeps the operator's data unless a purge is typed."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""WP-187a: v1 file-provider routes in the dry-run, their import at step 6 and its rollback."""
+"""v1 file-provider routes in the dry-run, their import at step 6 and its rollback."""
 
 from __future__ import annotations
 
@@ -284,7 +284,7 @@ def test_a_name_that_does_not_resolve_is_imported_with_a_warning(tmp_path):
     rep, seen = run(fx, tmp_path)
     assert by_router(rep)["dns"]["importable"]
     assert not any(h == "box.example.com" for h, _, _ in seen)
-    assert ("dns.yml:dns: the backend could not resolve from the Stackhull host; imported anyway"
+    assert ("dns.yml:dns: the backend could not resolve from the StackHull host; imported anyway"
             in section(rep, 5).warnings)  # fmt: skip
     ok, _ = run(fx, tmp_path, dns={"box.example.com": ["192.0.2.50"]})
     assert plan_hash(ok.plan) == plan_hash(rep.plan)  # resolving or not: the same plan

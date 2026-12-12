@@ -115,7 +115,7 @@ test('the page shows the DNS records to create for the saved domain', async () =
   expect(box).toHaveTextContent('*.example.com')
 })
 
-// WP-62c: the multi-cert page. Fixtures are example.com only.
+// the multi-cert page. Fixtures are example.com only.
 const media = (over = {}) => cert({
   name: 'media', names: ['*.media.example.com', 'media.example.com'], base_domain: 'media.example.com',
   wildcard: true, challenge: 'dns01_cloudflare', staging: false, ...over,
@@ -196,7 +196,7 @@ test('the raw TCP routes toggle is off by default and says what it does to the a
   const box = await screen.findByRole('checkbox', { name: 'Raw TCP routes' })
   expect(box).not.toBeChecked()
   expect(box).toBeEnabled()
-  expect(box).toHaveAccessibleDescription(/no Stackhull sign-in.*own login.*restarts Traefik once/i)
+  expect(box).toHaveAccessibleDescription(/no StackHull sign-in.*own login.*restarts Traefik once/i)
   await userEvent.click(box)
   await waitFor(() => expect(box).toBeChecked())
   expect(JSON.parse(sent(f, 'PUT /api/settings/edge')?.body as string)).toEqual({ raw_tcp: true })

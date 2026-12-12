@@ -1,4 +1,4 @@
-/* The one-way generation upgrade of an app (WP-233d), the dashboard side of `cs app upgrade`: the offered hop with
+/* The one-way generation upgrade of an app, the dashboard side of `cs app upgrade`: the offered hop with
    what it keeps and loses, a requirements check, a typed-phrase upgrade, and the newest run (rollback window,
    roll back, finalize). Upgrade, rollback and finalize are sensitive: the client asks for the re-auth. The queued
    job is followed by the caller (JobView). Hidden when there is no hop and no run, or when the read fails. */

@@ -1,5 +1,5 @@
-/* WP-324 (test 7): the grandfathered-ports notice is a pure component: it renders exactly the props it is given and
-   asks its callbacks to act, so WP-333's Needs-attention panel can mount the same one without a second data fetch. */
+/* The grandfathered-ports notice is a pure component: it renders exactly the props it is given and
+   asks its callbacks to act, so the Needs-attention panel can mount the same one without a second data fetch. */
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
@@ -68,10 +68,10 @@ test('a changed LAN risk list clears the acknowledgement', async () => {
 })
 
 test('a LAN option the server refuses disables the move with its sentence and offers Domain', () => {
-  show({ lan: lan({ refusal: 'Sonarr has no login of its own, and a LAN port skips the Stackhull sign-in', refusal_code: 'lan_no_login' }) })
+  show({ lan: lan({ refusal: 'Sonarr has no login of its own, and a LAN port skips the StackHull sign-in', refusal_code: 'lan_no_login' }) })
   const region = screen.getByRole('region', { name: 'Legacy host ports' })
   expect(within(region).getByRole('button', { name: 'Move to LAN' })).toBeDisabled()
-  expect(region).toHaveTextContent('Sonarr has no login of its own, and a LAN port skips the Stackhull sign-in')
+  expect(region).toHaveTextContent('Sonarr has no login of its own, and a LAN port skips the StackHull sign-in')
   expect(region).toHaveTextContent(/Domain/)
 })
 

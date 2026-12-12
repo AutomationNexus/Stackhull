@@ -1,4 +1,4 @@
-"""WP-215b (D32): app generations, migration 2050, the registry's choice and the update block."""
+"""App generations, migration 2050, the registry's choice and the update block."""
 
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ def test_update_apply_refuses_to_cross_generations_and_shows_the_new_reason(bund
 
 
 def test_update_apply_refuses_only_2_0_0_on_generation_1(bundled):
-    """WP-348a: the 1.2.0 block is gone (Stackhull now runs the role-permission step); 2.0.0 is still refused."""
+    """The 1.2.0 block is gone (StackHull now runs the role-permission step); 2.0.0 is still refused."""
     g1 = bundled.get_generation("stalwart", 1)
     spec = g1.containers.main.update
     assert [b.from_below for b in spec.blocks] == ["2.0.0"]

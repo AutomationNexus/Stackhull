@@ -1,4 +1,4 @@
-"""WP-207: the version check finds newer tags inside the pinned series (fake registry, no network)."""
+"""The version check finds newer tags inside the pinned series (fake registry, no network)."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def test_block_with_nothing_below_offers_nothing(rt):
 
 
 def test_stalwart_g1_is_offered_a_patch_but_never_2_0_0_and_shows_the_reason(rt):
-    """WP-348a: the bundled generation-1 manifest only blocks 2.0.0 now; 1.2.x is offered (Stackhull runs the role step)."""
+    """The bundled generation-1 manifest only blocks 2.0.0 now; 1.2.x is offered (StackHull runs the role step)."""
     spec = Registry.load().get_generation("stalwart", 1).containers.main
     deploy(rt, "a", spec, tag="v1.1.1", repo=spec.image)  # the R2 path: a 1.1.1 host is offered 1.2.x, never 2.0.0
     check.check_app(rt, "a", client=FakeClient({spec.image: ["v1.1.1", "v1.2.3", "v2.0.0"]}))
@@ -241,7 +241,7 @@ def identify_heads(client):
 
 
 def test_a_floating_tag_is_identified_by_at_most_five_heads_newest_first(rt):
-    """WP-208 R4/S1: the newest four releases above the pin, then the pin itself; unmatched, the offer is manual."""
+    """The newest four releases above the pin, then the pin itself; unmatched, the offer is manual."""
     deploy(rt, "a", container("6.13.9"), tag="latest")
     client = DigestClient({REPO: [f"6.13.{n}" for n in range(5, 17)] + ["6.13"]}, {f"{REPO}:latest": OLD})
     check.check_app(rt, "a", client=client)
@@ -258,7 +258,7 @@ def test_with_few_releases_above_the_pin_the_nearest_below_fill_the_heads(rt):
 
 
 def test_a_floating_tag_on_the_pin_is_found_behind_eight_newer_releases(rt):
-    """S1: the pin is HEADed even with 8 newer releases, so the running digest equal to the pin's is the pin."""
+    """The pin is HEADed even with 8 newer releases, so the running digest equal to the pin's is the pin."""
     deploy(rt, "a", container("6.13.9"), tag="latest")
     client = DigestClient({REPO: [f"6.13.{n}" for n in range(9, 18)]}, {f"{REPO}:latest": OLD, f"{REPO}:6.13.9": OLD})
     check.check_app(rt, "a", client=client)
@@ -276,7 +276,7 @@ def move_running_digest(rt, app_id, digest):
 
 @pytest.mark.parametrize("matched", [True, False])
 def test_a_second_check_on_the_same_digest_sends_no_identification_head(rt, matched):
-    """S2: the row keeps the answer (the release, or ``unidentified``) until the running digest changes."""
+    """The row keeps the answer (the release, or ``unidentified``) until the running digest changes."""
     deploy(rt, "a", container("6.13.10"), tag="latest")
     digests = {f"{REPO}:latest": OLD, **({f"{REPO}:6.13.9": OLD} if matched else {})}  # below the pin
     client = DigestClient({REPO: ["6.13.9", "6.13.10", "6.13.11"]}, digests)

@@ -1,4 +1,4 @@
-"""WP-190: betterdesk's ``adopt`` hook says the v1 admin login stays, so the generated value is not in use."""
+"""Betterdesk's ``adopt`` hook says the v1 admin login stays, so the generated value is not in use."""
 
 from __future__ import annotations
 

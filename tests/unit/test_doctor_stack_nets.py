@@ -1,4 +1,4 @@
-"""WP-290: the ``net.stack_networks`` and ``net.segmentation`` doctor checks, and v6 masquerade per stack net (D50)."""
+"""The ``net.stack_networks`` and ``net.segmentation`` doctor checks, and v6 masquerade per stack net."""
 
 from __future__ import annotations
 
@@ -194,7 +194,7 @@ health: { http: { container: main, port: 8080, path: / }, timeout: 3 }
 
 @pytest.fixture
 def vrt(tmp_path, request, monkeypatch):
-    """``srt`` plus ``qbx``: a downloads app whose exporter sidecar is on cs-observe (as qBittorrent's, WP-267)."""
+    """``srt`` plus ``qbx``: a downloads app whose exporter sidecar is on cs-observe (as qBittorrent's)."""
     from stackhull.apps import registry
 
     monkeypatch.setattr(registry, "SIDECAR_LINK_NETWORK_ALLOWED",
@@ -206,7 +206,7 @@ def vrt(tmp_path, request, monkeypatch):
 
 
 def qbit_vpn(rt):
-    """A VPN-routed qbx: main in gluetun's namespace, its exporter on cs-downloads and cs-observe (WP-267)."""
+    """A VPN-routed qbx: main in gluetun's namespace, its exporter on cs-downloads and cs-observe."""
     migrated(rt)
     records.upsert_app(rt.db, "qbx", options={"vpn": {"enabled": True}}, exposure="internal", auth_mode="none")
     records.mark_installed(rt.db, "qbx", 1)
@@ -287,7 +287,7 @@ def test_phase_done_with_an_app_still_on_core_fails_naming_it(srt):  # noqa: F81
 
 @pytest.fixture
 def edge_rt(life, tmp_path, monkeypatch):
-    """A host whose ``web`` declares the built-in edge (on core) in its ``extra_hosts`` (WP-295)."""
+    """A host whose ``web`` declares the built-in edge (on core) in its ``extra_hosts``."""
     from stackhull.lifecycle import link_net
 
     for app_id, (group, port, extra) in {
@@ -398,14 +398,14 @@ def test_segmentation_names_a_phase_it_does_not_know(srt):  # noqa: F811
     assert res.status == "warn" and repr("weird") in res.summary
 
 
-def test_segmentation_reverting_is_a_fail_the_rollback_resumes(srt):  # noqa: F811, WP-292
+def test_segmentation_reverting_is_a_fail_the_rollback_resumes(srt):  # noqa: F811
     stack_net.set_phase(srt.db, "reverting")
     res = seg_doctor(srt)
     assert res.status == "fail" and res.summary.startswith("a rollback started reverting the stack networks")
     assert "cs self-update --rollback" in res.hint
 
 
-def test_segmentation_reverted_warns_until_the_rollback_finishes(srt):  # noqa: F811, WP-292
+def test_segmentation_reverted_warns_until_the_rollback_finishes(srt):  # noqa: F811
     stack_net.set_phase(srt.db, "reverted")
     res = seg_doctor(srt)
     assert res.status == "warn" and res.summary.startswith("the stack networks were reverted for a rollback")

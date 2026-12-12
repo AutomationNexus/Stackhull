@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WP-44 parity report and the helper modes of ``v1_inventory.sh``.
+"""Parity report and the helper modes of ``v1_inventory.sh``.
 
 Run with ``python -I``. Stdlib only; ``cryptography`` (a project dependency) is imported lazily, only to read
 a certificate whose TLS handshake could not be verified. Nothing here contacts a host except ``--tls-probe``
@@ -16,7 +16,7 @@ the v1 extras, the v2 extras and the certificate parity, as Markdown and JSON.
                    [--out-md FILE] [--out-json FILE]
 
   --v1 FILE         masked/inventory.json from ``v1_inventory.sh`` run against the v1 host (required)
-  --v2 FILE         masked/inventory.json from the same script run against the sandbox VM's fresh install
+  --v2 FILE         masked/inventory.json from the same script run against a fresh install
   --cs-list FILE    ``cs list --json`` on the sandbox: ``{"apps": [AppSummary]}``
   --cs-status FILE  ``cs status <app> --json`` (an AppDetail), repeatable; a list of AppDetails and the bare
                     ``cs status --json`` (system info, ignored) are accepted too

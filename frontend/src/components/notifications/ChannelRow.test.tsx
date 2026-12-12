@@ -1,4 +1,4 @@
-/* WP-337(d): one channel row: its last send in words, its events, the enable switch and the inline delete
+/* one channel row: its last send in words, its events, the enable switch and the inline delete
    confirmation; every action is reported to the parent, nothing is optimistic. */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'

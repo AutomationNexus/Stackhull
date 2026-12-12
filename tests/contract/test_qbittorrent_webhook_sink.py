@@ -1,4 +1,4 @@
-"""WP-28b: qbittorrent <- webhook sinks (sinks.json, webhooks.env, the script and AutoRun), LINKS section 5.1."""
+"""Qbittorrent <- webhook sinks (sinks.json, webhooks.env, the script and AutoRun)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from goldens_util import GOLDENS
 def _contract_conftest():
     """Load this directory's conftest by path, whichever ``conftest`` module pytest imported last."""
     # a bare `from conftest import` binds to tests/unit's conftest when node ids from several
-    # test dirs run in one session (WP-42 acceptance item 6)
+    # test dirs run in one session
     spec = importlib.util.spec_from_file_location("_contract_conftest", pathlib.Path(__file__).with_name("conftest.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -99,7 +99,7 @@ def test_one_sink_then_two_then_unlink_back_to_none(env):
         f"CS_SINK_SINKBOX_KEY='{env.key('sinkbox', 'api_key')}'",
     ]
     script = read(env, "ext_webhooks.sh")
-    assert "http://crossseed:2468/api/webhook" in script and "http://sinkbox:2470/api/webhook" in script  # WP-86
+    assert "http://crossseed:2468/api/webhook" in script and "http://sinkbox:2470/api/webhook" in script
     for name in ("sinkbox", "crossseed"):
         assert env.key(name, "api_key") not in script and env.key(name, "api_key") not in read(env, "sinks.json")
     link = {r["provider"]: r for r in rows(env.rt)}

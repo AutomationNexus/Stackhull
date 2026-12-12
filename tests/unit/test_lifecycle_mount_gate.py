@@ -1,4 +1,4 @@
-"""WP-66: the lifecycle mount gate and the hold/release ledger (R59).
+"""The lifecycle mount gate and the hold/release ledger.
 
 Every fixture is a synthetic mount record: no real host, no ``/dev/sdX``, no network. The one
 ``linux``-marked test reads the real ``/proc/self/mountinfo`` through the production seam.
@@ -127,11 +127,11 @@ def box(life, server):
     )
 
 
-# -- the gate runs immediately before the mutating compose call, with WP-65's wording
+# -- the gate runs immediately before the mutating compose call, with the mount gate's wording
 
 
 def test_a_blocked_start_says_exactly_what_the_doctor_says(box):
-    """The refusal is WP-65's ``mount_problem`` text, prefixed by the app the operator asked for."""
+    """The refusal is the ``mount_problem`` text, prefixed by the app the operator asked for."""
     stop_app(box.ctx, "web")
     box.absent()
     ctx = StubCtx(box.rt)
@@ -189,7 +189,7 @@ def test_a_blocked_install_leaves_no_stack_dir_and_no_deployment_row(life, serve
 
 
 def test_the_layout_gate_receives_the_declared_mounts(life, server):
-    """WP-65's fail-closed ``ensure_app_config_dirs`` was dormant here; it is now wired."""
+    """The fail-closed ``ensure_app_config_dirs`` was dormant here; it is now wired."""
     rt = life.build(web={"port": server.port, "mounts": CONFIG_MOUNT})
     object.__setattr__(rt.settings.paths, "mounts", {"config_root": nfs()})
     rt.host = Host(CONFIG_MOUNTED)
@@ -299,7 +299,7 @@ def test_the_sweep_drops_a_hold_for_an_app_that_is_no_longer_installed(box):
     assert holds(box.rt) == {}
 
 
-# -- consumption, not duplication: the requirement set and the observation come from WP-64/65
+# -- consumption, not duplication: the requirement set and the observation come from the mount checks
 
 
 def test_mount_consumers_maps_each_declared_root_to_the_containers_that_bind_it(life):
@@ -314,7 +314,7 @@ def test_mount_consumers_maps_each_declared_root_to_the_containers_that_bind_it(
 
 
 def test_an_undeclared_root_is_never_gated_and_never_reads_the_table(life, server):
-    """Every root ``managed`` (the default): the gate is a no-op, exactly as before WP-66."""
+    """Every root ``managed`` (the default): the gate is a no-op, exactly as before the gate existed."""
     rt = life.build(web={"port": server.port, "mounts": [*DATA_MOUNT, *CONFIG_MOUNT]})
     # the default QuietHost answers no mount table at all, so a gate that read it would fail closed
     install_app(StubCtx(rt), "web")
@@ -335,7 +335,7 @@ def test_the_real_mount_table_answers_for_a_path_that_is_not_a_mount(life, serve
 
 
 def test_no_module_emits_a_systemd_unit_requirement():
-    """Boot-time Docker restore is WP-67's problem: this WP adds no unit and no mount ordering."""
+    """Boot-time Docker restore is handled elsewhere: the gate adds no unit and no mount ordering."""
     src = Path(redeploy.__file__).parents[1]
     offenders = [
         p.relative_to(src).as_posix()

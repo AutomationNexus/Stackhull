@@ -1,4 +1,4 @@
-"""The shared VPN: one ``cs-vpn`` gluetun whose namespace member apps join (ADR-074, ARCH section 18).
+"""The shared VPN: one ``cs-vpn`` gluetun whose namespace member apps join.
 
 The tunnel is the ``apps`` row ``vpn`` (never marked installed): ``options.vpn`` is its group,
 ``options.members`` the apps its last render carried. Membership moves only with a member's own
@@ -44,28 +44,28 @@ from stackhull.render.stack import _chown, _write_if_changed, write_stack
 log = logging.getLogger(__name__)
 ID = vpn.SHARED_ID
 LOCK = f"app:{ID}"
-STALE = "stale-gluetun"  # Change.modes key: the id of the old own gluetun the join stopped (D22)
+STALE = "stale-gluetun"  # Change.modes key: the id of the old own gluetun the join stopped
 # What a rollback puts back: gluetun's mount points at this path, so a file left over from the failed attempt
-# would run a filter computed for another network plan the moment the restored tunnel starts (WP-294 S2).
+# would run a filter computed for another network plan the moment the restored tunnel starts.
 _STACK_FILES = ("compose.yml", ".env", f"files/{port_filter_mod.POST_RULES}")
 JOIN_FAILED = "vpn.join_failed_stopped"  # activity action: a failed join left the main stopped
 PENDING_LOG = (f"{vpn.SHARED_CONTAINER}: the tunnel did not become healthy with the new settings; the previous "
-               "settings run again and the new ones stay saved (pending)")  # WP-180
+               "settings run again and the new ones stay saved (pending)")
 V6_REFUSED = ("the new tunnel's IPv6 does not route (IPv4 connects through it, IPv6 does not): fix its IPv6 "
-              "address or remove it, then redeploy.")  # WP-184; the job error, followed by what still runs
+              "address or remove it, then redeploy.")  # the job error, followed by what still runs
 V6_KEPT = "The previous tunnel keeps running."
 V6_NONE = "No tunnel ran before, so none runs now and no app was moved onto it."
 V6_PENDING_LOG = (f"{vpn.SHARED_CONTAINER}: the new settings' IPv6 does not route; the previous settings run again "
-                  "and the new ones stay saved (pending)")  # WP-184, the WP-180 line for this cause
+                  "and the new ones stay saved (pending)")  # the log line for this cause
 V6_TRIES, V6_GAP_S = 3, 10.0  # the IPv6 pre-check: a dead route fails every try, a flake passes a later one
 TUNNEL_TIMEOUT_S = 300  # how long a recreated cs-vpn-gluetun may take to become healthy
-OLD_TUNNEL_TIMEOUT_S = 120  # how long a failed joiner's restarted old own gluetun may take (REV-614)
+OLD_TUNNEL_TIMEOUT_S = 120  # how long a failed joiner's restarted old own gluetun may take
 _held = locks.held  # a seam for the tests
 _clock, _sleep = time.monotonic, time.sleep  # seams for the tests
 
 
 class Ipv6DoesNotRoute(HealthGateFailed):
-    """The new tunnel is healthy on IPv4 but its IPv6 does not route (WP-184): a failed gate, rolled back as one."""
+    """The new tunnel is healthy on IPv4 but its IPv6 does not route: a failed gate, rolled back as one."""
 
 
 def secret_name(f: str) -> str:
@@ -226,7 +226,7 @@ class Change:
     was: list[str]
     snapshot: dict[str, bytes | None] = field(default_factory=dict)
     stopped: list[str] = field(default_factory=list)  # the joiner's containers stopped to free its ports
-    modes: dict[str, str] = field(default_factory=dict)  # each stopped container's NetworkMode (WP-149)
+    modes: dict[str, str] = field(default_factory=dict)  # each stopped container's NetworkMode
     upped: bool = False  # cs-vpn was brought up or down: without it Docker never changed
     dirty: bool = False  # the stored settings were pending when the job began: a rollback keeps them pending
 
@@ -238,7 +238,7 @@ def _member(rt: Any, app_id: str) -> SharedMember:
         " ORDER BY container, container_port, proto, family", (app_id,),
     ).fetchall()  # fmt: skip
     found: dict[str, dict[str, str]] = {}
-    homes: dict[str, str] = {}  # WP-289: an app's static lives on its home net (stack net while segmented)
+    homes: dict[str, str] = {}  # an app's static lives on its home net (stack net while segmented)
     for r in rt.db.connection().execute("SELECT app_id, family, address, network FROM addresses"
                                         " WHERE container = 'main'"):  # fmt: skip
         if r["app_id"] not in homes:
@@ -258,7 +258,7 @@ def _member(rt: Any, app_id: str) -> SharedMember:
 
 
 def _connected(rt: Any, members: list[SharedMember]) -> list[str]:
-    """Return the subnets of the stack networks the tunnel joins (never listed in the firewall, WP-288)."""
+    """Return the subnets of the stack networks the tunnel joins (never listed in the firewall)."""
     out: list[str] = []
     for n in sorted({n for m in members for n in m.nets}):
         row = stack_net.get_by_name(rt.db, n) or {}
@@ -267,26 +267,26 @@ def _connected(rt: Any, members: list[SharedMember]) -> list[str]:
 
 
 def _sidecar_subnets(rt: Any, m: SharedMember) -> tuple[str | None, str | None]:
-    """Return ``(v4, v6)`` of a member's internal sidecar network, ``(None, None)`` when none is stored (WP-294).
+    """Return ``(v4, v6)`` of a member's internal sidecar network, ``(None, None)`` when none is stored.
 
     ``render_shared_vpn`` joins gluetun to ``cs-<app>-vpn`` for every member with sidecars, so that subnet is a
-    way in to the namespace exactly like a stack net (WP-294 review B1): without a filter line there, a
+    way in to the namespace exactly like a stack net: without a filter line there, a
     compromised helper (paperless's gotenberg or tika) reaches ``gluetun-IP:<any member port>``. The subnets are
     the ones the allocation persisted (``alloc.vpn_subnets``), the same rows ``ensure_sidecar_networks`` creates
     the network from; nothing is derived from the live network, which the filter render must not need Docker for.
     """
-    subs = sidecar_net.wanted_subnets(rt, m.id)  # v4 always, v6 only while the Stackhull network wants IPv6
+    subs = sidecar_net.wanted_subnets(rt, m.id)  # v4 always, v6 only while the StackHull network wants IPv6
     v4 = next((s for s in subs if ":" not in s), None)
     v6 = next((s for s in subs if ":" in s), None)
     return v4, v6
 
 
 def port_filter(rt: Any, members: list[SharedMember]) -> tuple[port_filter_mod.FilterNet, ...]:
-    """Return gluetun's INPUT port filter for ``members`` (WP-294): their ports on each network they reach it by.
+    """Return gluetun's INPUT port filter for ``members``: their ports on each network they reach it by.
 
     A member is reached on every network it joins (``SharedMember.nets``, the same set ``render_shared_vpn`` gives
     the alias on) and on its own internal sidecar network (``SharedMember.sidecar_net``, which gluetun joins as
-    external, ADR-079); core always gets the control port. Subnets come from the stored stack rows, the stored
+    external); core always gets the control port. Subnets come from the stored stack rows, the stored
     sidecar subnets and, for core, the settings; v6 only where the network has a v6 subnet.
 
     A sidecar network with no stored subnet is left out of the filter (fail safe: no rule can match a subnet we do
@@ -312,7 +312,7 @@ def port_filter(rt: Any, members: list[SharedMember]) -> tuple[port_filter_mod.F
 
 
 def _gw_priority_ok(rt: Any) -> bool:
-    """Say whether the daemon's Compose takes ``gw_priority`` (WP-325); an unreachable daemon reads as no."""
+    """Say whether the daemon's Compose takes ``gw_priority``; an unreachable daemon reads as no."""
     try:
         return supports_gw_priority(rt.docker)
     except DockerUnavailable:
@@ -329,7 +329,7 @@ def _render(rt: Any, want: list[str]) -> Any:
 
 
 def nets_drift(rt: Any) -> bool:
-    """Say whether a fresh ``cs-vpn`` render differs from the running tunnel (same path as ``reconcile``, WP-288).
+    """Say whether a fresh ``cs-vpn`` render differs from the running tunnel (same path as ``reconcile``).
 
     False while no tunnel runs or deployed members are gone; a render problem is not drift (the redeploy reports it).
     """
@@ -362,14 +362,14 @@ def _recreate_as_was(rt: Any, name: str, net: dict[str, Any]) -> None:
 
 
 def ensure_sidecar_networks(ctx: JobContext, ids: list[str]) -> list[str]:
-    """Create the internal sidecar network of every member that has sidecars before ``cs-vpn`` joins it (ADR-079).
+    """Create the internal sidecar network of every member that has sidecars before ``cs-vpn`` joins it.
 
     ``cs-vpn`` is reconciled before the member's own ``up``, and it declares the network external, so the network
     must exist by then. It is created with the member project's Compose labels, so the member's ``up`` adopts it
     and its ``down`` removes it (``remove_app`` drops it again when cs-vpn still held it).
 
     An existing network whose settings differ from these (internal flag, IPv6, the stored subnets; a leftover of
-    an earlier join, WP-178) is recreated while no container of any state is configured on it, else reported by
+    an earlier join) is recreated while no container of any state is configured on it, else reported by
     name. When the new one cannot be created (e.g. its subnet overlaps another network) the old one is put back
     as it was, so the stack never loses an external network. Returns the networks created or recreated: no
     running ``cs-vpn-gluetun`` is on them yet.
@@ -392,7 +392,7 @@ def ensure_sidecar_networks(ctx: JobContext, ids: list[str]) -> list[str]:
             ctx.log(f"recreating {name}: it differs from what {a} needs ({', '.join(why)})")
             try:
                 rt.docker.network_remove(name)
-            except Exception as exc:  # e.g. a network Stackhull does not manage: report, keep going
+            except Exception as exc:  # e.g. a network StackHull does not manage: report, keep going
                 ctx.log(f"warning: {name} could not be recreated: {type(exc).__name__}: {exc}")
                 continue
             try:
@@ -417,7 +417,7 @@ def ensure_sidecar_networks(ctx: JobContext, ids: list[str]) -> list[str]:
 def drop_sidecar_network(ctx: JobContext, app_id: str) -> bool:
     """Remove an app's internal sidecar network by its exact name when nothing uses it; best effort.
 
-    Used after a remove (its ``compose down`` leaves it while cs-vpn holds it) and after a leave (WP-178). A
+    Used after a remove (its ``compose down`` leaves it while cs-vpn holds it) and after a leave. A
     container of any state still configured on it keeps it (``sidecar_net.users``). Never a prune or
     ``--remove-orphans``: every app shares one Compose project name. A failure is logged, never raised.
     Returns True when the network is gone.
@@ -441,7 +441,7 @@ def drop_sidecar_network(ctx: JobContext, app_id: str) -> bool:
 
 
 def drop_left_network(ctx: JobContext, app_id: str) -> None:
-    """After an app's own ``up``: remove its ``cs-<app>-vpn`` when it is not on the shared VPN (a leave, WP-178)."""
+    """After an app's own ``up``: remove its ``cs-<app>-vpn`` when it is not on the shared VPN (a leave)."""
     rt = ctx.runtime
     try:
         if not rt.registry.get(app_id).vpn_sidecars or on_shared(rt, app_id):
@@ -481,7 +481,7 @@ def reconcile(ctx: JobContext, app_id: str | None, *, leaving: bool = False) -> 
     if LOCK not in _held():  # the job's lock list decides this; never recreate the tunnel under a member alone
         raise LifecycleError(f"changing the shared VPN needs the {LOCK} lock")
     installed = set(records.installed_apps(rt.db))
-    # a member leaves only in its own job: until then it still runs on container:cs-vpn-gluetun (ADR-074)
+    # a member leaves only in its own job: until then it still runs on container:cs-vpn-gluetun
     want = sorted({a for a in was if a != app_id and a in installed} | ({app_id} if joining else set()))
     stack = rt.paths.stacks / ID
     change = Change(app_id, [a for a in want if a != app_id], was, {n: _read(stack / n) for n in _STACK_FILES},
@@ -504,7 +504,7 @@ def reconcile(ctx: JobContext, app_id: str | None, *, leaving: bool = False) -> 
         sw = write_stack(result, SimpleNamespace(id=ID, secrets=()), rt.secrets, rt.paths,
                          files_gid=rt.settings.media.pgid)  # fmt: skip
         same = want == was and not sw.changed and _running_hash(rt) == result.render_hash
-        # cs-vpn joins them as external: they exist before its pull/up, on the unchanged path too (WP-178)
+        # cs-vpn joins them as external: they exist before its pull/up, on the unchanged path too
         made = ensure_sidecar_networks(ctx, want)
         if same and not made:
             if _row(rt).get("dirty"):
@@ -535,7 +535,7 @@ def reconcile(ctx: JobContext, app_id: str | None, *, leaving: bool = False) -> 
 
 
 def _precheck_ipv6(ctx: JobContext, had_tunnel: bool) -> None:
-    """Refuse a new tunnel whose IPv6 does not route, before any member moves onto it (WP-184, R68).
+    """Refuse a new tunnel whose IPv6 does not route, before any member moves onto it.
 
     gluetun's HEALTHCHECK dials IPv4 only, so a dead IPv6 address passes it and the members that try IPv6
     first stall. This runs the ``vpn.ipv6`` doctor probe (``preflight._probe_tunnel``) in the new namespace,
@@ -574,12 +574,12 @@ def _precheck_ipv6(ctx: JobContext, had_tunnel: bool) -> None:
 
 
 def _free_ports(ctx: JobContext, change: Change) -> None:
-    """Free the ports ``cs-vpn`` takes over: stop the joiner's main, then its old own gluetun (D22).
+    """Free the ports ``cs-vpn`` takes over: stop the joiner's main, then its old own gluetun.
 
     Only main-container ports move to the tunnel (``SharedMember.binds``); a sidecar keeps its own, on its
-    internal network (ADR-079), which publishes nothing. Main stops first, so it never runs a moment without
+    internal network, which publishes nothing. Main stops first, so it never runs a moment without
     its tunnel. The old gluetun is only stopped: the redeploy removes it once the app passed its gate, and a
-    failed join starts it again, then main in it (:func:`rollback`, REV-614).
+    failed join starts it again, then main in it (:func:`rollback`).
     """
     rt, app_id = ctx.runtime, str(change.app_id)
     main = container_name(app_id, "main")
@@ -621,7 +621,7 @@ def _wait_healthy(ctx: JobContext, name: str, timeout: float) -> None:
 
 
 def _restart(ctx: JobContext, app_id: str) -> None:
-    """Gate the mounts (R59, ADR-072), then recreate the member onto the namespace it now shares."""
+    """Gate the mounts, then recreate the member onto the namespace it now shares."""
     require_app_mounts(ctx, app_id)
     restart_onto_namespace(ctx, app_id)
 
@@ -629,17 +629,17 @@ def _restart(ctx: JobContext, app_id: str) -> None:
 def cascade(ctx: JobContext, change: Change, skipped: list[str] | None = None) -> None:
     """Recreate every other member onto the recreated namespace, then gate it; one error names all failures.
 
-    Members go one at a time, providers first (WP-90): crossseed's gate logs into qbittorrent, so
+    Members go one at a time, providers first: crossseed's gate logs into qbittorrent, so
     qbittorrent is restarted and healthy before crossseed starts. A skipped member still orders the rest.
-    ``skipped`` (WP-312b) collects the members a mount hold left untouched.
+    ``skipped`` collects the members a mount hold left untouched.
     """
     rt, failed = ctx.runtime, []
     for a in cascade_order(rt.registry, change.others, ctx.log):
-        if not records.wants_running(rt.db, a):  # ADR-072: a stopped member stays stopped; start_app fixes it
+        if not records.wants_running(rt.db, a):  # a stopped member stays stopped; start_app fixes it
             continue
         try:
             require_app_mounts(ctx, a)
-        except LifecycleError as exc:  # R59: held; releasing the hold restarts it onto the tunnel later
+        except LifecycleError as exc:  # held; releasing the hold restarts it onto the tunnel later
             ctx.log(f"{a}: skipped, held: {exc}")
             if skipped is not None:
                 skipped.append(a)
@@ -671,7 +671,7 @@ def ports_seen(rt: Any, ids: list[str]) -> dict[str, tuple[Any, ...] | None]:
 
 
 def follow_moves(ctx: JobContext, before: dict[str, tuple[Any, ...] | None]) -> list[str]:
-    """Queue an edge apply and a links sync for every app whose ports moved since ``before`` (ADR-077).
+    """Queue an edge apply and a links sync for every app whose ports moved since ``before``.
 
     A join or a leave moves an app with ``vpn_shared`` to or from its fixed alternate ports: its route and the
     links it serves follow ``health.running``, so without this they would keep the old port until the nightly
@@ -699,14 +699,14 @@ def follow_moves(ctx: JobContext, before: dict[str, tuple[Any, ...] | None]) -> 
 def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pending_log: str = PENDING_LOG) -> None:
     """Best effort: put the previous ``cs-vpn`` stack and membership back and restart what it moved.
 
-    ``unhealthy``: the new tunnel failed its health gate (or the IPv6 pre-check, WP-184); once the restored one
-    is healthy with saved settings still pending, the line ``pending_log`` says so (WP-180). It changes nothing
+    ``unhealthy``: the new tunnel failed its health gate (or the IPv6 pre-check); once the restored one
+    is healthy with saved settings still pending, the line ``pending_log`` says so. It changes nothing
     else.
 
     Without an ``up`` (a failed pull) Docker never changed: only the files and the record go back.
     The record keeps the stored settings pending when they were before the job: they never ran.
     Every wanted-running member of the restored render moves onto the restored tunnel, the job's own
-    app too (WP-154): left alone it would stay on the replaced gluetun's dead namespace.
+    app too: left alone it would stay on the replaced gluetun's dead namespace.
     """
     rt = ctx.runtime
     stack = rt.paths.stacks / ID
@@ -727,11 +727,11 @@ def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pendin
                 _write_if_changed(target, data, 0o640 if name.startswith("files/") else 0o600)
             files_dir = stack / "files"
             if files_dir.is_dir():
-                # N1: leave files/ as _write_files does (0750, owned by the app gid), or gluetun cannot read the
-                # restored filter after a failed deploy. Own try (WP-294 review nit 3): a raise here must not skip
+                # leave files/ as _write_files does (0750, owned by the app gid), or gluetun cannot read the
+                # restored filter after a failed deploy. Own try: a raise here must not skip
                 # the restore below -- a wrong mode is a smaller failure than a tunnel left down.
                 try:
-                    os.chmod(files_dir, 0o750)  # nosec B103 - same S2 exception as _write_files
+                    os.chmod(files_dir, 0o750)  # nosec B103 - same exception as _write_files
                     _chown(files_dir, rt.settings.media.pgid)
                     for restored in files_dir.iterdir():
                         if restored.is_file():
@@ -740,7 +740,7 @@ def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pendin
                     ctx.log(f"warning: the restored VPN filter's permissions were not set: {exc}")
             if change.upped:
                 _compose(ctx, "up", rt.docker.compose_up, ID)
-        # the old settings run again: what was pending stays pending (a save during the job too), WP-101
+        # the old settings run again: what was pending stays pending (a save during the job too)
         _record(rt, change.was, dirty=change.dirty or bool(_row(rt).get("dirty")))
     except Exception as exc:  # the original error is the one the job reports
         ctx.log(f"warning: the shared VPN could not be put back: {exc}")
@@ -755,13 +755,13 @@ def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pendin
     if change.stopped and (app_id := change.app_id):  # the joiner goes back onto its old network
         main = container_name(app_id, "main")
         try:
-            for name in reversed(change.stopped):  # the old own gluetun first, then main in it (REV-614)
+            for name in reversed(change.stopped):  # the old own gluetun first, then main in it
                 if name == main:
                     mode = change.modes.get(name, "")
                     if not in_tunnel(mode) or (_in_old(change, mode) and not _old_healthy(ctx, app_id)):
-                        _left_stopped(ctx, app_id)  # fail closed: no live tunnel to start in (WP-149, D22)
+                        _left_stopped(ctx, app_id)  # fail closed: no live tunnel to start in
                         continue
-                    require_app_mounts(ctx, app_id)  # R59: before main starts again
+                    require_app_mounts(ctx, app_id)  # before main starts again
                 try:
                     rt.docker.start_container(name)
                 except Exception as exc:
@@ -778,7 +778,7 @@ def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pendin
         except Exception as exc:
             ctx.log(f"warning: {app_id} could not go back onto {', '.join(change.stopped)}: {exc}")
     for a in change.was if change.upped else ():  # a joiner is never in ``was``: it went back above
-        if not records.wants_running(rt.db, a):  # ADR-072; a removed app is ``stopped`` before its reconcile
+        if not records.wants_running(rt.db, a):  # a removed app is ``stopped`` before its reconcile
             continue
         try:
             if a == change.app_id and not _stack_on_shared(rt, a):  # its job already rendered it off the tunnel
@@ -790,14 +790,14 @@ def rollback(ctx: JobContext, change: Change, *, unhealthy: bool = False, pendin
 
 
 def _in_old(change: Change, mode: str) -> bool:
-    """Say whether a ``NetworkMode`` joins the joiner's old own gluetun (D22): by its id, its name, or ``service:``."""
+    """Say whether a ``NetworkMode`` joins the joiner's old own gluetun: by its id, its name, or ``service:``."""
     target = mode.split(":", 1)[1] if ":" in mode else ""
     return mode.startswith("service:") or (bool(target) and target in (
         change.modes.get(STALE), gluetun_name(str(change.app_id))))
 
 
 def _old_healthy(ctx: JobContext, app_id: str) -> bool:
-    """Say whether the joiner's old own gluetun is back and healthy, so main may start in its namespace (REV-614).
+    """Say whether the joiner's old own gluetun is back and healthy, so main may start in its namespace.
 
     Running is not enough: a freshly started gluetun runs before its firewall is up, so main waits for its
     HEALTHCHECK, bounded by ``OLD_TUNNEL_TIMEOUT_S``. Anything else leaves main stopped (fail closed).
@@ -833,7 +833,7 @@ def _stop_leaver(ctx: JobContext, app_id: str) -> None:
     """Stop a leaver's main that the rollback put back on the tunnel's record: its new stack is off the tunnel.
 
     Recreating it from that stack would run it beside the restored tunnel, which still publishes its ports, or
-    on a plain network; it stays stopped (fail closed, WP-149) until its next job. ``desired_state`` stays.
+    on a plain network; it stays stopped (fail closed) until its next job. ``desired_state`` stays.
     """
     rt, main = ctx.runtime, container_name(app_id, "main")
     if ((rt.docker.inspect_container(main) or {}).get("State") or {}).get("Running"):
@@ -842,7 +842,7 @@ def _stop_leaver(ctx: JobContext, app_id: str) -> None:
 
 
 def _left_stopped(ctx: JobContext, app_id: str) -> None:
-    """Say a failed join left the joiner's main stopped: its old container has no tunnel (WP-149).
+    """Say a failed join left the joiner's main stopped: its old container has no tunnel.
 
     ``desired_state`` stays ``running``: the operator asked for the app on the VPN, and a start recreates it there.
     """
@@ -853,7 +853,7 @@ def _left_stopped(ctx: JobContext, app_id: str) -> None:
 def _redeploy_job(ctx: JobContext, p: dict[str, Any]) -> None:
     rt = ctx.runtime
     seen = ports_seen(rt, sorted(set(members(rt)) | set(deployed(rt))))
-    listening = vpn_listeners.snapshot(rt, None)  # R66: the members restart in order; the first to bind a port wins
+    listening = vpn_listeners.snapshot(rt, None)  # the members restart in order; the first to bind a port wins
     try:
         _redeploy(ctx)
         if found := vpn_listeners.verify(rt, None, listening):
@@ -862,7 +862,7 @@ def _redeploy_job(ctx: JobContext, p: dict[str, Any]) -> None:
         follow_moves(ctx, seen)
     from stackhull.net import tunnel_watch
 
-    tunnel_watch.watch(ctx, only=vpn.SHARED_CONTAINER)  # warn only: a v6 drop never fails the job (WP-145)
+    tunnel_watch.watch(ctx, only=vpn.SHARED_CONTAINER)  # warn only: a v6 drop never fails the job
 
 
 def _redeploy(ctx: JobContext) -> None:
@@ -883,7 +883,7 @@ def _locks(p: dict[str, Any], rt: Any) -> list[str]:
 
 
 def _held_set(job: Callable[[JobContext, dict[str, Any]], Any]) -> Callable[[JobContext, dict[str, Any]], Any]:
-    """Wrap a shared-VPN job so its ``_locks`` set is verified under the locks (WP-350).
+    """Wrap a shared-VPN job so its ``_locks`` set is verified under the locks.
 
     ``_locks`` reads the members before the wait; another job can add one meanwhile and the cascade would then hit
     ``locks.require`` mid-run. The set is re-read once held and, if it grew, re-taken (``LOCK_ATTEMPTS`` rounds); the
@@ -902,7 +902,7 @@ def _held_set(job: Callable[[JobContext, dict[str, Any]], Any]) -> Callable[[Job
 register_kind("vpn.redeploy", _held_set(_redeploy_job), locks=lambda p, rt: [])
 
 
-# --- after a host or dockerd restart (WP-151) -------------------------------------------------
+# --- after a host or dockerd restart -------------------------------------------------
 # A member (``container:cs-vpn-gluetun``, another project) has no compose ordering on the tunnel, so this
 # job puts it right once the manager is up.
 
@@ -916,7 +916,7 @@ def _boot_members(rt: Any) -> list[str]:
 
     An upgraded own app that still runs live in its own old gluetun (``health.on_old_gluetun``) is left out:
     it has a working tunnel, and stopping it when no shared tunnel exists would be an outage the upgrade
-    never asked for (REV-614). Its redeploy joins it. Any other pending joiner is guarded (fail closed).
+    never asked for. Its redeploy joins it. Any other pending joiner is guarded (fail closed).
     """
     deployed_now = set(deployed(rt))
     return sorted(deployed_now | {a for a in members(rt) if a in deployed_now or not on_old_gluetun(rt, a)})
@@ -946,7 +946,7 @@ def _boot_check_job(ctx: JobContext, p: dict[str, Any]) -> dict[str, Any]:
         activity.record(rt.db, actor="system", action=BOOT_DOWN, detail={"stopped": stopped, "reason": str(exc)})
         return {"fixed": [], "stopped": stopped}
     todo = [a for a in ids if records.wants_running(rt.db, a) and _needs_fix(rt, a)]
-    held: list[str] = []  # WP-312b: a mount-held member is not restarted, so it is not "fixed"
+    held: list[str] = []  # a mount-held member is not restarted, so it is not "fixed"
     fixed = list(todo)  # fail closed: if the cascade raises part-way, every member it may have touched is listed
     try:
         if todo:
@@ -973,7 +973,7 @@ register_kind(BOOT_KIND, _held_set(_boot_check_job), locks=lambda p, rt: [],
               single_flight=True)
 
 
-# --- an inline namespace watch (WP-314, NET-1) ------------------------------------------------
+# --- an inline namespace watch ------------------------------------------------
 # A gluetun that crashed or was restarted by Docker leaves every member in its dead namespace. This check
 # runs on the scheduler thread (no job row while healthy) and submits the single-flight boot check only
 # when a member is stuck. It uses inspect calls only: no exec and no tunnel probe.
@@ -1020,7 +1020,7 @@ def _busy(rt: Any, ids: list[str]) -> set[str] | None:
 
 
 def _mount_held(rt: Any) -> set[str]:
-    """Return the members an R59 mount hold stopped on purpose (by app id and by container name)."""
+    """Return the members a mount hold stopped on purpose (by app id and by container name)."""
     from stackhull.lifecycle.redeploy import load_holds
 
     holds = load_holds(rt)
@@ -1078,7 +1078,7 @@ def _heal_step(rt: Any) -> None:
     stuck, ident = seen_now
     now, cur = _clock(), frozenset(stuck)
     with _heal_lock:
-        if _heal["tunnel"] not in (None, ident):  # gluetun restarted: a new failure, not the old one (C4)
+        if _heal["tunnel"] not in (None, ident):  # gluetun restarted: a new failure, not the old one
             _heal["counts"].clear()
             _heal["gave"].clear()
         _heal["tunnel"] = ident
@@ -1096,14 +1096,14 @@ def _heal_step(rt: Any) -> None:
 
     wrote: list[str] = []
     try:
-        for m in out:  # a member counts as given up only once its row is written (C6)
+        for m in out:  # a member counts as given up only once its row is written
             activity.record(rt.db, actor="system", action=HEAL_GAVE_UP, target=m,
                             detail={"stuck": [m], "submissions": HEAL_MAX})
             with _heal_lock:
                 _heal["gave"].add(m)
             wrote.append(m)
     finally:
-        if wrote:  # one notice per tick naming every member that gave up (C5)
+        if wrote:  # one notice per tick naming every member that gave up
             events.emit("vpn_self_heal_gave_up", tunnel=vpn.SHARED_CONTAINER, stuck=",".join(wrote))
     if not todo:
         return
@@ -1126,7 +1126,7 @@ FORWARD_FAILS = 3  # consecutive transient failures before the tick backs off
 FORWARD_BACKOFF = 15  # ticks skipped after that (about 30 minutes at the two-minute interval)
 FORWARD_RECHECK = 15  # an unchanged port is re-read from qBittorrent every this many ticks (about 30 minutes)
 REFUSED = "login refused"  # in a hook's failure text: qBittorrent said no (401, "Fails.") to the stored credentials
-BANNED = "login banned"  # in a hook's failure text: qBittorrent banned Stackhull's address (HTTP 403) after failed logins
+BANNED = "login banned"  # in a hook's failure text: qBittorrent banned StackHull's address (HTTP 403) after failed logins
 REFUSED_PAUSE_TICKS = 30  # a refusal pauses the logins this long (about 1 h), then one probe login is sent
 BAN_PAUSE_TICKS = 32  # a ban pauses them a little longer than qBittorrent's default 1 h ban; a credentials change is no help
 # the tick's state, guarded by ``_heal_lock`` (the tick and a member's redeploy run on different threads):
@@ -1177,7 +1177,7 @@ def actual_port(rt: Any) -> int | None:
 
 
 def _creds_key(rt: Any) -> str:
-    """Return a digest of the WebUI credentials Stackhull holds, to notice a change; the values never leave this function."""
+    """Return a digest of the WebUI credentials StackHull holds, to notice a change; the values never leave this function."""
     h = hashlib.sha256()
     for name in vpn.PF_SECRETS.values():
         try:
@@ -1244,7 +1244,7 @@ def clear_pause(seen: dict[str, Any] | None) -> None:
 
 
 def reconcile_forwarding(rt: Any, jctx: Any = None, *, mode: str = "redeploy") -> str | None:
-    """Give qBittorrent the provider's forwarded port: run its ``configure`` hook with the port gluetun holds (WP-323b).
+    """Give qBittorrent the provider's forwarded port: run its ``configure`` hook with the port gluetun holds.
 
     Nothing is stored: the hook compares the port with qBittorrent's own ``listen_port`` and sets it only when they
     differ. Nothing to do (``None``) while forwarding is off, qBittorrent is not a member or gluetun has no port file.
@@ -1323,7 +1323,7 @@ def _note_transient() -> None:
 
 
 def _forward_step(rt: Any) -> None:
-    """Keep qBittorrent's listen port on the forwarded one, inline in the self-heal tick (WP-323b).
+    """Keep qBittorrent's listen port on the forwarded one, inline in the self-heal tick.
 
     A healthy tick reads gluetun's port file and nothing else. qBittorrent is asked (one login) only when the port
     changed, its container restarted, or ``FORWARD_RECHECK`` ticks passed; ``configure`` runs only when its actual

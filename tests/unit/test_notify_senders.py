@@ -1,4 +1,4 @@
-"""WP-33a1: the four native senders against a stubbed HTTP client and a fake SMTP server."""
+"""The four native senders against a stubbed HTTP client and a fake SMTP server."""
 
 from __future__ import annotations
 

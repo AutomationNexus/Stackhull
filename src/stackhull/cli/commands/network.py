@@ -242,7 +242,7 @@ def network(client: LocalClient, a: Any) -> int:
 
 
 def add_grant_actions(act: argparse._SubParsersAction) -> None:
-    """Add ``grant`` / ``grants`` / ``revoke`` to a ``net``-style subparser group (WP-297)."""
+    """Add ``grant`` / ``grants`` / ``revoke`` to a ``net``-style subparser group."""
     g = act.add_parser("grant", help="give an installed tool temporary access to an app's whole stack network")
     g.add_argument("tool", help="the installed app that gets access (a browser, an admin tool)")
     g.add_argument("app", help="an installed app whose network becomes reachable")

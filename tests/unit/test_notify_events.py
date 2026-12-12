@@ -1,4 +1,4 @@
-"""WP-33a2: the event catalogue, one source-emits-it test per event, the job_failed listener, the sweep."""
+"""The event catalogue, one source-emits-it test per event, the job_failed listener, the sweep."""
 
 from __future__ import annotations
 

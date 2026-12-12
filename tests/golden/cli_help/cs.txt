@@ -1,13 +1,13 @@
 usage: cs [-h] [--version] {setup,serve,doctor,forwards,auth,install,remove,restart,start,stop,redeploy,list,status,logs,app,custom,pack,credentials,cert,network,net,routes,dns,vpn,update,updates,backup,links,notify,schedule,settings,migrate,adopt,stalwart,switch,uninstall,self-update,selftest} ...
 
-Stackhull
+StackHull
 
 positional arguments:
   {setup,serve,doctor,forwards,auth,install,remove,restart,start,stop,redeploy,list,status,logs,app,custom,pack,credentials,cert,network,net,routes,dns,vpn,update,updates,backup,links,notify,schedule,settings,migrate,adopt,stalwart,switch,uninstall,self-update,selftest}
     setup               choose paths and network, create the layout and network
     serve               run the API and web panel (loopback, plus the bridge gateway once it exists)
     doctor              run the host and network checks
-    forwards            port forwards Stackhull cannot confirm on its own
+    forwards            port forwards StackHull cannot confirm on its own
     auth                the admin login's second factor
     install             install an app
     remove              remove an app
@@ -25,7 +25,7 @@ positional arguments:
     cert                certificates: add, remove, assign, issue, renew and verify
     network             static IPs, host binds and ports (through the local API)
     net                 Stack networks: move every app onto its own stack network
-    routes              external routes: edge hostnames for backends that are not Stackhull apps
+    routes              external routes: edge hostnames for backends that are not StackHull apps
     dns                 DNS records: status, plan, review, manual rows, import, restore
     vpn                 VPN checks: prove every VPN app is tunnelled and leak-free
     update              check for newer images, update an app or every app, or roll one back

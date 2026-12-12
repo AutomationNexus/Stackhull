@@ -1,4 +1,4 @@
-"""WP-12: ``cs setup --issue-token`` and ``--reset-admin``."""
+"""``cs setup --issue-token`` and ``--reset-admin``."""
 
 from __future__ import annotations
 

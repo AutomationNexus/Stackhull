@@ -6,7 +6,7 @@
 #                         (every src/stackhull/apps/*/app.yml, 35 when this gate was written, so 95 lines;
 #                         the list is never hardcoded). Plex is tested unclaimed: Plex-dependent link checks
 #                         print an INFO "SKIP ... plex is unclaimed" reason and never fail.
-#                         The forward-notice and AdGuard auto-DoT checks (ADR-082) live in forwards_gate.sh.
+#                         The forward-notice and AdGuard auto-DoT checks live in forwards_gate.sh.
 #   m4_gate.sh --cleanup  removes only what this script created: the gate torrent and its content, the
 #                         test mailbox, helper containers, temp files; and puts sonarr's host config and
 #                         every app's login mode back from the copies saved at the start of checks 25-27.
@@ -18,10 +18,10 @@
 #                          own assertions; check 19 prints SKIP. The id is deliberately not written in this file.
 #   --vpn-app <id>|none    the VPN-routed app (default: prowlarr); `none` when the operator runs no VPN:
 #                          checks 13-16 then print SKIP and count as not run, never as passed
-#                          The app is routed through the shared tunnel cs-vpn-gluetun (ADR-074; D22 removed
-#                          the per-app sidecar mode); checks 13-16 test that tunnel and
+#                          The app is routed through the shared tunnel cs-vpn-gluetun (the per-app
+#                          sidecar mode was removed); checks 13-16 test that tunnel and
 #                          check 15 brings it back through POST /api/vpn/redeploy
-#   --gpu dri|nvidia|none  the host GPU, none on the sandbox VM (default: none)
+#   --gpu dri|nvidia|none  the host GPU, none on the test VM (default: none)
 #   --egress-url <url>     an IP-echo URL that answers over IPv4 and IPv6
 #   --e2e-dir <path>       the bundled frontend/ directory (default: ./frontend next to tests/)
 #   --staging              accept a staging-CA certificate in the TLS checks
@@ -77,7 +77,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 case "$GPU" in dri | nvidia | none) ;; *) echo "--gpu must be dri, nvidia or none" >&2; exit 2 ;; esac
-# The gluetun whose namespace the VPN-routed app shares: the shared tunnel (ADR-074).
+# The gluetun whose namespace the VPN-routed app shares: the shared tunnel.
 GLUETUN_C="cs-vpn-gluetun"
 
 CS="${CS_GATE_CS:-cs}"
@@ -222,7 +222,7 @@ PYEOF
 
 # stdout: one line per app (APP/ICON/PROBE/SIDE/VPNPORT/CERTMNT/CERT) from the bundled registry; run with the cs venv
 # python.
-# VPNPORT <app> <from> <to>: one per vpn_shared.ports move (ADR-077); only a live shared member uses it (vpn_port).
+# VPNPORT <app> <from> <to>: one per vpn_shared.ports move; only a live shared member uses it (vpn_port).
 read -r -d '' REG_PY <<'PYEOF' || true
 import os
 import sys
@@ -369,7 +369,7 @@ for r in rows:
     cnt["%s/%s" % (mode, st)] += 1
     name = "%s->%s %s" % (r.get("consumer"), r.get("provider"), r.get("capability"))
     if "plex" in (r.get("consumer"), r.get("provider")) and st not in ("ok", "conflict", "exists-unmanaged"):
-        # Plex is tested unclaimed (WP-175): a link that needs the claimed server is skipped, never failed.
+        # Plex is tested unclaimed: a link that needs the claimed server is skipped, never failed.
         print("INFO SKIP link %s is %s (plex is unclaimed in this run; needs the operator's claim)" % (name, st))
     elif st in ("error", "conflict", "exists-unmanaged"):
         print("BAD link %s is %s" % (name, st))
@@ -507,7 +507,7 @@ class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
 S((sys.argv[1], int(sys.argv[2])), H).serve_forever()
 PYEOF
 
-# argv: state dir, pgid. Walks the state dir like `state.perms` (S2) with its own copy of the rule table and
+# argv: state dir, pgid. Walks the state dir like `state.perms` with its own copy of the rule table and
 # prints `BAD` lines, `EXC <class> <count>` per exception class found and `CHECKED <n>`.
 read -r -d '' PERMS_PY <<'PYEOF' || true
 import collections
@@ -946,7 +946,7 @@ sys.exit(1 if any(j["status"] in ("queued","running") for j in json.load(sys.std
 dinspect() { docker inspect -f "$2" "$1" 2>/dev/null; } # <container> <go template>
 
 # The control server address of a gluetun: its HTTP_CONTROL_SERVER_ADDRESS (moved off 8000 when an app in its
-# namespace listens on a reserved port, ADR-077), else the default GLUETUN_CTL.
+# namespace listens on a reserved port), else the default GLUETUN_CTL.
 gluetun_ctl() {
     local addr
     addr="$(dinspect "$1" '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^HTTP_CONTROL_SERVER_ADDRESS=//p' | tail -n 1)"
@@ -954,7 +954,7 @@ gluetun_ctl() {
 }
 
 # The container whose network namespace an app answers in: the container its main container's
-# `network_mode: container:<ref>` names (a shared-VPN member: cs-vpn-gluetun, ADR-074), else cs-<app>.
+# `network_mode: container:<ref>` names (a shared-VPN member: cs-vpn-gluetun), else cs-<app>.
 ns_of() { # <app>
     local nm ref
     nm="$(dinspect "cs-$1" '{{.HostConfig.NetworkMode}}')"
@@ -987,7 +987,7 @@ home_net() { # <app>
     printf '%s\n' "$nets" | head -n 1
 }
 
-# The bridge IP of an app; a VPN-routed app shares its gluetun's namespace, so that is where it answers (run 6).
+# The bridge IP of an app; a VPN-routed app shares its gluetun's namespace, so that is where it answers.
 brip() {
     local c net
     c="$(ns_of "$1")"
@@ -1103,7 +1103,7 @@ print(" ".join(json.load(sys.stdin).get("deployed") or []))' 2>/dev/null)"
     info "shared VPN members (GET /api/vpn deployed): ${VPN_MEMBERS:-none}"
 }
 
-# A main-container port as the app listens on it: a live shared member's vpn_shared.ports move (ADR-077, the
+# A main-container port as the app listens on it: a live shared member's vpn_shared.ports move (the
 # product's effective manifest), else the manifest port. Non-members are never mapped.
 vpn_port() { # <app> <port>
     local mv
@@ -1118,8 +1118,8 @@ vpn_port() { # <app> <port>
 # One probe from the pinned busybox on the default network: 0 when it matches. A reason is left in PROBE_MSG.
 # busybox wget dials only the first address of a name (IPv6 first on a dual-stack network) and never falls back, so a
 # server bound to 0.0.0.0 only looks dead. Real clients fall back, so with no answer the probe retries the name's
-# IPv4 once and says so (byparr, run 3). -T 20: byparr's /health solves a test page in a headless browser,
-# ~8 s and more under load (run 6).
+# IPv4 once and says so (byparr). -T 20: byparr's /health solves a test page in a headless browser,
+# ~8 s and more under load.
 # shellcheck disable=SC2016 # expanded by the busybox sh, not here
 PROBE_WGET='o="$(wget -S -T 20 -O /dev/null "http://$1:$2$3" 2>&1)"; printf "%s\n" "$o"; case "$o" in *HTTP/*) exit 0 ;; esac
 a="$(nslookup -type=a "$1" 2>/dev/null | sed -n "s/^Address:[[:space:]]*\([0-9.]*\)$/\1/p" | tail -n 1)"
@@ -1147,8 +1147,8 @@ probe_once() { # <kind> <host> <port> <path> <expect>
 }
 
 # The network a sidecar answers on: the default network when it is attached there, else its own network.
-# A VPN-routed app keeps its sidecars on the private cs-<app>-vpn network that only gluetun also joins
-# (WP-150), so a probe from the default network can never reach them (1.1.6rc1 run, paperless and trawl).
+# A VPN-routed app keeps its sidecars on the private cs-<app>-vpn network that only gluetun also joins,
+# so a probe from the default network can never reach them (seen on 1.1.6rc1 with paperless and trawl).
 side_net() { # <alias>
     local nets n
     nets="$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}' "cs-$1" 2>/dev/null)"
@@ -1375,7 +1375,7 @@ check_3() {
         reason="${reason}cs custom list --json printed no readable list; "
     fi
     info "installed custom apps: ${CUSTOM_IDS[*]:-none}"
-    # the shared tunnel's container (label vpn, ADR-074; never an installed app) passes the label half only while
+    # the shared tunnel's container (label vpn; never an installed app) passes the label half only while
     # the product records the tunnel deployed (GET /api/vpn: "deployed" non-empty), never on its label alone
     if body="$(cs_api GET /api/vpn)"; then
         if printf '%s' "$body" | pyrun 'import json, sys
@@ -1500,7 +1500,7 @@ check_7() {
         esac
     done < <("$PY3" -I -c "$DB_PY" "$STATE_DIR" modes)
     info "${cnt} domain apps checked at the edge"
-    # heimdall's unstyled page (M2): the asset URLs seen from the bridge, and one asset through the edge
+    # heimdall's unstyled page: the asset URLs seen from the bridge, and one asset through the edge
     host="$(brip heimdall)"
     if [ -n "$host" ]; then
         page="$(curl -sS --max-time 15 "http://${host}/" 2>/dev/null)"
@@ -1572,7 +1572,7 @@ check_9() {
     cp "$TMP/out" "$TMP/sync.json"
     snap_state "$TMP/snap.after"
     out="$(pyrun "$LINKS_PY" sync <"$TMP/sync.json" 2>&1)"
-    # The sync exits 1 while any auto link is not ok, so LINKS section 8 checklists alone give 1 (run 6):
+    # The sync exits 1 while any auto link is not ok, so manual-step checklists alone give 1:
     # rc 1 passes only when LINKS_PY finds no BAD link and the JSON parsed (it printed WRITES).
     case "$RC" in
         0) ;;
@@ -1604,7 +1604,7 @@ check_10() {
     rd="$(printf '%s\n' "$out" | sed -n 's/^COUNTS .*radarr=\([0-9]*\).*/\1/p')"
     tz="$(printf '%s\n' "$out" | sed -n 's/^COUNTS .*torznab=\([0-9]*\).*/\1/p')"
     [ "${tc:-0}" -ge 1 ] || reason="${reason}no torrentClients entry; "
-    # ADR-054: with qBittorrent linked, crossseed reads torrents through the client, never the BT_backup dir
+    # with qBittorrent linked, crossseed reads torrents through the client, never the BT_backup dir
     if [ "${tc:-0}" -ge 1 ]; then
         [ "$(printf '%s\n' "$out" | sed -n 's/^USECLIENT //p')" = true ] || reason="${reason}useClientTorrents is not true with a client linked; "
         [ "$(printf '%s\n' "$out" | sed -n 's/^TORRENTDIR //p')" = null ] || reason="${reason}torrentDir is not null with a client linked; "
@@ -1681,7 +1681,7 @@ check_11() {
     info "gate torrent hash ${GATE_HASH}"
     ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     cs_n=0 up_n=0
-    # A category, so that the real autorun reaches every sink app (ext_webhooks.sh skips one for an empty category, WP-47).
+    # A category, so that the real autorun reaches every sink app (ext_webhooks.sh skips one for an empty category).
     # qBittorrent creates the category on add; autoTMM=false keeps the explicit savepath although the
     # qbittorrent hooks turn automatic torrent management on.
     [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -b "$QB_COOKIE" -H "Referer: ${QB_URL}" \
@@ -1703,8 +1703,8 @@ r=(json.load(sys.stdin) or [{}])[0]
 for k in ("category","content_path","name","tracker","total_size"): print(r.get(k,""))' 2>/dev/null)
     info "gate torrent category: ${meta[0]:-none} (added with ${probe})"
     [ "${meta[0]:-}" = "$probe" ] || reason="${reason}the gate torrent is not in the ${probe} category; "
-    # crossseed logs the infoHash cut to 8 characters (run 6). The sink app never logs the hash: its access
-    # log shows the POST. Run 6 added the torrent without a category and the sink answered 400; WP-47's guard
+    # crossseed logs the infoHash cut to 8 characters. The sink app never logs the hash: its access
+    # log shows the POST. An earlier run added the torrent without a category and the sink answered 400; the guard
     # now skips the sink for that, so the torrent carries the probe category, which is not one of the sink's
     # enabled categories: the sink checks the key first (a bad key is 401), then answers 400 "Category not
     # accepted" -- delivered and authenticated, and it never starts an upload.
@@ -1729,7 +1729,7 @@ for k in ("category","content_path","name","tracker","total_size"): print(r.get(
     # the sink's expected 400 for the probe category makes ext_webhooks.sh report it as failed
     [ "$SINK_APP" != none ] && [ "${up_n:-0}" -ge 1 ] && failed="$(printf '%s\n' "$failed" | grep -vx "$SINK_APP")"
     [ -z "$failed" ] || reason="${reason}ext_webhooks.sh reported a failed sink: $(printf '%s\n' "$failed" | tr '\n' ' '); "
-    # No category (WP-47): the rendered script, run in its own container with its own webhooks.env, the gate
+    # No category: the rendered script, run in its own container with its own webhooks.env, the gate
     # torrent's values and an empty <L>. Only its skip/failed lines and the sinks' logs are read, never a key.
     local ts2 rc skip_n fails up2 cs2=0
     ts2="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
@@ -1828,7 +1828,7 @@ have_vpn_app() { # the shared gluetun exists and cs-vpn was last rendered with t
 sys.exit(0 if sys.argv[1] in (json.load(sys.stdin).get("deployed") or []) else 1)' "$VPN_APP"
 }
 
-# The stored group is an IPv4-only tunnel (an OpenVPN tunnel counts as one): the rule of ADR-064.
+# The stored group is an IPv4-only tunnel (an OpenVPN tunnel counts as one): the rule for it.
 vpn_ipv4_only() { # the shared tunnel's settings (GET /api/vpn)
     cs_api GET /api/vpn | pyrun 'import json, sys
 g = json.load(sys.stdin).get("options") or {}
@@ -1836,7 +1836,7 @@ if g.get("type") == "wireguard" and any(":" in a for a in g.get("wireguard_addre
     sys.exit(1)'
 }
 
-# The sidecar's IPv6 off switch, read in its own network namespace (ADR-064).
+# The sidecar's IPv6 off switch, read in its own network namespace.
 ipv6_off() {
     local gpid
     gpid="$(dinspect "$GLUETUN_C" '{{.State.Pid}}')"
@@ -2094,9 +2094,9 @@ check_20() {
     info "current ${want}"
     for e in "${CERTP[@]}"; do
         read -r app port sni <<<"$e"
-        # verify_ports are container ports: probe the app's published host port (plex: 32400 -> 64209, run 6),
+        # verify_ports are container ports: probe the app's published host port (plex: 32400 -> 64209),
         # else a host listener on the same port (stalwart 465/993 come through traefik's TCP passthrough and a
-        # direct bridge connection is reset, run 7), else the bridge IP
+        # direct bridge connection is reset), else the bridge IP
         hp="$(docker port "cs-${app}" "${port}/tcp" 2>/dev/null | sed -n '1s/.*://p')"
         if [ -n "$hp" ]; then
             at="127.0.0.1 ${hp}"
@@ -2221,7 +2221,7 @@ doc_row() { # <id> <fail|warn|absent> [app]: a reason on stdout
 }
 
 # doc_row_api: the same, from the daemon's doctor (POST /api/system/doctor). edge.app_login_off reads the login
-# guard's in-memory answers, so `cs doctor` from another process never sees them (ADR-026 (2), run 6).
+# guard's in-memory answers, so `cs doctor` from another process never sees them.
 doc_row_api() {
     local i
     for i in $(seq 1 10); do
@@ -2235,9 +2235,9 @@ doc_row_api() {
 
 act_n() { cs_api GET '/api/activity?action=app.auth_mode&target=sonarr&limit=200' | pyrun "$ACT_PY" app.auth_mode sonarr 2>/dev/null; }
 
-# A fresh daemon process for check 25's guard step (WP-80). The daemon keeps app_login_off's per-app dedup in
+# A fresh daemon process for check 25's guard step. The daemon keeps app_login_off's per-app dedup in
 # memory for one hour (notify/events.py, window=HOUR) and offers no way to read or clear it, so a run that
-# starts within an hour of the last one would get no notification at all (run 4). A restart is the only
+# starts within an hour of the last one would get no notification at all. A restart is the only
 # product-supported reset; the queue is idle before it and after it. Prints a reason on stdout on failure.
 restart_daemon() {
     wait_idle || true
@@ -2251,7 +2251,7 @@ R25=""
 sonarr_obs() { # <default|app>: appends every failed expectation to R25
     local st="$1" cfg try
     edge_req sonarr /
-    # the edge reloads its routes a moment after a switch (run 7: to app; run 8: the restore), so a 30x
+    # the edge reloads its routes a moment after a switch (to app, and on the restore), so a 30x
     # that still shows the previous mode is asked again, up to 6x5 s, before it is judged
     for try in 1 2 3 4 5 6; do
         case "${st}:${E_CODE}" in default:30?) to_panel && break ;; app:30?) to_panel || break ;; *) break ;; esac
@@ -2312,8 +2312,8 @@ check_25() {
     csx links list sonarr --json
     R25="${R25}$(reason_of "$(pyrun "$LINKS_PY" list <"$TMP/out" 2>&1 | grep -v '^UPL ')")"
 
-    # the guard step (ADR-009): sonarr's own login is turned off while it is in app mode. A fresh daemon
-    # first, so the app_login_off notification never depends on when the gate last ran (WP-80)
+    # the guard step: sonarr's own login is turned off while it is in app mode. A fresh daemon
+    # first, so the app_login_off notification never depends on when the gate last ran
     R25="${R25}$(restart_daemon)"
     set_mode sonarr app
     wait_idle || true
@@ -2347,7 +2347,7 @@ check_25() {
     sonarr_obs_cfg_only
     wait_idle || true
     # the daemon keeps sonarr's last answer ("off") until it asks again; a switch to app asks (and now
-    # succeeds, the login is back), so the doctor reads below see the current state (ADR-026)
+    # succeeds, the login is back), so the doctor reads below see the current state
     set_mode sonarr app
     [ "$(last_code)" = 200 ] || R25="${R25}PUT auth-mode app after the put-back answered $(last_code); "
     wait_idle || true
@@ -2413,7 +2413,7 @@ st_api() { # METHOD PATH [DATAFILE]: stalwart's admin API as the fallback admin;
     [ -z "$ST_ERR" ] || { printf '%s' "${API_CODE}:${ST_ERR}" >"$TMP/api.code"; return 1; }
 }
 
-# WP-215f: Stalwart has two generations (0.15.x with config.toml and /api/principal, 1.x with JMAP and no config.toml).
+# Stalwart has two generations (0.15.x with config.toml and /api/principal, 1.x with JMAP and no config.toml).
 # The generation comes from the active deployment's main image tag in `cs status stalwart --json`.
 st_gen() { # prints 0 (tag 0.15.x), 1 (tag 1.x) or unknown
     local t
@@ -2431,7 +2431,7 @@ st_g1() { # OP [ARGS]: the generation-1 management reads over JMAP as the CS adm
 check_27() {
     local n="pack.extras" fails="" rw lan ip cfg body keys out
     blocked 27 "$n" 2 && return
-    # stash: the data mount is read-only (ADR-021)
+    # stash: the data mount is read-only
     rw="$(docker inspect cs-stash 2>/dev/null | pyrun 'import json,sys
 for m in json.load(sys.stdin)[0].get("Mounts") or []:
     if m["Destination"] == "/homeserver/data":

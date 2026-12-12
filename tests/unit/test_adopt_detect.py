@@ -1,4 +1,4 @@
-"""WP-3: detecting a cognitivesystems 1.x install (read-only, every blocker names its remedy)."""
+"""Detecting a cognitivesystems 1.x install (read-only, every blocker names its remedy)."""
 
 from __future__ import annotations
 

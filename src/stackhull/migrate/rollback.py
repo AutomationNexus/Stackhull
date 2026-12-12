@@ -1,17 +1,17 @@
-"""Rollback: put v1 back until finalize (MIGRATION section 6, WP-40 part d).
+"""Rollback: put v1 back until finalize (MIGRATION section 6).
 
 The ledger is walked backwards over every step that started (``done``, ``failed`` or left ``running``)
 and each undo runs. Step 5 goes app by app in reverse: ``compose down`` of ``cs-<id>`` (never ``-v``), the
-v1 containers started or recreated with ``--pull never`` and re-probed (part b's ``cutover.restore``; a container
-that was unhealthy in v1 before the migration is held to its step 1 baseline, WP-134). Step 6's
+v1 containers started or recreated with ``--pull never`` and re-probed (``cutover.restore``; a container
+that was unhealthy in v1 before the migration is held to its step 1 baseline). Step 6's
 undo recreates v1's edge from the snapshot even when step 10 removed it. Before v1's Plex starts, its
-``customCertificate*`` prefs go back to step 0's values (``plex_prefs``, WP-136). Step 2 has no undo of its own, so
-the settings it changed are reset here from ``facts.prior_settings``. Ownership (D19), the network (R14),
+``customCertificate*`` prefs go back to step 0's values (``plex_prefs``). Step 2 has no undo of its own, so
+the settings it changed are reset here from ``facts.prior_settings``. Ownership, the network (R14),
 imported secrets and certs, the backup and the snapshot stay. An undo that fails is logged and the walk
-goes on; the run is then left as it was so the rollback can be run again. Names and counts only (S1).
+goes on; the run is then left as it was so the rollback can be run again. Names and counts only.
 Before v1's Stalwart starts, the keys step 5's ``configure`` set in its ``config.toml`` go back to step 0's
-values (``stalwart_config``, WP-138). After the walk, v1's cert dumper output dir goes back to step 0's copy once the
-recreated dumper has settled, and the cert consumers restart onto it (``cert_output``, WP-183, RISKS R71); a failure
+values (``stalwart_config``). After the walk, v1's cert dumper output dir goes back to step 0's copy once the
+recreated dumper has settled, and the cert consumers restart onto it (``cert_output``, RISKS R71); a failure
 there is reported like a failed undo (``cert_output``) and the rollback can be run again.
 """
 
@@ -61,12 +61,12 @@ def _undo_apps(env: Env) -> None:
             continue
         env.ctx.check_cancel()
         with env.ctx.locked(f"app:{aid}"):
-            if aid == "crossseed":  # step 5's configure split v1's own config.js in place (WP-118)
+            if aid == "crossseed":  # step 5's configure split v1's own config.js in place
                 s08_links.restore_config_js(env)
-            if aid == plex_prefs.APP:  # step 6's cert hook set Stackhull's prefs in v1's own Preferences.xml (WP-136)
+            if aid == plex_prefs.APP:  # step 6's cert hook set StackHull's prefs in v1's own Preferences.xml
                 cutover.targets(env, app)  # first: with no restore path cs-plex stays up, as before
                 plex_prefs.restore(env, app)
-            if aid == stalwart_config.APP:  # step 5's configure set Stackhull's keys in v1's own config.toml (WP-138)
+            if aid == stalwart_config.APP:  # step 5's configure set StackHull's keys in v1's own config.toml
                 cutover.targets(env, app)  # first: with no restore path cs-stalwart stays up, as before
                 stalwart_config.restore(env, app)
             if not cutover.restore(env, app, cutover.targets(env, app)):
@@ -97,7 +97,7 @@ def _undo(env: Env, step_id: str) -> None:
 
 
 def _restore_cert_output(env: Env) -> bool:
-    """Put v1's cert output dir back after its dumper was recreated (WP-183); False (logged, checklisted) on failure."""
+    """Put v1's cert output dir back after its dumper was recreated; False (logged, checklisted) on failure."""
     env.ctx.step("restore v1's cert output")
     try:
         cert_output.restore(env)
@@ -147,7 +147,7 @@ def run_rollback(
                 ctx.log(f"step {step.id}: undo failed ({getattr(exc, 'code', type(exc).__name__)})")
                 continue
             led.set_step(step.id, "reverted", led.step(step.id)["error"])
-        if not _restore_cert_output(env):  # last: after every v1 container, the dumper too, is back (WP-183)
+        if not _restore_cert_output(env):  # last: after every v1 container, the dumper too, is back
             failed.append(cert_output.SNAP_DIR)
         if failed:
             led.add_checklist(f"rollback incomplete ({', '.join(failed)}): fix it and run the rollback again")

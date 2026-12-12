@@ -20,7 +20,7 @@ export interface Shared {
   values: SetupValues
   fix: boolean
   apps: string[]
-  /** The ticked apps whose warning the Apps step showed: the install sends them as `acknowledge` (WP-261c, WP-261g). */
+  /** The ticked apps whose warning the Apps step showed: the install sends them as `acknowledge`. */
   acknowledge: string[]
   /** The Apps step was continued once, so an empty choice is the operator's and the core apps are not ticked again. */
   appsChosen?: boolean
@@ -34,7 +34,7 @@ export interface Shared {
 export interface StepProps {
   onDone: () => void
   onBack: () => void
-  /** Jump to another step by id, e.g. the Apps step sends an app that needs a domain back to the domain step (WP-262). */
+  /** Jump to another step by id, e.g. the Apps step sends an app that needs a domain back to the domain step. */
   goToStep?: (id: string) => void
   shared: Shared
   /** Every registered step's `Summary`, for the review step. */
@@ -44,7 +44,7 @@ export interface StepProps {
 export interface WizardStep {
   id: string
   title: string
-  /** One line under the step's heading (WP-60); the rail shows only the title. */
+  /** One line under the step's heading; the rail shows only the title. */
   description?: string
   Component: ComponentType<StepProps>
   isComplete: (s: SetupStatus) => boolean

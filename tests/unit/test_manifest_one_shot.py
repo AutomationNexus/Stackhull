@@ -1,4 +1,4 @@
-"""WP-27b: the ``one_shot`` secret flag and the ``checklist`` field of the manifest."""
+"""The ``one_shot`` secret flag and the ``checklist`` field of the manifest."""
 
 from __future__ import annotations
 

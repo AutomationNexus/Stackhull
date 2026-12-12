@@ -1,4 +1,4 @@
-"""grafana hooks: a provisioned datasource per linked store (WP-258) and a contact point for the alert sink (WP-260a).
+"""grafana hooks: a provisioned datasource per linked store and a contact point for the alert sink.
 
 Notes
 -----
@@ -8,7 +8,7 @@ datasource, so an unlink replaces the file with one that holds only ``deleteData
 is a no-op once the datasource is gone, survives every restart and is replaced by the next link of the same provider.
 
 The ``alert-sink`` link writes ``alerting/cs-<provider>.yml``: a webhook contact point that carries the provider's
-credential, so the file is written with the secret flag. Stackhull never provisions a notification policy (a provisioned one
+credential, so the file is written with the secret flag. StackHull never provisions a notification policy (a provisioned one
 takes over Grafana's whole policy tree and makes it read-only in the UI): the operator picks the contact point as the
 default one, which the app's checklist says. An unlink writes ``deleteContactPoints`` for the same uid.
 """

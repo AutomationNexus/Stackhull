@@ -1,4 +1,4 @@
-"""Dependencies applied to every route: the runtime, admin auth and CSRF (SECURITY S3, S4)."""
+"""Dependencies applied to every route: the runtime, admin auth and CSRF."""
 
 from __future__ import annotations
 
@@ -18,11 +18,11 @@ from stackhull.core.redaction import redact, register_secret_value
 
 log = logging.getLogger(__name__)
 
-# (method, path template) pairs that skip auth. WP-14 adds the ACME webroot. The SPA mount is
+# (method, path template) pairs that skip auth. The ACME webroot is public too. The SPA mount is
 # not a router route, so it never reaches these dependencies. ``verify`` reads only ``cs_sso``.
 PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/api/health"), ("GET", "/api/health/ready"), ("GET", "/api/auth/setup"), ("POST", "/api/auth/setup"),
-    ("POST", "/api/auth/login"), ("POST", "/api/auth/login/totp"),  # WP-53a: needs the challenge cookie
+    ("POST", "/api/auth/login"), ("POST", "/api/auth/login/totp"),  # needs the challenge cookie
     ("GET", "/api/auth/verify"),
     ("GET", "/.well-known/acme-challenge/{token}"),
 })
@@ -56,7 +56,7 @@ SCRAPE_ROUTE = ("GET", "/api/metrics")
 
 
 class ScrapeTokenCache(TokenCache):
-    """The scrape-only secret, read from ``secrets/`` and re-read when the file's mtime changes (WP-339b)."""
+    """The scrape-only secret, read from ``secrets/`` and re-read when the file's mtime changes."""
 
     def __init__(self, paths: Any) -> None:
         super().__init__(paths)

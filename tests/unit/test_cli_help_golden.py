@@ -1,4 +1,4 @@
-"""WP-45: every ``cs --help`` page is byte-identical to the goldens captured before the CLI split.
+"""Every ``cs --help`` page is byte-identical to the goldens captured before the CLI split.
 
 One golden per page (the top level, every verb and every sub-verb, hidden verbs included), named
 ``cs.<verb>.<sub-verb>.txt``. ``pages.txt`` records the walk order, which pins the order of the

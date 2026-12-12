@@ -1,4 +1,4 @@
-"""Repo hygiene (WP-42): org rules and RC-1 stay enforced in CI after release.
+"""Repo hygiene: org rules stay enforced in CI after release.
 
 Sample addresses are built at runtime from parts, so no public literal appears in this file,
 and the file excludes itself from every scan. The retired product names in the old-name examples
@@ -59,7 +59,7 @@ def _v6(*hextets: int) -> str:
 # SECURITY §8 "Public probe targets and sample addresses": every public literal, per path.
 _ANYCAST = _v4(1, 1, 1, 1)
 ALLOW_V4 = {
-    "src/stackhull/net/preflight.py": {_ANYCAST},  # TUNNEL_PROBE_HOSTS (WP-91)
+    "src/stackhull/net/preflight.py": {_ANYCAST},  # TUNNEL_PROBE_HOSTS
     # the live DNSSEC/TLSA probe's default validating resolvers: Cloudflare and Quad9 (STACKHULL_DNS_PROBES)
     "src/stackhull/dns/live.py": {_ANYCAST, _v4(9, 9, 9, 9)},
     "tests/gate/m4_gate.sh": {_ANYCAST},
@@ -67,14 +67,14 @@ ALLOW_V4 = {
     "tests/unit/test_gate_m5.py": {_v4(8, 8, 8, 8)},
     "tests/unit/test_dns_preflight.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com
     "tests/unit/test_registry_client.py": {_v4(93, 184, 216, 34)},
-    "tests/unit/test_registry_head.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com (WP-280)
+    "tests/unit/test_registry_head.py": {_v4(93, 184, 216, 34), _v4(93, 184, 216, 35)},  # example.com
     "tests/unit/test_vpn_options.py": {_v4(8, 8, 8, 0)},  # refused-subnet negatives
     "tests/unit/test_ipam.py": {_v4(8, 0, 0, 0)},
     "tests/unit/test_manifest.py": {_v4(1, 2, 3, 4)},
-    "tests/unit/test_external_routes.py": {_v4(0, 1, 2, 3)},  # refused 0.0.0.0/8 negative (WP-187)
+    "tests/unit/test_external_routes.py": {_v4(0, 1, 2, 3)},  # refused 0.0.0.0/8 negative
     # PEP 440 version strings, not addresses
     "tests/unit/test_gate_validation.py": {_v4(2, 9, 2, 1), _v4(1, 1, 1, 0), _v4(1, 0, 0, 0), _ANYCAST},
-    # the retired SnappyMail v3.0.1.2 pin, named where its retirement is recorded (WP-273a): a four-part
+    # the retired SnappyMail v3.0.1.2 pin, named where its retirement is recorded: a four-part
     # version, not an address
     "src/stackhull/apps/snappymail/app.yml": {_v4(3, 0, 1, 2)},
     # the Paperless Tika sidecar pin (3.3.1.0) and the releases its test names: four-part image versions,
@@ -89,8 +89,8 @@ ALLOW_V6 = {
     "src/stackhull/net/preflight.py": {_CF6},
     "tests/integration/test_vpn_killswitch.py": {_CF6},
     "tests/unit/test_gate_m5.py": {_CF6},
-    "tests/unit/test_registry_head.py": {_CF6},  # a routable v6 address, since 2001:db8 is refused (WP-280)
-    # 6to4 wrappers of 127.0.0.1 (refused) and 192.0.2.1 (allowed) in backend validation (WP-187)
+    "tests/unit/test_registry_head.py": {_CF6},  # a routable v6 address, since 2001:db8 is refused
+    # 6to4 wrappers of 127.0.0.1 (refused) and 192.0.2.1 (allowed) in backend validation
     "tests/unit/test_external_routes.py": {_v6(0x2002, 0x7F00), _v6(0x2002, 0xC000)},
 }
 SKIP_SUFFIXES = (".svg",)  # path data is runs of dotted decimals
@@ -218,7 +218,7 @@ def test_no_dangerously_set_inner_html_in_the_spa():
 def test_the_csp_header_is_unchanged():
     from stackhull.api.errors import SECURITY_HEADERS
 
-    assert SECURITY_HEADERS["Content-Security-Policy"] == CSP  # SECURITY S22; change both together
+    assert SECURITY_HEADERS["Content-Security-Policy"] == CSP  # change both together
 
 
 def test_no_private_app_name_in_the_public_tree():

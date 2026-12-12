@@ -2,10 +2,10 @@
 
 Modelled on the 1.x object reference (``x:Domain``, ``x:NetworkListener``, ``x:Certificate``, ``x:Account``
 collections; ``x:MtaSts``, ``x:Http``, ``x:SystemSettings`` singletons); NOT captured from the pinned image
-(WP-215g proves the unverified shapes: ``dnsZoneFile`` text, Basic auth on JMAP). ``writes`` counts every
+(the gate run proves the unverified shapes: ``dnsZoneFile`` text, Basic auth on JMAP). ``writes`` counts every
 ``/set`` call; ``mode`` injects failures (``"401"``, ``"403"``, ``"5xx"``, ``"method-error"``).
 
-WP-348a: the 1.2 shapes (``x:Exchange`` singleton, the default ``Role`` objects and the per-role permission currency)
+the 1.2 shapes (``x:Exchange`` singleton, the default ``Role`` objects and the per-role permission currency)
 are modelled on the upstream 1.2.0 release notes, NOT captured from the image: each is UNVERIFIED until a gate step
 proves it. ``admin_roles_current=False`` makes ``x:Exchange/get|set`` answer a method-level ``forbidden`` (what a
 1.1.1-made administrator role does); ``user_roles_current`` has no JMAP effect on that probe (it models the user and
@@ -27,7 +27,7 @@ SYSTEM_SETTINGS_FIELDS = ("defaultHostname", "defaultDomainId", "defaultCertific
                           "providerInfo", "includeSecrets")
 ROLE_PERMISSION = "sysMailRule*"  # one of the four families 1.2 adds to the default roles
 SECRET_FIELDS = {"Account": ("credentials",)}  # accepted on write, never returned (like a real password)
-ZONE_TEMPLATE = (  # a guess at the zone-file text; the real format is U1
+ZONE_TEMPLATE = (  # a guess at the zone-file text; the real format is unverified
     "{name}. 3600 IN MX 10 mail.{name}.\n"
     "202611e._domainkey.{name}. 3600 IN TXT \"v=DKIM1; k=ed25519; p=FAKEPUBLICKEY\"\n"
 )

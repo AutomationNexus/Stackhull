@@ -6,6 +6,6 @@ positional arguments:
 options:
   -h, --help        show this help message and exit
   --allow-major     allow a major version (read the release notes first)
-  --allow-untested  allow a version Stackhull has not yet validated (never automatic; recorded)
+  --allow-untested  allow a version StackHull has not yet validated (never automatic; recorded)
   --yes             do not ask for confirmation
   --no-wait         print the job id and return

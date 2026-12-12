@@ -1,4 +1,4 @@
-"""WP-40 part a1: the v1 snapshot (what is captured, modes, excludes, v1 untouched)."""
+"""The v1 snapshot (what is captured, modes, excludes, v1 untouched)."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def test_snapshot_excludes_follow_the_manifest(tmp_path):
 
 
 def test_a_top_level_transcode_dir_is_excluded_from_the_pre_migration_snapshot(tmp_path):
-    """WP-63: ``transcode/**`` is app-root-relative, so the v1 config archive drops scratch data."""
+    """``transcode/**`` is app-root-relative, so the v1 config archive drops scratch data."""
     fx = build_v1(tmp_path)
     plan = plan_of(fx, tmp_path)
     app = next(a for a in plan["apps"] if a["config_mounts"])

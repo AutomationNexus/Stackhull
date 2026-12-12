@@ -1,4 +1,4 @@
-"""DNS extras (WP-201): CAA for Let's Encrypt and DANE-EE TLSA for SMTP on ``mail.<zone>``.
+"""DNS extras: CAA for Let's Encrypt and DANE-EE TLSA for SMTP on ``mail.<zone>``.
 
 Pure record builders, like ``dns.mail``: no call and no write. A TLSA record is emitted only while TLSA is
 active (``settings.dns.tlsa`` and the zone's DNSSEC status ``active``); the key handling and the rollover
@@ -36,8 +36,8 @@ def spki_sha256(public_key: Any) -> str:
 def caa_records(rt: Any, zone: str, notes: list[str] | None = None) -> list[Record]:
     """Return the apex CAA set (issue, issuewild, iodef), or ``[]``.
 
-    Emitted only when ``settings.dns.caa`` is on and Stackhull issues from Let's Encrypt (production or staging):
-    a CAA for another CA, or with no Stackhull issuer at all, could block a certificate the operator gets elsewhere.
+    Emitted only when ``settings.dns.caa`` is on and StackHull issues from Let's Encrypt (production or staging):
+    a CAA for another CA, or with no StackHull issuer at all, could block a certificate the operator gets elsewhere.
     """
     from stackhull.certs.lego import LE_SERVERS, acme_server
 
@@ -45,7 +45,7 @@ def caa_records(rt: Any, zone: str, notes: list[str] | None = None) -> list[Reco
         return []
     if acme_server(rt) not in LE_SERVERS:
         if notes is not None:
-            notes.append("caa: Stackhull issues no Let's Encrypt certificate, no CAA is published")
+            notes.append("caa: StackHull issues no Let's Encrypt certificate, no CAA is published")
         return []
     ttl = rt.settings.dns.ttl
     rows = [("issue", CA_DOMAIN), ("issuewild", CA_DOMAIN), ("iodef", f"mailto:{mail.report_address(rt, zone)}")]
@@ -85,7 +85,7 @@ def tlsa_records(rt: Any, zone: str, dnssec: str | None, notes: list[str] | None
     name = tlsa_keys.mail_cert(rt)
     if name is None:
         if notes is not None:
-            notes.append("tlsa: Stalwart does not use a Stackhull certificate, no TLSA is published")
+            notes.append("tlsa: Stalwart does not use a StackHull certificate, no TLSA is published")
         return []
     cur, nxt = tlsa_keys.current_spki(rt, name), tlsa_keys.next_spki(rt, name)
     if cur is None:

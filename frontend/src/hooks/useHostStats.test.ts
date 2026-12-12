@@ -1,4 +1,4 @@
-/* Tests for `hooks/useHostStats` (WP-56). Deterministic time: the 10 s interval is driven by fake
+/* Tests for `hooks/useHostStats`. Deterministic time: the 10 s interval is driven by fake
    timers and every answer is a stub. `src/hooks/useHostStats.test.ts` is named by the WP's acceptance
    command, so this file holds no JSX (`createElement` builds the probe). */
 import { createElement } from 'react'
@@ -146,7 +146,7 @@ describe('useHostStats', () => {
   })
 })
 
-// WP-337(d): the history cap moved here from the dashboard helpers test, so it sits with the hook that owns it.
+// the history cap moved here from the dashboard helpers test, so it sits with the hook that owns it.
 describe('grow', () => {
   test('keeps the newest HISTORY_POINTS samples for the host and each disk', () => {
     const sample = (cpu: number) => ({

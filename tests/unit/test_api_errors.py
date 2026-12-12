@@ -1,4 +1,4 @@
-"""WP-11 part a: one error body for every non-2xx answer."""
+"""One error body for every non-2xx answer."""
 
 from __future__ import annotations
 

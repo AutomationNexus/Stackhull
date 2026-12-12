@@ -1,4 +1,4 @@
-"""``cs uninstall``: remove the program, keep the operator's data unless a purge is typed (ARCH section 20; WP-39).
+"""``cs uninstall``: remove the program, keep the operator's data unless a purge is typed.
 
 In-process, no runtime and no daemon: it works with the service stopped. ``config_root`` and
 ``data_root`` are never deleted, and an adopted network is never removed.
@@ -108,7 +108,7 @@ def run(
             warn(f'--purge-{key} needs the typed phrase "{PHRASES[key]}" (--confirm "{PHRASES[key]}" when '
                  "not interactive); --yes does not satisfy it. Nothing was changed.")  # fmt: skip
             return DECLINED
-    if not a.yes and not (tty and prompt("Remove Stackhull (the program)? [y/N] ").strip().lower() in ("y", "yes")):
+    if not a.yes and not (tty and prompt("Remove StackHull (the program)? [y/N] ").strip().lower() in ("y", "yes")):
         warn("Aborted; pass --yes to confirm. Nothing was changed.")
         return DECLINED
     done: list[str] = []

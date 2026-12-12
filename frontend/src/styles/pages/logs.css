@@ -1,4 +1,4 @@
-/* Logs (WP-340b): the daemon journal and any app's containers. Shared tokens only; the toolbar, the select
+/* Logs: the daemon journal and any app's containers. Shared tokens only; the toolbar, the select
    and the log pane are the shared components. */
 .logs-page { display: grid; gap: var(--sp-3); }
 .logs-page > * { margin-block: 0; }

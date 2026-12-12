@@ -1,8 +1,8 @@
-"""Doctor check ``updates.ceiling``: releases above the tested ceiling, and the stops the catalog records (WP-349b).
+"""Doctor check ``updates.ceiling``: releases above the tested ceiling, and the stops the catalog records.
 
 Notes
 -----
-A release above the tested ceiling is a supported, expected state (Stackhull has not validated it yet, so it is
+A release above the tested ceiling is a supported, expected state (StackHull has not validated it yet, so it is
 offered but never applied automatically), so it is ``ok`` with a note, never a failure. Only an offer that has waited
 longer than ``UNTESTED_WARN_DAYS`` is a ``warn``: it is a sign the ceiling has not been raised for a long time, and the
 note names the exact command that applies it anyway. The check reads only the ``updates`` table and the manifests: no
@@ -56,8 +56,8 @@ def check_updates_ceiling(ctx: CheckContext) -> CheckResult | None:
         if r["untested_tag"] and policy.above_ceiling(ctx, app, key, r["untested_tag"]):
             days = _age_days(r["untested_since"])
             age = f", waiting {days} days" if days is not None else ""
-            notes.append(f"{app}: {r['untested_tag']} is not yet validated by Stackhull{age}; update "
-                         "Stackhull first: a newer release may already validate it")  # fmt: skip
+            notes.append(f"{app}: {r['untested_tag']} is not yet validated by StackHull{age}; update "
+                         "StackHull first: a newer release may already validate it")  # fmt: skip
             item.update(untested_tag=r["untested_tag"], days=days)
             if days is not None and days > UNTESTED_WARN_DAYS:
                 old.append(f"{app}: to apply it anyway, run cs updates apply {app} --allow-untested")

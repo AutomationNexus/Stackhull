@@ -1,4 +1,4 @@
-"""WP-240: the tar import is refused before any file is written, and a good tar extracts with the right owner."""
+"""The tar import is refused before any file is written, and a good tar extracts with the right owner."""
 
 from __future__ import annotations
 

@@ -34,7 +34,7 @@ class DnsStoreError(ValueError):
 
 
 class DnsDuplicate(DnsStoreError):
-    """A manual row that already exists with the same name, kind and value (API 409; WP-205 R7)."""
+    """A manual row that already exists with the same name, kind and value (API 409)."""
 
 
 @dataclass(frozen=True)

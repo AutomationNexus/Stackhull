@@ -89,7 +89,7 @@ def cert(client: LocalClient, a: Any) -> int:
                        "issuer": None, "needs_issue": True}]:  # fmt: skip
         say(f"{r['name']:<10} {r['status']:<8} staging={r['staging']} not_after={r['not_after']} "
             f"needs_issue={r['needs_issue']} issuer={r['issuer']}")
-        if r.get("last_error"):  # WP-189: an active certificate can carry the last failed attempt
+        if r.get("last_error"):  # an active certificate can carry the last failed attempt
             say(f"{'':<10} last_error: {r['last_error']}")
     return 0
 

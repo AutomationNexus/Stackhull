@@ -1,4 +1,4 @@
-"""Switchable app groups (D27, D29): the groups table and pure lookups over a registry."""
+"""Switchable app groups: the groups table and pure lookups over a registry."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class Conflict:
     group: str
     installed: str
     parked: bool = False
-    interrupted: bool = False  # a switch away from ``installed`` stopped half way (WP-220a)
+    interrupted: bool = False  # a switch away from ``installed`` stopped half way
 
     @property
     def message(self) -> str:

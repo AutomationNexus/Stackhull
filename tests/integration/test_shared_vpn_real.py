@@ -1,4 +1,4 @@
-"""WP-81: the shared VPN's join, cascade, rollback and healing on a real daemon (ADR-074, ARCH section 18).
+"""The shared VPN's join, cascade, rollback and healing on a real daemon.
 
 Docker pins ``network_mode: container:cs-vpn-gluetun`` to the tunnel's id at create time, so a member
 must be recreated, not restarted, once the tunnel is; and a joiner that publishes its own ports must
@@ -148,7 +148,7 @@ def test_members_move_onto_a_recreated_shared_tunnel(state_dir, tmp_path, busybo
 
         join(a)
         on_tunnel(a)
-        # F1 + F2: b's main still holds its port, then a cannot restart onto the recreated tunnel
+        # b's main still holds its port, then a cannot restart onto the recreated tunnel
         ctx = join(b)
         on_tunnel(a, b)
         assert shared_vpn.deployed(rt) == sorted([a, b]) and page(ports[b]) == b  # cs-vpn publishes it now

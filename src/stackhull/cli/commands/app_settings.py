@@ -1,4 +1,4 @@
-"""``cs app settings <app>``: list and change an app's manifest settings and extra environment (WP-238).
+"""``cs app settings <app>``: list and change an app's manifest settings and extra environment.
 
 Changes go through ``PUT /api/apps/<app>/options``; when the app then needs a redeploy the command queues it and
 follows the job like the other app verbs. A secret extra value is read from one stdin line with ``NAME=-``; a value
@@ -34,7 +34,7 @@ def add_flags(p: argparse.ArgumentParser) -> None:
                         "follow; the app restarts once)")
     p.add_argument("--yes-risk", dest="yes_risk", action="store_true",
                    help="accept the warning when the move lands where it is risky (a LAN port, or a domain with no "
-                        "Stackhull sign-in in front of the app's own login); required when not on a terminal")
+                        "StackHull sign-in in front of the app's own login); required when not on a terminal")
     p.add_argument("--no-wait", action="store_true", help="print the job id and return")
     p.add_argument("--json", action="store_true")
 
@@ -104,7 +104,7 @@ def _body(data: dict[str, Any], a: Any) -> dict[str, Any]:
 
 
 def _move_ack(a: Any, option: dict[str, Any]) -> bool | None:
-    """Show the risks of the move and return whether it may go ahead (WP-261g; ``None``: declined or no ``--yes-risk``).
+    """Show the risks of the move and return whether it may go ahead (``None``: declined or no ``--yes-risk``).
 
     The server asks for the same acknowledgement (a 422 without it). A refused exposure stops the command with its
     sentence; the exposure the app is on is no move at all.
@@ -132,7 +132,7 @@ def _move_ack(a: Any, option: dict[str, Any]) -> bool | None:
 
 
 def _move(client: LocalClient, a: Any) -> int:
-    """``--exposure``: move the app and follow the ``edge.set_app`` job that makes the rest follow (WP-261j)."""
+    """``--exposure``: move the app and follow the ``edge.set_app`` job that makes the rest follow."""
     view = client.get(f"/api/apps/{a.app}/exposure")
     option = next((o for o in view["options"] if o["exposure"] == a.exposure), None)
     if option is None:  # the server never offered it: say so here, in the policy's own sentence, and send nothing

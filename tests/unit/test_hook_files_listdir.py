@@ -1,4 +1,4 @@
-"""WP-27d: ``ctx.files.listdir`` is confined to the same two roots as ``read`` (SECURITY S10)."""
+"""``ctx.files.listdir`` is confined to the same two roots as ``read``."""
 
 from __future__ import annotations
 

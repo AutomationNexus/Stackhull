@@ -14,7 +14,7 @@ import { applyBody, appOnlyUntested, confirmKind, hasSummary, untestedContainers
 
 const VERBS = [['start', 'Start'], ['stop', 'Stop'], ['restart', 'Restart'], ['redeploy', 'Redeploy']] as const
 
-/** Lifecycle and update toolbars; all buttons are disabled while a job runs for the app (ARCH section 9 locks it anyway). */
+/** Lifecycle and update toolbars; all buttons are disabled while a job runs for the app (it is locked anyway). */
 export function Actions({ app, busy, onJob }: {
   app: Schemas['AppDetail']
   busy: boolean

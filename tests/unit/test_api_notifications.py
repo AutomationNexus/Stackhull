@@ -1,4 +1,4 @@
-"""WP-33b: the ``/api/notifications`` routes."""
+"""The ``/api/notifications`` routes."""
 
 from __future__ import annotations
 
@@ -161,7 +161,7 @@ def _aged_browser(api, monkeypatch):
 
 
 def test_a_channel_with_a_secret_needs_a_recent_reauth_to_create(api, monkeypatch):
-    """AUD-2: a create that carries a secret is sensitive; one with none is free."""
+    """A create that carries a secret is sensitive; one with none is free."""
     b = _aged_browser(api, monkeypatch)
     r = b.post("/api/notifications/channels", body())
     assert (r.status_code, r.json()["code"]) == (403, "reauth_required") and channels.get(api.rt.db, "phone") is None

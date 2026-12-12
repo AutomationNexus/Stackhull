@@ -1,12 +1,12 @@
 """An in-process Maintainerr 3.x for the contract tests: ``/api/settings``, ``/api/settings/tautulli`` and the arr lists.
 
-The shape is the one the hooks expect (see ``apps/maintainerr/hooks.py``), pinned here as a fixture (M4 gate
+The shape is the one the hooks expect (see ``apps/maintainerr/hooks.py``), pinned here as a fixture (seen on a real host
 run 2 proved the ``{data, status, code, message}`` write envelope against the pinned image). ``writes`` counts every POST/PATCH/PUT/DELETE.
 
 ``POST``/``PATCH /api/settings`` enforce what the image's zod ``settingsUpdateSchema`` and ``updateSettings`` do
-(read on the sandbox VM, WP-38f): no ``null`` for an optional key, ``plex_ssl`` an int 0/1, and Plex server
+(read on a real host): no ``null`` for an optional key, ``plex_ssl`` an int 0/1, and Plex server
 settings refused until ``POST /api/settings/plex/token`` stored a token (a 2xx ``NOK`` envelope). ``GET`` shows a
-stored token masked to its first and last 3 characters around ``...`` (M4 gate run 7). ``/api/settings/tautulli``
+stored token masked to its first and last 3 characters around ``...``. ``/api/settings/tautulli``
 follows v3.32.0's controller: ``GET`` answers ``{url, api_key}`` unmasked, ``POST`` takes both through
 ``tautulliSettingSchema`` (an http(s) ``url`` with its trailing slashes stripped, a non-empty ``api_key``) and
 ``DELETE`` clears both.

@@ -1,4 +1,4 @@
-"""WP-25 part a: the update transaction, its failures before step 4 and the rollback after it."""
+"""The update transaction, its failures before step 4 and the rollback after it."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def test_up_that_does_not_recreate_is_never_success(upd):
 
 @pytest.mark.parametrize("upd", [{"snapshot": '{ exclude: ["transcode/**"], sqlite: [] }'}], indirect=True)
 def test_an_update_snapshot_leaves_a_sibling_transcode_dir_out(upd):
-    """WP-63: `transcode/**` is app-root-relative, so the update snapshot never archives scratch data."""
+    """`transcode/**` is app-root-relative, so the update snapshot never archives scratch data."""
     (upd.cfg / "transcode").mkdir()
     (upd.cfg / "transcode" / "session.ts").write_bytes(b"x" * 64)
     assert upd.run().status == "succeeded"
@@ -190,7 +190,7 @@ def test_pull_failure_changes_nothing(upd):
 
 
 def test_a_manual_update_whose_registry_check_fails_fails_and_is_not_quarantined(upd):
-    """WP-109: an unreachable registry is never "up to date" for a manual update; the app is left as it is."""
+    """An unreachable registry is never "up to date" for a manual update; the app is left as it is."""
     before = (tree_hash(upd.stack), tree_hash(upd.cfg))
     upd.reg.answers["example.com/web:1"] = RegistryError("network", "registry unreachable")
     rec = upd.run(manual=True)
@@ -229,7 +229,7 @@ def test_a_scheduled_update_whose_registry_check_fails_has_nothing_to_apply(upd)
     assert (r["available_digest"], r["last_result"]) == (NEW, "error:network")
 
 def test_an_absent_required_mount_fails_before_the_pull_and_leaves_no_journal_entry(upd, tmp_path):
-    """R59/WP-66: the mount gate runs before the pull, the snapshot and the pending deployment row."""
+    """The mount gate runs before the pull, the snapshot and the pending deployment row."""
     port = upd.rt.registry.get("web").health.http.port
     write_app(tmp_path / "apps", "web", port=port, mounts=[{"kind": "data", "target": "/data"}])
     upd.rt.registry = Registry.load(tmp_path / "apps")
@@ -344,7 +344,7 @@ def test_helper_images_never_selected(upd):
 
 
 def test_a_successful_update_baselines_the_new_active_and_keeps_the_old_rows(upd):
-    """WP-353: the harvest runs after the update commits, so the new active deployment gets its own baseline."""
+    """The harvest runs after the update commits, so the new active deployment gets its own baseline."""
     old = records.active_deployment(upd.rt.db, "web")
     old_rows = records.deployment_files(upd.rt.db, old.id)
     assert old_rows  # the install already recorded one

@@ -1,4 +1,4 @@
-"""WP-192: the ``credentials.verify`` job, its post-deploy listener and its daily schedule.
+"""The ``credentials.verify`` job, its post-deploy listener and its daily schedule.
 
 The app verifiers themselves are covered by ``tests/contract/test_credentials_verify.py``; here the
 hook answer is faked. All values are fakes.

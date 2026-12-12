@@ -1,4 +1,4 @@
-"""WP-22b: TCP routers, services and entrypoints, the ``tcp`` edge provider, settings and the install preflight."""
+"""TCP routers, services and entrypoints, the ``tcp`` edge provider, settings and the install preflight."""
 
 from __future__ import annotations
 
@@ -230,7 +230,7 @@ def _proxy_paths(node, path=()):
 
 
 def test_proxy_protocol_is_never_on_an_entrypoint_and_only_on_stalwart_transports():
-    # regression guard (WP-42): PROXY v2 on a server-first TCP entrypoint (smtp) makes Traefik wait for a
+    # regression guard: PROXY v2 on a server-first TCP entrypoint (smtp) makes Traefik wait for a
     # header no client sends, so it may only ever be a backend serversTransport
     declared = {p.parent.name for p in (ROOT / "src" / "stackhull" / "apps").glob("*/app.yml")
                 if any(r.proxy_protocol for r in (load_manifest(p).routes.tcp or ()))}  # fmt: skip

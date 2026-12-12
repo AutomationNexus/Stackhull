@@ -1,4 +1,4 @@
-/* The dry-run report on System -> Migration (WP-40, WP-120): what the operator reviews before Apply. Every
+/* The dry-run report on System -> Migration: what the operator reviews before Apply. Every
    section below reads data the dry-run already stores (migrate/dryrun.py); nothing here is computed anew. */
 import type { ReactNode } from 'react'
 import type { Schemas } from '../../api/client'

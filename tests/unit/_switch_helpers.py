@@ -1,4 +1,4 @@
-"""WP-220b: a bundled-catalog runtime with the switch apps, for the preview and the switch routes."""
+"""A bundled-catalog runtime with the switch apps, for the preview and the switch routes."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from stackhull.lifecycle import records, switch_paths
 
 BUNDLED = Path(groups.__file__).resolve().parent
 NL = chr(10)
-# betterdesk stays as bundled (no web route: its DNS name is still kept as an alias, D31); byparr gets carries/drops
+# betterdesk stays as bundled (no web route: its DNS name is still kept as an alias); byparr gets carries/drops
 SOLVER = "switch: { group: cf-solver, exclusive: false, from: { flaresolverr: {} } }"
 SOLVER_FROM = ("switch: { group: cf-solver, exclusive: false,"
                " from: { flaresolverr: { carries: [solver settings], drops: [browser sessions] } } }")  # fmt: skip
@@ -33,7 +33,7 @@ def switch_catalog(rt, tmp_path, monkeypatch):
     assert SOLVER in text
     byparr.write_text(text.replace(SOLVER, SOLVER_FROM), encoding="utf-8")
     rt.registry = Registry.load(root)
-    with_config_root(rt, tmp_path / "config", monkeypatch)  # the real resolver, never a patched _roots (WP-230)
+    with_config_root(rt, tmp_path / "config", monkeypatch)  # the real resolver, never a patched _roots
     box = SimpleNamespace(containers={})
     monkeypatch.setattr(rt.docker, "list_containers", lambda labels=None, **k: list(
         box.containers.get(str((labels or {}).get("com.docker.compose.project", ""))[3:], [])))
@@ -41,7 +41,7 @@ def switch_catalog(rt, tmp_path, monkeypatch):
 
 
 def without_recipe(rt, tmp_path, to_id, from_id):
-    """Drop ``to_id``'s recipe from ``from_id`` in the copied catalog (every bundled direction has one, WP-230)."""
+    """Drop ``to_id``'s recipe from ``from_id`` in the copied catalog (every bundled direction has one)."""
     path = tmp_path / "catalog" / to_id / "app.yml"
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     del doc["switch"]["from"][from_id]

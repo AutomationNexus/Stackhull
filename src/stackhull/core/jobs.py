@@ -1,4 +1,4 @@
-"""The job runner: persisted, logged, lock-taking, cancellable jobs (ARCH section 9)."""
+"""The job runner: persisted, logged, lock-taking, cancellable jobs."""
 
 from __future__ import annotations
 
@@ -67,9 +67,9 @@ _FROM = {
     "succeeded": ("running",),
     "failed": ("running",),
 }
-# a lock wait inside ``JobContext.shielded`` ignores a cancel, so it is bounded instead (WP-221)
+# a lock wait inside ``JobContext.shielded`` ignores a cancel, so it is bounded instead
 SHIELDED_LOCK_WAIT_S = 600.0
-LOCK_ATTEMPTS = 3  # resolve -> acquire -> verify rounds before a job defers (WP-321c, WP-350)
+LOCK_ATTEMPTS = 3  # resolve -> acquire -> verify rounds before a job defers
 _NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 _BINARY = getattr(os, "O_BINARY", 0)
 
@@ -130,9 +130,9 @@ def register_kind(
 ) -> None:
     """Register a job kind; a bad name or a duplicate raises ``ValueError``.
 
-    ``quiet`` (WP-313): a succeeded run submitted by the scheduler writes no ``job.<kind>.start/end`` activity rows
+    ``quiet``: a succeeded run submitted by the scheduler writes no ``job.<kind>.start/end`` activity rows
     (a failed or cancelled one writes both after the fact; other actors always write them), and its job row is
-    pruned after ``QUIET_KEEP_DAYS``. A run whose handler called ``ctx.mark_acted()`` (WP-312b) counts as an event:
+    pruned after ``QUIET_KEEP_DAYS``. A run whose handler called ``ctx.mark_acted()`` counts as an event:
     it writes both rows (the start row late, stamped with the job's start time) and keeps the normal retention. Self-rollback reads those rows, so only kinds in ``selfrollback.SAFE_JOBS``
     may be quiet (a unit test enforces it).
     """
@@ -192,7 +192,7 @@ class JobContext:
         self.cancel_token = cancel_token or CancelToken()
         self.emitted: set[str] = set()
         self._runner = runner
-        self.acted = False  # WP-312b: a quiet kind's handler sets it when the run changed something
+        self.acted = False  # a quiet kind's handler sets it when the run changed something
         self._fd = _open_log(runner.log_path(job_id))
         try:
             self._offset = os.fstat(self._fd).st_size
@@ -211,7 +211,7 @@ class JobContext:
             self._runner._emit(JobEvent(self.job_id, "log", {"line": line, "offset": self._offset}))
 
     def mark_acted(self) -> None:
-        """Say that this run changed something an operator must be able to trace (WP-312b).
+        """Say that this run changed something an operator must be able to trace.
 
         A quiet kind then keeps its ``job.<kind>.start/end`` activity rows and its job row and log for the normal
         retention; a run that never calls this stays silent and is pruned after ``QUIET_KEEP_DAYS``.
@@ -225,7 +225,7 @@ class JobContext:
 
     @contextmanager
     def shielded(self) -> Iterator[None]:
-        """Run a block that must finish (a switch restore, WP-220a): its steps and lock waits ignore a cancel.
+        """Run a block that must finish (a switch restore): its steps and lock waits ignore a cancel.
 
         The token stays set, so the first step after the block raises ``JobCancelled``. Blocks nest.
         """
@@ -244,7 +244,7 @@ class JobContext:
     def locked(self, *names: str) -> Iterator[None]:
         """Hold the named locks (canonical order) while waiting cancellably; none means no lock.
 
-        A job that registers ``locks=[]`` takes its locks here, once per unit of work (WP-21). Inside
+        A job that registers ``locks=[]`` takes its locks here, once per unit of work. Inside
         ``shielded`` a cancel cannot end the wait, so it gives up with ``LockBusy`` after ``SHIELDED_LOCK_WAIT_S``.
         """
         with ExitStack() as stack:
@@ -270,7 +270,7 @@ class JobContext:
 
     def run_locked(self, resolve: Callable[[], list[str]], body: Callable[[], Any], *, label: str,
                    verify: Callable[[], list[str]] | None = None) -> tuple[bool, Any]:  # fmt: skip
-        """Resolve -> acquire -> verify the lock set, then run ``body`` holding it (WP-350, the WP-321c pattern).
+        """Resolve -> acquire -> verify the lock set, then run ``body`` holding it.
 
         ``resolve`` derives the lock names from live state before the wait; that state can move while the job queues,
         so ``verify`` (default: ``resolve`` again) is re-read under the locks. A name it adds that is not held
@@ -304,7 +304,7 @@ class JobContext:
         os.close(self._fd)
 
 
-# Scheduler and system work is background work: an operator click must never wait behind it (CORE-5).
+# Scheduler and system work is background work: an operator click must never wait behind it.
 _LOW_ACTORS = ("scheduler", "system")
 
 
@@ -355,7 +355,7 @@ class JobRunner:
         self._runner_fd: int | None = None
         self._listeners: list[Callable[[JobEvent], None]] = []
         self._running: dict[int, JobContext] = {}
-        # WP-350: tokens of jobs a worker owns but whose context is not built yet (registered BEFORE the running flip)
+        # tokens of jobs a worker owns but whose context is not built yet (registered BEFORE the running flip)
         self._starting: dict[int, CancelToken] = {}
         # params stay in memory: the stored copy is redacted for display and may not round-trip
         self._pending: dict[int, tuple[str, dict[str, Any], str | None, str]] = {}
@@ -428,17 +428,17 @@ class JobRunner:
         return self.get(job_id)
 
     def _run(self, job_id, lock_fd, kind, params, app_id, actor, token: CancelToken | None = None) -> None:
-        with logctx.scope(job=job_id, kind=kind, app=app_id):  # WP-338: every log line says whose it is
+        with logctx.scope(job=job_id, kind=kind, app=app_id):  # every log line says whose it is
             self._run_bound(job_id, lock_fd, kind, params, app_id, actor, token)
 
     def _run_bound(self, job_id, lock_fd, kind, params, app_id, actor, token: CancelToken | None = None) -> None:
         spec = _KINDS[kind]
-        quiet = spec.quiet and actor == "scheduler"  # WP-313: only a succeeded scheduler run is silent
+        quiet = spec.quiet and actor == "scheduler"  # only a succeeded scheduler run is silent
         ctx: JobContext | None = None
         status, error = "succeeded", None
         wrote_start = False
         try:
-            ctx = JobContext(self, job_id, token)  # CORE-8: inside the try, so ENOSPC here still fails the job
+            ctx = JobContext(self, job_id, token)  # inside the try, so ENOSPC here still fails the job
             self._running[job_id] = ctx  # before the start row: a failing INSERT still logs, releases and finishes
             if not quiet:
                 activity.record(self.db, actor=actor, action=f"job.{kind}.start", target=app_id,
@@ -615,7 +615,7 @@ class JobRunner:
                 fd = _take_file_lock(self.paths.jobs / f"{job_id}.lock")
                 if fd is None:
                     continue
-                # WP-350: register BEFORE the running flip, so a stop() racing the flip still cancels this job
+                # register BEFORE the running flip, so a stop() racing the flip still cancels this job
                 token = self._starting[job_id] = CancelToken()
                 if self._closing:
                     token.cancel()
@@ -678,7 +678,7 @@ class JobRunner:
             self._pending.pop(job_id, None)
             return True
         ctx = self._running.get(job_id)
-        token = ctx.cancel_token if ctx is not None else self._starting.get(job_id)  # WP-350: also a job mid-start
+        token = ctx.cancel_token if ctx is not None else self._starting.get(job_id)  # also a job mid-start
         if token is None:
             return False
         token.cancel()
@@ -802,7 +802,7 @@ def _record(r) -> JobRecord:
 def _prune_sql(quiet: list[str]) -> str:
     """Return the statement ``prune_job_logs`` runs (the newest ``keep_min`` are excluded in SQL).
 
-    A quiet run that acted (WP-312b) wrote its start row and keeps the normal retention. Its probe is **bounded to
+    A quiet run that acted wrote its start row and keeps the normal retention. Its probe is **bounded to
     the job's own window** (``ts BETWEEN started_at AND finished_at``): an unbounded correlated scan over
     ``activity`` held the write lock for minutes on a production-sized table. ``INDEXED BY`` pins the ts+action
     index, and the start row of every run that writes one lies inside that window (``_late_start`` stamps it with
@@ -828,7 +828,7 @@ def prune_job_logs(
 ) -> int:  # fmt: skip
     """Delete finished jobs older than ``keep_days`` (never the newest ``keep_min``) and files.
 
-    A succeeded job of a quiet kind (WP-313) goes after ``QUIET_KEEP_DAYS`` instead. Never touches ``activity``.
+    A succeeded job of a quiet kind goes after ``QUIET_KEEP_DAYS`` instead. Never touches ``activity``.
     """
     def cut(days: int) -> str:
         return ((now or datetime.now(UTC)) - timedelta(days=days)).isoformat(

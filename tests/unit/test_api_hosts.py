@@ -1,4 +1,4 @@
-"""WP-11 part a: the Host allowlist (S21) and the baseline response headers (S22)."""
+"""The Host allowlist and the baseline response headers."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def test_acme_path_accepts_names_under_the_domain(cli):
     api = make_api(cli)
     acme = "/.well-known/acme-challenge/token"
     for host in (DOMAIN, f"www.{DOMAIN}"):
-        assert get(api, host, BRIDGE, acme).status_code != 400, host  # 404 until WP-14
+        assert get(api, host, BRIDGE, acme).status_code != 400, host
     assert get(api, "evil.org", BRIDGE, acme).status_code == 400
     assert get(api, DOMAIN, BRIDGE, "/api/health").status_code == 400  # only under the ACME path
     assert get(api, DOMAIN, LOOPBACK, acme).status_code == 400  # never on loopback

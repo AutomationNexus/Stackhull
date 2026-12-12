@@ -1,4 +1,4 @@
-/* Shell pieces (WP-52): only what the shared layout classes in components.css do not already cover —
+/* Shell pieces: only what the shared layout classes in components.css do not already cover —
    the page column, the sidebar head with its rail toggle, and the topbar's jobs link, events popover
    and user menu. Tokens only; no new colour or spacing values. See docs/design-system.md. */
 
@@ -59,7 +59,7 @@
 }
 @media (max-width: 760px) { .user-name { display: none; } }
 /* A phone keeps the crumb readable: the jobs count and the log-out word give way to their icons; both
-   keep their aria-label, so the names do not change (WP-61). */
+   keep their aria-label, so the names do not change. */
 @media (max-width: 640px) {
   .jobs > span:not([class]) { display: none; }
   .logout { gap: 0; font-size: 0; }

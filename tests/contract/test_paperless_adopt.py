@@ -1,4 +1,4 @@
-"""WP-30 part b: paperless's ``adopt`` hook returns read-only notes and writes nothing."""
+"""Paperless's ``adopt`` hook returns read-only notes and writes nothing."""
 
 from __future__ import annotations
 

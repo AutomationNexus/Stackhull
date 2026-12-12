@@ -1,4 +1,4 @@
-"""WP-22a: the swap order, the consumer fan-out and the failure paths (TLS stubs on 127.0.0.1)."""
+"""The swap order, the consumer fan-out and the failure paths (TLS stubs on 127.0.0.1)."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ def test_resume_does_nothing_when_current_matches_the_row(rt):
     assert swap.resume_interrupted(Ctx(rt)) == [] and rt.restarts == []
 
 
-# -- WP-350: the consumer set is verified under the swap's locks -------------------------------------------------
+# -- the consumer set is verified under the swap's locks -------------------------------------------------
 
 
 def _growing_locks(rt, monkeypatch, *, forever=False):
@@ -217,11 +217,11 @@ def test_the_safety_net_job_verifies_its_consumers_under_the_locks(rt, monkeypat
     seen = []
     monkeypatch.setattr(swap, "safety_net", lambda ctx, params=None: seen.append(set(locks.held())))
     swap._safety_net_job(Ctx(rt), {})
-    assert len(seen) == 1 and {"edge", "app:traefik"} <= seen[0]  # the body runs under the swap's locks (audit B)
+    assert len(seen) == 1 and {"edge", "app:traefik"} <= seen[0]  # the body runs under the swap's locks
 
 
 def test_a_consumer_attached_after_the_lock_set_is_skipped_not_restarted(rt, monkeypatch):
-    """WP-350: an install attaches an app after the swap resolved its locks; the swap leaves it to the install."""
+    """An install attaches an app after the swap resolved its locks; the swap leaves it to the install."""
     from stackhull.core import locks
 
     first_version(rt)

@@ -1,4 +1,4 @@
-"""WP-24 part b: ``cs update --check`` through the local API."""
+"""``cs update --check`` through the local API."""
 
 from __future__ import annotations
 

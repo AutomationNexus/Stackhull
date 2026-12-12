@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# WP-46 automations gate, run as root on the sandbox VM after a fresh install (see
-# the WP-46 schedules record). It runs every scheduled automation once, now, through
-# `cs schedule run <name> --json` (the schedule's own action, guards included; ADR-062) and checks the
+# Automations gate, run as root on the test VM after a fresh install (see
+# the schedules record). It runs every scheduled automation once, now, through
+# `cs schedule run <name> --json` (the schedule's own action, guards included) and checks the
 # outcome in cs.db:
 #   check 1        `cs schedule list --json` names exactly the 16 registered schedules
 #   checks 2-17    one line per schedule, in name order: the job reaches a finished state within the
@@ -11,7 +11,7 @@
 # Not read-only for adguard: on a fresh adguard install (the hook.adguard.fresh marker) under the
 # dns01_cloudflare challenge whose allowed clients hold a ClientID, `schedule run adguard.dot_reconcile`
 # really turns the wildcard on, adds adguard to the certificate consumers, binds host port 853/tcp+udp
-# and queues an adguard redeploy (WP-173). Run it on the sandbox VM only.
+# and queues an adguard redeploy. Run it on the test VM only.
 # Flags:
 #   --fault edge|drift|health  also run that fault case (repeatable; never by default). Each one puts back
 #                              what it changed from an EXIT trap, even when its check fails:
@@ -91,7 +91,7 @@ T_RC=0 T_JOB="" T_ERR=""
 W_STATUS=""
 F_JOB="" F_STATUS=""
 
-# The registered schedules (16 since WP-173), in the order the API lists them, and the job kind each action queues.
+# The registered schedules (16 of them), in the order the API lists them, and the job kind each action queues.
 NAMES=(
     adguard.dot_reconcile app.pcd_check auth.login_guard backups.run certs.check certs.safety_net edge.reconcile
     health.sweep jobs.prune links.sync mounts.reconcile net.forward_check system.drift_check updates.auto_apply

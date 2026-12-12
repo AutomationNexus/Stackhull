@@ -1,4 +1,4 @@
-"""WP-220a: the ``app.switch`` job (D28): phases 0..9, the failure branches, the key proof, the follow-through."""
+"""The ``app.switch`` job: phases 0..9, the failure branches, the key proof, the follow-through."""
 
 from __future__ import annotations
 
@@ -244,7 +244,7 @@ def test_locks_cover_both_apps_and_the_network(env):
 
 
 def test_locks_add_the_link_peers_in_canonical_order(env, monkeypatch):
-    monkeypatch.setattr(switch.reconcile, "peers_of", lambda rt, ids: ["zpeer", "apeer"])  # WP-321b: relink peers
+    monkeypatch.setattr(switch.reconcile, "peers_of", lambda rt, ids: ["zpeer", "apeer"])  # relink peers
     names = switch._locks(params(env.rt), env.rt)
     assert {"app:apeer", "app:zpeer"} <= set(names) and names[0] == "network"
     assert names[1:] == sorted(names[1:])  # app locks stay sorted behind network (the lock layer's order)
@@ -446,7 +446,7 @@ def test_a_second_switch_in_the_group_is_refused(env):
     assert rec.status == "failed" and row(env.rt).state == "parked"
 
 
-# -- review fixes: a cancel never strands `from` (B1), 7..9 always park (S1) ----------------------------------
+# -- review fixes: a cancel never strands `from`, 7..9 always park ----------------------------------
 
 
 def cancel_here(ctx):
@@ -516,7 +516,7 @@ def test_an_error_in_follow_through_or_park_still_parks(env, monkeypatch):
     assert "warning: the switch_parked notification failed" in rec.log
 
 
-# -- review fixes: the restore is exact (S2) and a failed one holds the group (S4) --------------------------
+# -- review fixes: the restore is exact and a failed one holds the group --------------------------
 
 
 def test_the_restore_re_pins_the_recorded_image_refs(env, monkeypatch):
@@ -561,7 +561,7 @@ def test_a_failed_restore_holds_the_group(env, monkeypatch):
     assert "switch.failed" in actions(rt)
 
 
-# -- review fixes: phase 0 refuses install-time refusals (S3), the hash skips private options (S5) ----------
+# -- review fixes: phase 0 refuses install-time refusals, the hash skips private options ----------
 
 
 def test_phase_0_refuses_a_missing_one_shot_input(env, monkeypatch):
@@ -574,7 +574,7 @@ def test_phase_0_refuses_a_missing_one_shot_input(env, monkeypatch):
 
 
 def risky_target(env, tmp_path):
-    """Take ``newdesk``'s login away: its LAN port is now a ``no_login`` risk (WP-261c) the switch must acknowledge."""
+    """Take ``newdesk``'s login away: its LAN port is now a ``no_login`` risk the switch must acknowledge."""
     path = tmp_path / "apps" / "newdesk" / "app.yml"
     text = path.read_text(encoding="utf-8")
     assert LOGIN in text
@@ -583,7 +583,7 @@ def risky_target(env, tmp_path):
 
 
 def test_phase_0_refuses_a_risky_target_the_confirm_did_not_acknowledge(env, tmp_path):
-    """WP-261g (SEC-W1b LOW-2): the target is a new install, so its risk needs the acknowledgement, and phase 0 asks
+    """The target is a new install, so its risk needs the acknowledgement, and phase 0 asks
     before ``from`` is touched."""
     rt = env.rt
     risky_target(env, tmp_path)
@@ -621,7 +621,7 @@ def test_a_private_option_change_does_not_stale_the_preview(env):
     assert out.status == "succeeded", out.error
 
 
-# -- WP-272 review M3: a watcher's tiles follow the installed set a switch changes ----------------------------
+# -- a watcher's tiles follow the installed set a switch changes ----------------------------
 
 
 @pytest.fixture
@@ -672,7 +672,7 @@ def test_a_failed_switch_that_could_not_restore_from_refreshes_the_tiles(env, mo
     assert refreshed == [(set(), ())]  # neither app is installed: the tiles drop olddesk, with the locks released
 
 
-# -- WP-321b: the relink runs inside the lock scope (NET-7) -------------------------------------------------
+# -- the relink runs inside the lock scope -------------------------------------------------
 
 
 def test_the_relink_runs_while_the_switch_locks_are_held(env, monkeypatch):

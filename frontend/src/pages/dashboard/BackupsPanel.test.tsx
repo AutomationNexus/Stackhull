@@ -1,4 +1,4 @@
-/* WP-337(d): the dashboard's backup panel: the newest set by `started_at` (not the API's order), its size and
+/* the dashboard's backup panel: the newest set by `started_at` (not the API's order), its size and
    encryption word, and the next scheduled run. */
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

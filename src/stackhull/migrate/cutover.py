@@ -1,14 +1,14 @@
-"""Per-app cutover (MIGRATION section 5 step 5, WP-40 part b).
+"""Per-app cutover.
 
 One app at a time: validate and write the v1 overrides as the app's options, run the ``adopt`` hook,
 the 7a ownership pass, then stop the v1 containers by name, top up, remove them, allocate and render
-(the v1 ports and IPs are held until then, ADR-060), ``compose up`` ``cs-<id>``, the health gate and
+(the v1 ports and IPs are held until then), ``compose up`` ``cs-<id>``, the health gate and
 the ``configure`` hook. Anything that fails after the first v1 stop puts v1 back: ``compose down``
 the new project (never ``-v``), then each v1 container by ``v1_start`` (still there) or
-``v1_scoped_up_no_deps`` (removed: v1's own compose file while it is there, else the snapshot copy, WP-130; with the
+``v1_scoped_up_no_deps`` (removed: v1's own compose file while it is there, else the snapshot copy; with the
 snapshot's copy of the live ``.env``), then a re-probe.
 Before that point v1 is untouched.
-Names and counts only in the ledger and the log (S1).
+Names and counts only in the ledger and the log.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from stackhull.updates.policy import install_default
 
 SERVICE_LABEL = "com.docker.compose.service"
 WILD = ("", "*", "0.0.0.0", "::")  # noqa: S104  # nosec B104 - recognises a wildcard bind, binds nothing
-ANY_FAMILY = ("", "*")  # Docker's unset HostIp (dry-run writes it as ``*``): both families, not v4 (WP-124)
+ANY_FAMILY = ("", "*")  # Docker's unset HostIp (dry-run writes it as ``*``): both families, not v4
 OPEN = ("v1_stopped", "v1_removed", "rendered", "up")  # sub-states where v1 is down and not yet replaced
 WRITES = "mount_sources", "network", "workspace_configs"
 RESTORE_WAIT, RESTORE_POLL = 120.0, 2.0  # seconds a restored v1 healthcheck may stay ``starting``
@@ -109,17 +109,17 @@ def _repo(ref: str) -> str:
 
 
 def _pin(image: str, ref: str, digest: str) -> dict[str, str]:
-    """Return ``{repo, digest}``: v1's own repository where it is not the manifest ``image`` (WP-116)."""
+    """Return ``{repo, digest}``: v1's own repository where it is not the manifest ``image``."""
     v1 = ref.partition("@")[0]
     return {"repo": v1 if v1 and _repo(v1) != _repo(image) else image, "digest": digest}
 
 
 def pins(app: dict[str, Any], m: Any, digest: str) -> dict[str, dict[str, str]]:
-    """Container key -> the adopted v1 image ``{repo, digest}``: main, plus each mapped v1 sidecar (WP-114).
+    """Container key -> the adopted v1 image ``{repo, digest}``: main, plus each mapped v1 sidecar.
 
     A sidecar keeps its v1 image so cutover never upgrades it (an upgrade can migrate its data forward, and
     the rollback's v1 container then reads data it cannot). The repository is v1's own wherever it differs
-    from the manifest's (WP-116): the v1 digest exists only there (maintainerr's old org, profilarr's Docker
+    from the manifest's: the v1 digest exists only there (maintainerr's old org, profilarr's Docker
     Hub line), and the first update moves to the manifest's. A sidecar whose v1 image is unpinned keeps the
     manifest image, as before.
     """
@@ -136,7 +136,7 @@ def pins(app: dict[str, Any], m: Any, digest: str) -> dict[str, dict[str, str]]:
 
 
 def v1_user(env: Env, app: dict[str, Any]) -> str:
-    """Return the v1 main container's ``Config.User`` from the snapshot inspect ('' = the image default; WP-116)."""
+    """Return the v1 main container's ``Config.User`` from the snapshot inspect ('' = the image default)."""
     path = env.ledger.run_dir / "v1" / "inspect" / f"container-{app['v1_container']}.json"
     try:
         return str((json.loads(path.read_text("utf-8")).get("Config") or {}).get("User") or "")
@@ -145,7 +145,7 @@ def v1_user(env: Env, app: dict[str, Any]) -> str:
 
 
 def v1_paths(plan: dict[str, Any]) -> list[tuple[str, str]]:
-    """Return the named v1 paths that must never end up inside a mounted ``config_root`` (ADR-084)."""
+    """Return the named v1 paths that must never end up inside a mounted ``config_root``."""
     named = [("the v1 state dir", posixpath.dirname(plan.get("v1_state_path") or "")),
              ("the v1 install venv", (plan.get("install_layout") or {}).get("venv") or "")]  # fmt: skip
     named += [("the v1 compose dir", a["compose_working_dir"]) for a in plan.get("apps") or [] if a.get("compose_working_dir")]
@@ -179,7 +179,7 @@ def mount_sources(env: Env, app: dict[str, Any], m: Any) -> dict[str, str]:
 def network_options(env: Env, app: dict[str, Any]) -> dict[str, Any]:
     """Return the ``network`` options group for the v1 static IPs and published ports of the main container.
 
-    A port v1 published without a host IP (``*``) listens on both families, as Docker does (WP-124); an
+    A port v1 published without a host IP (``*``) listens on both families, as Docker does; an
     explicit ``0.0.0.0`` or ``::`` keeps its one family, and a specific address its ``host_ip_<fam>``.
     """
     group: dict[str, Any] = {}
@@ -212,7 +212,7 @@ def write_options(env: Env, app: dict[str, Any], m: Any) -> None:
     """Store the validated overrides as the app's options (the row stays not installed).
 
     A new row of an app a v1 router served gets exposure ``domain`` when the manifest allows it, so the
-    migration keeps a v1-public app on its hostname (WP-117); otherwise the manifest default. An existing
+    migration keeps a v1-public app on its hostname; otherwise the manifest default. An existing
     row keeps its exposure. A new row the manifest default sends to the domain is named in the log, so
     that placement is not silent.
     """
@@ -228,7 +228,7 @@ def write_options(env: Env, app: dict[str, Any], m: Any) -> None:
         options["mount_sources"] = ms
     if app.get("workspace_configs") and any(mo.kind == "config_root" for mo in m.containers.main.mounts):
         inside = paths_inside_config_root(s_cfg := env.rt.settings.paths.config_root, v1_paths(env.plan))
-        if inside:  # ADR-084: v1 state or an install dir sits in config_root; never mount it
+        if inside:  # v1 state or an install dir sits in config_root; never mount it
             env.ctx.log(f"{m.id}: workspace_configs not enabled: {inside[0]} ({s_cfg})")
         else:
             options["workspace_configs"] = True  # v1's workspace covered the app configs
@@ -263,9 +263,9 @@ def roots_of(app: dict[str, Any]) -> list[str]:
 
 
 def pass_roots_of(env: Env, app: dict[str, Any]) -> tuple[list[str], list[str]]:
-    """Return the app's ownership pass ``(trees, tops)``, as the dry-run's section 8 counts them (WP-125).
+    """Return the app's ownership pass ``(trees, tops)``, as the dry-run's section 8 counts them.
 
-    An app whose main container runs as the image default (ADR-052) gets no top dir.
+    An app whose main container runs as the image default gets no top dir.
     """
     try:
         owned = env.rt.registry.get(app["app_id"]).containers.main.runs_as != "image"
@@ -296,7 +296,7 @@ def _settled(env: Env, name: str, first: dict[str, Any]) -> bool:
 
 
 def _probe(env: Env, name: str) -> bool:
-    """Return True once the container runs, is healthy and stays up through the settle window (WP-118).
+    """Return True once the container runs, is healthy and stays up through the settle window.
 
     A ``starting`` healthcheck is waited out. A v1 container without a healthcheck counted as healthy the moment
     it ran, so one that exits on a bad config and is restarted by its policy passed; the settle window catches it.
@@ -314,7 +314,7 @@ def _probe(env: Env, name: str) -> bool:
 
 
 def _as_good(env: Env, name: str, entry: dict[str, Any]) -> bool:
-    """Return True once the container is back at least as good as its unhealthy baseline (a few polls; WP-134)."""
+    """Return True once the container is back at least as good as its unhealthy baseline (a few polls)."""
     for i in range(3):
         if i:
             time.sleep(RESTORE_POLL)
@@ -327,7 +327,7 @@ def restore(env: Env, app: dict[str, Any], tgts: list[Target]) -> bool:
     """Put v1 back: ``compose down`` the new project (never ``-v``), recreate or start each v1 container, re-probe.
 
     A container whose step 1 baseline was not healthy (``v1_health``) and that fails the strict probe counts as
-    restored once it is back at least as good as that baseline (WP-134); one that was healthy, or has no
+    restored once it is back at least as good as that baseline; one that was healthy, or has no
     baseline, must pass the strict probe as before.
     """
     rt, aid = env.rt, app["app_id"]
@@ -371,7 +371,7 @@ def restore(env: Env, app: dict[str, Any], tgts: list[Target]) -> bool:
 
 
 def v1_compose_file(env: Env, copy: Path, service: str) -> Path:
-    """Return v1's own compose file for a recreate while it still defines ``service``, else the snapshot copy (WP-130).
+    """Return v1's own compose file for a recreate while it still defines ``service``, else the snapshot copy.
 
     With the copy as ``--file`` the container's ``config_files`` label names the run dir, which the next snapshot
     and the snapshot prune cannot follow; v1's file gives the labels v1 itself writes.
@@ -389,7 +389,7 @@ def v1_compose_file(env: Env, copy: Path, service: str) -> Path:
 
 
 def snapshot_env_file(snap: Path, project_dir: str) -> Path | None:
-    """Return the snapshot copy of ``<project_dir>/.env`` (live, never re-rendered: RISKS R62) or ``None``."""
+    """Return the snapshot copy of ``<project_dir>/.env`` (live, never re-rendered) or ``None``."""
     try:
         name = (_index(snap).get("env_files") or {}).get(project_dir)
     except StepError:  # no index: the targets were resolved without one, so restore without the copy
@@ -407,12 +407,12 @@ def _bring_up(env: Env, app: dict[str, Any], m: Any, digest: str) -> int | None:
     rt, ctx, aid, led = env.rt, env.ctx, app["app_id"], env.ledger
     rec = records.get_app(rt.db, aid)
     try:
-        plan = alloc.allocate_app(rt, m, rec.options, rec.exposure, edge_preflight=False)  # s6 guards the edge ports (WP-115)
+        plan = alloc.allocate_app(rt, m, rec.options, rec.exposure, edge_preflight=False)  # s6 guards the edge ports
     except alloc.AllocationError as exc:
         ctx.log(f"{aid}: allocation refused: {exc}")
         raise StepError("allocation") from None
     pinned = pins(app, m, digest)
-    if (cut := m.v1.cutover) is not None and cut.runs_as == "v1":  # v1's own user while on v1's image (WP-116)
+    if (cut := m.v1.cutover) is not None and cut.runs_as == "v1":  # v1's own user while on v1's image
         pinned["main"]["v1_user"] = v1_user(env, app)
         ctx.log(f"{aid}: runs as v1's user ({pinned['main']['v1_user'] or 'image default'}) until its first update")
     sw, dep = _prepare(ctx, m, rec, None, plan, v1=pinned, adopted_v1=True)
@@ -423,7 +423,7 @@ def _bring_up(env: Env, app: dict[str, Any], m: Any, digest: str) -> int | None:
     health_gate(ctx, m)
     if (res := run_phase(ctx, aid, "health", mode="install")).status in ("failed", "timeout"):
         raise LifecycleError(f"{aid} health hook {res.status}")
-    for key, want in pinned.items():  # the full ref: v1's repository too (WP-116)
+    for key, want in pinned.items():  # the full ref: v1's repository too
         running = (rt.docker.inspect_container(container_name(aid, key)) or {}).get("Config", {}).get("Image", "")
         if running != f"{want['repo']}@{want['digest']}":
             raise StepError("digest_mismatch")
@@ -444,7 +444,7 @@ def configure(env: Env, aid: str) -> None:
 def cutover(env: Env, app: dict[str, Any]) -> None:
     """Cut one app over; v1 is restored and the app marked ``failed`` on any failure after the first stop."""
     rt, ctx, led, aid = env.rt, env.ctx, env.ledger, app["app_id"]
-    mount_policy.require_guards_off(env)  # ADR-073 iv: before the first new container; never touches the unit
+    mount_policy.require_guards_off(env)  # before the first new container; never touches the unit
     if led.data["apps"].get(aid, {}).get("state") == "healthy":
         return configure(env, aid)  # a resumed run: the app is up, only configure is left
     m = rt.registry.get(aid)
@@ -466,7 +466,7 @@ def cutover(env: Env, app: dict[str, Any]) -> None:
         raise
     saved, dep = alloc.save_rows(rt.db, aid), None
     try:
-        v1_health.mark_stop(env, names)  # a restart count that grew since step 1 is a crash loop (WP-134)
+        v1_health.mark_stop(env, names)  # a restart count that grew since step 1 is a crash loop
         for n in names:
             rt.docker.v1_stop(n)
         led.set_app(aid, "v1_stopped")

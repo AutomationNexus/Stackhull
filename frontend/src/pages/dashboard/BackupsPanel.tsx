@@ -1,4 +1,4 @@
-/* Backups panel (WP-56): the newest set with its encrypted flag, and when `backups.run` fires next.
+/* Backups panel: the newest set with its encrypted flag, and when `backups.run` fires next.
    The list already arrives newest first; sorting by `started_at` keeps that true if the API's order
    ever changes. */
 import { Link } from 'react-router'

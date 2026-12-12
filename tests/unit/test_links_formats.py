@@ -1,4 +1,4 @@
-"""WP-27a: ``links/formats.py`` (YAML and INI helpers for hooks, the file-consumer edit)."""
+"""``links/formats.py`` (YAML and INI helpers for hooks, the file-consumer edit)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def test_ini_set_creates_a_missing_section_and_a_missing_key():
 
 
 def test_ini_set_refuses_a_value_with_a_line_break():
-    """WP-273a (audit L7): a break would end the value's line and the rest would land as another key."""
+    """A break would end the value's line and the rest would land as another key."""
     for bad in ("x\r\n[General]\nA = 2", "x\nA = 2", "x\rA = 2"):
         with pytest.raises(ValueError, match="line break"):
             formats.ini_set(INI, "Other", "b", bad)
@@ -112,7 +112,7 @@ def test_edit_config_starts_the_app_again_when_the_edit_raises():
 
 
 def test_edit_config_leaves_a_stopped_app_stopped():
-    """An app the operator stopped is edited in place, never started (the WP-22a rule)."""
+    """An app the operator stopped is edited in place, never started (the rule)."""
     ctx = _Ctx("a: 1\n", running=False)
     assert formats.edit_config(ctx, "c.yaml", lambda t: "a: 2\n") is True
     assert ctx.docker.calls == [] and ctx.files.text == "a: 2\n"

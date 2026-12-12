@@ -1,8 +1,8 @@
-"""Link networks: private bridges a closed set of bundled apps share beside the CS network (ADR-093, WP-261d).
+"""Link networks: private bridges a closed set of bundled apps share beside the CS network.
 
 Pure: no Docker, no disk. A manifest's main container may declare ``link_networks`` (names from ``NAMES``) and
 ``on_default_network: false``; the registry allows that only for ``registry.LINK_NETWORK_ALLOWED``. A sidecar
-may declare ``link_networks`` too (WP-267, a metrics exporter), only for ``registry.SIDECAR_LINK_NETWORK_ALLOWED``
+may declare ``link_networks`` too (a metrics exporter), only for ``registry.SIDECAR_LINK_NETWORK_ALLOWED``
 and always beside the CS network. The manager creates each network as ``cs-<name>`` (``lifecycle/link_net``); the
 render attaches the container to it with the same aliases it has on the CS network, so link hooks keep reaching a
 provider by its app id.
@@ -15,7 +15,7 @@ from typing import Any
 
 from stackhull.docker.controller import label_value, managed_labels
 
-NAMES: tuple[str, ...] = ("observe",)  # the closed vocabulary; a new name is a design change (ADR-093)
+NAMES: tuple[str, ...] = ("observe",)  # the closed vocabulary; a new name is a design change
 CS = ""  # the CS network in ``container_networks`` output (its real name is ``settings.network.name``)
 MANAGED_LABEL = "io.stackhull.managed"
 NETWORK_LABEL = "io.stackhull.network"
@@ -33,7 +33,7 @@ def labels(name: str) -> dict[str, str]:
 
 
 def is_ours(net: Mapping[str, Any] | None, name: str) -> bool:
-    """Say whether a network inspect carries both labels of link network ``name`` (either namespace, WP-3)."""
+    """Say whether a network inspect carries both labels of link network ``name`` (either namespace)."""
     have = (net or {}).get("Labels") or {}
     return managed_labels(have) and label_value(have, NETWORK_LABEL) == f"link:{name}"
 
@@ -44,7 +44,7 @@ def members(registry: Any, name: str) -> list[Any]:
 
 
 def declared(m: Any) -> tuple[str, ...]:
-    """Return the link networks an app declares across its containers, sorted (a sidecar's too: WP-267)."""
+    """Return the link networks an app declares across its containers, sorted (a sidecar's too)."""
     return tuple(sorted({n for c in m.all_containers.values() for n in c.link_networks}))
 
 

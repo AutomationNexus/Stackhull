@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Stalwart Exchange-protocol probes for the gate (WP-348c): standalone, stdlib only, one OP per call.
+"""Stalwart Exchange-protocol probes for the gate: standalone, stdlib only, one OP per call.
 
     stalwart_exchange.py OP --url https://mail.example.com --email user@example.com --pwfile FILE [--timeout S] [...]
 
 OP: ``autodiscover`` (G2/G3; ``--no-auth``, ``--expect-host``, ``--json``), ``autodiscover-order --zone example.com``
-(G2b; ``--srv-only``, ``--dns ADDR``), ``ews-getfolder`` (G4), ``eas-options`` / ``eas-foldersync`` (G5), ``eas-ping``
+(G2b; ``--srv-only``, ``--dns ADDR``), ``ews-getfolder``, ``eas-options`` / ``eas-foldersync``, ``eas-ping``
 (G6a; ``--heartbeat``, ``--min-hold``, ``--clients``), ``ews-streaming`` (G6a, record), ``ews-upload`` (G6b, record),
-``mapi-connect`` (G7, record). Exit 0 on a pass or a record, 1 on a failure, 2 on a usage error.
+``mapi-connect`` (record). Exit 0 on a pass or a record, 1 on a failure, 2 on a usage error.
 
 The password is read from a 0600 file, never argv. Basic auth goes only over ``https://`` with the default verifying
 TLS context. No request body, ``Authorization`` header or response body is printed: only extracted facts, and every
@@ -559,7 +559,7 @@ def _creds_for(url: str, zone: str, auth: str | None) -> str | None:
 
 
 def op_autodiscover(a: argparse.Namespace) -> int:
-    """G2/G3: the POX answer, the unauthenticated 401, the advertised hosts."""
+    """The POX answer, the unauthenticated 401, the advertised hosts."""
     auth = None if a.no_auth else _auth(a)
     r = request("POST", _base(a) + POX_PATH, body=pox_request(a.email or "user@example.com"), auth=auth, timeout=a.timeout,
                 headers={"Content-Type": "text/xml; charset=utf-8"})
@@ -674,7 +674,7 @@ def op_order(a: argparse.Namespace) -> int:
 
 
 def op_getfolder(a: argparse.Namespace) -> int:
-    """G4: EWS GetFolder for the inbox."""
+    """EWS GetFolder for the inbox."""
     body = _soap('<m:GetFolder><m:FolderShape><t:BaseShape>Default</t:BaseShape></m:FolderShape><m:FolderIds>'
                  '<t:DistinguishedFolderId Id="inbox"/></m:FolderIds></m:GetFolder>')
     r = request("POST", _base(a) + "/EWS/Exchange.asmx", body=body, auth=_auth(a), timeout=a.timeout,
@@ -719,7 +719,7 @@ def _device() -> str:
 
 
 def op_eas_options(a: argparse.Namespace) -> int:
-    """G5: OPTIONS on the ActiveSync endpoint."""
+    """OPTIONS on the ActiveSync endpoint."""
     r = request("OPTIONS", _base(a) + EAS, auth=_auth(a), timeout=a.timeout)
     say(f"STATUS {r.status}")
     names = {"ms-server-activesync": "MS-Server-ActiveSync", "allow": "Allow", "ms-asprotocolversions": "MS-ASProtocolVersions"}
@@ -731,7 +731,7 @@ def op_eas_options(a: argparse.Namespace) -> int:
 
 
 def op_eas_foldersync(a: argparse.Namespace) -> int:
-    """G5: a FolderSync with SyncKey 0."""
+    """A FolderSync with SyncKey 0."""
     auth = _auth(a)
     ver = _eas_version(a, auth)
     status, count, inbox = parse_foldersync(_eas_post(a, auth, "FolderSync", _device(), ver, wbxml_foldersync("0"), a.timeout))
@@ -864,7 +864,7 @@ def op_upload(a: argparse.Namespace) -> int:
 
 
 def op_mapi(a: argparse.Namespace) -> int:
-    """G7 (record): a MAPI/HTTP Connect request; only the status and two headers are recorded."""
+    """Record: a MAPI/HTTP Connect request; only the status and two headers are recorded."""
     body = b"\x00" + struct.pack("<IIII", 0, 1252, 1033, 1033) + struct.pack("<I", 0)
     r = request("POST", _base(a) + "/mapi/emsmdb", body=body, auth=_auth(a), timeout=a.timeout, headers={
         "Content-Type": "application/mapi-http", "X-RequestType": "Connect", "X-ClientInfo": f"{{{uuid.uuid4()}}}-1",

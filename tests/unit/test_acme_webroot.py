@@ -1,4 +1,4 @@
-"""WP-14b: the ACME HTTP-01 webroot handler (S3 allowlist entry, path containment)."""
+"""The ACME HTTP-01 webroot handler (allowlist entry, path containment)."""
 
 from __future__ import annotations
 

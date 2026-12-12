@@ -1,4 +1,4 @@
-"""The in-process scheduler (ARCH sections 15-17): intervals and daily times, no catch-up (except an opt-in `Interval`).
+"""The in-process scheduler: intervals and daily times, no catch-up (except an opt-in `Interval`).
 
 Two clocks. An ``Interval`` means "this long after the last run", so it is timed on the monotonic clock
 (``clock.mono()``, ``time.monotonic``): a clock step, an NTP correction or a manual ``date`` change does not move

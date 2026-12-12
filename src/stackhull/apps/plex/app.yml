@@ -17,7 +17,7 @@ containers:
     web_port: 32400
     # Plex's other default listeners: Companion 8324, DLNA 32469, the internal 127.0.0.1:32401 and its Tuner
     # Service 32600 (TCP), and GDM discovery 32410/32412-32414 (UDP). SSDP 1900 and mDNS 5353 are multicast
-    # binds with address reuse, so they share a namespace and are not counted (WP-89)
+    # binds with address reuse, so they share a namespace and are not counted
     listens: [8324, 32401, 32410, 32412, 32413, 32414, 32469, 32600]
     env:
       VERSION: docker

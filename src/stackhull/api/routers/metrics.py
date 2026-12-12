@@ -1,4 +1,4 @@
-"""``metrics`` route: the daemon's own health as Prometheus text 0.0.4 (WP-339a).
+"""``metrics`` route: the daemon's own health as Prometheus text 0.0.4.
 
 Hand-written exposition, gauges only. Every sample is a number; the one string is the package version.
 No label comes from a request or from stored data, so nothing here can carry a secret or an app id.

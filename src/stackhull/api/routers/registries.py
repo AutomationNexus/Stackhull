@@ -1,4 +1,4 @@
-"""Registry logins (WP-34f0, ARCH section 21): list, save and delete, with a write-only password.
+"""Registry logins: list, save and delete, with a write-only password.
 
 Every change keeps three things in step: the ``registry`` secret, ``registries.entries`` and the managed
 ``docker-config/config.json``. No answer, activity row or log line carries the password.

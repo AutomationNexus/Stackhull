@@ -1,4 +1,4 @@
-"""The default Docker network: spec, ensure, assert, adopt (ARCH section 10, R15)."""
+"""The default Docker network: spec, ensure, assert, adopt."""
 
 from __future__ import annotations
 

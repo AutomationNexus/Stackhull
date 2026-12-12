@@ -1,4 +1,4 @@
-// WP-334: the build check (scripts/check-chunks.mjs). The script's logic runs against a fixture dist/ written
+// the build check (scripts/check-chunks.mjs). The script's logic runs against a fixture dist/ written
 // to a temp directory. The real build is checked by `npm run build` itself, which ends with the script (so the shared
 // CI "Build SPA" step, the e2e build and the wheel's build hook all enforce it); no test reads the real dist/, so a
 // dist/ left over from another branch cannot turn `npm test` red.

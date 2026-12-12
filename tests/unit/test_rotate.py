@@ -1,4 +1,4 @@
-"""WP-34a2: ``secret.rotate`` / ``secret.reharvest`` (pending value, restore on a failed gate, derived, cancel).
+"""``secret.rotate`` / ``secret.reharvest`` (pending value, restore on a failed gate, derived, cancel).
 
 #31: the optional ``rotate`` hook (after the gate, before the store, run again on a restore).
 """
@@ -26,7 +26,7 @@ SECRETS = [
     {"name": "made", "kind": "api_key", "harvest": "readback"},
 ]
 
-# WP-274: an app whose API key feeds an exporter sidecar (the exportarr shape) and whose WebUI password does too.
+# an app whose API key feeds an exporter sidecar (the exportarr shape) and whose WebUI password does too.
 EXPORTED = """
 id: exported
 name: Exported
@@ -66,7 +66,7 @@ def rt(life, server):
 
 @pytest.fixture
 def exported(life, tmp_path, server):
-    """A runtime whose ``exported`` app reads its API key and password through an exporter sidecar (WP-274)."""
+    """A runtime whose ``exported`` app reads its API key and password through an exporter sidecar."""
     root = tmp_path / "apps"
     (root / "exported").mkdir(parents=True)
     (root / "exported" / "app.yml").write_text(
@@ -133,7 +133,7 @@ def test_a_rotation_stops_runs_the_hook_with_the_pending_value_then_stores(rt, h
 
 
 def test_a_rotation_refreshes_the_active_baseline_without_a_new_deployment(rt, hooks, synced):
-    """WP-353: the render is reused (a secret is not in the hash), so the active deployment's .env is re-harvested."""
+    """The render is reused (a secret is not in the hash), so the active deployment's .env is re-harvested."""
     dep = records.active_deployment(rt.db, "web")
     count = rt.db.connection().execute("SELECT count(*) FROM deployments").fetchone()[0]
     rotate.rotate_secret(StubCtx(rt), "web", "pw")
@@ -339,7 +339,7 @@ def test_a_rotated_api_key_is_one_the_exporter_accepts(exported, hooks, synced):
 
 def test_a_held_api_key_the_exporter_refuses_is_refused_before_anything_stops(exported, hooks, synced):
     old = value(exported, "exported.key")
-    token = rotate.hold("a" * 21 + "-" + "b" * 21)  # 43 URL-safe characters: what an older Stackhull generated
+    token = rotate.hold("a" * 21 + "-" + "b" * 21)  # 43 URL-safe characters: what an older StackHull generated
     with pytest.raises(LifecycleError, match="20-32 letters or digits"):
         rotate.rotate_secret(StubCtx(exported), "exported", "key", token)
     assert value(exported, "exported.key") == old
@@ -397,7 +397,7 @@ def test_has_pending_compares_the_dry_render_with_the_running_deployment(rt, mon
     assert options.has_pending(rt, m) is False
 
 
-def test_a_pending_joiner_is_refused_before_anything_stops(rt, hooks, synced, monkeypatch):  # REV-614 #4
+def test_a_pending_joiner_is_refused_before_anything_stops(rt, hooks, synced, monkeypatch):
     from stackhull.lifecycle import redeploy
 
     old = value(rt)
@@ -409,7 +409,7 @@ def test_a_pending_joiner_is_refused_before_anything_stops(rt, hooks, synced, mo
 
 
 def test_a_rotated_password_keeps_its_earlier_length(exported, hooks, synced):
-    # WP-274 review: only an api_key changed shape; every other kind rotates to token_urlsafe(24) as before
+    # only an api_key changed shape; every other kind rotates to token_urlsafe(24) as before
     rotate.rotate_secret(StubCtx(exported), "exported", "pw")
     assert len(value(exported, "exported.pw")) == 32
 

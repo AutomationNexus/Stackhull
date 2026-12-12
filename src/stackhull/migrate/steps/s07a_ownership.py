@@ -1,11 +1,11 @@
-"""Step 7a, the first ownership pass (D19, RISKS R8 and R23).
+"""Step 7a, the first ownership pass.
 
 This step chowns ``data_root`` to 911:911 while v1 still runs as root, so there is no downtime. The
-per-app passes (config dir plus ``mount_sources`` paths and the config top dir itself, WP-125; then the
+per-app passes (config dir plus ``mount_sources`` paths and the config top dir itself; then the
 top-up after the v1 stop) run
-inside step 5 through ``run_pass``, which part c's 7b reuses. Every chowned entry is streamed into
+inside step 5 through ``run_pass``, which step 7b reuses. Every chowned entry is streamed into
 ``<run>/ownership-paths.jsonl.gz`` (0600) with its previous owner for a manual revert; the ledger
-keeps counts only (S1). There is no undo: 911:911 files work under v1's root containers.
+keeps counts only. There is no undo: 911:911 files work under v1's root containers.
 """
 
 from __future__ import annotations
@@ -43,9 +43,9 @@ def run_pass(env: Env, label: str, roots: Iterable[Path | str], tops: Iterable[P
     """Chown the existing ``roots`` to 911:911, append the change list and record counts under ``label``.
 
     A per-app root (a config dir or ``mount_sources`` path) is chowned itself too, with its old
-    owner listed as path ``"."``; ``data_root`` and ``config_root`` keep their top dir (WP-115).
+    owner listed as path ``"."``; ``data_root`` and ``config_root`` keep their top dir.
     Each of ``tops`` (an app's config top dir, ``dryrun.pass_roots``) is chowned itself only, listed
-    the same way (WP-125).
+    the same way.
     """
     uid, gid = TARGET_OWNER
     found = [(Path(r), True) for r in dict.fromkeys(map(str, roots)) if Path(r).is_dir()]

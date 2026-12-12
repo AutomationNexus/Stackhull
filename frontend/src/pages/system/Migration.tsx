@@ -82,7 +82,7 @@ function WindowBanner({ w }: { w: NonNullable<Status['window']> }) {
   )
 }
 
-/** System -> v1 import: the dry-run report, then apply, rollback and finalize (WP-40, renamed WP-331). */
+/** System -> v1 import: the dry-run report, then apply, rollback and finalize. */
 export function Migration() {
   const { error, run } = useAction()
   const runRef = useRef(run) // `run` is a new function each render: the load-once effect reads it through a ref
@@ -131,7 +131,7 @@ export function Migration() {
   const state = status?.state ?? 'none'
   const stale = !!report && now - new Date(report.generated_at).getTime() > STALE_MS
   const fresh = state === 'none' || state === 'rolled_back'
-  const used = !!report && state !== 'none' && status?.report_id === report.id // a report starts one run (WP-123)
+  const used = !!report && state !== 'none' && status?.report_id === report.id // a report starts one run
   const canApply = !!report && report.blockers.length === 0 && !stale && !used && !busy
   const label = ask === 'apply' && state === 'stopped' ? 'Resume' : ask === 'apply' ? 'Apply' : ask === 'rollback' ? 'Roll back' : 'Finalize'
   if (retired && status?.state === 'none') {

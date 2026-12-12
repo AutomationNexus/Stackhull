@@ -1,13 +1,13 @@
-"""ntfy hooks: the publish token and the declarative ``server.yml`` (WP-260a).
+"""ntfy hooks: the publish token and the declarative ``server.yml``.
 
 Notes
 -----
 ntfy is provisioned by its config file alone (no exec into the container, no API call): the ``admin`` user and the
 publish-only ``cs-bot`` user are ``auth-users``, ``cs-bot`` may only write ``cs-*`` topics (``auth-access``) and holds
-one token (``auth-tokens``). ntfy accepts a token only as ``tk_`` plus 29 characters of ``[-_A-Za-z0-9]``, which Stackhull's
+one token (``auth-tokens``). ntfy accepts a token only as ``tk_`` plus 29 characters of ``[-_A-Za-z0-9]``, which StackHull's
 own secret generator does not make, so ``pre_install`` makes it (once: a redeploy never changes it).
 
-``cs-bot`` has no password anyone can use (WP-261b). Stackhull only ever sends its token, so its ``auth-users`` entry holds a
+``cs-bot`` has no password anyone can use. StackHull only ever sends its token, so its ``auth-users`` entry holds a
 bcrypt-shaped hash of nothing: 53 characters made from the token with HMAC-SHA-512, which no password hashes to, and
 which is not the admin hash (the admin password therefore never logs in as ``cs-bot``). ntfy takes a hash by its
 shape alone (the ``$2a$`` prefix, a cost of at least 10 and 53 characters of the bcrypt alphabet) and only compares
@@ -19,11 +19,11 @@ changes nothing, and an upgraded install switches to it at the next ``configure`
 that first render is the safe deny-all config with the admin login alone (no ``cs-bot``, no rule, no token). The hook
 renders the same template again with the token and the ``cs-bot`` hash, and the stack keeps a hook-written file, so
 the hook owns ``server.yml`` from then on. ``configure`` renders it again on every redeploy, so a template that
-changed with a Stackhull update reaches ntfy; a changed file restarts the container here (a ``configure`` write is never
+changed with a StackHull update reaches ntfy; a changed file restarts the container here (a ``configure`` write is never
 followed by a restart). The public URL is an env var of the container, not a line of this file, so a changed domain
 follows through the normal redeploy.
 
-``behind-proxy: true`` is written only for a ``domain`` install (WP-261c): the hook passes the stored exposure
+``behind-proxy: true`` is written only for a ``domain`` install: the hook passes the stored exposure
 (``ctx.app.exposure``, the app row the install writes before any hook runs), and an exposure change redeploys the
 app, whose ``configure`` renders the file again and restarts ntfy when the line flipped. On ``lan`` host port 80 goes
 straight to ntfy, so a client there could set ``X-Forwarded-For`` and pick its own rate-limit identity. The install's

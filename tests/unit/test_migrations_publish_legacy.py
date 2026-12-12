@@ -1,4 +1,4 @@
-"""WP-323a (D49): migration 2140 adds ``apps.publish_legacy`` and grandfathers only what publishes today.
+"""Migration 2140 adds ``apps.publish_legacy`` and grandfathers only what publishes today.
 
 The backfill sets the flag on an app that is installed, on ``internal`` and has ``ports`` rows: the apps whose host
 ports the release would otherwise close on their next redeploy. Every other row, and every row written after the

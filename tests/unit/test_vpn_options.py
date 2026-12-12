@@ -1,7 +1,7 @@
-"""WP-31, D22: the VPN groups' validation and credential handling.
+"""The VPN groups' validation and credential handling.
 
 The tunnel's settings and credentials live on the one shared tunnel (``vpn.shared_problems``, ``PUT /api/vpn``);
-an app's own ``options.vpn`` is only its switch and extra LAN subnets (WP-159).
+an app's own ``options.vpn`` is only its switch and extra LAN subnets.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def paths(group, have=SET):
 
 def test_vpn_is_refused_on_an_app_without_the_capability(rt):
     install(rt, "adguard")
-    assert "DNS server for your LAN" in check(rt, "adguard", {"vpn": ON})["vpn"][0]  # its reason (ADR-077, WP-86)
+    assert "DNS server for your LAN" in check(rt, "adguard", {"vpn": ON})["vpn"][0]  # its reason
     assert check(rt, "adguard", {"vpn": {}}) == {}  # an empty group stores nothing and is harmless
 
 
@@ -126,7 +126,7 @@ def test_malformed_tunnel_fields_are_per_field_errors_that_do_not_echo_the_input
 def test_an_app_s_extra_lan_subnet_must_be_private_ipv4(rt, subnet):
     errs = check(rt, "qbittorrent", {"vpn": {**ON, "lan_subnets": [subnet]}})
     assert "vpn.lan_subnets" in errs and "192.0.2.0" not in json.dumps(errs)
-    assert ":" in subnet or "RFC 1918" in json.dumps(errs)  # refused as not private, not as malformed (a documentation range, WP-166)
+    assert ":" in subnet or "RFC 1918" in json.dumps(errs)  # refused as not private, not as malformed (a documentation range)
 
 
 def test_a_lan_subnet_must_be_rfc1918_and_is_kept_normalised(rt):
@@ -154,7 +154,7 @@ def test_a_reserved_gluetun_port_moves_the_listeners_instead_of_refusing(tmp_pat
         text = text.replace("    port: 9696\n", f"    port: {port}\n")
     (tmp_path / "app.yml").write_text(text, encoding="utf-8")
     m = load_manifest(tmp_path / "app.yml")
-    assert vpn.problems(m, ON, False) == []  # ADR-077: gluetun's listeners move
+    assert vpn.problems(m, ON, False) == []  # gluetun's listeners move
     assert vpn.moves_listeners(vpn.main_ports(m))
 
 
@@ -166,7 +166,7 @@ def test_the_bundled_vpn_apps_do_not_collide_with_gluetun():
 
 def test_an_old_own_credential_is_shown_as_set_only_and_the_group_as_shared(rt):
     put(rt, "qbittorrent", {"vpn": ON})
-    rt.secrets.set("qbittorrent.vpn_wireguard_private_key", KEY, kind="password", owner_app="qbittorrent")  # pre-D22
+    rt.secrets.set("qbittorrent.vpn_wireguard_private_key", KEY, kind="password", owner_app="qbittorrent")  # old key
     shown = options.view(rt, "qbittorrent", dict(records.get_app(rt.db, "qbittorrent").options))["vpn"]
     assert shown["wireguard_private_key"] == {"set": True} and shown["openvpn_user"] == {"set": False}
     assert KEY not in json.dumps(shown)
@@ -192,6 +192,6 @@ def test_an_unrelated_put_keeps_the_group_and_none_deletes_a_key(rt):
     put(rt, "qbittorrent", {"vpn": {**ON, "lan_subnets": ["10.0.0.0/16"]}})
     put(rt, "qbittorrent", {"vpn": {"enabled": True}})  # merged, not replaced
     group = records.get_app(rt.db, "qbittorrent").options["vpn"]
-    assert group == {"enabled": True, "mode": "shared", "lan_subnets": ["10.0.0.0/16"]}  # the marker only (D22)
+    assert group == {"enabled": True, "mode": "shared", "lan_subnets": ["10.0.0.0/16"]}  # the marker only
     put(rt, "qbittorrent", {"vpn": {"lan_subnets": None}})
     assert records.get_app(rt.db, "qbittorrent").options["vpn"] == {"enabled": True}

@@ -1,4 +1,4 @@
-"""Doctor check ``apps.stalwart_exchange``: Stalwart's role permissions are current on a 1.2 host (WP-348b).
+"""Doctor check ``apps.stalwart_exchange``: Stalwart's role permissions are current on a 1.2 host.
 
 Notes
 -----

@@ -1,4 +1,4 @@
-"""WP-29a: a bcrypt hash (full of ``$``) written to ``.env`` single-quoted survives ``docker compose config``.
+"""A bcrypt hash (full of ``$``) written to ``.env`` single-quoted survives ``docker compose config``.
 
 The wg-easy golden reads ``INIT_PASSWORD`` from a secret; a ``$2a$12$...`` value must come back unchanged
 (or with each ``$`` doubled, Compose's re-escape), never interpolated.

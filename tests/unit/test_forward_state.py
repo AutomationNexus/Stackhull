@@ -1,4 +1,4 @@
-"""WP-172: which bound ports raise a forward notice, and its activity-row state (ADR-082)."""
+"""Which bound ports raise a forward notice, and its activity-row state."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def test_doctor_is_ok_once_ticked_and_silent_with_no_targets(bundled):
     assert forward.check_forwards(bundled.check_context).status == "ok"
 
 
-# -- WP-193: honest state when Stackhull cannot test from outside ----------------------------------------------------
+# -- honest state when StackHull cannot test from outside ----------------------------------------------------
 
 
 def _seen(tunnel, **outcomes):
@@ -179,7 +179,7 @@ def test_reason_no_vantage_without_tunnel(bundled, monkeypatch):
     with_domain(bundled)
     widen(monkeypatch)
     tid = sftpgo(bundled)
-    assert by_id(bundled)[tid].probe == "tcp"  # hairpin-probeable (WP-194): no_vantage once its inside probe says nothing
+    assert by_id(bundled)[tid].probe == "tcp"  # hairpin-probeable: no_vantage once its inside probe says nothing
     forward.check(bundled, Scripted(bundled))
     assert forward.notices(bundled)[0]["reason"] == "no_vantage"
     assert forward.notices(bundled)[0]["state"] == "open"
@@ -214,7 +214,7 @@ def test_the_outcome_lives_in_the_db_for_another_process(bundled, monkeypatch):
     row = bundled.db.connection().execute("SELECT detail_json FROM activity WHERE action = ?",
                                           (forward.CHECKED,)).fetchone()
     assert json.loads(row["detail_json"]) == {"tunnel": False, "outcomes": {"sftpgo:2222/tcp": "inconclusive"},
-                                                "arrival": False}  # WP-211: no capture could open
+                                                "arrival": False}  # no capture could open
     assert DOMAIN not in row["detail_json"]
     forward._FAILS.clear()  # nothing else is carried in memory
     ctx = CheckContext(settings=bundled.settings, docker=None, paths=None, listen_port=0, host=None,

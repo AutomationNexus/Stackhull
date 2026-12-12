@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stackhull bootstrap (ARCHITECTURE.md section 20).
+# StackHull bootstrap (ARCHITECTURE.md section 20).
 #
 #   sudo bash install.sh [--version X.Y.Z | --wheel FILE [--wheel-sha256 HEX]] [--port N]
 #                        [--offline --find-links DIR --uv ARCHIVE --python PATH]
@@ -77,7 +77,7 @@ check_docker_version() {
     local v
     v="$(numver "$2")"
     if [ -z "$v" ]; then warn "could not read the $1 version ('$2')"; elif ! ver_ge "$v" "$3"; then
-        bad "$1 $2 is too old; Stackhull needs $1 $3 or newer."
+        bad "$1 $2 is too old; StackHull needs $1 $3 or newer."
     fi
 }
 cleanup() {
@@ -128,7 +128,7 @@ main() {
     [ "$(id -u)" = "0" ] || die "Run as root (sudo)."
 
     # --- step 3: preflight, before anything is written ---------------------------------------
-    [ -d "${ROOT}/run/systemd/system" ] || bad "systemd is required (no /run/systemd/system); Stackhull runs as a systemd service."
+    [ -d "${ROOT}/run/systemd/system" ] || bad "systemd is required (no /run/systemd/system); StackHull runs as a systemd service."
     local machine UV_SHA256="" UV_TRIPLE=""
     machine="$(uname -m)"
     case "$machine" in
@@ -306,7 +306,7 @@ main() {
 
     # --- step 11: start and wait for health -------------------------------------------------------
     if [ "$NO_START" = 1 ]; then
-        echo "Installed Stackhull ${VERSION}; the service was not started (--no-start)."
+        echo "Installed StackHull ${VERSION}; the service was not started (--no-start)."
         echo "Next step: sudo cs adopt --dry-run, then sudo cs adopt --apply."
         return 0
     fi
@@ -331,7 +331,7 @@ main() {
     fi
 
     # --- step 12: the setup token (terminal only) -------------------------------------------
-    echo "Installed Stackhull ${VERSION}."
+    echo "Installed StackHull ${VERSION}."
     if ! "$OPT/current/bin/cs" setup --issue-token; then
         echo "Panel: http://127.0.0.1:${port}/  (from another machine: ssh -L ${port}:127.0.0.1:${port} <host>)"
     fi

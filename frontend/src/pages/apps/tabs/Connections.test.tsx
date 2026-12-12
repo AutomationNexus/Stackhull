@@ -28,7 +28,7 @@ test('each status renders, and Take over only for exists-unmanaged and conflict'
     expect(row.getByRole('button', { name: 'Sync' })).toBeInTheDocument()
     expect(!!row.queryByRole('button', { name: 'Take over' })).toBe(s === 'exists-unmanaged' || s === 'conflict')
   }
-  expect(screen.getByText(/Not managed by Stackhull/)).toBeInTheDocument()
+  expect(screen.getByText(/Not managed by StackHull/)).toBeInTheDocument()
   expect(screen.getByText('slot taken')).toBeInTheDocument()
   expect(screen.getByText('Take over to adopt it')).toBeInTheDocument()
 })

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SMTP/IMAP probes for ``stalwart_upgrade_gate.sh`` (WP-215f): standalone, stdlib only.
+"""SMTP/IMAP probes for ``stalwart_upgrade_gate.sh``: standalone, stdlib only.
 
 Passwords come from 0600 files (never argv) and are never printed; an error prints its class only.
 

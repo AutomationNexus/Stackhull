@@ -1,4 +1,4 @@
-/* Run a request; `error` keeps the API's own text (plus its error id, WP-328) and `pending` is true from
+/* Run a request; `error` keeps the API's own text (plus its error id) and `pending` is true from
    the start of `run` until it settles, on success and on failure alike. The rejection is swallowed, but
    `failure` keeps it so a form can read the field messages of a 422 (see `fieldMessage`). */
 import { useCallback, useState } from 'react'

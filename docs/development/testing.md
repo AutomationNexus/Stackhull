@@ -63,7 +63,7 @@ no test passed at all, or when anything was left behind.
 
 `test_core_with_more_ports_than_one_multiport_rule` skips when the daemon reports more published ports than one multiport rule can carry (`port_filter.MULTIPORT_MAX`).
 
-Every object the suite creates is prefixed `csrd-`, labelled `io.csrd.test=wp296`, and lives on the
+Every object the suite creates is prefixed `csrd-`, labelled `io.csrd.test=lab`, and lives on the
 `10.220.0.0/16` / `fd00:220::/48` pool, outside this app's own subnets; the session preflight refuses to start
 while any `csrd-` object is left over and asserts none is left at the end. It never touches another network, container or volume on the daemon. The VPN
 test starts the same gluetun image the catalog pins, with a tunnel that can never handshake: the firewall is

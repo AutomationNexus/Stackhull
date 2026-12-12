@@ -1,6 +1,6 @@
-/* A job's live status and log over the `jobs` SSE stream (ARCH section 21), with the stream fallback (WP-330b,
-   audit UI-13). The stream ends two ways without a terminal status: the browser closed it, or the reader gave
-   up on unreadable frames (WP-318). Either way it is reopened up to 3 times (1 s, 2 s, 4 s), then the job
+/* A job's live status and log over the `jobs` SSE stream, with the stream fallback.
+   The stream ends two ways without a terminal status: the browser closed it, or the reader gave
+   up on unreadable frames. Either way it is reopened up to 3 times (1 s, 2 s, 4 s), then the job
    itself is polled every 2 s until its status is terminal. Every embedded `JobView` gets this.
 
    A reconnect opens a NEW EventSource and the line list starts over: a native EventSource cannot set a

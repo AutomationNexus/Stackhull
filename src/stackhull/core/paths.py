@@ -1,4 +1,4 @@
-"""State directory resolution and the root-owned state tree (ARCH section 3, S2)."""
+"""State directory resolution and the root-owned state tree."""
 
 from __future__ import annotations
 
@@ -10,10 +10,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 
+from stackhull.core import naming
+
 log = logging.getLogger(__name__)
 
-ENV_VAR = "CS_STATE_DIR"
-DEFAULT_CS_TOML = Path("/etc/stackhull/cs.toml")
+ENV_VAR = naming.env("STATE_DIR")
+DEFAULT_CS_TOML = Path("/etc/stackhull") / naming.CONFIG_FILE
 DEFAULT_STATE_DIR = Path("/var/lib/stackhull")
 _SUBDIRS = ("secrets", "docker-config", "stacks", "jobs", "locks", "packs")
 
@@ -52,7 +54,7 @@ class StatePaths:
     @property
     def db(self) -> Path:
         """The SQLite database file."""
-        return self.root / "cs.db"
+        return self.root / naming.DB_FILE
 
     @property
     def secrets(self) -> Path:

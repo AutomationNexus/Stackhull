@@ -1,4 +1,4 @@
-"""Helpers for the WP-323a tests: a fixture app that declares a host port and may be on every exposure."""
+"""Helpers for the port-exposure tests: a fixture app that declares a host port and may be on every exposure."""
 
 from __future__ import annotations
 

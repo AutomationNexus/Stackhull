@@ -39,8 +39,8 @@ function List({ title, noun, items, onChange }: { title: string; noun: string; i
 }
 
 /**
- * Torrent categories and media libraries (WP-58a: compact rows). Removing one never deletes its
- * folder (ADR-035); the save answer says what was created and what was left in place.
+ * Torrent categories and media libraries (compact rows). Removing one never deletes its
+ * folder; the save answer says what was created and what was left in place.
  */
 export function MediaEditor({ initial, onSaved }: { initial: { categories: string[]; libraries: string[] }; onSaved: () => void }) {
   const [categories, setCategories] = useState(initial.categories)

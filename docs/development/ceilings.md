@@ -14,7 +14,7 @@ Every `update:` block in a bundled `app.yml` carries exactly one of `ceiling` an
 
 1. Validate the new line: render, deploy on the gate host, run the app's own checks, read the upstream notes.
 2. Raise `ceiling:` (and the pin, if it should move) in `app.yml`, one line per container, in a PR to `dev`.
-3. Ship a patch release. Operators get it by updating Stackhull; the next update check clears their
+3. Ship a patch release. Operators get it by updating StackHull; the next update check clears their
    "not yet validated" offer and the schedule takes it.
 
 A ceiling that proves wrong is fixed the same way; the emergency off-switch for one app is a temporary

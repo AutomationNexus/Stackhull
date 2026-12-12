@@ -1,9 +1,9 @@
-/* "Install stack" (WP-255): the checklist of one stack's apps in a native modal dialog. The core apps start
+/* "Install stack": the checklist of one stack's apps in a native modal dialog. The core apps start
    ticked, the installed ones are listed and locked, and the members of an exclusive switch group (the desk
    servers: only one can be installed) are one radio set with a "None" choice. Confirm starts the stack's
    install plan; the caller shows its progress (PlanProgress on /api/stacks/plan). With no domain an app that needs
-   one is disabled with a link to Settings, Domain & certs, and is left out of the first ticks (WP-262). A ticked app
-   whose row warns about its LAN port (WP-261c) is sent in `acknowledge`: the server refuses a risky LAN install
+   one is disabled with a link to Settings, Domain & certs, and is left out of the first ticks. A ticked app
+   whose row warns about its LAN port is sent in `acknowledge`: the server refuses a risky LAN install
    without it, so the acknowledgement follows the warning on screen and a 422 shows the server's own message. */
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -41,7 +41,7 @@ export function StackInstallDialog({ stack, onClose, onStarted, onConflict }: Pr
   const [ports, setPorts] = useState<Schemas['StackMemberPorts'][]>([])
   const [busy, setBusy] = useState(false)
 
-  // WP-2: what the install would clash over, read once against one probe. Advice only: a failed read shows nothing
+  // what the install would clash over, read once against one probe. Advice only: a failed read shows nothing
   // and the install itself reports a clash at its allocation step.
   useEffect(() => {
     let live = true
@@ -51,7 +51,7 @@ export function StackInstallDialog({ stack, onClose, onStarted, onConflict }: Pr
     return () => { live = false }
   }, [stack.id])
 
-  // in the stack's own order, whatever order the boxes were ticked in; an app that needs a domain is never sent (WP-262)
+  // in the stack's own order, whatever order the boxes were ticked in; an app that needs a domain is never sent
   const apps = stack.members.filter((m) => !m.installed && !m.needs_domain && picked.includes(m.id)).map((m) => m.id)
   const n = apps.length
   const warnedApps = stack.members.filter((m) => apps.includes(m.id) && warned(m))

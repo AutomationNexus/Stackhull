@@ -1,4 +1,4 @@
-"""WP-192: the store's ``verified_at`` column and ``SecretStore.verified`` (authoritative both ways).
+"""The store's ``verified_at`` column and ``SecretStore.verified`` (authoritative both ways).
 
 All values are fakes.
 """

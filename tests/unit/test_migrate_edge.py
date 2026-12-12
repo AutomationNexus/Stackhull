@@ -1,4 +1,4 @@
-"""WP-40 part c: step 6, the edge cutover and its restore (fake daemon; the TLS and HTTP calls are seams)."""
+"""Step 6, the edge cutover and its restore (fake daemon; the TLS and HTTP calls are seams)."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def test_edge_names_are_the_traefik_and_the_dumper_only(x):
 def test_cutover_stops_v1_then_brings_the_builtin_edge_up_and_records_the_downtime(x):
     s06_edge.do(x.env)
     assert calls(x, "v1_stop") == [("v1_stop", EDGE), ("v1_stop", DUMPER)]
-    assert len(x.applied) == 1 and "app:traefik" in x.applied[0]  # the edge bring-up holds traefik (WP-321 B3)
+    assert len(x.applied) == 1 and "app:traefik" in x.applied[0]  # the edge bring-up holds traefik
     assert x.shakes == []  # no imported cert: routes are checked for an answer only
     assert x.led.data["facts"]["edge"]["downtime_s"] == 7.5
     assert any("no imported cert" in i for i in x.led.data["checklist"])
@@ -69,7 +69,7 @@ def test_every_routed_app_is_handshaken_on_its_hostname_and_the_consumers_restar
 
 
 def test_cutover_restarts_the_consumers_while_network_and_edge_are_held(x, monkeypatch):
-    """WP-350 r2: the migration holds network+edge (no app locks); the swap's skip rule is opt-in, so it restarts."""
+    """The migration holds network+edge (no app locks); the swap's skip rule is opt-in, so it restarts."""
     monkeypatch.setattr(edge.swap, "current_version", lambda store, name: 3)
     monkeypatch.setattr(edge.swap, "expected_leaf", lambda store, name, n: LEAF)
     monkeypatch.setattr(edge.swap, "consumers_of", lambda rt, name: ["plexlike", "stalwart"])
@@ -147,7 +147,7 @@ def test_http_status_is_none_when_the_edge_is_unreachable(monkeypatch):
     assert edge.http_status("127.0.0.1", 9, "app.example.com") is None
 
 
-# ------------------------------------------------------------------ WP-117: only what the built-in edge serves
+# ------------------------------------------------------------------ only what the built-in edge serves
 
 
 @pytest.mark.parametrize("exposure", ["internal", "lan"])
@@ -220,7 +220,7 @@ def test_every_v1_route_v2_keeps_internal_is_skipped_not_just_one_app(x, monkeyp
         assert f"edge: {aid} was routed by v1; v2 keeps it internal (not probed)" in x.ctx.lines
 
 
-# ------------------------------------------------------------------ WP-117: step 5 keeps a v1-public app on its domain
+# ------------------------------------------------------------------ step 5 keeps a v1-public app on its domain
 
 
 def fake_manifest(aid, default, allowed):

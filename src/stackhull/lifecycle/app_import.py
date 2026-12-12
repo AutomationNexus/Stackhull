@@ -1,4 +1,4 @@
-"""Seed an app's config dir from a tar before its first start (WP-240).
+"""Seed an app's config dir from a tar before its first start.
 
 The tar sits in ``<state dir>/imports/`` (0700; the CLI copies it there). The file is opened once (``O_NOFOLLOW``, a
 regular file) and that one descriptor serves the check pass and the write pass. Every member is checked before one

@@ -1,5 +1,5 @@
-/* Host figures (WP-56): metres and sparklines from the page's one poller, then the system facts from
-   WP-52's `useSystemInfo`. A host the sampler cannot read is a status line, not a row of zeroes. */
+/* Host figures: metres and sparklines from the page's one poller, then the system facts from
+   the shell's `useSystemInfo`. A host the sampler cannot read is a status line, not a row of zeroes. */
 import type { SystemInfoState } from '../../hooks/useSystemInfo'
 import type { HostStatsState } from '../../hooks/useHostStats'
 import { KeyValue } from '../../components/ui/KeyValue'

@@ -1,17 +1,17 @@
-# Why Stackhull
+# Why StackHull
 
-There are many ways to run self-hosted apps on a Linux host. Stackhull is opinionated about one
+There are many ways to run self-hosted apps on a Linux host. StackHull is opinionated about one
 job: **be the manager of every app on one host** — install it, wire it to the apps it works with,
 publish it behind one login, back it up, and update it with a way back.
 
 This page places it next to the other families of tools. The short version: if you want a
 dashboard that runs containers, a generic Docker UI, or a deploy platform for code you write
-yourself, those tools exist and are good. Stackhull's difference is the wiring and the lifecycle
+yourself, those tools exist and are good. StackHull's difference is the wiring and the lifecycle
 that a generic container UI leaves to you.
 
 ## How the families differ
 
-| | Stackhull | App-store dashboards (CasaOS, Cosmos, Runtipi) | Container UIs (Portainer, Dockge) | YunoHost | swizzin |
+| | StackHull | App-store dashboards (CasaOS, Cosmos, Runtipi) | Container UIs (Portainer, Dockge) | YunoHost | swizzin |
 |---|---|---|---|---|---|
 | What it is | A manager for all apps on one host | A dashboard with an app store over Docker | A UI for Docker and Compose | A Debian-based distribution for self-hosted web apps | A set of install scripts for media apps, with a light panel |
 | Host | Your existing Linux host, unchanged | Your host, with its own layers on top | Your host, unchanged | Its own Debian install | Debian or Ubuntu, media-server focused |
@@ -30,11 +30,11 @@ that a generic container UI leaves to you.
 *Feature claims about other projects are as of December 2026 and deliberately coarse; each project
 moves, so check its current documentation before deciding.*
 
-## Where Stackhull is different, in practice
+## Where StackHull is different, in practice
 
 - **The wiring is the product.** A generic container UI can show you a stack that runs; it cannot
   know that Sonarr needs an indexer, that the download client needs an account in the Arr apps,
-  and that the media server needs a library path shared with both. Stackhull's app manifests
+  and that the media server needs a library path shared with both. StackHull's app manifests
   declare those relationships, and the manager applies them on install, on update, on switch and
   after a restore.
 - **Updates are a lifecycle, not a button.** An update offer carries the current and target tag,
@@ -67,7 +67,7 @@ Doctor runs the same checks as `cs doctor` and prints the command that resolves 
 
 ![The Doctor page: host and install checks, with one warning and the command that resolves it](assets/screenshots/doctor-light.png)
 
-## What Stackhull deliberately does not do
+## What StackHull deliberately does not do
 
 - **It is not a distribution.** It installs onto the Linux host you already run and does not take
   over the OS or its package manager.

@@ -1,7 +1,7 @@
 """Operator-facing text names the product StackHull and the predecessor by its package line only.
 
 The predecessor is the ``cognitivesystems`` package's 1.x line, so display text never applies this
-product's name and a version to it ("Stackhull v1 ..."), and the retired two-letter tag never stands
+product's name and a version to it ("StackHull v1 ..."), and the retired two-letter tag never stands
 for the product in text a person reads.
 
 Only display surfaces are scanned:
@@ -14,10 +14,15 @@ Only display surfaces are scanned:
   excluded: they are derived from the backend strings this scan already reads; the other ``api``
   modules are hand-written and scanned).
 
+The product name is written StackHull. The earlier spelling ``Stackhull`` stays only where the value
+is written and later matched (ownership markers, record notes, rule markers, the authenticator issuer,
+a client identity), where it lands in a rendered app file (changing it would mark installed apps for a
+redeploy), or where prose quotes one of those values.
+
 Exact-match marker strings that must keep the tag (the managed-entry ``(CS)`` suffix and the
-crossseed block sentinel) are listed with a reason each: every one is a parsed ownership marker,
-not prose. Allow-listed substrings are removed before the check, so a new prose tag on the same line
-still fails.
+crossseed block sentinel) or the earlier spelling are listed with a reason each: every one is a parsed
+or rendered value, not prose. Allow-listed substrings are removed before the check, so a new prose tag
+or spelling on the same line still fails.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ NOTES = PKG / "updates" / "release_notes.md"
 
 TAG = re.compile(r"(?<![A-Za-z0-9_\-./])CS(?![A-Za-z0-9_\-])")
 OLD_NAME = re.compile(r"Stack[hH]ull v1")
+OLD_SPELLING = re.compile(r"Stackhull")  # case-sensitive: lowercase ``stackhull`` is the technical name
 
 # (path relative to the repo, substring on the line or in the literal) -> why the tag may stay.
 ALLOWED: dict[tuple[str, str], str] = {
@@ -52,6 +58,31 @@ ALLOWED: dict[tuple[str, str], str] = {
     ("src/stackhull/links/crossseed.py", "CS MANAGED"): "the config.js block sentinel the splitter parses",
     ("src/stackhull/links/servarr.py", "(CS)"): "the managed-entry suffix; an exact-match parse",
     ("src/stackhull/migrate/v1_probes.py", "(CS)"): "the managed-entry suffix; an exact-match parse",
+    # the earlier spelling: values another app or record is matched on, and text rendered into app files
+    ("src/stackhull/links/markers.py", "Stackhull"): "the spelling ownership markers are written with; read back by name",
+    ("src/stackhull/dns/model.py", "managed by Stackhull"): "the DNS record owner note; parsed back to claim a record",
+    ("src/stackhull/dns/model.py", "Stackhull"): "the read-both spelling tuple for owner notes",
+    ("src/stackhull/dns/lan.py", "! Stackhull-BEGIN lan-rewrites (managed by Stackhull)"):
+        "the AdGuard rule block start marker; found again in the user rules",
+    ("src/stackhull/dns/lan.py", "! Stackhull-END lan-rewrites"): "the AdGuard rule block end marker",
+    ("src/stackhull/core/totp.py", "Stackhull"): "the authenticator issuer; a change orphans enrolled authenticators",
+    ("src/stackhull/apps/jellyfin/hooks.py", 'MediaBrowser Client="Stackhull"'): "the client identity Jellyfin keys on",
+    ("src/stackhull/apps/jellyfin/app.yml", "API key named Stackhull"): "the exact key name the hook looks up",
+    ("src/stackhull/links/homepage.py", "Stackhull"): "the Homepage title, rendered into settings.yaml",
+    ("src/stackhull/links/observe.py", "# Managed by Stackhull: rewritten when the link syncs, removed"):
+        "header rendered into linked app files",
+    ("src/stackhull/links/observe.py", "// Managed by Stackhull: rewritten when the link syncs, reset"):
+        "header rendered into the Alloy config",
+    ("src/stackhull/links/observe.py", "// only Stackhull's own containers"): "comment rendered into the Alloy config",
+    ("src/stackhull/render/port_filter.py", "# Stackhull port filter"): "header of the rendered port filter script",
+    ("src/stackhull/core/unit.py", "Description=Stackhull manager"): "the host unit text, compared exactly",
+    ("docs/apps.md", "**Stackhull overview**"): "names the rendered Grafana dashboard",
+    ("docs/apps.md", "in the folder Stackhull"): "names the rendered Grafana folder",
+    ("docs/apps.md", "`Stackhull` under Dashboard > Advanced > API Keys"): "the exact Jellyfin key name",
+    ("docs/operator/dns.md", "(`managed by Stackhull [<source>]`)"): "quotes the owner note as written",
+    ("docs/operator/dns.md", "spelled either `Stackhull` or `StackHull`"): "says both spellings are read",
+    ("docs/operator/dns.md", "`! Stackhull-BEGIN lan-rewrites ...`"): "quotes the AdGuard start marker",
+    ("docs/operator/dns.md", "`! Stackhull-END lan-rewrites`"): "quotes the AdGuard end marker",
 }
 
 Hit = tuple[str, str, str]  # (path, location, text)
@@ -65,7 +96,7 @@ def _check(rel: str, where: str, text: str) -> list[Hit]:
     rest = text
     for sub in _allowed(rel):
         rest = rest.replace(sub, "")
-    if TAG.search(rest) or OLD_NAME.search(rest):
+    if TAG.search(rest) or OLD_NAME.search(rest) or OLD_SPELLING.search(rest):
         return [(rel, where, " ".join(text.split())[:160])]
     return []
 
@@ -115,7 +146,7 @@ def _python_literals() -> Iterator[tuple[str, int, str]]:
 def python_rows() -> list[Hit]:
     rows: list[Hit] = []
     for rel, line, literal in _python_literals():
-        match = TAG.search(literal) or OLD_NAME.search(literal)
+        match = TAG.search(literal) or OLD_NAME.search(literal) or OLD_SPELLING.search(literal)
         where = str(line + literal[: match.start()].count("\n")) if match else str(line)
         rows += _check(rel, where, literal)
     return rows
@@ -192,7 +223,8 @@ def scan() -> list[Hit]:
 
 def test_no_displayed_text_uses_the_retired_tag_or_the_old_product_name():
     bad = [f"{path}:{where} {text}" for path, where, text in scan()]
-    assert not bad, "display text must say StackHull and name the predecessor by its package:\n" + "\n".join(bad)
+    assert not bad, ("display text must say StackHull (not Stackhull) and name the predecessor by its package:\n"
+                     + "\n".join(bad))
 
 
 def test_the_scan_reads_every_display_surface():
@@ -212,6 +244,6 @@ def test_the_scan_reads_every_display_surface():
 def test_the_allow_list_has_reasons_and_still_matches():
     for (rel, sub), why in ALLOWED.items():
         assert why.strip(), (rel, sub)
-        assert TAG.search(sub), (rel, sub)
+        assert TAG.search(sub) or OLD_SPELLING.search(sub), (rel, sub)
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert sub in text, f"allow-list entry no longer on the page: {rel}: {sub!r}"

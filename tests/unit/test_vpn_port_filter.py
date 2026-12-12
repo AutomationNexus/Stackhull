@@ -1,4 +1,4 @@
-"""WP-294: gluetun's port filter (``/iptables/post-rules.txt``): computation, golden text, reconcile, doctor."""
+"""Gluetun's port filter (``/iptables/post-rules.txt``): computation, golden text, reconcile, doctor."""
 
 from __future__ import annotations
 
@@ -72,13 +72,13 @@ def test_legacy_member_lives_on_core_with_the_control_port():
 
 
 def test_a_member_holding_8000_moves_the_control_port_to_18000():
-    # N2: gluetun moves its control listener to 18000 when a member holds 8000 (apps.vpn.MOVED_LISTENERS)
+    # gluetun moves its control listener to 18000 when a member holds 8000 (apps.vpn.MOVED_LISTENERS)
     assert ports(pf.compute([(("cs-arr",), {8000})], SUBNETS, "core")) == {
         "core": [8000, 18000], "cs-arr": [8000]}
 
 
 def test_a_member_holding_9999_alone_also_moves_the_control_port():
-    # N2 (review): the trigger is RESERVED_PORTS = {8000, 9999}, so a lone 9999 holder (stash) moves the control
+    # the trigger is RESERVED_PORTS = {8000, 9999}, so a lone 9999 holder (stash) moves the control
     # API too; keying on 8000 alone would list a dead port and omit the live one
     assert ports(pf.compute([(("cs-arr",), {9999})], SUBNETS, "core")) == {
         "core": [9999, 18000], "cs-arr": [9999]}
@@ -95,7 +95,7 @@ def test_text_is_order_independent_and_structurally_safe():
     text = pf.render(nets)
     assert text == pf.render(list(reversed(nets)))
     assert text.count("neighbour-solicitation") == 1 and text.count("neighbour-advertisement") == 1
-    assert "-j CS_IN" not in text and " -N " not in text  # S1: no chain; a re-run must not abort the file
+    assert "-j CS_IN" not in text and " -N " not in text  # no chain; a re-run must not abort the file
     assert "-A " not in text and "||" not in text and ">" not in text  # argv only: no shell syntax, no appends
     assert " -i " not in text  # subnet match only, never an interface name
     rules = [ln for ln in text.splitlines() if ln.startswith(("iptables ", "ip6tables "))]
@@ -104,7 +104,7 @@ def test_text_is_order_independent_and_structurally_safe():
     nd = [ln for ln in accepts if "ipv6-icmp" in ln]
     port_accepts = [ln for ln in accepts if "--dports" in ln]
     assert len(nd) == 2 and all("--hl-eq 255" in ln for ln in nd)
-    assert port_accepts and all("--dports " in ln for ln in port_accepts)  # B1: never a whole-subnet ACCEPT
+    assert port_accepts and all("--dports " in ln for ln in port_accepts)  # never a whole-subnet ACCEPT
     assert len(port_accepts) == sum(1 for n in nets for sub in (n.v4, n.v6) if sub and n.ports)
     # insertion order: the allowed-port ACCEPT must end up above its DROP (file read bottom-up: last line is INPUT 1)
     order = list(reversed([ln for ln in text.splitlines() if ln.startswith("iptables ")]))
@@ -156,13 +156,13 @@ def test_live_rules_parses_iptables_s_input_and_ignores_foreign_rules():
            "-A INPUT -m conntrack --ctstate NEW,INVALID -s 10.9.0.0/24 -p tcp -m multiport --dports 8080 -j RETURN\n"
            "-A INPUT -d 10.0.0.0/24 -i eth3 -j ACCEPT\n")  # fmt: skip
     assert pf.live_rules(out) == {"10.1.0.0/24": ({8080, 9000}, True), "10.0.0.0/24": ({8000}, False)}
-    # B1: a pre-review RETURN rule is not an allowed-port rule (it applies INPUT's DROP policy and breaks members)
+    # a pre-review RETURN rule is not an allowed-port rule (it applies INPUT's DROP policy and breaks members)
     assert "10.9.0.0/24" not in pf.live_rules(out)
 
 
 
 def test_more_than_15_ports_are_split_into_multiport_chunks_all_above_the_drop():
-    # WP-302: iptables' multiport takes at most 15 ports ("too many ports specified", verified on gluetun v3.41.3);
+    # iptables' multiport takes at most 15 ports ("too many ports specified", verified on gluetun v3.41.3);
     # one failing line aborts gluetun's file and kills the tunnel. Core carries every member's ports + control.
     many = set(range(9001, 9018))  # 17 member ports -> core holds 18 with the control port
     text = pf.render(pf.compute([(("cs-arr",), many)], SUBNETS, "core"))
@@ -188,13 +188,13 @@ def test_exactly_15_ports_stay_one_line_so_existing_files_are_byte_identical():
     arr = [ln for ln in text.splitlines() if ln.startswith("iptables ") and "-s 10.1.0.0/24 " in ln and "ACCEPT" in ln]
     core = [ln for ln in text.splitlines() if ln.startswith("iptables ") and "-s 10.0.0.0/24 " in ln and "ACCEPT" in ln]
     head = "iptables -I INPUT 1 -m conntrack --ctstate NEW -s {} -p tcp -m multiport --dports {} -j ACCEPT"
-    assert arr == [head.format("10.1.0.0/24", ",".join(map(str, range(9001, 9016))))]  # the pre-WP-302 line, exactly
+    assert arr == [head.format("10.1.0.0/24", ",".join(map(str, range(9001, 9016))))]  # the older line, exactly
     assert core == [head.format("10.0.0.0/24", "8000," + ",".join(map(str, range(9001, 9015)))),
                     head.format("10.0.0.0/24", "9015")]  # 16 with the control port: 15 + 1, sorted  # fmt: skip
 
 
 def test_live_rules_reads_the_real_iptables_s_print_order():
-    # WP-302: iptables -S prints the state set in kernel bit order, so the rendered ``--ctstate NEW,INVALID`` DROP
+    # iptables -S prints the state set in kernel bit order, so the rendered ``--ctstate NEW,INVALID`` DROP
     # comes back as ``--ctstate INVALID,NEW``, with the match options reordered too (print format verified on
     # gluetun v3.41.3, iptables v1.8.11 nf_tables; ports here are synthetic). The last-inserted chunk prints first.
     out = ("-P INPUT DROP\n"
@@ -281,7 +281,7 @@ def _sidecar_rows(srt, app_id, *subnets):
 def test_a_members_sidecar_net_opens_its_ports_and_nothing_else(srt, monkeypatch):
     member(srt, "a")
     _stored(srt, monkeypatch, {"a": "cs-downloads"})
-    _sidecar_rows(srt, "a", "10.98.7.0/24")  # paperless's gotenberg/tika net: joined by gluetun, ADR-079
+    _sidecar_rows(srt, "a", "10.98.7.0/24")  # paperless's gotenberg/tika net: joined by gluetun
     ms = [SharedMember("a", ports=frozenset({8080}), sidecar_net="cs-a-vpn", nets=("cs-downloads",))]
     got = ports(shared_vpn.port_filter(srt, ms))
     assert got["cs-a-vpn"] == [8080]  # the member's own ports, never another member's
@@ -359,7 +359,7 @@ def test_doctor_fails_when_a_member_port_is_missing_live(srt, monkeypatch):
 
 
 def test_doctor_fails_when_the_live_filter_is_empty_with_members_present(srt, monkeypatch):
-    # S1/N2: an installed-but-not-enforced file (a re-run aborted it, the chain is orphaned) must FAIL, not warn:
+    # an installed-but-not-enforced file (a re-run aborted it, the chain is orphaned) must FAIL, not warn:
     # every port of every joined subnet is open.
     def execs(want):
         empty = ExecResult(0, "-P INPUT DROP\n", "")
@@ -381,7 +381,7 @@ def test_doctor_fails_when_a_net_has_an_accept_without_its_drop(srt, monkeypatch
 
 
 def test_doctor_fails_when_the_live_filter_still_uses_the_pre_review_return_rule(srt, monkeypatch):
-    # B1: RETURN in the built-in INPUT chain applies gluetun's DROP policy -- every member port is dead
+    # RETURN in the built-in INPUT chain applies gluetun's DROP policy -- every member port is dead
     def execs(want):
         return {"iptables": _live(want, lambda n: n.v4, verdict="RETURN"),
                 "ip6tables": _live(want, lambda n: n.v6, verdict="RETURN")}
@@ -397,12 +397,12 @@ def test_doctor_fails_when_gluetun_joined_a_net_the_filter_does_not_cover(srt, m
 
     srt.docker.add_network("cs-a-vpn")
     _doctor_env(srt, monkeypatch, mounts=RO, execs=execs, networks=("cs-a-vpn",))
-    r = preflight.check_vpn_port_filter(srt)  # B1: a sidecar net with no stored subnet is joined but unfiltered
+    r = preflight.check_vpn_port_filter(srt)  # a sidecar net with no stored subnet is joined but unfiltered
     assert r.status == "fail" and "cs-a-vpn" in r.summary and "sidecar" in r.summary
 
 
 def test_doctor_fails_when_a_joined_networks_subnet_has_drifted(srt, monkeypatch):
-    # S2: a recreated stack network can move to a new subnet; the filter would then open the OLD one
+    # a recreated stack network can move to a new subnet; the filter would then open the OLD one
     def execs(want):
         return {"iptables": _live(want, lambda n: n.v4), "ip6tables": _live(want, lambda n: n.v6)}
 
@@ -413,7 +413,7 @@ def test_doctor_fails_when_a_joined_networks_subnet_has_drifted(srt, monkeypatch
 
 
 def test_doctor_fails_when_a_joined_net_gained_an_address_family(srt, monkeypatch):
-    # S2 (review): a v4-only stack net recreated dual-stack has NO rule for its new v6 subnet -- that whole subnet
+    # a v4-only stack net recreated dual-stack has NO rule for its new v6 subnet -- that whole subnet
     # would stay open even though every rule the filter carries still matches
     def execs(want):
         return {"iptables": _live(want, lambda n: n.v4), "ip6tables": _live(want, lambda n: n.v6)}
@@ -428,7 +428,7 @@ def test_doctor_fails_when_a_joined_net_gained_an_address_family(srt, monkeypatc
 
 
 def test_doctor_fails_when_members_exist_but_no_subnet_is_known(srt, monkeypatch):
-    # N3: an empty filter with members present is not "nothing to check": nothing is filtered
+    # an empty filter with members present is not "nothing to check": nothing is filtered
     _doctor_env(srt, monkeypatch, mounts=RO, execs=lambda w: {})
     monkeypatch.setattr(shared_vpn, "port_filter", lambda rt, ms: ())
     r = preflight.check_vpn_port_filter(srt)
@@ -436,7 +436,7 @@ def test_doctor_fails_when_members_exist_but_no_subnet_is_known(srt, monkeypatch
 
 
 def test_doctor_warns_when_a_joined_net_has_only_ipv6_subnets(srt, monkeypatch):
-    # N3: an IPv4-only tunnel cannot filter a v6-only network; flag it instead of silently passing
+    # an IPv4-only tunnel cannot filter a v6-only network; flag it instead of silently passing
     srt.settings = srt.settings.model_copy(
         update={"network": srt.settings.network.model_copy(update={"v6_mode": "off"})})
 
@@ -456,7 +456,7 @@ def test_doctor_never_crashes_on_a_daemon_error(srt, monkeypatch):
         raise DockerUnavailable("daemon gone")
 
     _doctor_env(srt, monkeypatch, mounts=RO, execs=lambda w: {})
-    monkeypatch.setattr(srt.docker, "inspect_container", boom)  # N3
+    monkeypatch.setattr(srt.docker, "inspect_container", boom)
     assert preflight.check_vpn_port_filter(srt) is None
 
 
@@ -467,7 +467,7 @@ def test_doctor_warns_when_mount_is_missing_or_writable(srt, monkeypatch):
 
 
 def test_doctor_skips_while_the_tunnel_is_still_starting(srt, monkeypatch):
-    # S1: a starting container has not applied its rules yet; vpn.shared reports it, this check must not FAIL
+    # a starting container has not applied its rules yet; vpn.shared reports it, this check must not FAIL
     _doctor_env(srt, monkeypatch, mounts=RO, execs=lambda w: {})
     srt.docker.set_health(vpn.SHARED_CONTAINER, "starting")
     assert preflight.check_vpn_port_filter(srt) is None

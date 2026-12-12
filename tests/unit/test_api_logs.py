@@ -1,4 +1,4 @@
-"""WP-36 part a2: the container log SSE route and its stream plumbing."""
+"""The container log SSE route and its stream plumbing."""
 
 from __future__ import annotations
 
@@ -193,7 +193,7 @@ def test_a_line_read_after_the_client_left_is_dropped_quietly(recwarn):
     assert not [w for w in recwarn if "never awaited" in str(w.message)]
 
 
-# -- WP-340a: the daemon log route, since and grep ---------------------------------------------
+# -- the daemon log route, since and grep ---------------------------------------------
 
 class _JProc:
     """A fake ``journalctl`` for the route: scripted stdout, then EOF."""

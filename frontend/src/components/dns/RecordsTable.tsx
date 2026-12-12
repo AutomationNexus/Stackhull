@@ -10,7 +10,7 @@ import { families, OWNER_LABEL, statusOf, type DnsPlan } from './types'
 const STATUSES = ['will create', 'will update', 'waits for review', 'listed only', 'in sync']
 
 /** The plan's records with owner and status filters; "Preview fresh plan" reads Cloudflare, writes nothing
- * (disabled while DNS is off, WP-214: off makes no Cloudflare call). */
+ * (disabled while DNS is off: off makes no Cloudflare call). */
 export function RecordsTable({ off = false }: { off?: boolean }) {
   const [all, setAll] = useState(false)
   const last = useApi<DnsPlan>(all ? '/api/dns/plan?include_kept=true' : '/api/dns/plan')
@@ -31,9 +31,9 @@ export function RecordsTable({ off = false }: { off?: boolean }) {
         <label className="field">Owner
           <select value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="all">All</option>
-            <option value="cs">Stackhull</option>
+            <option value="cs">StackHull</option>
             <option value="manual">manual</option>
-            <option value="foreign">not Stackhull</option>
+            <option value="foreign">not StackHull</option>
           </select>
         </label>
         <label className="field">Status

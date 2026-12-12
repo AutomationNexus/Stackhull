@@ -1,4 +1,4 @@
-"""WP-29a: privileges render only where the allowlist grants them; portainer's pass file is private."""
+"""Privileges render only where the allowlist grants them; portainer's pass file is private."""
 
 from __future__ import annotations
 

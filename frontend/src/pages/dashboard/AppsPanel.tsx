@@ -1,4 +1,4 @@
-/* The apps panel (WP-56): the same installed apps the counters read, as a grid or a table (the choice
+/* The apps panel: the same installed apps the counters read, as a grid or a table (the choice
    remembered in `localStorage`), with per-app figures summed from the page's single stats poll and the
    lifecycle verbs the app page already uses. Every verb is a job; the toast names the job it queued. */
 import { useState } from 'react'

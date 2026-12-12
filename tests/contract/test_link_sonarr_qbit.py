@@ -1,4 +1,4 @@
-"""WP-21b: sonarr <- qbittorrent against the in-process fakes (LINKS section 5), plus Servarr ``configure``."""
+"""Sonarr <- qbittorrent against the in-process fakes, plus Servarr ``configure``."""
 
 from __future__ import annotations
 

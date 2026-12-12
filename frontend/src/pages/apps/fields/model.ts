@@ -13,12 +13,12 @@ export function fieldErrors(e: unknown): Errors {
 
 export const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Request failed')
 
-/** The `acknowledge` key that confirms every LAN subnet of the group (WP-345a re-checks the merged list). */
+/** The `acknowledge` key that confirms every LAN subnet of the group (the server re-checks the merged list). */
 export const LAN_ACK = ['vpn.lan_subnets'] as const
 
 /**
- * The `vpn.lan_subnets[<i>]` paths of a 409 `guardrail_confirmation_required` that asks to confirm a LAN subnet
- * (WP-345a), or null for any other failure: only this exact refusal is a question, every other error stays an error.
+ * The `vpn.lan_subnets[<i>]` paths of a 409 `guardrail_confirmation_required` that asks to confirm a LAN subnet,,
+ * or null for any other failure: only this exact refusal is a question, every other error stays an error.
  * A refusal that names no subnet has nothing to confirm, so it stays an error too.
  */
 export function lanConfirmOf(e: unknown): string[] | null {
@@ -42,10 +42,10 @@ export const VPN_CREDS = {
   openvpn: ['openvpn_user', 'openvpn_password'],
 } as const
 
-/** The VPN draft: `enabled` is the per-app toggle; the rest is the shared tunnel's form (`PUT /api/vpn`, D22). */
+/** The VPN draft: `enabled` is the per-app toggle; the rest is the shared tunnel's form (`PUT /api/vpn`). */
 export interface VpnDraft {
   enabled: boolean; type: string; f: Record<string, string>; creds: Record<string, string>
-  /** The shared tunnel's optional provider port forwarding (WP-323b); never part of a per-app `vpnOut`. */
+  /** The shared tunnel's optional provider port forwarding; never part of a per-app `vpnOut`. */
   port_forwarding: boolean
 }
 
@@ -58,13 +58,13 @@ export function vpnFrom(stored: Row | undefined): VpnDraft {
   return { enabled: s.enabled === true, type: text(s.type), f, creds: {}, port_forwarding: s.port_forwarding === true }
 }
 
-/** The per-app `vpn` group of a `PUT` (D22): the toggle and, while on, its LAN ranges; `legacy_own` is never sent back. */
+/** The per-app `vpn` group of a `PUT`: the toggle and, while on, its LAN ranges; `legacy_own` is never sent back. */
 export function vpnOut(d: VpnDraft): Row {
   return d.enabled ? { enabled: true, lan_subnets: words(d.f.lan_subnets) } : { enabled: false }
 }
 
 /**
- * What a VPN changes on purpose (ADR-077), shown under the VPN choice while it is enabled. The Plex line is the
+ * What a VPN changes on purpose, shown under the VPN choice while it is enabled. The Plex line is the
  * `vpn.notes` doctor check's `PLEX_NOTE` without its host (no API field carries it); the port line names the
  * published host ports other than the web UI, which take no inbound connection without provider port forwarding.
  */
@@ -96,7 +96,7 @@ export function tunnelOut(d: VpnDraft, stored?: Row): Row {
     out[k] = v === '' ? null : k === 'endpoint_port' ? Number(v) : v
   }
   for (const k of VPN_LISTS) out[k] = words(d.f[k])
-  // the family only picks an address of the host (ADR-075); `auto` is the default, so it is sent as null
+  // the family only picks an address of the host; `auto` is the default, so it is sent as null
   const family = d.f.endpoint_family ?? 'auto'
   out.endpoint_family = d.f.endpoint_host.trim() !== '' && family !== 'auto' ? family : null
   for (const [k, v] of Object.entries(d.creds)) if (v.trim() !== '') out[k] = v.trim()

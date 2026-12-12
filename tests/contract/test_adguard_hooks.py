@@ -1,4 +1,4 @@
-"""WP-29a: adguard's first-run wizard answer, the kept-config login and the read-only ``adopt``."""
+"""Adguard's first-run wizard answer, the kept-config login and the read-only ``adopt``."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def put_conf(env, text):
 def test_wizard_open_one_configure_call_with_web_3000_dns_53_and_admin(infra):
     env = infra("adguard")
     env.rt.docker.add_container("cs-adguard", project="cs-adguard", service="main", labels={MANAGED_LABEL: "true"})
-    put_conf(env, "http:\n  address: 0.0.0.0:3000\n")  # what AdGuard wrote after the wizard (WP-171: DoH is set next)
+    put_conf(env, "http:\n  address: 0.0.0.0:3000\n")  # what AdGuard wrote after the wizard (DoH is set next)
     ctx = LinkCtx(env.rt)
     res = hookctx.run_phase(ctx, "adguard", "post_install", mode="install")
     pw = env.key("adguard", "admin_password")
@@ -44,7 +44,7 @@ def test_wizard_open_one_configure_call_with_web_3000_dns_53_and_admin(infra):
                     "username": "admin", "password": pw}
     assert env.adguard.user == ("admin", pw)
     assert all(pw not in line for line in ctx.lines)  # the password never reaches the job log
-    (mark,) = markers(env)  # WP-173: the wizard path marks a fresh install, once, with no value in it
+    (mark,) = markers(env)  # the wizard path marks a fresh install, once, with no value in it
     assert mark.target == "adguard" and mark.detail == {"wizard": True}
 
 
@@ -53,7 +53,7 @@ def test_wizard_closed_the_stored_password_logs_in_without_a_second_configure(in
     env.adguard.claim("admin", env.key("adguard", "admin_password"))
     assert phase(env, "post_install", mode="install").ok
     assert not env.adguard.configures and ("POST", "/control/login") in env.adguard.requests
-    assert markers(env) == []  # the login path is no fresh install (WP-173)
+    assert markers(env) == []  # the login path is no fresh install
 
 
 def test_wizard_closed_with_another_admin_fails_with_the_enter_current_value_message(infra):
@@ -107,7 +107,7 @@ def test_adopt_mode_refuses_writes(infra):
 
 
 def test_configure_without_the_certs_mount_never_logs_in_through_the_real_hook_context(infra):
-    # WP-170: an adguard that is no certificate consumer (an adopted v1 whose password may not be recorded)
+    # an adguard that is no certificate consumer (an adopted v1 whose password may not be recorded)
     env = infra("adguard")
     env.rt.docker.add_container("cs-adguard", project="cs-adguard", service="main", labels={MANAGED_LABEL: "true"})
     put_conf(env, "http:\n  address: 0.0.0.0:3000\ntls:\n  enabled: true\n  server_name: adguard.example.com\n")
@@ -118,7 +118,7 @@ def test_configure_without_the_certs_mount_never_logs_in_through_the_real_hook_c
 
 
 def test_an_adopted_v1_never_gets_the_fresh_marker_and_the_reconcile_leaves_it(infra):
-    # WP-173: the migration cutover runs adopt, health and configure (never post_install); none of them marks
+    # the migration cutover runs adopt, health and configure (never post_install); none of them marks
     env = infra("adguard")
     env.rt.docker.add_container("cs-adguard", project="cs-adguard", service="main", labels={MANAGED_LABEL: "true"})
     text = "http:\n  address: 0.0.0.0:3000\ndns:\n  allowed_clients:\n    - phone-of-alice\n"

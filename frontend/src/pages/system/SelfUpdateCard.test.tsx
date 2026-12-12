@@ -5,7 +5,7 @@ import type { Schemas } from '../../api/client'
 import { res, sent, stubEventSource, stubFetch } from '../../test/helpers'
 import { SelfUpdate } from './SelfUpdate'
 
-// WP-234b: target and bump, automatic updates, release notes, what's new, rollback.
+// target and bump, automatic updates, release notes, what's new, rollback.
 beforeEach(() => {
   document.cookie = 'cs_csrf=tok'
   stubEventSource()

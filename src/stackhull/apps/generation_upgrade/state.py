@@ -1,9 +1,9 @@
-"""The ``app_generation_upgrades`` rows (migration 2061) and the 7-day rollback window (WP-233a).
+"""The ``app_generation_upgrades`` rows (migration 2061) and the 7-day rollback window.
 
 One row per run: the hop (``app_id``, ``from_generation``, ``to_generation``), phase, state, the pinned snapshot,
 the recorded images, counts (numbers only) and the operator's verdict line (redacted). No secret reaches a row.
 
-The window (operator decision, as the app switch, D28): a ``done`` row can be rolled back for ``WINDOW_DAYS``
+The window (operator decision, as the app switch): a ``done`` row can be rolled back for ``WINDOW_DAYS``
 after ``finished_at``, and after that too, until it is finalized; past the window the doctor asks for a finalize
 or a rollback (``needs_finalize``). Nothing is ever deleted automatically: a finalize only unpins the snapshot.
 """
@@ -37,7 +37,7 @@ def create(db: Database, app_id: str, from_generation: int, to_generation: int, 
 def update(db: Database, row_id: int, *, phase: str | None = None, state: str | None = None,
            snapshot_id: str | None = None, counts: dict[str, Any] | None = None,
            images: dict[str, Any] | None = None, verdict: str | None = None) -> None:  # fmt: skip
-    """Change the given columns of one row (``None`` keeps a column); the verdict is redacted (S4).
+    """Change the given columns of one row (``None`` keeps a column); the verdict is redacted.
 
     Entering a terminal state stamps ``finished_at`` (the start of the rollback window).
     """

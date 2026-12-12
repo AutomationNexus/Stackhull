@@ -1,4 +1,4 @@
-"""WP-323a (D52, ADR-098): host ports follow the exposure.
+"""Host ports follow the exposure.
 
 An ``internal`` app publishes no host port, neither a manifest ``default_host`` nor an operator bind, unless
 migration 2140 grandfathered the install (``publish_legacy``). ``lan`` and ``domain`` publish what they did before.
@@ -36,7 +36,7 @@ SHARED_VPN = {"enabled": True}
 
 
 def declared(m):
-    """Return the manifest's ``default_host`` ports: the list every exposure published before WP-323a."""
+    """Return the manifest's ``default_host`` ports: the list every exposure published earlier."""
     return {(key, p.container, p.proto, p.default_host) for key, spec in m.all_containers.items()
             for p in spec.ports if p.default_host is not None}  # fmt: skip
 
@@ -95,7 +95,7 @@ def test_an_operator_bind_is_not_published_at_internal_either(app_id):
     options, bind = operator_bind(m)
     assert desired_binds(m, options, "internal", S) == []
     if (bind[0], bind[1], bind[2]) in p2p_ports(m):
-        assert bind not in at(m, "lan", options)  # WP-323b: a p2p port takes no operator bind at all
+        assert bind not in at(m, "lan", options)  # a p2p port takes no operator bind at all
         return
     assert bind in at(m, "lan", options) and bind in at(m, "domain", options)
     assert bind in at(m, "internal", options, publish_legacy=True)  # the grandfathered install keeps its bind too
@@ -120,7 +120,7 @@ def test_a_shared_vpn_member_publishes_nothing_at_internal():
     assert desired_binds(m, {"vpn": SHARED_VPN}, "internal", S) == []
     assert {(b.container, b.proto, b.host_port) for b in desired_binds(m, {"vpn": SHARED_VPN}, "domain", S)} == {
         (key, proto, host) for key, cport, proto, host in declared(m)
-        if (key, cport, proto) not in p2p_ports(m)}  # fmt: skip  (a p2p port is never published on the VPN, WP-323b)
+        if (key, cport, proto) not in p2p_ports(m)}  # fmt: skip  (a p2p port is never published on the VPN)
 
 
 # -- the compose file ---------------------------------------------------------------------------------
@@ -165,7 +165,7 @@ CALLERS = {
     ("lifecycle/edge.py", "_port_problems"): True,
     ("lifecycle/exposure_default.py", "internal_ports"): True,
     ("lifecycle/exposure_move.py", "_published"): True,
-    # WP-2: the install preview's clash list reads the same binds an install would publish, before the move
+    # the install preview's clash list reads the same binds an install would publish, before the move
     ("lifecycle/preview.py", "port_conflicts"): False,
     ("lifecycle/shared_vpn.py", "member_pending"): True,
     ("lifecycle/switch_preview.py", "_to_binds"): True,
@@ -189,7 +189,7 @@ def test_every_caller_of_the_gate_is_classified():
     assert {k: next(iter(v)) for k, v in found.items()} == CALLERS
 
 
-# -- the preview and the app list carry the same risk, and a switch keeps the VALUE it means (B1, N1)
+# -- the preview and the app list carry the same risk, and a switch keeps the VALUE it means
 
 
 def test_the_preview_and_the_app_list_carry_the_internal_risk_of_a_default_internal_app(api):
@@ -323,7 +323,7 @@ def test_the_same_app_on_lan_publishes_its_port_and_its_bind(world):
 
 
 def test_an_off_vpn_remap_of_a_p2p_port_is_not_kept_by_design():
-    """WP-323b nit: a p2p port takes no operator bind (the forwarded port is the way in), so a remap stored by an
+    """A p2p port takes no operator bind (the forwarded port is the way in), so a remap stored by an
     older release is ignored, off the VPN too, and the port returns to its manifest default."""
     m = BUNDLED.get("qbittorrent")
     options = {"network": {"binds": [{"container": "main", "container_port": 42069, "proto": "tcp", "host_port": 52000}]}}

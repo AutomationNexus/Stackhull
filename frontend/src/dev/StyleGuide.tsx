@@ -18,7 +18,7 @@ import { Toast, Toasts } from '../components/ui/Toast'
 import { Segmented, Toolbar } from '../components/ui/Toolbar'
 import { Activity, Check, Download, HardDrive, Plus, RefreshCw, Search, Settings, Trash2, X } from '../components/ui/icons'
 
-// Dev-only style guide (WP-51a, extended by WP-51b): the tokens and every primitive, rendered once per
+// Dev-only style guide: the tokens and every primitive, rendered once per
 // theme. App.tsx registers it under import.meta.env.DEV through a dynamic import, so production never has it.
 const CPU = [12, 18, 15, 22, 19, 27, 24, 31, 22, 18, 25, 21, 17, 20]
 const SWATCHES = ['bg-page', 'bg-solid', 'glass-1', 'glass-2', 'glass-3', 'accent-text', 'accent-fill', 'status-ok']

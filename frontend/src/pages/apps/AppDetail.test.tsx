@@ -112,7 +112,7 @@ test('Actions are disabled while the app already has a running job, and re-enabl
   await waitFor(() => expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled())
 })
 
-// Audit WP-324 #1: AppDetail tells the Settings tab when the job it follows has ended, so the legacy-ports notice the
+// AppDetail tells the Settings tab when the job it follows has ended, so the legacy-ports notice the
 // close-ports job clears server-side goes away without a manual reload.
 test('the Settings tab re-reads the exposure when the followed job ends', async () => {
   const es = stubEventSource()
