@@ -1,4 +1,4 @@
-"""Paperless hooks: adoption notes only (APPS section 3.1).
+"""Paperless hooks: adoption notes only.
 
 Notes
 -----

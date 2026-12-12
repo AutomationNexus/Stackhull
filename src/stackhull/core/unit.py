@@ -9,7 +9,7 @@ from pathlib import Path
 from stackhull.core import naming
 from stackhull.core.atomic import atomic_write
 from stackhull.core.localtoken import ensure_local_token
-from stackhull.core.paths import DEFAULT_CS_TOML, ensure_state_tree
+from stackhull.core.paths import DEFAULT_CONFIG, ensure_state_tree
 from stackhull.core.runtime import DEFAULT_PORT, load_bootstrap_config
 from stackhull.core.systemd import Systemd
 
@@ -63,7 +63,7 @@ def _write(path: Path, text: str, mode: int) -> bool:
 
 
 def install_unit(
-    port: int | None = None, *, unit_path: Path = UNIT_PATH, cs_toml: Path = DEFAULT_CS_TOML,
+    port: int | None = None, *, unit_path: Path = UNIT_PATH, config_path: Path = DEFAULT_CONFIG,
     systemd: Systemd | None = None,
 ) -> list[str]:  # fmt: skip
     """Write the unit and ``cs.toml``, create the state tree and local token, reload systemd.
@@ -74,16 +74,16 @@ def install_unit(
     changed = []
     if _write(unit_path, render_unit(), 0o644):
         changed.append(str(unit_path))
-    toml = cs_toml.read_text(encoding="utf-8") if cs_toml.is_file() else None
+    toml = config_path.read_text(encoding="utf-8") if config_path.is_file() else None
     if toml is None:
         toml = f'port = {port or DEFAULT_PORT}\nstate_dir = "/var/lib/stackhull"\n'
-    elif port is not None and load_bootstrap_config(cs_toml).port != port:
+    elif port is not None and load_bootstrap_config(config_path).port != port:
         toml, n = re.subn(r"(?m)^port\s*=.*$", f"port = {port}", toml)
         toml = toml if n else f"port = {port}\n{toml}"
-    if _write(cs_toml, toml, 0o644):
-        changed.append(str(cs_toml))
-    paths = ensure_state_tree(load_bootstrap_config(cs_toml).state_dir)
-    for root in (paths.root, cs_toml.parent):  # install.sh refuses a root without this marker (step 3)
+    if _write(config_path, toml, 0o644):
+        changed.append(str(config_path))
+    paths = ensure_state_tree(load_bootstrap_config(config_path).state_dir)
+    for root in (paths.root, config_path.parent):  # install.sh refuses a root without this marker (step 3)
         _write(root / ROOT_MARKER, "stackhull\n", 0o600)
     ensure_local_token(paths)
     if str(unit_path) in changed:

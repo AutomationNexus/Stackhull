@@ -9,6 +9,7 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
 from stackhull.cli.output import ask, say, say_json, warn
+from stackhull.core import naming
 
 FIX_HINT = "Update StackHull; a release that handles this raises the tested version."
 BUMP_NOTES = {"track": "joins the catalog's version track", "track_manual": "running version unknown; apply by hand"}
@@ -91,7 +92,7 @@ def refusal(app: str, major: bool, unverified: bool, untested: bool = False) -> 
     A move that is both untested and major names both flags, so running the hint verbatim asks for nothing more.
     """
     flags = (" --allow-major" if major or unverified else "") + (" --allow-untested" if untested else "")
-    cmd = f"cs updates apply {app}{flags}"
+    cmd = naming.cmd("updates", "apply", app) + flags
     if untested:
         return (f"{app}: the newest version is not yet validated by StackHull; to apply it anyway, run "
                 f"{cmd} (or update StackHull first: a newer release may already validate it)")  # fmt: skip

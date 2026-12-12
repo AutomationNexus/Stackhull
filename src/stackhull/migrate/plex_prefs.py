@@ -1,4 +1,4 @@
-"""Plex's custom-certificate preferences back to v1's values on a rollback (MIGRATION section 6).
+"""Plex's custom-certificate preferences back to v1's values on a rollback.
 
 The migration adopts v1's Plex config dir in place, so when step 6 runs Plex's ``on_cert_renew`` hook
 (the cert consumer step) its ``PUT /:/prefs`` lands in v1's own ``Preferences.xml``: the

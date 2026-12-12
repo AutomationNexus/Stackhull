@@ -15,8 +15,9 @@ from typing import Any
 
 from stackhull.cli.commands._common import DECLINED
 from stackhull.cli.output import say, warn
+from stackhull.core import naming
 from stackhull.core.db import Database
-from stackhull.core.paths import DEFAULT_CS_TOML, StatePaths
+from stackhull.core.paths import DEFAULT_CONFIG, StatePaths
 from stackhull.core.runtime import load_bootstrap_config
 from stackhull.core.settings import PathsSettings, Settings, SettingsStore
 from stackhull.core.systemd import Systemd, SystemdError
@@ -39,7 +40,7 @@ class Layout:
     opt: Path = Path("/opt/stackhull")
     unit: Path = UNIT_PATH
     links: tuple[Path, ...] = (Path("/usr/local/bin/cs"), Path("/usr/local/bin/stackhull"))
-    cs_toml: Path = DEFAULT_CS_TOML
+    config_path: Path = DEFAULT_CONFIG
 
 
 def _typed(a: Any, key: str, tty: bool, prompt: Callable[[str], str]) -> bool:
@@ -99,10 +100,10 @@ def run(
     systemd: Systemd | None = None, prompt: Callable[[str], str] = input,
 ) -> int:  # fmt: skip
     """``cs uninstall [--purge-state] [--purge-apps] [--confirm PHRASE] [--yes]``."""
-    state, etc = load_bootstrap_config(layout.cs_toml).state_dir, layout.cs_toml.parent
+    state, etc = load_bootstrap_config(layout.config_path).state_dir, layout.config_path.parent
     if a.purge_state:
         say(f"--purge-state removes {state} and {etc}: secrets, certificates and local backups live there.")
-        say("Copy a backup off this host first (cs backup run, with an external target).")
+        say(f"Copy a backup off this host first ({naming.cmd('backup', 'run')}, with an external target).")
     for key, on in (("state", a.purge_state), ("apps", a.purge_apps)):
         if on and not _typed(a, key, tty, prompt):
             warn(f'--purge-{key} needs the typed phrase "{PHRASES[key]}" (--confirm "{PHRASES[key]}" when '
@@ -152,5 +153,5 @@ def run(
     say("Kept: " + ", ".join(kept + ([] if a.purge_apps else ["app containers and the Docker network"])))
     if not a.purge_apps:
         say("Warning: Traefik keeps running without the manager, so every sso-protected route now fails closed.")
-        say("Run cs uninstall --purge-apps to take the apps down, or remove the apps first.")
+        say(f"Run {naming.cmd('uninstall', '--purge-apps')} to take the apps down, or remove the apps first.")
     return 0

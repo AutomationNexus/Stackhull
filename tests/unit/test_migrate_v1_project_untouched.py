@@ -352,6 +352,6 @@ def test_verify_and_finalize_make_no_network_or_compose_call(edge_x, tmp_path, m
     seams = SimpleNamespace(backup=lambda e: None, probes=None, free_bytes=None, qbit_login=None)
     host = SimpleNamespace(which=lambda n: "/usr/bin/" + n, manager_dirs=())
     finalize.run_finalize(edge_x.rt, edge_x.ctx, systemd=Systemd(run=lambda argv: SimpleNamespace(returncode=0, stdout="", stderr="")), host=host, seams=seams,
-                          report=edge_x.env.report, run=lambda argv: 0, unit_dir=tmp_path, link_dir=tmp_path, cs_toml=tmp_path / "t")
+                          report=edge_x.env.report, run=lambda argv: 0, unit_dir=tmp_path, link_dir=tmp_path, config_path=tmp_path / "t")
     assert_v1_project_untouched(edge_x, *before)
     assert len(edge_x.docker.calls) == edge_x.mark

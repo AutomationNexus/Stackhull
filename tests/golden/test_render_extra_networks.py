@@ -65,8 +65,8 @@ def cases(tmp_path):
 def test_extra_network_golden(name, tmp_path):
     actual = cases(tmp_path)[name]()
     target = EXPECTED / f"{name}.compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         EXPECTED.mkdir(exist_ok=True)
         target.write_bytes(actual)
         return

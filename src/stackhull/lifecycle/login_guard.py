@@ -1,4 +1,4 @@
-"""The login guard: an ``app``-mode app whose own login turned off goes back behind SSO (S23, R31)."""
+"""The login guard: an ``app``-mode app whose own login turned off goes back behind SSO."""
 
 from __future__ import annotations
 

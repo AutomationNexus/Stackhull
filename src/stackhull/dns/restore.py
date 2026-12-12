@@ -21,6 +21,7 @@ from stackhull.dns import store
 from stackhull.dns.cloudflare import CloudflareClient, LiveRecord
 from stackhull.dns.model import Record, is_ours, key
 from stackhull.dns.plan import DKIM_GONE, DKIM_PREFIX, conflicts, mask, same
+from stackhull.core import naming
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ _FIELDS = ("type", "name", "content", "ttl", "priority", "data", "source")
 
 
 def _record(d: dict[str, Any]) -> Record:
-    return Record(**{k: d.get(k) for k in _FIELDS}, owner="cs")  # type: ignore[arg-type]
+    return Record(**{k: d.get(k) for k in _FIELDS}, owner=naming.DNS_OWNER)  # type: ignore[arg-type]
 
 
 def _pool(rec: Record, have: Record) -> bool:

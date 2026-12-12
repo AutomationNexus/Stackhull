@@ -161,10 +161,10 @@ def make_host_env() -> HostEnv:
 
 def retired_v1(v1: V1Install | None, env: HostEnv) -> Path | None:
     """Return the finalized ledger dir when ``v1`` is only the leftover state a finished migration kept."""
-    from stackhull.core.paths import DEFAULT_CS_TOML, state_dir
+    from stackhull.core.paths import DEFAULT_CONFIG, state_dir
 
     try:
-        configured: Path | None = state_dir(cs_toml=DEFAULT_CS_TOML)
+        configured: Path | None = state_dir(config_path=DEFAULT_CONFIG)
     except ValueError:
         configured = None
     return _retired_v1_at(v1, env, configured)

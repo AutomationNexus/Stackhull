@@ -692,7 +692,7 @@ EAS = "/Microsoft-Server-ActiveSync"
 
 
 def _eas_path(email: str, device: str, cmd: str) -> str:
-    return f"{EAS}?Cmd={cmd}&User={quote(email.split('@')[0], safe='')}&DeviceId={device}&DeviceType=CSGate"
+    return f"{EAS}?Cmd={cmd}&User={quote(email.split('@')[0], safe='')}&DeviceId={device}&DeviceType=HullGate"
 
 
 def _eas_version(a: argparse.Namespace, auth: str) -> str:
@@ -868,7 +868,7 @@ def op_mapi(a: argparse.Namespace) -> int:
     body = b"\x00" + struct.pack("<IIII", 0, 1252, 1033, 1033) + struct.pack("<I", 0)
     r = request("POST", _base(a) + "/mapi/emsmdb", body=body, auth=_auth(a), timeout=a.timeout, headers={
         "Content-Type": "application/mapi-http", "X-RequestType": "Connect", "X-ClientInfo": f"{{{uuid.uuid4()}}}-1",
-        "X-RequestId": f"{{{uuid.uuid4()}}}:1", "X-ClientApplication": "CSGate"})
+        "X-RequestId": f"{{{uuid.uuid4()}}}:1", "X-ClientApplication": "HullGate"})
     say(f"RECORD mapi status {r.status}")
     for key in ("X-ResponseCode", "X-ServerApplication", "Content-Type"):
         if key.lower() in r.headers:

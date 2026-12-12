@@ -61,7 +61,7 @@ def test_listen_check_allows_the_rendered_entrypoints_sshd_and_the_daemon_port(t
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
     toml.write_text(CS_TOML, encoding="utf-8")
-    lines = probe.listen_check(SS_OK.splitlines(), static_path=static, cs_toml=toml, allow=[])
+    lines = probe.listen_check(SS_OK.splitlines(), static_path=static, config_path=toml, allow=[])
     assert lines == [], lines
     # a TCP mail entrypoint (25) is allowed: it is in the rendered static config, not a hard-coded list
     assert "25" in probe.static_ports(static)
@@ -73,7 +73,7 @@ def test_listen_check_flags_a_wildcard_port_and_an_ipv6_wildcard(tmp_path):
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
     toml.write_text(CS_TOML, encoding="utf-8")
-    lines = probe.listen_check(SS_BAD.splitlines(), static_path=static, cs_toml=toml, allow=[])
+    lines = probe.listen_check(SS_BAD.splitlines(), static_path=static, config_path=toml, allow=[])
     assert sum(line.startswith("UNEXPECTED ") for line in lines) == 2, lines
     assert any("42069" in line and "docker-proxy" in line for line in lines), lines
     assert any("2222" in line for line in lines), lines
@@ -85,7 +85,7 @@ def test_listen_check_honours_an_allow_extra(tmp_path):
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
     toml.write_text(CS_TOML, encoding="utf-8")
-    lines = probe.listen_check(SS_BAD.splitlines(), static_path=static, cs_toml=toml,
+    lines = probe.listen_check(SS_BAD.splitlines(), static_path=static, config_path=toml,
                                allow=["tcp/2222", "42069"])
     assert [line for line in lines if "UNEXPECTED" in line] == [], lines
 

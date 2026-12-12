@@ -17,6 +17,7 @@ from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.backups import keys
 from stackhull.core import activity
 from stackhull.core import auth as core
+from stackhull.core import naming
 from stackhull.core import totp
 from stackhull.core.secrets import SecretNotFound
 
@@ -248,8 +249,8 @@ def _eager_backup_key(rt: Any) -> None:
     try:
         keys.ensure(rt.paths.root)
     except (OSError, ValueError) as exc:
-        log.warning("setup: secrets/%s was not created (%s); cs doctor reports it", keys.NAME,
-                    type(exc).__name__)  # fmt: skip
+        log.warning("setup: secrets/%s was not created (%s); %s doctor reports it", keys.NAME,
+                    type(exc).__name__, naming.CLI)  # fmt: skip
 
 
 @router.post("/auth/login", response_model=LoginResult, response_model_exclude_unset=True)

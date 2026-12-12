@@ -16,7 +16,7 @@ GUARD = Path(__file__).resolve().parents[1] / "realdocker" / "_guard.py"
 
 
 def _guard():
-    spec = importlib.util.spec_from_file_location("csrd_guard_under_test", GUARD)
+    spec = importlib.util.spec_from_file_location("hullrd_guard_under_test", GUARD)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -38,7 +38,7 @@ def test_guard_reports_a_reason_rather_than_raising_on_any_host(monkeypatch):
 
 @pytest.mark.parametrize("host", ["tcp://192.0.2.10:2376", "unix:///run/user/1000/docker.sock", ""])
 def test_guard_refuses_any_daemon_but_the_local_default(monkeypatch, host):
-    # The lab sweeps every csrd- object, so only the local default daemon is ever a target.
+    # The lab sweeps every hullrd- object, so only the local default daemon is ever a target.
     monkeypatch.setenv("DOCKER_REAL", "1")
     monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
     monkeypatch.setenv("DOCKER_HOST", host)

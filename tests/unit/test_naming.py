@@ -69,6 +69,7 @@ FIXED = {
     "INSTALL_TARGET": "/opt/stackhull/current/bin/cs",
     "LABEL_PREFIX": "io.stackhull.",
     "PANEL_HOST_DEFAULT": "cs",
+    "DOCKERAPI_KEY": "dockerapi",
 }
 SOURCE = Path(naming.__file__)
 

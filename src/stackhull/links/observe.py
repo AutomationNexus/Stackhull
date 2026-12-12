@@ -33,12 +33,13 @@ from typing import Any
 import yaml
 
 from stackhull.apps.dockerapi import DOCKER_HOST
+from stackhull.core import naming
 from stackhull.core.secrets import api_key_conforms
 
 HEADER = "# Managed by Stackhull: rewritten when the link syncs, removed when it is unlinked.\n"
 METRICS_PATH = "/metrics"  # the Prometheus default, for a provide without a ``path``
 ORG_ID = 1  # Grafana's main organisation, the only one StackHull provisions into
-CONTACT_TOPIC = "cs-grafana"  # the ntfy topic Grafana's alerts go to; the managed cs-bot user may write cs-* topics only
+CONTACT_TOPIC = naming.NTFY_GRAFANA  # the ntfy topic Grafana's alerts go to; the managed bot user may write our topics only
 CONTACT_QUERY = "template=grafana"  # ntfy's built-in template for Grafana's webhook JSON
 _CREDENTIAL = re.compile(r"[!-~]{1,512}")  # what a header value can hold: visible ASCII, no space, no CR or LF
 _CONTACT_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,58}[A-Za-z0-9])?")

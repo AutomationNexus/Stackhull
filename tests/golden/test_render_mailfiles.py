@@ -15,8 +15,8 @@ APPS = ["snappymail", "vaultwarden", "sftpgo"]
 @pytest.mark.parametrize("app", APPS)
 def test_golden(app):
     got, want_file = compose(app), HERE / app / "compose.yml"
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         want_file.parent.mkdir(exist_ok=True)
         want_file.write_bytes(got)
         return

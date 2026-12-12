@@ -148,9 +148,9 @@ def configure_logging(*, level: int | str = "INFO", journald: bool | None = None
     logging.config.dictConfig({
         "version": 1,
         "disable_existing_loggers": False,
-        "formatters": {"cs": {"()": lambda: _formatter(journald)}},
+        "formatters": {"hull": {"()": lambda: _formatter(journald)}},
         "filters": {"ctx": {"()": ContextFilter}},
-        "handlers": {"stderr": {"()": _StderrHandler, "formatter": "cs", "filters": ["ctx"]}},
+        "handlers": {"stderr": {"()": _StderrHandler, "formatter": "hull", "filters": ["ctx"]}},
         "root": {"level": resolved, "handlers": ["stderr"]},
         "loggers": {
             **{name: {"handlers": [], "level": "NOTSET", "propagate": True} for name in _UVICORN},

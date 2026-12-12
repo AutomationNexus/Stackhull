@@ -1,4 +1,4 @@
-"""Immich's admin claim, login and one-time API key (LINKS section 3)."""
+"""Immich's admin claim, login and one-time API key."""
 
 from __future__ import annotations
 

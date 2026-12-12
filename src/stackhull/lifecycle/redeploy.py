@@ -19,7 +19,7 @@ from stackhull.apps import custom, vpn
 from stackhull.apps.generations import clear_generation, manifest_for, pin_fresh_generation
 from stackhull.apps.manifest import AppManifest
 from stackhull.apps.registry import RegistryError
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.atomic import atomic_write
 from stackhull.core.db import now_iso
 from stackhull.core.jobs import JobContext, register_kind
@@ -296,7 +296,7 @@ def _hold_containers(
     wanted = {container_name(app_id, key) for key in keys}
     if not wanted:
         return []
-    running = {c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"})
+    running = {c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)})
                if c.status == "running"}  # fmt: skip
     stopped = []
     for name in sorted(wanted & running):
@@ -422,9 +422,9 @@ def _started(rt: Any, names: list[str]) -> dict[str, str]:
 def _restart_containers(ctx: JobContext, app_id: str) -> dict[str, tuple[str, str]]:
     """``compose restart``, then check every container's ``StartedAt`` moved."""
     rt = ctx.runtime
-    names = sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}))
+    names = sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}))
     if not names:
-        raise LifecycleError(f"cs-{app_id} has no containers to restart")
+        raise LifecycleError(f"{naming.project(app_id)} has no containers to restart")
     before = _started(rt, names)
     _compose(ctx, "restart", rt.docker.compose_restart, app_id)
     after = _started(rt, names)
@@ -544,7 +544,7 @@ def restart_app(ctx: JobContext, app_id: str, *, timeout: float | None = None
     if join_pending(ctx, app_id, timeout=timeout):  # a restart would bring back the plain network
         rt = ctx.runtime
         stamps: dict[str, tuple[str | None, str]] = {}
-        for n in sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"})):
+        for n in sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)})):
             # a container gone between the list and the inspect has nothing to report: skipped
             if started := ((rt.docker.inspect_container(n) or {}).get("State") or {}).get("StartedAt"):
                 stamps[n] = (None, started)

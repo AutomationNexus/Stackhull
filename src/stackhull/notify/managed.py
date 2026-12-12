@@ -23,7 +23,7 @@ import logging
 from typing import Any
 
 from stackhull.apps.registry import RegistryError
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.lifecycle import records
 from stackhull.notify import channels
 from stackhull.notify.events import EVENTS
@@ -32,7 +32,7 @@ log = logging.getLogger(__name__)
 
 APP = "ntfy"
 CHANNEL = "ntfy-local"
-TOPIC = "cs-alerts"  # the cs-bot user may publish to cs-* topics only (apps/ntfy/files/server.yml.j2)
+TOPIC = naming.NTFY_ALERTS  # the cs-bot user may publish to cs-* topics only (apps/ntfy/files/server.yml.j2)
 ACTION = "notify.managed"
 NOT_INSTALLED = "ntfy is not installed"
 

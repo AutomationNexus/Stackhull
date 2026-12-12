@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from stackhull.apps import switch as groups
+from stackhull.core import naming
 from stackhull.lifecycle import alloc, records, status, switch_names, switch_paths, switch_state
 from stackhull.lifecycle.health import PROJECT_LABEL
 from stackhull.lifecycle.switch import DEFAULT_KEEP_DAYS, _roots
@@ -171,7 +172,7 @@ def _relinks(rt: Any, from_id: str, to_m: Any) -> list[dict[str, Any]]:
 
 
 def _warnings(rt: Any, from_id: str, group: str, warnings: list[str]) -> None:
-    found = rt.docker.list_containers({PROJECT_LABEL: f"cs-{from_id}"})
+    found = rt.docker.list_containers({PROJECT_LABEL: naming.project(from_id)})
     if not any(c.state == "running" for c in found):
         warnings.append(f"{from_id} is not running: the switch skips the stop and carries its config as it is")
     elif bad := sorted(c.name for c in found if "unhealthy" in (c.status or "")):

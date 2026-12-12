@@ -789,7 +789,7 @@ def test_vpn_redeploy_heals_stuck_members_and_skips_stopped_and_held_ones(srt, m
     monkeypatch.setattr(shared_vpn, "restart_onto_namespace", lambda c, a: seen.append(("recreate", a)))
     monkeypatch.setattr(shared_vpn, "health_gate", lambda c, m, **kw: seen.append(("gate", m.id)))
     shared_vpn._redeploy_job(ctx, {})
-    assert seen == [("recreate", "a"), ("gate", "a")]  # c stays stopped, b is held (R59)
+    assert seen == [("recreate", "a"), ("gate", "a")]  # c stays stopped, b is held
     assert any("still on a replaced cs-vpn-gluetun: a, b, c" in line for line in ctx.lines)
 
 

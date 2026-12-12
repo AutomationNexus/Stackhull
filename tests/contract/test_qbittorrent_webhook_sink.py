@@ -118,8 +118,8 @@ def test_the_script_golden_and_the_sink_files(env):
     got = {n: read(env, n) for n in ("ext_webhooks.sh", "sinks.json")}
     got["webhooks.env"] = "".join(f"{x.split('=', 1)[0]}='<key>'\n" for x in read(env, "webhooks.env").splitlines())
     for name, text in got.items():
-        if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-            assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+        if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+            assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
             gold.mkdir(exist_ok=True)
             (gold / name).write_text(text, encoding="utf-8", newline="\n")
         else:

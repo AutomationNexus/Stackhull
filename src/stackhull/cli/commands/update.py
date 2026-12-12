@@ -10,9 +10,10 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.output import JobPrinter, ask, say, say_json, warn
 from stackhull.cli.commands import _common, updates
 from stackhull.cli.commands._common import _show_job, follow
+from stackhull.core import naming
 
 
-UPDATE_USAGE = ("usage: cs update --check [<app>] [--json] | <app> [--yes] | --all [--safe] [--yes]"
+UPDATE_USAGE = (f"usage: {naming.cmd('update')} --check [<app>] [--json] | <app> [--yes] | --all [--safe] [--yes]"
                 " | <app> --rollback [--dry-run] [--yes]")
 
 
@@ -59,7 +60,7 @@ def gated(r: dict[str, Any]) -> tuple[str, str] | None:
 
 def _hint(app: str, rows: list[dict[str, Any]]) -> str:
     major, unverified, untested = updates.gates(rows, app)
-    return (f"cs updates apply {app}" + (" --allow-major" if major or unverified else "")
+    return (naming.cmd("updates", "apply", app) + (" --allow-major" if major or unverified else "")
             + (" --allow-untested" if untested else ""))
 
 
@@ -78,7 +79,7 @@ def _show_untested(listed: list[dict[str, Any]], app: str | None, all_apps: bool
             say(f"{'skip (untested)':<18} {r['app']:<16} {r['container']:<12} {r['tag']:<12} {r['untested_tag']}")
             say(f"{'':<18} not yet validated: run {_hint(r['app'], listed)}")
     n = len(rows)
-    say(f"{n} newer version{'s' if n != 1 else ''} not yet validated by StackHull (see cs updates ls)")
+    say(f"{n} newer version{'s' if n != 1 else ''} not yet validated by StackHull (see {naming.cmd('updates', 'ls')})")
 
 
 def _version_due(r: dict[str, Any]) -> bool:

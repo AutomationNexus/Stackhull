@@ -1,9 +1,9 @@
 """In-container helper of the real-Docker suite; runs inside the pinned ``probe-musl`` image, stdlib only.
 
-Mounted read-only at ``/csrd/probe.py``. Commands (every result is one JSON document on stdout):
+Mounted read-only at ``/hullrd/probe.py``. Commands (every result is one JSON document on stdout):
 
 - ``serve PORT...``: dual-stack TCP listeners; each connection gets one line ``<name> <port> <peer address>``
-  and is closed. ``<name>`` is ``$CSRD_NAME`` (a namespace joiner has no hostname of its own).
+  and is closed. ``<name>`` is ``$HULLRD_NAME`` (a namespace joiner has no hostname of its own).
 - ``proxy PORT HOST UPSTREAM_PORT``: a Traefik-like stub; relays one upstream answer back to each client.
 - ``check TIMEOUT HOST:PORT...``: connects to every target at once; ``open`` (+ the banner), ``refused``,
   ``timeout`` or ``error:<errno>``. A v6 host is written ``[addr]:port``.
@@ -21,7 +21,7 @@ import threading
 import time
 import urllib.request
 
-NAME = os.environ.get("CSRD_NAME") or socket.gethostname()
+NAME = os.environ.get("HULLRD_NAME") or socket.gethostname()
 
 
 def _listener(port: int) -> socket.socket:

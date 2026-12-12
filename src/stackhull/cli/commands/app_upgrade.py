@@ -18,6 +18,7 @@ from stackhull.cli.client import ApiFailure, LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
 from stackhull.cli.output import ask, say, say_json, warn
+from stackhull.core import naming
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,7 @@ def show_state(app: str, st: dict[str, Any]) -> None:
             say(f"    note: {note}")
         if st.get("notes_url"):
             say(f"    release notes: {st['notes_url']}")
-        say(f'    run it: cs app upgrade {app} --dry-run, then --confirm "{st["phrase"]}"')
+        say(f'    run it: {naming.cmd("app", "upgrade", app, "--dry-run")}, then --confirm "{st["phrase"]}"')
     else:
         say("  no upgrade is offered (the newest shipped generation, or no path shipped yet)")
     if st.get("running_job_id"):
@@ -92,10 +93,10 @@ def show_state(app: str, st: dict[str, Any]) -> None:
         left = _days(last["window_remaining_seconds"])
         say("  rollback window: " + (f"{left} left" if not last["needs_finalize"] else "over, finalize or roll back"))
     if last["rollback_available"]:
-        say(f'  rollback: cs app upgrade {app} --rollback --confirm "{last["rollback_phrase"]}"')
+        say(f'  rollback: {naming.cmd("app", "upgrade", app, "--rollback")} --confirm "{last["rollback_phrase"]}"')
         say(f"    {last['rollback_warning']}")
     if last["finalize_available"]:
-        say(f"  finalize: cs app upgrade {app} --finalize")
+        say(f"  finalize: {naming.cmd('app', 'upgrade', app, '--finalize')}")
 
 
 def _typed(a: Any, phrase: str) -> str | None:

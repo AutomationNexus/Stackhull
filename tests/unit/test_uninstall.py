@@ -48,17 +48,17 @@ class Host:
         self.t = tmp
         self.opt, self.state, self.etc = tmp / "opt/cs", tmp / "var/state", tmp / "etc/cs"
         self.config_root, self.data_root = tmp / "srv/config", tmp / "srv/data"
-        self.unit, self.cs_toml = tmp / "sys/cs.service", tmp / "etc/cs/cs.toml"
+        self.unit, self.config_path = tmp / "sys/cs.service", tmp / "etc/cs/cs.toml"
         self.link = tmp / "bin/cs"
         for d in (self.opt, self.state / "stacks/sonarr", self.etc, self.config_root, self.data_root, self.unit.parent, self.link.parent):
             d.mkdir(parents=True)
         (self.state / "stacks/sonarr/compose.yml").write_text("services: {}\n")
         self.unit.write_text("[Unit]\n")
-        self.cs_toml.write_text(f'state_dir = "{self.state.as_posix()}"\n')
+        self.config_path.write_text(f'state_dir = "{self.state.as_posix()}"\n')
         self.foreign = tmp / "bin/stackhull"
         self.foreign.symlink_to("/somewhere/else")
         self.link.symlink_to(EXEC_PATH)
-        self.layout = un.Layout(self.opt, self.unit, (self.link, self.foreign), self.cs_toml)
+        self.layout = un.Layout(self.opt, self.unit, (self.link, self.foreign), self.config_path)
         self.docker, self.sd = Docker(), Sd()
         settings = Settings(paths=PathsSettings(config_root=str(self.config_root), data_root=str(self.data_root)),
                             network=NetworkSettings(adopted=adopted))  # fmt: skip

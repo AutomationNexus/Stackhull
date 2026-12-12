@@ -9,6 +9,7 @@ from typing import Any
 from stackhull.cli.client import LocalClient
 from stackhull.cli.output import say, say_json, warn
 from stackhull.cli.commands._common import _show_job
+from stackhull.core import naming
 from stackhull.lifecycle import alloc, net_grants
 
 
@@ -159,11 +160,11 @@ def revoke(client: LocalClient, a: Any) -> int:
         hits = [r for r in client.get("/api/network/grants")["grants"]
                 if r["tool"] == tool and r["app"] == app]
         if not hits:
-            warn(f"{tool} has no active grant on {app} (see cs net grants)")
+            warn(f"{tool} has no active grant on {app} (see {naming.cmd('net', 'grants')})")
             return 2
         grant_id = int(hits[0]["id"])
     else:
-        warn("give a grant id, or a tool and an app: cs net revoke <id> | cs net revoke <tool> <app>")
+        warn(f"give a grant id, or a tool and an app: {naming.cmd('net', 'revoke', '<id>')} | {naming.cmd('net', 'revoke', '<tool>', '<app>')}")
         return 2
     out = client.call("DELETE", f"/api/network/grants/{grant_id}")
     say_json(out) if a.json else say(f"revoked grant {out['id']}: {out['tool']} left {out['network']}")

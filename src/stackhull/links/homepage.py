@@ -32,6 +32,7 @@ import yaml
 
 from stackhull.apps import dockerapi
 from stackhull.apps.stacks import STACK_IDS, STACKS
+from stackhull.core import naming
 from stackhull.core.secrets import SecretNotFound
 from stackhull.lifecycle.hooks import SlotConflict
 from stackhull.links.markers import CURRENT, NAMES
@@ -96,8 +97,8 @@ def services(ctx: Any, without: str | None = None, also: Any = None) -> list[dic
     groups: dict[str, list[dict[str, Any]]] = {}
     for app in apps:
         entry: dict[str, Any] = {"href": app.url} if app.url else {}
-        entry["server"] = "cs"  # docker.yaml's one server: the StackHull read-only proxy
-        entry["container"] = f"cs-{app.id}"
+        entry["server"] = naming.TAG  # docker.yaml's one server: the StackHull read-only proxy
+        entry["container"] = naming.container(app.id)
         if widgets.get(app.id):
             entry["widget"] = widgets[app.id]
         if not entry.get("href") and "widget" not in entry:
@@ -132,7 +133,7 @@ def render(ctx: Any, without: str | None = None, also: Any = None) -> bool:
     for rel in FILES:
         guard(ctx, rel)  # check every slot first: a conflict changes nothing at all
     # the two non-secret files first: on a fresh install they create the config dir owned by the media uid
-    changed = _write(ctx, "docker.yaml", _yaml({"cs": {"socket": dockerapi.SOCKET}}))
+    changed = _write(ctx, "docker.yaml", _yaml({naming.TAG: {"socket": dockerapi.SOCKET}}))
     changed |= _write(ctx, "settings.yaml", _yaml({"title": TITLE, "layout": layout(tiles)}))
     changed |= _write(ctx, "services.yaml", _yaml(tiles), secret=True)
     if changed:

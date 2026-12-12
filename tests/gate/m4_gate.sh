@@ -107,7 +107,7 @@ GLUETUN_CTL="127.0.0.1:8000" # the default; gluetun_ctl reads the moved one (ADR
 
 EXPECTED=0
 PY3="python3"
-CSPY=""
+HULLPY=""
 TMP=""
 TOKH=""
 PORT=8800
@@ -869,7 +869,7 @@ find_python() {
     PY3="$(command -v python3 2>/dev/null || true)"
     cs_bin="$(readlink -f "$(command -v "$CS" 2>/dev/null)" 2>/dev/null || true)"
     if [ -n "$cs_bin" ] && [ -x "$(dirname "$cs_bin")/python" ]; then
-        CSPY="$(dirname "$cs_bin")/python"
+        HULLPY="$(dirname "$cs_bin")/python"
     fi
     if [ -z "$PY3" ]; then
         echo "FAIL 1 prerequisites: python3 not found" >&2
@@ -878,8 +878,8 @@ find_python() {
 }
 
 # cs with a timeout: stdout -> $TMP/out, stderr -> $TMP/err, exit status in RC.
-csx() {
-    timeout "${CSX_TIMEOUT:-1800}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null
+hullx() {
+    timeout "${HULLX_TIMEOUT:-1800}" "$CS" "$@" >"$TMP/out" 2>"$TMP/err" </dev/null
     RC=$?
 }
 
@@ -1056,8 +1056,8 @@ ask() { # <tag> <question>
 
 load_registry() {
     local tag a b c d e f g h i raw
-    [ -n "$CSPY" ] || return 1
-    raw="$("$CSPY" -I -c "$REG_PY" 2>"$TMP/reg.err")" || return 1
+    [ -n "$HULLPY" ] || return 1
+    raw="$("$HULLPY" -I -c "$REG_PY" 2>"$TMP/reg.err")" || return 1
     while read -r tag a b c d e f g h i _; do
         case "$tag" in
             APP)
@@ -1280,11 +1280,11 @@ check_1() {
         case "$ref" in *@sha256:????????????????????????????????????????????????????????????????) ;; *) reason="${reason}an image constant lacks @sha256; " ;; esac
     done
     [ -n "$DOMAIN" ] || reason="${reason}--domain (or CS_GATE_DOMAIN) is not set; "
-    [ -n "$CSPY" ] || reason="${reason}the cs entry point's python was not found; "
+    [ -n "$HULLPY" ] || reason="${reason}the cs entry point's python was not found; "
     [ -n "$EGRESS_URL" ] || reason="${reason}--egress-url is not set; "
     if [ -n "$reason" ]; then bad 1 "$n" "$reason"; return; fi
     v="$("$CS" --version 2>&1 | head -n 1)"
-    want="$("$CSPY" -I -c 'from importlib.metadata import version; print(version("stackhull"))' 2>/dev/null)"
+    want="$("$HULLPY" -I -c 'from importlib.metadata import version; print(version("stackhull"))' 2>/dev/null)"
     case "$v" in *"$want"*) ;; *) reason="${reason}cs --version '${v}' lacks the installed package version '${want}'; " ;; esac
     info "cs: ${v}; docker $(docker version --format '{{.Server.Version}}' 2>/dev/null); compose $(docker compose version --short 2>/dev/null)"
     info "helper images: busybox ${BUSYBOX_IMAGE##*@}; playwright ${PLAYWRIGHT_IMAGE##*@}"
@@ -1335,9 +1335,9 @@ check_2() {
     unhealthy=""
     for id in "${IDS[@]}"; do app_healthy "$id" || unhealthy="${unhealthy}${id} "; done
     [ -z "$unhealthy" ] || reason="${reason}containers not healthy: ${unhealthy}; "
-    csx list --json
+    hullx list --json
     [ "$RC" = 0 ] || reason="${reason}cs list --json exited ${RC}; "
-    csx status --json
+    hullx status --json
     [ "$RC" = 0 ] || reason="${reason}cs status --json exited ${RC}; "
     # icons: has_icon matches the file, and the icon is served with nosniff and a CSP
     for id in "${IDS[@]}"; do
@@ -1366,7 +1366,7 @@ check_3() {
     # a custom app's container passes the label half only when the product records the app installed
     # (never on its own io.stackhull.custom label); the digest-pin half applies to it unchanged
     CUSTOM_IDS=()
-    csx custom list --json
+    hullx custom list --json
     if [ "$RC" != 0 ]; then
         reason="${reason}cs custom list --json exited ${RC}; "
     elif custom="$(pyrun "$CUSTOM_PY" <"$TMP/out" 2>/dev/null)"; then
@@ -1521,7 +1521,7 @@ check_7() {
 check_8() {
     local n="links.matrix" reason="" out cdb f pw_f api_f res
     blocked 8 "$n" 2 && return
-    csx links list --json
+    hullx links list --json
     [ "$RC" = 0 ] || { bad 8 "$n" "cs links list --json exited ${RC}"; return; }
     out="$(pyrun "$LINKS_PY" list "$([ "$SINK_APP" = none ] && echo "" || echo "$SINK_APP")" <"$TMP/out" 2>&1)"
     res="$(printf '%s\n' "$out" | sed -n 's/^UPL //p' | head -n 1)"
@@ -1568,7 +1568,7 @@ check_9() {
     crossf="$(host_path cs-crossseed /config/config.js 2>/dev/null)"
     [ -n "$crossf" ] && [ -r "$crossf" ] && CROSS_OUT_BEFORE="$("$PY3" -I -c "$CROSS_PY" "$crossf" 2>/dev/null | sed -n 's/^OUT //p')"
     snap_state "$TMP/snap.before"
-    csx links sync --json
+    hullx links sync --json
     cp "$TMP/out" "$TMP/sync.json"
     snap_state "$TMP/snap.after"
     out="$(pyrun "$LINKS_PY" sync <"$TMP/sync.json" 2>&1)"
@@ -1637,7 +1637,7 @@ for m in json.load(sys.stdin)[0].get("Mounts") or []:
     now="$("$PY3" -I -c "$CROSS_PY" "$cf" 2>/dev/null | sed -n 's/^OUT //p')"
     info "config.js outside the managed block, sha256 before the sync ${CROSS_OUT_BEFORE:-unknown}, now ${now}"
     [ -z "$CROSS_OUT_BEFORE" ] || [ "$CROSS_OUT_BEFORE" = "$now" ] || reason="${reason}the user part of config.js changed during the resync; "
-    csx links list crossseed --json
+    hullx links list crossseed --json
     [ "$RC" = 0 ] || reason="${reason}cs links list crossseed --json exited ${RC}; "
     reason="${reason}$(reason_of "$(pyrun "$LINKS_PY" list <"$TMP/out" 2>&1 | grep -v '^UPL ')")"
     info "crossseed log lines matching error since the gate started: $(docker logs --since "$GATE_START_ISO" cs-crossseed 2>&1 | grep -c -i -E 'error|exception')"
@@ -1954,9 +1954,9 @@ check_16() {
     blocked 16 "$n" 15 && return
     wait_idle || true
     app_healthy "$VPN_APP" || reason="${reason}${VPN_APP} is not healthy; "
-    csx status "$VPN_APP" --json
+    hullx status "$VPN_APP" --json
     [ "$RC" = 0 ] || reason="${reason}cs status ${VPN_APP} exited ${RC}; "
-    csx links list "$VPN_APP" --json
+    hullx links list "$VPN_APP" --json
     [ "$RC" = 0 ] || reason="${reason}cs links list ${VPN_APP} exited ${RC}; "
     reason="${reason}$(reason_of "$(pyrun "$LINKS_PY" list <"$TMP/out" 2>&1 | grep -v '^UPL ')")"
     if [ "${R_EXPO[$VPN_APP]:-}" = domain ]; then
@@ -2309,7 +2309,7 @@ check_25() {
     R25="${R25}$(doc_row edge.app_login_only absent sonarr)"
     a2="$(act_n)"
     [ "${a2:-0}" -gt "${a1:-0}" ] || R25="${R25}no new app.auth_mode activity row for the restore; "
-    csx links list sonarr --json
+    hullx links list sonarr --json
     R25="${R25}$(reason_of "$(pyrun "$LINKS_PY" list <"$TMP/out" 2>&1 | grep -v '^UPL ')")"
 
     # the guard step: sonarr's own login is turned off while it is in app mode. A fresh daemon
@@ -2444,7 +2444,7 @@ for m in json.load(sys.stdin)[0].get("Mounts") or []:
     lan="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)"
     if [ -n "$lan" ]; then
         : >"$GATE_HOME/adguard.bind"
-        csx network bind adguard 53/udp --host-port 53 --host-ip-v4 "$lan" --family v4 --yes
+        hullx network bind adguard 53/udp --host-port 53 --host-ip-v4 "$lan" --family v4 --yes
         [ "$RC" = 0 ] || info "adguard 53/udp bind exited ${RC}"
         docker run --rm --network host "$BUSYBOX_IMAGE" nslookup example.com "$lan" >/dev/null 2>&1 || fails="${fails}adguard "
         r_adguard || info "adguard 53/udp bind: the removal failed"

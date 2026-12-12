@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from stackhull.apps import linknet
-from stackhull.core import locks
+from stackhull.core import locks, naming
 from stackhull.lifecycle.health import container_name
 from stackhull.net import ipam
 
@@ -102,7 +102,7 @@ def users(rt: Any, n: str, net: dict[str, Any] | None, *, name_prefix: str = lin
     names: set[str] = set()
     for mid in _member_ids(rt, n):
         names.add(container_name(mid, "main"))
-        names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": f"cs-{mid}"}, all=True)}
+        names |= {c.name for c in rt.docker.list_containers({"com.docker.compose.project": naming.project(mid)}, all=True)}
     for c in sorted(names - found):
         info = rt.docker.inspect_container(c) or {}
         if name in (((info.get("NetworkSettings") or {}).get("Networks")) or {}):

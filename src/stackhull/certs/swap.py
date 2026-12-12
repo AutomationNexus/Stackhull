@@ -27,6 +27,7 @@ from stackhull.apps.manifest import AppManifest
 from stackhull.apps.registry import RegistryError
 from stackhull.certs.store import DEFAULT, PFX_SECRET, CertStore, covers, parse_bundle, serving
 from stackhull.certs.verify import Leaf, fetch_leaf, leaf_of, wait_for_leaf
+from stackhull.core import naming
 from stackhull.core import activity, locks as lock_state
 from stackhull.core.jobs import LOCK_ATTEMPTS, JobCancelled, JobConflict, register_kind
 from stackhull.docker.controller import RestartNotObserved
@@ -236,7 +237,7 @@ def _check_edge(ctx: Any, name: str, expected: Leaf, wait: float) -> str | None:
     rt = ctx.runtime
     sans = json.loads(CertStore(rt).row(name)["domains_json"])
     plain = [s for s in sans if not s.startswith("*.")]
-    sni = plain[0] if plain else f"cs-verify.{rt.settings.edge.domain}"
+    sni = plain[0] if plain else f"{naming.VERIFY_LABEL}.{rt.settings.edge.domain}"
     port = rt.settings.edge.https_port
     for address in edge_addresses(rt):
         res = wait_for_leaf(address, port, sni=sni, expected=expected, deadline=wait)
@@ -341,7 +342,7 @@ def verify_all(rt: Any, name: str = DEFAULT) -> list[dict[str, Any]]:
     expected = expected_leaf(store, name, n)
     sans = json.loads(store.row(name)["domains_json"])
     plain = [x for x in sans if not x.startswith("*.")]
-    sni, port = (plain[0] if plain else f"cs-verify.{rt.settings.edge.domain}"), rt.settings.edge.https_port
+    sni, port = (plain[0] if plain else f"{naming.VERIFY_LABEL}.{rt.settings.edge.domain}"), rt.settings.edge.https_port
     out = [{"endpoint": f"edge:{port}", **_probe(edge_addresses(rt)[0], port, sni, expected)}]
     for app_id in consumers_of(rt, name):
         m = rt.registry.get(app_id)

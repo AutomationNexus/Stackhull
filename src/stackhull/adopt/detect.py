@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Any
 
-from stackhull.core.paths import DEFAULT_CS_TOML, DEFAULT_STATE_DIR
+from stackhull.core.paths import DEFAULT_CONFIG, DEFAULT_STATE_DIR
 from stackhull.core.unit import EXEC_PATH, UNIT_PATH
 
 # 1.9.1 is the baseline the carve-out's migrations and labels were cut from.
@@ -28,15 +28,15 @@ class Layout:
     unit_name: str = "cognitivesystems.service"
     unit: Path = Path("/etc/systemd/system/cognitivesystems.service")
     etc: Path = Path("/etc/cognitivesystems")
-    cs_toml: Path = Path("/etc/cognitivesystems/cs.toml")
+    config_path: Path = Path("/etc/cognitivesystems/cs.toml")
     state: Path = Path("/var/lib/cognitivesystems")
     opt: Path = Path("/opt/cognitivesystems")
     exec_path: Path = Path("/opt/cognitivesystems/current/bin/cs")
     bin_cs: Path = Path("/usr/local/bin/cs")
     alias: Path = Path("/usr/local/bin/cognitivesystems")
     # The destination (written by the preparatory ``install.sh --no-start``).
-    target_etc: Path = DEFAULT_CS_TOML.parent
-    target_cs_toml: Path = DEFAULT_CS_TOML
+    target_etc: Path = DEFAULT_CONFIG.parent
+    target_config_path: Path = DEFAULT_CONFIG
     target_state: Path = DEFAULT_STATE_DIR
     target_unit: Path = UNIT_PATH
     target_exec: Path = Path(EXEC_PATH)
@@ -51,7 +51,7 @@ class Install:
     version: str
     port: int
     state: Path
-    cs_toml_text: str
+    config_text: str
     schema: int | None
     apps: tuple[str, ...]
     state_bytes: int
@@ -163,23 +163,23 @@ def probe(layout: Layout = Layout(), *, docker: Any = None) -> Probe:  # (seam)
     port = 8800
     state = layout.state
     try:
-        toml_text = layout.cs_toml.read_text(encoding="utf-8")
+        toml_text = layout.config_path.read_text(encoding="utf-8")
         data = tomllib.loads(toml_text)
         value = data.get("port", port)
         if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 65535:
-            blockers.append(f"{layout.cs_toml}: port must be an integer from 1 to 65535")
+            blockers.append(f"{layout.config_path}: port must be an integer from 1 to 65535")
         else:
             port = value
         if "state_dir" in data:
             configured = data["state_dir"]
             if not isinstance(configured, str) or not PurePath(configured).is_absolute():
-                blockers.append(f"{layout.cs_toml}: state_dir must be an absolute path")
+                blockers.append(f"{layout.config_path}: state_dir must be an absolute path")
             else:
                 state = Path(configured)
     except FileNotFoundError:
-        blockers.append(f"no {layout.cs_toml}; this host does not run the predecessor")
+        blockers.append(f"no {layout.config_path}; this host does not run the predecessor")
     except (tomllib.TOMLDecodeError, OSError, UnicodeDecodeError) as exc:
-        blockers.append(f"cannot read {layout.cs_toml}: {type(exc).__name__}")
+        blockers.append(f"cannot read {layout.config_path}: {type(exc).__name__}")
 
     if isinstance(state, Path) and not state.is_relative_to(layout.var_lib):
         blockers.append(
@@ -227,7 +227,7 @@ def probe(layout: Layout = Layout(), *, docker: Any = None) -> Probe:  # (seam)
             version=version or "0",
             port=port,
             state=state,
-            cs_toml_text=toml_text,
+            config_text=toml_text,
             schema=schema,
             apps=apps,
             state_bytes=_tree_bytes(state),

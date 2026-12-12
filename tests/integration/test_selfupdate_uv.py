@@ -37,18 +37,18 @@ def make_wheel(dest: Path, name: str, version: str, files: dict[str, str], entry
 
 @pytest.fixture
 def world(tmp_path):
-    """An install root with venv-1.0.0 and bin/uv, a find-links directory and a 1.1.0 package whose lock pins ``csdep``."""
+    """An install root with venv-1.0.0 and bin/uv, a find-links directory and a 1.1.0 package whose lock pins ``hulldep``."""
     opt, links = tmp_path / "opt", tmp_path / "wheels"
     (opt / "bin").mkdir(parents=True)
     links.mkdir()
     os.symlink(shutil.which("uv"), opt / "bin" / "uv")
     subprocess.run([sys.executable, "-m", "venv", str(opt / "venv-1.0.0")], check=True)
     os.symlink("venv-1.0.0", opt / "current")
-    dep = make_wheel(links, "csdep", "1.0.0", {"csdep/__init__.py": "VALUE = 7\n"})
+    dep = make_wheel(links, "hulldep", "1.0.0", {"hulldep/__init__.py": "VALUE = 7\n"})
     digest = hashlib.sha256(dep.read_bytes()).hexdigest()
 
     def package(lock_hash: str | None = digest) -> Path:
-        pin = "csdep==1.0.0" + (f" \\\n    --hash=sha256:{lock_hash}" if lock_hash else "") + "\n"
+        pin = "hulldep==1.0.0" + (f" \\\n    --hash=sha256:{lock_hash}" if lock_hash else "") + "\n"
         return make_wheel(tmp_path, "stackhull", "1.1.0", {
             "stackhull/__init__.py": "__version__ = '1.1.0'\n",
             "stackhull/updates/__init__.py": "",
@@ -71,7 +71,7 @@ def test_a_real_build_installs_the_hashed_dependency_and_runs_the_new_selftest(w
     opt = build(world, state_dir, world[2]())
     new = opt / "venv-1.1.0"
     assert not (opt / "venv-1.1.0.tmp").exists()
-    assert subprocess.run([new / "bin" / "python", "-c", "import csdep; print(csdep.VALUE)"], capture_output=True, text=True, check=True).stdout == "7\n"
+    assert subprocess.run([new / "bin" / "python", "-c", "import hulldep; print(hulldep.VALUE)"], capture_output=True, text=True, check=True).stdout == "7\n"
     assert str(opt / "venv-1.1.0.tmp") not in (new / "bin" / "cs").read_text(encoding="utf-8").splitlines()[0]
     assert os.readlink(opt / "current") == "venv-1.0.0"  # building never swaps
 
@@ -92,7 +92,7 @@ def test_a_lock_without_a_hash_never_reaches_uv(world, state_dir):
 def test_uv_itself_also_refuses_an_unhashed_requirement_under_require_hashes(world, tmp_path):
     opt, links, _ = world
     req = tmp_path / "req.txt"
-    req.write_text("csdep==1.0.0\n")
+    req.write_text("hulldep==1.0.0\n")
     py = str(opt / "venv-1.0.0" / "bin" / "python")
     done = subprocess.run([str(opt / "bin" / "uv"), "--no-config", "pip", "install", "--python", py, "--require-hashes",
                            "--no-deps", "--offline", "--find-links", str(links), "-r", str(req)],

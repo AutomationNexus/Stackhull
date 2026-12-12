@@ -42,7 +42,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-MAGIC = b"CSFP"
+MAGIC = b"HULLFP"
 WINDOW_S = 3.0
 TRIES = 3
 CELLS = ("v4_tunnel", "v6_tunnel", "v4_hairpin", "v6_hairpin")

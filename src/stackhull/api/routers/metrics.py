@@ -16,6 +16,7 @@ from fastapi.responses import PlainTextResponse
 
 from stackhull import __version__
 from stackhull.api.deps import get_runtime
+from stackhull.core import naming
 
 router = APIRouter(prefix="/api")  # the full path lives on the router; see app.ROUTERS
 Runtime = Annotated[Any, Depends(get_runtime)]
@@ -61,28 +62,28 @@ def render(request: Request, rt: Any) -> str:
     queue = rt.runner.queue_stats()
     scheduler = getattr(state, "scheduler", None)
     hub = getattr(state, "event_hub", None)  # created lazily by the first job stream
-    fams: list[list[str]] = [_family("cs_build_info", "Daemon version; always 1.", [({"version": __version__}, 1)])]
+    fams: list[list[str]] = [_family(naming.metric("build_info"), "Daemon version; always 1.", [({"version": __version__}, 1)])]
     if fds_readable():
         try:
-            fams.append(_family("cs_process_open_fds", "Open file descriptors of the daemon process.",
+            fams.append(_family(naming.metric("process_open_fds"), "Open file descriptors of the daemon process.",
                                 [({}, len(os.listdir(FD_DIR)))]))  # fmt: skip
         except OSError:  # the process may lose the directory between the check and the listing
             pass
     fams += [
-        _family("cs_process_threads", "Live threads in the daemon process.", [({}, threading.active_count())]),
-        _family("cs_db_connections", "SQLite connections owned by a live thread.", [({}, rt.db.open_connections())]),
-        _family("cs_jobs", "Jobs by status (queued or running).",
+        _family(naming.metric("process_threads"), "Live threads in the daemon process.", [({}, threading.active_count())]),
+        _family(naming.metric("db_connections"), "SQLite connections owned by a live thread.", [({}, rt.db.open_connections())]),
+        _family(naming.metric("jobs"), "Jobs by status (queued or running).",
                 [({"status": "queued"}, queue["queued"] or 0), ({"status": "running"}, queue["running"] or 0)]),  # fmt: skip
-        _family("cs_jobs_oldest_queued_seconds", "Age of the oldest queued job; 0 when none is queued.",
+        _family(naming.metric("jobs_oldest_queued_seconds"), "Age of the oldest queued job; 0 when none is queued.",
                 [({}, queue["oldest_queued_age_s"] or 0)]),  # fmt: skip
-        _family("cs_jobs_failed_24h", "Jobs that failed in the last 24 hours.", [({}, _failed_24h(rt.db))]),
-        _family("cs_scheduler_alive", "1 when the scheduler loop thread is running, else 0.",
+        _family(naming.metric("jobs_failed_24h"), "Jobs that failed in the last 24 hours.", [({}, _failed_24h(rt.db))]),
+        _family(naming.metric("scheduler_alive"), "1 when the scheduler loop thread is running, else 0.",
                 [({}, 1 if scheduler is not None and scheduler.alive else 0)]),  # fmt: skip
-        _family("cs_scheduler_lag_seconds", "Seconds the most overdue schedule is late; small values are normal.",
+        _family(naming.metric("scheduler_lag_seconds"), "Seconds the most overdue schedule is late; small values are normal.",
                 [({}, scheduler.lag_seconds(datetime.now().astimezone()) if scheduler is not None else 0)]),  # fmt: skip
-        _family("cs_sse_job_subscribers", "Open job event streams.", [({}, hub.count if hub is not None else 0)]),
-        _family("cs_log_streams", "Open container log streams.", [({}, state.log_streams.count())]),
-        _family("cs_shell_sessions", "Open shell sessions.", [({}, len(state.shell_sessions.live()))]),
+        _family(naming.metric("sse_job_subscribers"), "Open job event streams.", [({}, hub.count if hub is not None else 0)]),
+        _family(naming.metric("log_streams"), "Open container log streams.", [({}, state.log_streams.count())]),
+        _family(naming.metric("shell_sessions"), "Open shell sessions.", [({}, len(state.shell_sessions.live()))]),
     ]
     return "\n".join(line for fam in fams for line in fam) + "\n"
 

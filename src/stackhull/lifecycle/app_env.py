@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from stackhull.apps.manifest import GENERATED_ENV, AppManifest, SettingSpec
+from stackhull.core import naming
 from stackhull.render.compose import extra_secret_name as secret_name
 
 MAX_ENTRIES = 50
@@ -22,7 +23,7 @@ _OWNED = frozenset({
     "NODE_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "BASH_ENV", "ENV", "PERL5OPT", "RUBYOPT",  # code injection
     "GCONV_PATH", "HOSTALIASES", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"})  # fmt: skip
-_OWNED_PREFIX = ("LD_", "DOCKER_", "COMPOSE_", "CS_", "PYTHON", "SSL_CERT_")
+_OWNED_PREFIX = ("LD_", "DOCKER_", "COMPOSE_", naming.ENV_PREFIX, "PYTHON", "SSL_CERT_")
 _OWNED_SUFFIX = ("_PROXY",)
 SECRET_NAME_MAX = 128  # the SecretStore's cap on a name
 Bad = Callable[[str, str], None]

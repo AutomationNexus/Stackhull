@@ -12,6 +12,7 @@ from stackhull.cli import commands
 from stackhull.cli.client import ApiFailure, CallTimeout, DaemonDown, LocalClient
 from stackhull.cli.output import warn
 from stackhull.cli.parser import build_parser
+from stackhull.core import naming
 from stackhull.core.logsetup import configure_logging
 from stackhull.core.runtime import BootstrapError, open_runtime
 from stackhull.docker.controller import DockerUnavailable
@@ -51,7 +52,7 @@ DAEMON_DOWN = "the stackhull service is not running; start it with: systemctl st
 
 def _timeout_message(exc: CallTimeout) -> str:
     return (f"the stackhull service did not answer within {exc.timeout:.0f}s; it may be busy and may still finish "
-            "the request: check with cs status, then try again")
+            f"the request: check with {naming.CLI} status, then try again")
 
 
 def main(

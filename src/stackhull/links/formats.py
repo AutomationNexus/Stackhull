@@ -19,6 +19,7 @@ from urllib.parse import quote, urlencode
 
 import yaml
 
+from stackhull.core import naming
 from stackhull.lifecycle.hooks import LinkFailed
 
 
@@ -320,7 +321,7 @@ def edit_config(ctx: Any, rel: str, edit: Callable[[str], str]) -> bool:
     raw = wait_for_config(ctx, rel)
     if edit(raw.decode("utf-8", "replace")) == raw.decode("utf-8", "replace"):
         return False
-    name = f"cs-{ctx.app.id}"
+    name = naming.project(ctx.app.id)
     running = bool(((ctx.docker.inspect(name) or {}).get("State") or {}).get("Running"))
     if running:
         ctx.docker.stop(name)

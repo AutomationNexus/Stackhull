@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from stackhull.apps import vpn
-from stackhull.core import activity, locks
+from stackhull.core import activity, locks, naming
 from stackhull.core.jobs import JobConflict, JobContext, register_kind
 from stackhull.core.redaction import redact
 from stackhull.core.scheduler import Interval
@@ -347,7 +347,7 @@ def _create_sidecar_network(rt: Any, a: str, name: str) -> None:
     rt.docker.network_create(
         name, driver="bridge", enable_ipv6=sidecar_net.want_v6(rt), internal=True,
         ipam=[{"subnet": sub} for sub in sidecar_net.wanted_subnets(rt, a)],
-        labels={"io.stackhull.managed": "true", "com.docker.compose.project": f"cs-{a}",
+        labels={"io.stackhull.managed": "true", "com.docker.compose.project": naming.project(a),
                 "com.docker.compose.network": name})  # fmt: skip
 
 

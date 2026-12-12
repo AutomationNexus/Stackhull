@@ -13,7 +13,7 @@ from typing import Any
 
 from stackhull.apps import dockerapi
 from stackhull.apps.generations import clear_generation
-from stackhull.core import activity, runtime_state
+from stackhull.core import activity, naming, runtime_state
 from stackhull.core.jobs import JobContext, register_kind
 from stackhull.lifecycle import alloc, edge, records, shared_vpn, switch_paths
 from stackhull.lifecycle.health import PROJECT_LABEL
@@ -29,7 +29,7 @@ def _blockers(rt: Any, app_id: str) -> list[str]:
 def remove_preview(rt: Any, app_id: str) -> list[str]:
     """Return what ``remove`` would do and what it keeps, one line each (shown before confirming)."""
     m = rt.registry.get(app_id)
-    names = sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}))
+    names = sorted(c.name for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}))
     lines = [f"containers removed: {', '.join(names) or 'none'}"]
     lines.append(f"stack removed: {rt.paths.stacks / app_id}")
     if blockers := _blockers(rt, app_id):
@@ -60,7 +60,7 @@ def remove_app(ctx: JobContext, app_id: str) -> None:
         raise LifecycleError(f"{app_id} is built in and cannot be removed")
     app = records.get_app(rt.db, app_id)
     stack = rt.paths.stacks / app_id
-    has_containers = bool(rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}))
+    has_containers = bool(rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}))
     if not (app and app.installed) and not has_containers and not stack.exists():
         ctx.log(f"{app_id} is not installed")
         return
