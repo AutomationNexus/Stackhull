@@ -8,8 +8,8 @@ file can only go down until the rename removes them.
 Three kinds of hit are counted, as occurrences rather than lines:
 
 ``long``
-    the retired long product name in any case, written solid or split by a
-    space, ``_``, ``-`` or ``.``.
+    the retired long product name in any case, written solid or split by
+    whitespace, ``_``, ``-``, ``.`` or ``/``.
 ``short``
     the retired two-letter tag as a whole token. Letters and digits are not
     boundaries; everything else is (``_``, ``-``, ``.``, ``/``, quotes,
@@ -24,7 +24,8 @@ Three kinds of hit are counted, as occurrences rather than lines:
 
 Tracked file paths are matched with the same pattern and reported on their own.
 
-Run ``python tools/old_names.py`` for the totals, ``--write-baseline`` to rewrite
+Run ``python tools/old_names.py`` for the totals (exit status 1 when the tree grew
+past the baseline, so a gate can use it directly), ``--write-baseline`` to rewrite
 ``tools/old_names_baseline.json`` from the current tree.
 """
 
@@ -252,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
         BASELINE.write_text(dump(baseline_doc(result)), encoding="utf-8", newline="\n")
         print(f"wrote {BASELINE}")
     print(report(result, args.top))
-    grown = content_regressions(result, load_baseline()) + path_regressions(result, load_baseline())
+    baseline = load_baseline()
+    grown = content_regressions(result, baseline) + path_regressions(result, baseline)
     for line in grown:
         print(line)
     return 1 if grown else 0
