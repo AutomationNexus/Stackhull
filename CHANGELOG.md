@@ -4,6 +4,13 @@ All notable changes to StackHull are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The authenticator issuer stays `Stackhull`; an authenticator enrolled before a display rename of the
+  product keeps its label, with no re-enrolment needed.
+
 ## [1.1.0] - 2026-12-13
 
 A hardening and truthfulness release: backups, certificates, the edge and background jobs survive a
@@ -53,7 +60,7 @@ repaired. It adds one additive database migration and a few image pin changes.
 - Prometheus, Loki and Alloy now default to a page on the domain behind the StackHull sign-in. Without
   a domain a new install needs one (or an explicit `internal` choice). SnappyMail likewise needs a
   domain on a first install. Installed apps keep their stored exposure.
-- Image pins: a new Paperless install gets Tika 3.3.1.0 (update ceiling 3); a host already on Tika 4
+- Image pins: a new Paperless install gets Tika 3.3.1 (update ceiling 3); a host already on Tika 4
   keeps it and must move its Tika container to a 3.x tag by hand. A new SFTPGo install pins
   `v2.8.0-alpine-slim` (ceiling 2.8) instead of the rolling edge build; an installed SFTPGo keeps its
   image until updated, and 2.8 supports upgrades from 2.7.x only and switches its SQLite database to WAL.
