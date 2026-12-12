@@ -18,7 +18,7 @@ from stackhull.api.deps import get_runtime
 from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.api.routers.apps import JobAccepted, _not_migrating, accepted, require_no_update
 from stackhull.apps.manifest import secret_label
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.lifecycle import credentials_verify, options, records, rotate
 from stackhull.links import reconcile
 from stackhull.links.harvest import ConfEditor, qbit_verify
@@ -178,7 +178,7 @@ def _no_pending(rt: Any, m: Any) -> None:
     new = options.new_containers(options.running_manifest(rt, m), active) if active is not None else []
     if new:
         raise ApiError(ErrorCode.CONFLICT, f"{m.id}: its new definition adds {', '.join(new)}, not deployed yet; "
-                                           f"redeploy it first (cs redeploy {m.id})")  # fmt: skip
+                                           f"redeploy it first ({naming.cmd('redeploy', m.id)})")  # fmt: skip
     raise ApiError(ErrorCode.CONFLICT, f"{m.id} has option changes not deployed yet; redeploy it first")
 
 

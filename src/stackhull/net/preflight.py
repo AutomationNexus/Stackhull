@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterator, Sequence
 from typing import Any
 
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.checks import CheckContext, CheckResult, HostProbe, register_check
 from stackhull.core.db import Database
 from stackhull.core.gpu import NVIDIA_HOOK, GpuFacts, detect_gpu_facts
@@ -459,7 +459,7 @@ def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
     from stackhull.lifecycle import stack_net  # circular import
 
     try:
-        network = stack_net.app_network(ctx.db, ctx.registry.get("prometheus")) or "cs-observe"
+        network = stack_net.app_network(ctx.db, ctx.registry.get("prometheus")) or naming.link_network("observe")
         if ctx.docker.network_inspect(network) is None:
             return CheckResult(cid, "ok", "the daemon scrape files are current (Prometheus's network is not up)")
         gateway = str(net.v4_gateway or gateway_for(net.v4_subnet))
@@ -473,7 +473,7 @@ def check_metrics_scrape(ctx: CheckContext) -> CheckResult | None:
     data = {"network": network, "port": port, "status": (out or {}).get("status")}
     if isinstance(out, dict) and out.get("status") in (200, 401):
         return CheckResult(cid, "ok", f"Prometheus's network reaches the daemon on tcp/{port}", data=data)
-    return CheckResult(cid, "warn", f"{network} cannot reach the daemon on tcp/{port}: the cs-daemon target is down",
+    return CheckResult(cid, "warn", f"{network} cannot reach the daemon on tcp/{port}: the {naming.SCRAPE_JOB} target is down",
                        "a host firewall drops traffic from that bridge to the core gateway; allow it", data)  # fmt: skip
 
 
@@ -614,7 +614,7 @@ def check_vpn_applied(ctx: CheckContext) -> CheckResult | None:
     if not apps:
         return None
     bad = [a for a in apps if tunnel_ok(ctx, a) is False]
-    state = lambda a: (ctx.docker.inspect_container(f"cs-{a}") or {}).get("State") or {}  # noqa: E731
+    state = lambda a: (ctx.docker.inspect_container(naming.project(a)) or {}).get("State") or {}  # noqa: E731
     leaking = [a for a in bad if state(a).get("Running")]
     if leaking:
         return CheckResult("vpn.applied", "fail", f"{', '.join(leaking)} run outside the VPN tunnel (direct network)",
@@ -978,7 +978,7 @@ def _manifest_map(ctx: CheckContext, ids: Sequence[str]) -> dict[str, Any]:
 
 def _owner(who: str, ids: Sequence[str]) -> str | None:
     """Return the installed app a container name (``cs-<id>`` / ``cs-<id>-<key>``) belongs to, longest id first."""
-    hits = [a for a in ids if who == f"cs-{a}" or who.startswith(f"cs-{a}-")]
+    hits = [a for a in ids if who == naming.project(a) or who.startswith(naming.project(a) + "-")]
     return max(hits, key=len) if hits else None
 
 

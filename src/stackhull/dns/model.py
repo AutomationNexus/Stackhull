@@ -7,13 +7,15 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from stackhull.core import naming
+
 RecordType = Literal["A", "AAAA", "CNAME", "TXT", "MX", "SRV", "CAA", "TLSA"]
 RECORD_TYPES: tuple[str, ...] = ("A", "AAAA", "CNAME", "TXT", "MX", "SRV", "CAA", "TLSA")
 Owner = Literal["cs", "hull", "manual", "foreign"]  # foreign: a live record without the owner comment
 
 OWNER_TAG = "managed by Stackhull"  # the spelling written today
 PRODUCT_WORDS = ("Stackhull", "StackHull")  # both spellings are read as ours
-OURS = ("cs", "hull")  # owner values read as ours; only the first is written today
+OURS = ("cs", "hull")  # every owner value read as ours; the written one is ``naming.DNS_OWNER``
 MAX_COMMENT = 100  # Cloudflare's free-plan comment limit
 MAX_SOURCE = MAX_COMMENT - len("managed by ") - max(map(len, PRODUCT_WORDS)) - 3  # " [" + "]"
 _COMMENT = re.compile(rf"managed by (?:{'|'.join(map(re.escape, PRODUCT_WORDS))}) \[([^\]\s]{{1,{MAX_SOURCE}}})\]")
@@ -36,7 +38,7 @@ class Record:
     ttl: int = 300
     priority: int | None = None
     data: dict[str, Any] | None = None
-    owner: Owner = "cs"
+    owner: Owner = naming.DNS_OWNER
     source: str = "panel"
     proxied: bool | None = None
 

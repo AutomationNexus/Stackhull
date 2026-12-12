@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.core.settings import ExtraNetwork, Settings
 from stackhull.docker.controller import MANAGED_LABEL, DockerUnavailable, managed_labels
 from stackhull.net import ipam
@@ -305,7 +306,7 @@ def validate_attachments(rt: Any, m: Any, entries: Any, options: Any = None) -> 
     seen: set[tuple[str, str]] = set()
     by_container: dict[str, list[Attachment]] = {}
     gw_ok = None
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
 
     def space(extra: ExtraNetwork, fam: str) -> Any:
         if (extra.name, fam) not in spaces:

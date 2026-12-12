@@ -32,7 +32,7 @@ from stackhull.apps import custom, packs
 from stackhull.apps.registry import RegistryError
 from stackhull.cli.commands import _common
 from stackhull.cli.output import clean, say, say_json, warn
-from stackhull.core import locks
+from stackhull.core import locks, naming
 from stackhull.core.systemd import Systemd, SystemdError
 from stackhull.core.unit import UNIT_NAME
 from stackhull.lifecycle import options, records
@@ -206,15 +206,15 @@ def _report(rt: Any, app_id: str) -> None:
         m = rt.registry.get(app_id)
         reason, error = options.pending_verdict(rt, m)
     except Exception:  # a report line only; a redeploy after the restart has the final word
-        say(f"{app_id}: cannot tell whether a redeploy is pending; `cs redeploy {app_id}` after the restart shows why")
+        say(f"{app_id}: cannot tell whether a redeploy is pending; `{naming.cmd('redeploy', app_id)}` after the restart shows why")
         return
     if error is not None:
         say(f"{app_id}: cannot tell whether a redeploy is pending (the new definition does not render: {error}); "
-            f"`cs redeploy {app_id}` after the restart shows the render error")  # fmt: skip
+            f"`{naming.cmd('redeploy', app_id)}` after the restart shows the render error")  # fmt: skip
     elif reason is None:
         say(f"{app_id}: no redeploy pending")
     else:
-        say(f"{app_id}: redeploy pending: {reason} - `cs redeploy {app_id}` after the restart")
+        say(f"{app_id}: redeploy pending: {reason} - `{naming.cmd('redeploy', app_id)}` after the restart")
     active = records.active_deployment(rt.db, app_id)
     refs = active.image_refs if active is not None else {}
     for key, spec in m.all_containers.items():
@@ -311,7 +311,7 @@ def _remove(rt: Any, a: Any) -> int:
     stuck = sorted(set(manifest.apps) & _installed(rt))
     if stuck:
         warn(f"cannot remove {a.pack}: its apps are installed: {', '.join(stuck)}; "
-             "remove them first (cs remove <app>)")  # fmt: skip
+             f"remove them first ({naming.cmd('remove', '<app>')})")  # fmt: skip
         return 1
     confirmed = _typed(a.pack, "remove", a)
     if confirmed is not None:

@@ -28,7 +28,7 @@ from weakref import WeakKeyDictionary
 from stackhull.apps import checklist, vpn
 from stackhull.apps.generations import manifest_for
 from stackhull.apps.registry import Registry, RegistryError
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.atomic import atomic_write
 from stackhull.core.secrets import Secret, SecretNotFound
 from stackhull.docker.controller import OneshotMount
@@ -375,13 +375,13 @@ class Docker:
     def containers(self) -> list[str]:
         """Names of the app's containers."""
         self._c.live()
-        found = self._d.list_containers({PROJECT_LABEL: f"cs-{self._c.app.id}"})
+        found = self._d.list_containers({PROJECT_LABEL: naming.project(self._c.app.id)})
         return sorted(c.name for c in found)
 
     def _own(self, name: str | None) -> str:
         name = name or container_name(self._c.app.id, "main")
         if name not in self.containers():
-            self._c.violate(f"container {name!r} is not part of cs-{self._c.app.id}")
+            self._c.violate(f"container {name!r} is not part of {naming.project(self._c.app.id)}")
         return name
 
     def inspect(self, name: str) -> dict | None:
@@ -762,7 +762,7 @@ class Files:
         if not stmt.lower().startswith("select") or ";" in stmt:
             c.violate("sqlite_query runs a single SELECT only")
         base, parts = self._where(root, rel)
-        with tempfile.TemporaryDirectory(prefix="cs-hook-") as tmp:  # mkdtemp: mode 0700
+        with tempfile.TemporaryDirectory(prefix=f"{naming.PREFIX}hook-") as tmp:  # mkdtemp: mode 0700
             copy = Path(tmp) / "db"
             for suffix in ("", "-wal", "-shm"):
                 data = self._read(base, [*parts[:-1], parts[-1] + suffix])

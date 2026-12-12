@@ -19,6 +19,7 @@ import yaml
 
 from stackhull.apps import dockerapi, linknet, stacknet, vpn
 from stackhull.apps.manifest import V1_LABEL, AppManifest, ContainerSpec, SidecarSpec, on_v1_line
+from stackhull.core import naming
 from stackhull.core.gpu import GPU_MODES
 from stackhull.core.paths import StatePaths
 from stackhull.core.settings import Settings
@@ -49,7 +50,7 @@ __all__ = [
     "v1_image_fields",
 ]
 
-SECRET_VAR_PREFIX = "CS_SECRET__"
+SECRET_VAR_PREFIX = naming.env("SECRET__")
 _DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _REPO_RE = re.compile(r"^[a-z0-9][a-z0-9._/:-]{0,254}$")  # a registry/name image repository, no tag or digest
 _USER_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,63})?$")
@@ -693,7 +694,7 @@ def _service(
         mounts = [*mounts, {"type": "volume", "source": dockerapi.VOLUME_KEY, "target": dockerapi.SOCKET_DIR,
                             "read_only": True}]  # fmt: skip
     c: dict[str, Any] = {
-        "container_name": f"cs-{svc}",
+        "container_name": naming.project(svc),
         "image": f"{ctx.repos.get(key, spec.image)}@{ctx.digests[key]}",
         "labels": {
             "io.stackhull.managed": "true",
@@ -782,7 +783,7 @@ def _dockerapi_service(manifest: AppManifest) -> tuple[str, dict[str, Any]]:
     """
     svc = dockerapi.service(manifest.id)
     c: dict[str, Any] = {
-        "container_name": f"cs-{svc}",
+        "container_name": naming.project(svc),
         "image": helper_image(dockerapi.HELPER),
         "labels": {
             "io.stackhull.managed": "true",
@@ -905,7 +906,7 @@ def render_app(
     if vpn.is_on((ctx.options.get("vpn") or {}).get("enabled")):  # as is_shared reads it
         vpn_vars = _apply_vpn(manifest, ctx, services)
         inner = _isolate_sidecars(manifest, ctx, services)
-    project = f"cs-{manifest.id}"
+    project = naming.project(manifest.id)
     keys = manifest.all_containers
     on_cs = any(linknet.on_cs(manifest, k, ctx.exposure) for k in keys)  # loki: only cs-observe
     links = sorted({linknet.docker_name(n) for k in keys for n in linknet.container_networks(manifest, k, ctx.exposure)
@@ -1075,7 +1076,7 @@ def render_shared_vpn(group: Mapping[str, Any], members: Sequence[SharedMember],
                         *g.get("volumes", [])]
     if vpn.ipv4_only(opts):  # as for an own sidecar
         g["sysctls"] = dict(vpn.SYSCTL_IPV6_OFF)
-    project = f"cs-{vpn.SHARED_ID}"
+    project = naming.VPN_PROJECT
     doc: dict[str, Any] = {"name": project, "services": {vpn.SHARED_SERVICE: g},
                            "networks": {n: {"external": True, "name": n} for n in [net, *stack, *joined]}}  # fmt: skip
     render_hash = _stamp(doc, env_vars, {k: v.encode() for k, v in files.items()}, rev)

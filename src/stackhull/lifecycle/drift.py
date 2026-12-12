@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from stackhull.apps import dockerapi
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.checks import CheckContext, CheckResult, register_check
 from stackhull.core.jobs import JobContext, register_kind
 from stackhull.core.locks import LockBusy, acquire
@@ -68,7 +68,7 @@ def _rendered_helpers(rt: Any, app_id: str) -> dict[str, dict[str, Any]]:
 
 def _app_kinds(rt: Any, app_id: str, dep: records.DeploymentRecord) -> list[str]:
     """Return the sorted drift kinds of one app; a stopped container is not drift."""
-    found = {c.name: c for c in rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"}, all=True)}
+    found = {c.name: c for c in rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)}, all=True)}
     want = {container_name(app_id, key): ref for key, ref in {**dep.image_refs, **_rendered_helpers(rt, app_id)}.items()}
     kinds: set[str] = set()
     for name, ref in want.items():

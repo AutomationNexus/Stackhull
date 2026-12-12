@@ -1,8 +1,10 @@
 /* The remembered apps view (including "By stack"): `localStorage` is a convenience, never a requirement. Every access
    is inside try/catch, and a browser that refuses storage still gets a working grid/table toggle. */
+import { STORAGE } from '../../lib/naming'
+
 export type AppView = 'grid' | 'table' | 'stack'
 
-export const APP_VIEW_KEY = 'cs.dashboard.apps-view'
+export const APP_VIEW_KEY = STORAGE.appsView
 
 export function readView(): AppView {
   try {

@@ -23,9 +23,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from stackhull.lifecycle import exposure_default, status
+from stackhull.core import naming
 
 EXPOSURES = ("internal", "lan", "domain")
-SIGNIN_CS, SIGNIN_OWN, SIGNIN_NONE = "cs", "own", "none"  # behind StackHull sign-in / the app's own login / no sign-in to speak of
+SIGNIN_CS, SIGNIN_OWN, SIGNIN_NONE = naming.SIGNIN_PRODUCT, "own", "none"  # behind StackHull sign-in / the app's own login / no sign-in to speak of
 
 NOT_ALLOWED, NEEDS_DOMAIN, LAN_NO_LOGIN = "not_allowed", "needs_domain", "lan_no_login"
 

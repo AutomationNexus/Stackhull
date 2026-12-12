@@ -20,10 +20,11 @@ from typing import Any
 
 from stackhull.cli.client import ApiFailure, CallTimeout, DaemonDown
 from stackhull.cli.commands._common import TERMINAL
+from stackhull.core import naming
 from stackhull.core.runtime import BootstrapError
 from stackhull.links.reconcile import needs_attention
 
-RESYNC = "cs links sync"
+RESYNC = naming.cmd("links", "sync")
 SYNC_WAIT_S = 600.0  # a full sync health-gates and may restart consumers; a big host takes minutes
 POLL_S = 2.0
 REASON_MAX = 160
@@ -98,7 +99,7 @@ def _report(rows: list[dict[str, Any]], out: Callable[[str], None]) -> bool:
     fix = f"fix each cause, then run `{RESYNC}` and check that it exits 0"
     if any(_leftover(r) for r in broken):
         fix += f"; for a link that names entries left in the consumer, {LEFTOVER_ADVICE}"
-    out(f"{fix}; `cs adopt --rollback` still undoes the adoption")
+    out(f"{fix}; `{naming.cmd('adopt', '--rollback')}` still undoes the adoption")
     return False
 
 

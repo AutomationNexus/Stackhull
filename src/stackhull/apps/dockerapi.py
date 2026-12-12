@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from stackhull.core import naming
+
 if TYPE_CHECKING:
     from stackhull.apps.manifest import AppManifest
 
@@ -39,8 +41,8 @@ __all__ = [
 ]
 
 HELPER = "docker-api-proxy"  # the HELPER_IMAGES entry
-KEY = "dockerapi"  # the service suffix: ``<app>-dockerapi``, container ``cs-<app>-dockerapi``; no sidecar may use it
-VOLUME_KEY = "dockerapi"  # the top-level compose volume key; its real name is ``volume_name(app)``
+KEY = naming.DOCKERAPI_KEY  # the service suffix: ``<app>-dockerapi``, container ``cs-<app>-dockerapi``; no sidecar may use it
+VOLUME_KEY = naming.DOCKERAPI_KEY  # the top-level compose volume key; its real name is ``volume_name(app)``
 SOCKET_DIR = "/run/cs-dockerapi"  # where both containers see the private volume
 SOCKET = f"{SOCKET_DIR}/docker.sock"
 DOCKER_HOST = f"unix://{SOCKET}"  # what the app's main sees as ``DOCKER_HOST``
@@ -120,4 +122,4 @@ def service(app_id: str) -> str:
 
 def volume_name(app_id: str) -> str:
     """Return the Docker name of the volume that carries an app's proxy socket."""
-    return f"cs-{app_id}-{KEY}"
+    return naming.dockerapi_volume(app_id)

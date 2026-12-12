@@ -15,6 +15,7 @@ from stackhull.cli.client import ApiFailure, DaemonDown, LocalClient
 from stackhull.cli.output import JobPrinter, ask, say, warn
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import POLL_SECONDS, follow
+from stackhull.core import naming
 from stackhull.core.paths import StatePaths
 from stackhull.cli.uninstall import run as run_uninstall
 from stackhull.core.unit import install_unit as write_unit
@@ -89,10 +90,10 @@ def _check(info: dict[str, Any]) -> None:
         say(f"release notes: {pre.get('reason')}")
     new = info.get("whats_new")
     if new and new.get("notes") and not new.get("seen"):
-        say(f"what's new since {new.get('from_version') or 'the update'} (cs self-update --notes marks it read)")
+        say(f"what's new since {new.get('from_version') or 'the update'} ({naming.cmd('self-update', '--notes')} marks it read)")
     rb = info.get("rollback") or {}
     if rb.get("available"):
-        say(f"rollback available: {rb['from_version']} -> {rb['to_version']} (cs self-update --rollback)")
+        say(f"rollback available: {rb['from_version']} -> {rb['to_version']} ({naming.cmd('self-update', '--rollback')})")
         if rb.get("segment_revert"):  # the revert runs first and costs per-app downtime
             say("  the stack-network migration is reverted first; every app is recreated on the shared network")
 
@@ -163,7 +164,7 @@ def rollback(client: LocalClient, a: Any) -> int:
         return 1
     result = _rollback_result(client, job["ts"], job.get("to_version"))
     if result is None:
-        warn(f"no result yet; check: cs self-update --check (rollback {job['ts']})")
+        warn(f"no result yet; check: {naming.cmd('self-update', '--check')} (rollback {job['ts']})")
         return 1
     say(f"self-update rollback {result['state']}: {rb['from_version']} -> {rb['to_version']}"
         + (f" ({result['reason']})" if result.get("reason") else ""))  # fmt: skip
@@ -202,7 +203,7 @@ def self_update(client: LocalClient, a: Any) -> int:
     pinned = None if (a.version or a.wheel) else (info.get("target") or (info["latest"] if info["update_available"] else None))
     target = a.version or ("the wheel" if a.wheel else pinned or "the latest release")
     if not a.version and not a.wheel and info.get("bump") == "major":
-        warn(f"{target} is a major release: read its notes first (cs self-update --check)")
+        warn(f"{target} is a major release: read its notes first ({naming.cmd('self-update', '--check')})")
     if not (a.yes or (_common.interactive() and ask(f"Update {info['current']} to {target}? The service restarts. [y/N] "))):
         warn("pass --yes to confirm" if not _common.interactive() else "cancelled")
         return _common.DECLINED
@@ -219,7 +220,7 @@ def self_update(client: LocalClient, a: Any) -> int:
         return 1
     result = _self_update_result(client, job["ts"])
     if result is None:
-        warn(f"no result yet; check: cs self-update --check (result file {job['ts']}.json)")
+        warn(f"no result yet; check: {naming.cmd('self-update', '--check')} (result file {job['ts']}.json)")
         return 1
     say(f"self-update {result['state']}: {result['version_from']} -> {result['version_to']}"
         + (f" ({result['reason']})" if result["reason"] else ""))  # fmt: skip

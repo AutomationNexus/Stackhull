@@ -34,6 +34,7 @@ from typing import Any
 
 from stackhull.apps.manifest import AppManifest
 from stackhull.apps.registry import RegistryError
+from stackhull.core import naming
 from stackhull.core.jobs import JobConflict, JobContext, register_kind
 from stackhull.docker.controller import DockerError
 from stackhull.lifecycle import health, records
@@ -73,7 +74,7 @@ def _not_running(rt: Any, app_id: str, skip: frozenset[str] = frozenset()) -> li
     container in ``skip`` (an ``essential: false`` sidecar) is never pending: a crash-looping
     exporter would otherwise queue a start of its app on every sweep.
     """
-    containers = rt.docker.list_containers({PROJECT_LABEL: f"cs-{app_id}"})
+    containers = rt.docker.list_containers({PROJECT_LABEL: naming.project(app_id)})
     if not containers:
         return None
     return sorted(c.name for c in containers if c.status != "running" and c.name not in skip)

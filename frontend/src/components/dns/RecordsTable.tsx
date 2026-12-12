@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api/client'
 import { useAction } from '../../api/useAction'
 import { useApi } from '../../api/useApi'
+import { DNS_OWNER } from '../../lib/naming'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Panel } from '../ui/Panel'
@@ -31,7 +32,7 @@ export function RecordsTable({ off = false }: { off?: boolean }) {
         <label className="field">Owner
           <select value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="all">All</option>
-            <option value="cs">StackHull</option>
+            <option value={DNS_OWNER}>StackHull</option>
             <option value="manual">manual</option>
             <option value="foreign">not StackHull</option>
           </select>
