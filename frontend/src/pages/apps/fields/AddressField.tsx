@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Schemas } from '../../../api/client'
 import { portText } from '../../../components/exposure'
+import { SIGNIN_PRODUCT } from '../../../lib/naming'
 import { Button } from '../../../components/ui/Button'
 import { message } from './model'
 
@@ -21,7 +22,7 @@ const MEANING: Record<string, string> = {
 
 /** The one-line result of a move, as the server planned it (never guessed here). */
 function signinNote(option: Schemas['ExposureOptionOut']): string {
-  if (option.signin === 'cs') return 'On your domain behind StackHull sign-in.'
+  if (option.signin === SIGNIN_PRODUCT) return 'On your domain behind StackHull sign-in.'
   if (option.exposure === 'domain') {
     return 'On your domain with its own login (StackHull sign-in can be turned on with the Login switch).'
   }

@@ -13,13 +13,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from stackhull.core import naming
 from stackhull.docker.controller import label_value, managed_labels
 
 NAMES: tuple[str, ...] = ("observe",)  # the closed vocabulary; a new name is a design change
 CS = ""  # the CS network in ``container_networks`` output (its real name is ``settings.network.name``)
 MANAGED_LABEL = "io.stackhull.managed"
 NETWORK_LABEL = "io.stackhull.network"
-PREFIX = "cs-"
+PREFIX = naming.PREFIX
 
 
 def docker_name(name: str, prefix: str = PREFIX) -> str:

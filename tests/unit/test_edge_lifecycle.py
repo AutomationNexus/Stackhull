@@ -1,4 +1,4 @@
-"""apply_edge, ensure_traefik, reconcile, set_app_edge, triggers, the S23 check."""
+"""apply_edge, ensure_traefik, reconcile, set_app_edge, triggers, the login check."""
 
 from __future__ import annotations
 

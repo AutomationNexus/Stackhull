@@ -23,14 +23,15 @@ from starlette.requests import HTTPConnection
 from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.api.hosts import LOOPBACK_ADDR, split_host
 from stackhull.core import auth
+from stackhull.core import naming
 
 log = logging.getLogger(__name__)
 
-ADMIN_COOKIE, CSRF_COOKIE, SSO_COOKIE = "cs_admin", "cs_csrf", "cs_sso"
+ADMIN_COOKIE, CSRF_COOKIE, SSO_COOKIE = naming.COOKIE_ADMIN, naming.COOKIE_CSRF, naming.COOKIE_SSO
 CSRF_HEADER = "x-csrf-token"
 # The password step's proof that a login is in progress: scoped to the auth
 # routes, so it reaches no other route and is stripped from every upstream request like any cs_*.
-CHALLENGE_COOKIE, CHALLENGE_PATH, CHALLENGE_MAX_AGE = "cs_challenge", "/api/auth", 300
+CHALLENGE_COOKIE, CHALLENGE_PATH, CHALLENGE_MAX_AGE = naming.COOKIE_CHALLENGE, "/api/auth", 300
 
 
 _PEER_REFRESH_SECONDS = 10.0
@@ -245,4 +246,4 @@ def safe_rd(url: str | None, settings: Any) -> str | None:
 def filter_cookie_header(values: list[str]) -> str:
     """Join the ``Cookie`` headers and drop every ``cs_*`` pair; the rest passes byte for byte."""
     pairs = [p.strip() for v in values for p in v.split(";")]
-    return "; ".join(p for p in pairs if p and not p.lower().startswith("cs_"))
+    return "; ".join(p for p in pairs if p and not p.lower().startswith(naming.COOKIE_PREFIX))

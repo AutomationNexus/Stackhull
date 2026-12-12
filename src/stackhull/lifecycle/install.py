@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from stackhull.apps.registry import RegistryError
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.checks import run_checks
 from stackhull.apps import vpn
 from stackhull.apps.switch import group_conflict
@@ -307,9 +307,9 @@ def _stop_quietly(ctx: JobContext, app_id: str) -> None:
     try:
         res = rt.docker.compose_stop(ProjectName.for_app(app_id), stack, on_line=ctx.log)
         if not res.ok:
-            ctx.log(f"warning: stopping cs-{app_id} before removing the imported files failed")
+            ctx.log(f"warning: stopping {naming.project(app_id)} before removing the imported files failed")
     except Exception as err:
-        ctx.log(f"warning: stopping cs-{app_id} before removing the imported files failed: {err}")
+        ctx.log(f"warning: stopping {naming.project(app_id)} before removing the imported files failed: {err}")
 
 
 def _settle_generated(rt: Any, names: set[str]) -> None:

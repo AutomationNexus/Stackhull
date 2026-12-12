@@ -87,14 +87,17 @@ def vpn_network(app: str) -> str:
     return f"{PREFIX}{app}-vpn"
 
 
+DOCKERAPI_KEY = "dockerapi"  # the socket-proxy suffix: service ``<app>-dockerapi``
+
+
 def dockerapi_volume(app: str) -> str:
     """Return the name of app ``app``'s socket-proxy volume (and container)."""
-    return f"{PREFIX}{app}-dockerapi"
+    return f"{PREFIX}{app}-{DOCKERAPI_KEY}"
 
 
 VPN_PROJECT = project("vpn")
 VPN_CONTAINER = container("vpn", "gluetun")
-DOCKERAPI_MOUNT = f"/run/{PREFIX}dockerapi"
+DOCKERAPI_MOUNT = f"/run/{PREFIX}{DOCKERAPI_KEY}"
 
 # ---------------------------------------------------------------- web: cookies, metrics, edge
 

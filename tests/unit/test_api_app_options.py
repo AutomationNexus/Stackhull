@@ -359,7 +359,7 @@ def _aged(papi, monkeypatch):
     {"openvpn_password": "vpn-pass-synthetic-2"},
 ])  # fmt: skip
 def test_an_app_vpn_switch_needs_no_reauth_and_an_own_tunnel_setting_is_refused(papi, monkeypatch, change):
-    """AUD-2 moved with the tunnel: an app's switch carries no credential and no endpoint."""
+    """The credential rule moved with the tunnel: an app's switch carries no credential and no endpoint."""
     install(papi.rt, "gpuvpn")
     tunnel(papi.rt)
     b = _aged(papi, monkeypatch)

@@ -13,6 +13,7 @@ from typing import Any
 
 from stackhull.certs.lego import TOKEN_SECRET  # the secret this client's token is read from
 from stackhull.dns.model import Record, comment_for, fqdn, normalize_content, parse_comment
+from stackhull.core import naming
 
 __all__ = ["API_BASE", "TOKEN_SECRET", "CloudflareClient", "CloudflareError", "LiveRecord"]
 
@@ -115,7 +116,7 @@ def from_json(item: dict[str, Any]) -> LiveRecord:
         content=normalize_content(type_, content),
         ttl=int(item.get("ttl") or 1), priority=item.get("priority"),
         data=data, proxied=bool(proxied) if type_ in _PROXIABLE and proxied is not None else None,
-        owner="cs" if src else "foreign", source=src or f"foreign:{item.get('id', '')}",
+        owner=naming.DNS_OWNER if src else "foreign", source=src or f"foreign:{item.get('id', '')}",
     )
     return LiveRecord(record=rec, id=item["id"], comment=comment)
 

@@ -44,6 +44,7 @@ remote clients too. The core owns the marked block; this hook writes the full li
 
 from __future__ import annotations
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import (
     AdoptResult,
     HookRevoked,
@@ -56,11 +57,11 @@ import stackhull.links.verify as cv
 WEB_PORT = 3000
 CONF = "AdGuardHome.yaml"
 ENTER = "Enter current value"
-CONTAINER = "cs-adguard"
+CONTAINER = naming.container("adguard")
 
 # DoT/DoQ: the doctor's ``apps.adguard_tls`` check reads the newest ``hook.adguard.tls`` row
 TLS = "adguard.tls"
-TLS_FAILED = "cs-tls.failed"
+TLS_FAILED = naming.ADGUARD_TLS_FAILED
 # Written only on the wizard path of post_install; certs/adguard_dot.py reads it
 FRESH = "adguard.fresh"
 # the doctor's ``apps.adguard_doh`` check reads the newest ``hook.adguard.doh`` row (insecure_enabled + probe)

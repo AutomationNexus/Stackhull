@@ -13,6 +13,7 @@ from stackhull.cli.client import LocalClient
 from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
+from stackhull.core import naming
 
 ENCRYPTION = "/api/backups/encryption"
 
@@ -67,7 +68,7 @@ def _encryption(client: LocalClient, a: Any) -> int:
         say(f"encryption: {'on, AES-256-GCM' if s['encrypt'] else 'off'} (see docs/updates-and-backups.md)")
         if s["key_id"]:
             say(f"key id {s['key_id']}: recovery key "
-                f"{'saved' if s['recovery_key_saved'] else 'NOT saved (cs backup recovery-key)'}")  # fmt: skip
+                f"{'saved' if s['recovery_key_saved'] else 'NOT saved (' + naming.cmd('backup', 'recovery-key') + ')'}")  # fmt: skip
         return 0
     on = a.encryption_action == "on"
     out = client.put(ENCRYPTION, {"encrypt": on})
@@ -75,7 +76,7 @@ def _encryption(client: LocalClient, a: Any) -> int:
     if out.get("recovery_key"):
         say("save this recovery key away from this host; it is the only way into the sets made with it:")
         _print_recovery(out["recovery_key"])
-        say("then run `cs backup recovery-key --ack`")
+        say(f"then run `{naming.cmd('backup', 'recovery-key', '--ack')}`")
     elif out.get("key_id"):
         say("the key is kept, so the sets made with it stay readable")
     return 0
@@ -87,7 +88,7 @@ def _reveal_recovery(client: LocalClient, a: Any) -> int:
     say(f"recovery key for {out['key_id']}:")
     _print_recovery(out["recovery_key"])
     if a.ack:
-        say(f"acknowledged {client.post(f'{ENCRYPTION}/recovery-key/ack')['key_id']}: cs doctor stops warning")
+        say(f"acknowledged {client.post(f'{ENCRYPTION}/recovery-key/ack')['key_id']}: {naming.CLI} doctor stops warning")
     else:
         say("keep it away from this host; add --ack once you have")
     return 0
@@ -156,7 +157,7 @@ def _export_set(client: LocalClient, a: Any) -> int:
         warn(f"{out} exists; pass --yes to overwrite it")
         return 1
     n = client.download(f"/api/backups/{a.set}/export", out)
-    say(f"wrote {out} ({n} bytes); unpack it, then `cs backup restore <the set dir> --manager` on the new host")
+    say(f"wrote {out} ({n} bytes); unpack it, then `{naming.cmd('backup', 'restore', '<the set dir>', '--manager')}` on the new host")
     return 0
 
 

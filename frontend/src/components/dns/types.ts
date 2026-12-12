@@ -1,4 +1,5 @@
 import type { Schemas } from '../../api/client'
+import { DNS_OWNER } from '../../lib/naming'
 import { PRODUCT_NAME } from '../../lib/brand'
 
 export type DnsStatus = Schemas['DnsStatus']
@@ -12,7 +13,7 @@ export type Backup = Schemas['DnsBackupOut']
 export type RunOut = Schemas['DnsRunOut']
 export type Mode = 'off' | 'review' | 'auto'
 
-export const OWNER_LABEL: Record<string, string> = { cs: PRODUCT_NAME, manual: 'manual', foreign: `not ${PRODUCT_NAME}` }
+export const OWNER_LABEL: Record<string, string> = { [DNS_OWNER]: PRODUCT_NAME, manual: 'manual', foreign: `not ${PRODUCT_NAME}` }
 
 /** The record's families, from its type. */
 export const families = (type: string): string[] => (type === 'A' ? ['v4'] : type === 'AAAA' ? ['v6'] : [])

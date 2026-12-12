@@ -15,11 +15,12 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
+from stackhull.core import naming
 from stackhull.links.harvest import crossseed_candidates
 from stackhull.storage import layout
 from stackhull.storage.ownership import Chown
 
-BLOCK = re.compile(r"/\* BEGIN CS MANAGED \*/(.*?)/\* END CS MANAGED \*/", re.S)
+BLOCK = re.compile(re.escape(naming.CROSSSEED_BEGIN) + r"(.*?)" + re.escape(naming.CROSSSEED_END), re.S)
 ALIASES = frozenset({"qbittorrent", "sonarr", "radarr", "prowlarr"})  # providers crossseed links to; v1 names differ in case
 LISTS = ("torrentClients", "sonarr", "radarr", "torznab")
 _EXPORT = re.compile(r"\bmodule\.exports\b")

@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from stackhull.core import naming
 from stackhull.core.paths import ensure_dir
 from stackhull.lifecycle import records, switch_paths
 from stackhull.lifecycle.ownership import config_owner
@@ -34,7 +35,7 @@ SUFFIXES = (".tar.gz", ".tar")
 DEFAULT_MAX_BYTES = 20 << 30
 MAX_MEMBERS = 200_000
 DISK_MARGIN = 64 << 20
-MAX_ENV = "CS_IMPORT_MAX_BYTES"
+MAX_ENV = naming.env("IMPORT_MAX_BYTES")
 _CHUNK = 1 << 20
 CHOWN: Callable[..., None] = getattr(os, "chown", lambda *a: None)  # tests replace it (no root needed)
 

@@ -24,7 +24,7 @@ import yaml
 
 from stackhull.apps import linknet
 from stackhull.apps.registry import RegistryError
-from stackhull.core import activity, runtime_state
+from stackhull.core import activity, naming, runtime_state
 from stackhull.core.atomic import atomic_write
 from stackhull.core.checks import CheckContext, CheckResult, register_check
 from stackhull.core.jobs import JobCancelled, JobConflict, JobContext, register_kind
@@ -154,7 +154,7 @@ register_edge_provider("external", external_routes.provider)  # likewise for _ex
 
 
 def ping_sources(rt: Any) -> list[str]:
-    """Return the CIDRs besides loopback that may read Traefik's ``/ping`` and ``/metrics`` (NET-9).
+    """Return the CIDRs besides loopback that may read Traefik's ``/ping`` and ``/metrics``.
 
     The core gateways (the host's own health probe arrives from there) and the ``cs-observe`` subnets
     (Prometheus scrapes from there): read live from Docker, else from the stored row, else nothing. Never a
@@ -174,7 +174,8 @@ def ping_sources(rt: Any) -> list[str]:
     try:
         live = rt.docker.network_inspect(str(row["network"]) if row else linknet.docker_name("observe"))
     except DockerUnavailable:
-        log.warning("cs-observe could not be inspected; the ping source list uses the stored row")
+        log.warning("%s could not be inspected; the ping source list uses the stored row",
+                    naming.link_network("observe"))  # fmt: skip
     if live is not None:
         out += [str(c["Subnet"]) for c in (live.get("IPAM") or {}).get("Config") or [] if c.get("Subnet")]
     elif row is not None:
@@ -342,7 +343,7 @@ def _routed_problems(rt: Any, m: Any, auth: str, routers: Mapping[str, Any], tcp
     """Return what is wrong with the web, TCP and raw TCP routes of an app that must be routed on the domain."""
     out: list[str] = []
     if m.http_port or not (m.routes.tcp or m.raw_tcp):  # a TCP-only app has no web file
-        guard = "cs-strip@file" if auth == "app" else "cs-sso@file"
+        guard = naming.file_ref(naming.EDGE_STRIP if auth == "app" else naming.EDGE_SSO)
         main = routers.get(f"app-{m.id}")
         if not isinstance(main, Mapping):
             out.append("its web route is missing")
@@ -357,7 +358,7 @@ def _routed_problems(rt: Any, m: Any, auth: str, routers: Mapping[str, Any], tcp
                 out.append("its web route is not on its host")
         if not m.own_login:  # nothing of its own stands behind it: every route is StackHull-signed-in or only a bypass path
             out += [f"{name} would be public with no StackHull sign-in" for name, r in sorted(routers.items())
-                    if "cs-sso@file" not in (r.get("middlewares") or []) and " && " not in str(r.get("rule", ""))]  # fmt: skip
+                    if naming.file_ref(naming.EDGE_SSO) not in (r.get("middlewares") or []) and " && " not in str(r.get("rule", ""))]  # fmt: skip
         defined = (_yaml_file(dyn / MIDDLEWARES_FILE).get("http") or {}).get("middlewares") or {}
         if "forwardAuth" not in (defined.get(guard.removesuffix("@file")) or {}):
             out.append(f"{guard} is not defined")
@@ -494,7 +495,7 @@ def _settled_auth(ctx: JobContext, m: Any, move: exposure_move.MovePlan) -> str:
     answer. The safe side is the SSO mode, so the move still happens and the app is never left open by it.
 
     A LAN landing has no StackHull sign-in behind it at all (a LAN port skips it): its own login is the only door, so
-    a staged app's move is refused while its login (or setup) is not confirmed on (audit L4). An unconfirmed
+    a staged app's move is refused while its login (or setup) is not confirmed on. An unconfirmed
     login is never recorded as the operator's mode, and never published on a LAN port. An app outside the policy
     keeps its old behavior: its login is not one StackHull sets up and re-verifies (``AppManifest.staged_signin``).
     """

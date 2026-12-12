@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from stackhull.core import logctx
+from stackhull.core import logctx, naming
 from stackhull.core.redaction import redact
 from stackhull.docker.images import validate_pinned_ref
 
@@ -41,9 +41,10 @@ LEGACY_PREFIX = "io.cognitivesystems."
 LEGACY_MANAGED_LABEL = LEGACY_PREFIX + "managed"
 _V1_PROJECT = "cognitivesystems"
 _PROJECT_LABEL = "com.docker.compose.project"
-_PROJECT_RE = re.compile(r"cs-[a-z][a-z0-9]*(-[a-z0-9]+)*")
-_PROXY_VOLUME_RE = re.compile(r"(cs-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)-dockerapi")  # an app's socket-proxy volume
-_PROJECT_MAX = 35
+_PROJECT_RE = naming.PROJECT_RE
+_PROXY_VOLUME_RE = re.compile(
+    "(" + re.escape(naming.PREFIX) + r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*)-" + re.escape(naming.DOCKERAPI_KEY)
+)  # an app's socket-proxy volume
 _SERVICE_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 _ENV_ALLOW = ("PATH", "HOME", "LANG", "LC_ALL")
 _TAIL_LINES = 50
@@ -107,13 +108,14 @@ class ProjectName:
             raise V1ProjectRefused(
                 "the v1 Compose project is never targeted by the v2 controller"
             )
-        if len(value) > _PROJECT_MAX or _PROJECT_RE.fullmatch(value) is None:
-            raise InvalidProjectName(f"invalid project name {value[:40]!r}: expected cs-<id>")
+        app = naming.app_of(value)
+        if app is None or len(app) > naming.PROJECT_ID_MAX or _PROJECT_RE.fullmatch(value) is None:
+            raise InvalidProjectName(f"invalid project name {value[:40]!r}: expected {naming.PREFIX}<id>")
 
     @classmethod
     def for_app(cls, app_id: str) -> ProjectName:
         """Build the project name for an app id."""
-        return cls(f"cs-{app_id}")
+        return cls(naming.project(app_id))
 
     def __str__(self) -> str:
         """Return the bare project name."""

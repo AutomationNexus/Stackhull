@@ -14,13 +14,14 @@ from __future__ import annotations
 import json
 import xml.etree.ElementTree as ET  # noqa: S405 - the file is the app's own, in our config dir
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import AdoptResult, HookRevoked, LinkFailed, RenewResult, vpn_on
 from stackhull.links.formats import poll_until
 
 PREFS = "Library/Application Support/Plex Media Server/Preferences.xml"
 EXPIRED = "claim token expired or rejected; retry with a fresh token"
 STOPPED = "the unclaimed server was stopped"
-CONTAINER = "cs-plex"
+CONTAINER = naming.container("plex")
 # media.libraries name -> (title, section type, agent, scanner); a fresh Plex has no sections
 LIBRARIES = {"movies": ("Movies", "movie", "tv.plex.agents.movie", "Plex Movie"),
              "tvshows": ("TV Shows", "show", "tv.plex.agents.series", "Plex TV Series")}  # fmt: skip
@@ -30,10 +31,10 @@ SIGNIN_WAIT_S = 60.0  # right after the claim, /library/sections answers 401/403
 SIGNING_IN = (401, 403)
 # behind a VPN on ``domain`` Plex is reached through the edge only; the operator's own values come back
 # when the VPN goes
-VPN_SAVED = "cs-vpn-prefs.json"
+VPN_SAVED = naming.PLEX_VPN_PREFS
 # a failed remote-access step never fails the install: it is logged, kept here until a run gets through,
 # and the ``vpn.notes`` doctor check reads the newest ``hook.plex.remote_access`` row
-VPN_FAILED = "cs-vpn-prefs.failed"
+VPN_FAILED = naming.PLEX_VPN_FAILED
 REMOTE_ACCESS = "plex.remote_access"
 
 

@@ -39,6 +39,7 @@ import re
 import secrets
 from datetime import datetime, UTC
 
+import stackhull.core.naming as naming
 from stackhull.lifecycle.hooks import AdoptResult, HookRevoked, LinkFailed, ScopeError
 from stackhull.links.formats import edit_config, toml_del, toml_get, toml_set, trusted_networks
 from stackhull.links.mail_policy import mail_host, mta_sts_jmap, mta_sts_keys
@@ -48,11 +49,11 @@ import stackhull.links.verify as cv
 
 CFG = "etc/config.toml"
 STS_ROW = "stalwart.mta_sts"  # activity ``hook.stalwart.mta_sts``: the MTA-STS mode configure wrote
-FALLBACK_SECRET = "%{env:CS_FALLBACK_ADMIN_HASH}%"
+FALLBACK_SECRET = f"%{{env:{naming.env('FALLBACK_ADMIN_HASH')}}}%"
 PROXY_LISTENERS = ("smtp", "submissions", "imaptls")  # 143 and 587 take internal clients, no PROXY header
 CERT_KEYS = {
-    "certificate.cs.cert": "%{file:/opt/certs/current/fullchain.pem}%",
-    "certificate.cs.private-key": "%{file:/opt/certs/current/privkey.pem}%",
+    f"certificate.{naming.STALWART_CERT_ID}.cert": "%{file:/opt/certs/current/fullchain.pem}%",
+    f"certificate.{naming.STALWART_CERT_ID}.private-key": "%{file:/opt/certs/current/privkey.pem}%",
 }
 CERT_FILES = ("/opt/certs/current/fullchain.pem", "/opt/certs/current/privkey.pem")
 JMAP_BASE = "http://stalwart"  # a placeholder: ctx.http only takes the path, the bridge address is its own
@@ -61,7 +62,7 @@ PROXIED = ("smtp", "submissions", "imaps")  # PROXY v2 from Traefik; 143 and 587
 RECOVERY_ENV = "STALWART_RECOVERY_ADMIN"  # ``user:password``, plaintext, full access: only inside the helper
 RECOVERY_USER = "recovery"
 STORE_CONFIG = {"@type": "RocksDb", "path": "/var/lib/stalwart/"}  # ``config.json`` of a generation-1 store
-MAIN = "cs-stalwart"
+MAIN = naming.container("stalwart")
 BOUND_AT_START = ("listener ", "certificate", "system settings")  # plan lines a running 1.1.1 ignores
 READY_WAIT = 120.0  # seconds a started Stalwart gets to answer on 8080
 MIN_BOOTSTRAP = 90.0  # seconds the hook must still have before it stops the app for the first-start setup
@@ -98,14 +99,14 @@ def _ver(tag):
 
 
 def _certs_mounted(ctx):
-    mounts = (ctx.docker.inspect("cs-stalwart") or {}).get("Mounts") or []
+    mounts = (ctx.docker.inspect(MAIN) or {}).get("Mounts") or []
     return any(m.get("Destination") == "/opt/certs" for m in mounts)
 
 
 def _other_defaults(text):
     """Return the ids of every ``certificate.<id>`` other than ``cs`` that sets ``default = true`` (a v1 block)."""
     certs = toml_get(text, "certificate")
-    return sorted(i for i, c in certs.items() if i != "cs" and isinstance(c, dict) and c.get("default") is True) if isinstance(certs, dict) else []
+    return sorted(i for i, c in certs.items() if i != naming.STALWART_CERT_ID and isinstance(c, dict) and c.get("default") is True) if isinstance(certs, dict) else []
 
 
 def _generation(ctx):
@@ -147,8 +148,8 @@ def _managed(text, nets, certs, zone="", mode=None):
             text = toml_set(text, key, value)
         for other in _other_defaults(text):
             text = toml_del(text, f"certificate.{other}.default")
-        return toml_set(text, "certificate.cs.default", True)
-    for key in (*CERT_KEYS, "certificate.cs.default"):
+        return toml_set(text, f"certificate.{naming.STALWART_CERT_ID}.default", True)
+    for key in (*CERT_KEYS, f"certificate.{naming.STALWART_CERT_ID}.default"):
         text = toml_del(text, key)
     return text
 

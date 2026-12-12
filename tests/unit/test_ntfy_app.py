@@ -12,6 +12,7 @@ from _render_helpers import ctx
 
 from stackhull.apps.registry import Registry
 from stackhull.apps.stacks import STACKS
+from stackhull.core import naming
 from stackhull.render.compose import render_app
 from stackhull.render.files import load_templates, render_files, render_text
 
@@ -49,7 +50,8 @@ def first_render():
 
 def hook_render(**over):
     """What the hook renders: the same template with ``admin_hash``, ``bot_hash`` and ``token`` passed in."""
-    variables = {"app": {"id": "ntfy"}, "admin_hash": HASH, "bot_hash": BOT, "token": "tk_" + "a" * 29, **over}
+    variables = {"app": {"id": "ntfy"}, "tag": naming.TAG, "admin_hash": HASH, "bot_hash": BOT,
+                 "token": "tk_" + "a" * 29, **over}  # fmt: skip
     return render_text(load_templates("ntfy")["server.yml"], variables, "ntfy", "server.yml.j2")
 
 

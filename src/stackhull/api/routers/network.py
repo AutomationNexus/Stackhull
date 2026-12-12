@@ -17,6 +17,7 @@ from stackhull.api.deps import get_runtime
 from stackhull.api.errors import ApiError, ErrorCode
 from stackhull.api.routers.apps import AppAddress, AppBind, JobAccepted, accepted, require_no_update
 from stackhull.apps import vpn
+from stackhull.core import naming
 from stackhull.core.jobs import JobConflict
 from stackhull.core.settings import ExtraNetwork
 from stackhull.lifecycle import alloc, net_grants, records, segment, stack_net, status
@@ -119,7 +120,7 @@ def start_segment(rt: Runtime, response: Response, body: SegmentIn | None = None
     current = stack_net.phase(rt.db)
     if current == "reverting":  # a rollback's revert stopped midway: finish it, never re-migrate over half of it
         raise ApiError(ErrorCode.CONFLICT, "a rollback is still reverting the stack networks; retry the rollback "
-                                           "(cs self-update --rollback) before migrating again")  # fmt: skip
+                                           f"({naming.cmd('self-update', '--rollback')}) before migrating again")  # fmt: skip
     if current in segment.NO_PHASE:
         stack_net.set_phase(rt.db, "pending")
     retry = False if body is None else body.retry

@@ -19,7 +19,7 @@ from typing import Any
 
 from stackhull.apps import vpn
 from stackhull.apps.manifest import AppManifest
-from stackhull.core import activity
+from stackhull.core import activity, naming
 from stackhull.core.db import Database, now_iso
 from stackhull.docker.controller import DockerUnavailable, managed_labels
 from stackhull.lifecycle import exposure_default, records, stack_net
@@ -464,7 +464,7 @@ def _resolve_addresses(rt: Any, m: AppManifest, want: dict[tuple[str, str], str]
             for r in _rows(conn, "addresses", m.id) if r["network"] == name}  # fmt: skip
     others = [r for r in conn.execute("SELECT * FROM addresses WHERE app_id != ? AND network = ?",
                                       (m.id, name))]  # fmt: skip
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     out: dict[str, dict[str, str]] = {}
     for (container, fam), req in sorted(want.items()):
         if container not in m.all_containers:
@@ -490,7 +490,7 @@ def _resolve_attachments(rt: Any, m: AppManifest, atts: list[extra.Attachment],
                          inspects: dict[str, Any], conn: Any) -> tuple[extra.Attachment, ...]:  # fmt: skip
     """Turn each attachment's ``auto``/static requests into literals (same transaction as the rest)."""
     extras = {e.name: e for e in rt.settings.network.extra_networks}
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     mine = {(r["container"], r["network"], r["family"]): r["address"] for r in _rows(conn, "addresses", m.id)}
     others = [dict(r) for r in conn.execute("SELECT * FROM addresses WHERE app_id != ?", (m.id,))]
     out = []
@@ -640,7 +640,7 @@ def _existing_sidecar_subnets(rt: Any, app_id: str) -> dict[str, str]:
     except DockerUnavailable:
         return {}
     labels = net.get("Labels") or {}
-    if not (managed_labels(labels) or labels.get("com.docker.compose.project") == f"cs-{app_id}"):
+    if not (managed_labels(labels) or labels.get("com.docker.compose.project") == naming.project(app_id)):
         return {}
     out: dict[str, str] = {}
     for c in (net.get("IPAM") or {}).get("Config") or []:
@@ -699,7 +699,7 @@ def _spaces(rt: Any, m: AppManifest) -> dict[str, Any]:
         inspect = {}  # live endpoints can't be seen; the DB rows still count
     others = [dict(r) for r in rt.db.connection().execute(
         "SELECT * FROM addresses WHERE app_id != ? AND network = ?", (m.id, name))]  # fmt: skip
-    ignore = [f"cs-{m.id if k == 'main' else f'{m.id}-{k}'}" for k in m.all_containers]
+    ignore = [naming.container(m.id, k) for k in m.all_containers]
     return {f: ipam.address_space(net, f, others, inspect, ignore) for f in _FAMILIES}
 
 

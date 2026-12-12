@@ -16,6 +16,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from stackhull.apps.manifest import AppManifest, Subpath
 from stackhull.apps.switch import GROUPS
+from stackhull.core import naming
 from stackhull.net import ipam
 
 _SUBPATH = TypeAdapter(Subpath)
@@ -170,6 +171,7 @@ def template_context(
         },
         "edge": {"domain": settings.edge.domain or "", "https_port": settings.edge.https_port},
         "options": dict(options),
+        "tag": naming.TAG,
     }
 
 

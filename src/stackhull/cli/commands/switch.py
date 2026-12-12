@@ -16,10 +16,11 @@ from stackhull.cli.client import ApiFailure, LocalClient
 from stackhull.cli.commands import _common
 from stackhull.cli.commands._common import _show_job
 from stackhull.cli.output import say, say_json, warn
+from stackhull.core import naming
 
 VERBS = ("ls", "show", "rollback", "finalize", "alias")
 LOST = "data created on the new app since the switch is lost; the old app is restored exactly as it was parked"
-USAGE = "usage: cs switch <from> <to> | ls | show <id> | rollback <id> | finalize <id> | alias rm <group> <label>"
+USAGE = f"usage: {naming.cmd('switch')} <from> <to> | ls | show <id> | rollback <id> | finalize <id> | alias rm <group> <label>"
 
 
 def _list(items: Any) -> str:
