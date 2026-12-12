@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WP-296: run the real-Docker network suite against the WSL Ubuntu daemon (Linux + a daemon required).
+# The real-Docker network suite: run it against the WSL Ubuntu daemon (Linux + a daemon required).
 #
 # On Linux (native or inside WSL) it runs in place; from Windows (Git Bash) it hands over to WSL. It sets
 # DOCKER_REAL=1, so a host the suite cannot use is a failure, not a quiet all-skipped run. No sudo: the caller
