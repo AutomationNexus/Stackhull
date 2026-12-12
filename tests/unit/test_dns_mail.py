@@ -293,6 +293,23 @@ def test_zonefile_without_a_selector_is_unknown():
     assert mail.parse_dkim_zonefile(other, Z).status == "unknown"
 
 
+def test_zonefile_reads_a_parenthesised_multi_line_record():
+    # the shape a 1.x zone file uses for a long RSA key: the value wrapped in ( ... ) over several lines
+    long = "v=DKIM1; k=rsa; h=sha256; p=" + "A" * 200
+    text = zone_file(
+        f'202405e._domainkey.{Z}. IN TXT "{K2}"',
+        f"202405r._domainkey.{Z}. IN TXT (",
+        '  "v=DKIM1; k=rsa; h=sha256; "',
+        f'  "p={"A" * 200}" )',
+    )
+    assert mail.parse_dkim_zonefile(text, Z) == ok(("202405e", K2), ("202405r", long))
+
+
+def test_zonefile_record_left_open_is_unknown():
+    text = zone_file(f'202405r._domainkey.{Z}. IN TXT (', f'  "{K1}"')
+    assert mail.parse_dkim_zonefile(text, Z) == mail.unknown("unexpected dkim entry")
+
+
 @pytest.mark.parametrize("line", [
     f"s1._domainkey.{Z}. 3600 IN A 192.0.2.1",
     f"s1._domainkey.{Z}.",

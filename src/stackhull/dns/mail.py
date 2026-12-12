@@ -133,20 +133,45 @@ def parse_dkim(data: Any, zone: str) -> DkimRead:
 _ZONE_LINE = re.compile(r"(\S+)\s+(?:\d+\s+)?(?:IN\s+)?TXT\s+(.+)", re.I)
 
 
-def parse_dkim_zonefile(text: str, zone: str) -> DkimRead:
-    """Take the DKIM TXT lines of a Stalwart 1.x domain zone file (``Domain.dnsZoneFile``); anything odd is ``unknown``.
+def _zone_records(text: str) -> tuple[list[str], bool]:
+    """Join a zone file's physical lines into records; the flag says whether one record was left open.
 
-    A line is ``<owner> [<ttl>] [IN] TXT "<part>" ["<part>"...]``; comments (``;``) and lines that do not
-    mention ``_domainkey`` are skipped. A ``_domainkey`` line that does not read as a TXT record is ``unknown``,
-    and the entries then go through ``parse_dkim`` (the same selector and value checks as generation 0).
-    The text format is unverified on the pinned image.
+    Stalwart wraps a long TXT record in ``(`` ... ``)`` across lines (the RSA ``_domainkey`` entry), so a
+    record ends at the first line where the parentheses balance. Comments (``;``) are dropped; a record left
+    open at the end of the file is reported instead of parsed, so a truncated value is never taken as a key.
+    """
+    out: list[str] = []
+    buf = ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not buf:
+            if not line or line.startswith(";"):
+                continue
+            buf = line
+        else:
+            buf = f"{buf} {line}"
+        if buf.count("(") <= buf.count(")"):
+            out.append(buf)
+            buf = ""
+    return out, bool(buf)
+
+
+def parse_dkim_zonefile(text: str, zone: str) -> DkimRead:
+    """Take the DKIM TXT records of a Stalwart 1.x domain zone file (``Domain.dnsZoneFile``); anything odd is ``unknown``.
+
+    A record is ``<owner> [<ttl>] [IN] TXT "<part>" ["<part>"...]``, wrapped in ``(`` ... ``)`` when it is
+    long; comments (``;``) and records that do not mention ``_domainkey`` are skipped. A ``_domainkey`` record
+    that does not read as a TXT record is ``unknown``, and the entries then go through ``parse_dkim`` (the same
+    selector and value checks as generation 0).
     """
     if not isinstance(text, str):
         return unknown("unexpected shape")
+    lines, left_open = _zone_records(text)
+    if left_open:
+        return unknown("unexpected dkim entry")
     data = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith(";") or "_domainkey" not in line.split(None, 1)[0].lower():
+    for line in lines:
+        if "_domainkey" not in line.split(None, 1)[0].lower():
             continue
         m = _ZONE_LINE.fullmatch(line)
         if m is None:
