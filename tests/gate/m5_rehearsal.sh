@@ -1030,7 +1030,7 @@ phase_clean_vm() {
     [ "$n" = 0 ] || why="${why}${n} paths are not root-owned under the config dir; "
     grep -Eq '^\[dev\]|fixture_apps_dir' "$ETC/cs.toml" 2>/dev/null && why="${why}cs.toml has a [dev] table or fixture_apps_dir; "
     [ "$(cur_venv)" = "venv-${V}" ] || why="${why}current is $(cur_venv), want venv-${V}; "
-    [ "$(readlink "$CS" 2>/dev/null)" = "$OPT/current/bin/cs" ] || why="${why}${CS} does not link to the current venv; "
+    [ "$(readlink "$CS" 2>/dev/null)" = "$OPT/current/bin/stackhull" ] || why="${why}${CS} does not link to the current venv; "
     verdict cv.layout "$why"
 
     # 7 cv.doctor

@@ -51,6 +51,7 @@ KIND = "system.self_update"
 LOCK = "self_update"
 HEALTH_WAIT = 120  # seconds the new (and, after a rollback, the old) version has to report healthy
 SETTLE = 3  # seconds the finisher lets the job and its stream finish before stopping the daemon
+FINISHER_WAIT = 300  # seconds a pending plan waits for its finisher's first line before it reads failed
 PYPI_URL = "https://pypi.org/pypi/stackhull/json"
 PYPI_RELEASE_URL = "https://pypi.org/pypi/stackhull/{version}/json"  # the index uv installs from
 PYPI_SIMPLE_URL = "https://pypi.org/simple/stackhull/"  # the file list uv installs from (PEP 691 JSON)
@@ -305,17 +306,28 @@ def save_rollback(paths: StatePaths, ts: str, **fields: Any) -> dict[str, Any]:
     return _merge(result_file(paths, ts, rollback=True), fields)
 
 
+def _never_started(doc: dict[str, Any], mtime: float) -> bool:
+    """Return True for a plan still ``pending`` whose finisher wrote no line within ``FINISHER_WAIT`` seconds."""
+    return doc.get("state") == "pending" and "finisher" not in doc and time.time() - mtime >= FINISHER_WAIT
+
+
 def results(paths: StatePaths, rollback: bool = False) -> list[dict[str, Any]]:
-    """Every update (or rollback) result file, oldest first, each with its ``ts`` and ``kind``."""
+    """Every update (or rollback) result file, oldest first, each with its ``ts`` and ``kind``.
+
+    A plan whose finisher never started reads ``failed`` (reason ``finisher_not_started``).
+    """
     base = paths.selfupdate / ROLLBACK_DIR if rollback else paths.selfupdate
     out = []
     for f in sorted(base.glob("*.json")) if base.is_dir() else []:
         try:
             doc = json.loads(f.read_text(encoding="utf-8"))
+            mtime = f.stat().st_mtime
         except (OSError, ValueError):
             log.warning("unreadable self-update result %s", f.name)
             continue
         if isinstance(doc, dict):
+            if _never_started(doc, mtime):
+                doc = {**doc, "state": "failed", "reason": "finisher_not_started"}
             out.append({**doc, "ts": f.stem, "kind": "rollback" if rollback else "update"})
     return out
 
@@ -548,8 +560,24 @@ def finish(
     systemd = systemd or Systemd()
     rollback = result_file(paths, ts, rollback=True).is_file()
     save = save_rollback if rollback else _save
+    plan_file = result_file(paths, ts, rollback=rollback)
+    with contextlib.suppress(OSError, ValueError):  # an unreadable plan fails later, where it always did
+        doc = json.loads(plan_file.read_text(encoding="utf-8"))
+        state = doc.get("state") if isinstance(doc, dict) else None
+        if state in TERMINAL:
+            return str(state)  # already settled: touch nothing
+        if isinstance(doc, dict) and _never_started(doc, plan_file.stat().st_mtime):
+            return "failed"  # it already reads failed; starting this late would race what the daemon reported
+    save(paths, ts, finisher=time.time())  # the first line, before any work: the plan is no longer waiting
     try:
         with acquire(LOCK, timeout=lock_timeout, owner="selfupdate.finish", paths=paths):
+            # The daemon's collector may have marked the plan failed (finisher_not_started) between the check
+            # above and its first line; read it again now the lock is held, and never run a settled plan.
+            with contextlib.suppress(OSError, ValueError):
+                doc = json.loads(plan_file.read_text(encoding="utf-8"))
+                if isinstance(doc, dict) and doc.get("state") in TERMINAL:
+                    log.warning("self-update %s: the plan already reads %s; not run", ts, doc["state"])
+                    return str(doc["state"])
             if rollback:
                 from stackhull.updates import selfrollback  # selfrollback imports this module
 
@@ -675,7 +703,8 @@ def _job_locked(ctx: JobContext, params: dict[str, Any]) -> None:
 def in_progress(paths: StatePaths, stale: float = 900) -> bool:
     """Return True while a plan (an update or a rollback) is pending or running.
 
-    One untouched for 15 minutes is a dead finisher.
+    One untouched for 15 minutes is a dead finisher; a pending one whose finisher never wrote its first line
+    within ``FINISHER_WAIT`` seconds never started.
     """
     rb = paths.selfupdate / ROLLBACK_DIR
     files = [*paths.selfupdate.glob("*.json"), *rb.glob("*.json")] if paths.selfupdate.is_dir() else []
@@ -684,7 +713,10 @@ def in_progress(paths: StatePaths, stale: float = 900) -> bool:
             doc = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):  # unreadable, like results(): never block the page or a new update
             continue
-        if isinstance(doc, dict) and doc.get("state") not in TERMINAL and time.time() - f.stat().st_mtime < stale:
+        if not isinstance(doc, dict) or doc.get("state") in TERMINAL:
+            continue
+        mtime = f.stat().st_mtime
+        if time.time() - mtime < stale and not _never_started(doc, mtime):
             return True
     return False
 
@@ -699,7 +731,7 @@ def collect_results(rt: Any) -> int:
     for doc in results(rt.paths, rollback=True):
         if doc.get("state") not in TERMINAL or doc.get("collected"):
             continue
-        save_rollback(rt.paths, doc["ts"], collected=True)
+        save_rollback(rt.paths, doc["ts"], collected=True, **_settled(doc))
         activity.record(rt.db, actor="system", action="system.self_rollback", target=str(doc.get("to")),
                         detail=rollback_detail(doc))  # fmt: skip
         if doc["state"] != "ok":
@@ -711,7 +743,7 @@ def collect_results(rt: Any) -> int:
     for doc in results(rt.paths):
         if doc.get("state") not in TERMINAL or doc.get("collected"):
             continue
-        _save(rt.paths, doc["ts"], collected=True)  # first, so a crash never reports twice
+        _save(rt.paths, doc["ts"], collected=True, **_settled(doc))  # first, so a crash never reports twice
         detail = {"from": doc.get("from"), "to": doc.get("to"), "result": doc["state"], "reason": doc.get("reason"),
                   "auto": bool(doc.get("auto"))}  # fmt: skip
         activity.record(rt.db, actor="system", action="system.self_update", target=str(doc.get("to")), detail=detail)
@@ -726,6 +758,11 @@ def collect_results(rt: Any) -> int:
     if not in_progress(rt.paths):
         prune_backups(rt.paths)
     return n
+
+
+def _settled(doc: dict[str, Any]) -> dict[str, Any]:
+    """Return the fields that write down a state ``results`` only read (a finisher that never started)."""
+    return {"state": doc["state"], "reason": doc["reason"]} if doc.get("reason") == "finisher_not_started" else {}
 
 
 def rollback_detail(doc: dict[str, Any]) -> dict[str, Any]:

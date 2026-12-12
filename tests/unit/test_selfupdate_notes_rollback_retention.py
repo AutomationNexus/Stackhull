@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import shutil
 import sqlite3
 import struct
@@ -23,6 +24,7 @@ from _http_stub import Stub
 
 from stackhull import notify
 from stackhull.core import activity
+from stackhull.core import paths as state_paths
 from stackhull.core.db import Database
 from stackhull.core.jobs import JobConflict
 from stackhull.updates import apply, release_notes, self_auto, selfrollback
@@ -418,12 +420,21 @@ def test_a_failed_rollback_is_collected_as_self_rollback_and_a_failure(state_dir
 # --- the manual rollback ----------------------------------------------------------------------------------------
 
 
+def venv(opt, version, exe=True):
+    """A venv directory; ``exe`` adds the long entry point a rollback launches."""
+    (opt / f"venv-{version}" / "bin").mkdir(parents=True, exist_ok=True)
+    if exe:
+        path = opt / f"venv-{version}" / "bin" / "stackhull"
+        path.write_text("#!/bin/sh\n")
+        path.chmod(0o755)
+
+
 @pytest.fixture
 def host(tmp_path, state_dir, monkeypatch):
     """1.0.0 -> 1.1.0 finished ok; the pre-update backup exists; the running version is 1.1.0."""
     opt = tmp_path / "opt"
     for v in ("1.0.0", "1.1.0"):
-        (opt / f"venv-{v}" / "bin").mkdir(parents=True)
+        venv(opt, v)
     rt = rt_for(state_dir)
     (state_dir.selfupdate / TS).mkdir(parents=True)
     dst = sqlite3.connect(state_dir.selfupdate / TS / "cs.db")
@@ -572,11 +583,48 @@ def test_refusals_name_the_reason(host):
     assert "is not the one the last update installed" in selfrollback.preview(host.rt, host.opt, running="1.0.0").refused_reason
     shutil.rmtree(host.opt / "venv-1.0.0")
     assert "venv-1.0.0) is gone" in preview(host).refused_reason
-    (host.opt / "venv-1.0.0" / "bin").mkdir(parents=True)
+    venv(host.opt, "1.0.0")
     (host.paths.selfupdate / TS / "cs.db").unlink()
     assert "backup is gone" in preview(host).refused_reason
     su._save(host.paths, TS, reverted=RTS)
     assert "already rolled back" in preview(host).refused_reason
+
+
+def test_rollback_refuses_when_the_target_lacks_its_executable(host):
+    (host.opt / "venv-1.0.0" / "bin" / "stackhull").unlink()
+    venv(host.opt, "1.0.0", exe=False)  # an older venv that only has some other entry point
+    (host.opt / "venv-1.0.0" / "bin" / "cs").write_text("#!/bin/sh\n")
+    reason = preview(host).refused_reason
+    assert reason.startswith("missing_executable: venv-1.0.0 has no runnable bin/stackhull")
+    assert "after the swap" in reason
+    venv(host.opt, "1.0.0")
+    assert preview(host).available
+    if os.name == "posix":  # a file that cannot run is refused too (Windows has no exec bit)
+        (host.opt / "venv-1.0.0" / "bin" / "stackhull").chmod(0o644)
+        assert preview(host).refused_reason.startswith("missing_executable: venv-1.0.0")
+
+
+def test_rollback_refuses_when_the_running_venv_cannot_start_the_finisher(host):
+    (host.opt / "venv-1.1.0" / "bin" / "stackhull").unlink()
+    reason = preview(host).refused_reason
+    assert reason.startswith("missing_executable: venv-1.1.0 has no runnable bin/stackhull")
+    assert "finisher" in reason
+
+
+def test_rollback_refuses_when_the_previous_version_would_ignore_hull_state_dir(host, monkeypatch):
+    monkeypatch.delenv("HULL_STATE_DIR", raising=False)
+    assert preview(host).available
+    monkeypatch.setenv("HULL_STATE_DIR", "/srv/hull-state")  # differs from what CS_STATE_DIR or the default give
+    reason = preview(host).refused_reason
+    assert reason.startswith("HULL_STATE_DIR is set (/srv/hull-state), but version 1.0.0 does not read it")
+    monkeypatch.delenv("HULL_STATE_DIR")
+    monkeypatch.setenv("HULL_STATE_DIR", str(state_paths.state_dir()))  # what the earlier version resolves
+    assert preview(host).available  # the same dir either way: nothing to refuse
+    monkeypatch.setenv("HULL_STATE_DIR", "/srv/hull-state")
+    code = host.opt / "venv-1.0.0" / "lib" / "python3.13" / "site-packages" / "stackhull" / "core" / "paths.py"
+    code.parent.mkdir(parents=True)
+    code.write_text('NEXT_ENV_VAR = "HULL_STATE_DIR"\n')
+    assert preview(host).available  # that version reads the variable too
 
 
 def test_nothing_to_roll_back_and_a_busy_queue(host):
@@ -609,7 +657,7 @@ def test_the_rollback_job_writes_the_plan_and_starts_the_finisher_from_the_runni
     assert (plan["from"], plan["to"], plan["state"], plan["update_ts"]) == ("1.1.0", "1.0.0", "pending", TS)
     unit, argv = started[0]
     assert unit == f"cs-selfrollback-{RTS}" and argv[1:] == ["_selfupdate-finish", RTS]
-    assert Path(argv[0]).parts[-3:] == ("venv-1.1.0", "bin", "cs")
+    assert Path(argv[0]).parts[-3:] == ("venv-1.1.0", "bin", "stackhull")  # the long entry point every venv ships
 
 
 class Systemd:
@@ -715,6 +763,7 @@ def queued(db):
     (lambda h: queued(h.rt.db), "busy"),
     (lambda h: su._save(h.paths, TS, reverted="x"), "state_changed"),
     (lambda h: shutil.rmtree(h.opt / "venv-1.0.0"), "state_changed"),
+    (lambda h: (h.opt / "venv-1.0.0" / "bin" / "stackhull").unlink(), "state_changed"),
 ])  # fmt: skip
 def test_the_finisher_checks_again_right_before_the_stop_and_touches_nothing(host, meanwhile, code):
     """F-234a 15: a refusal found by the finisher ends ``failed`` before the unit is stopped."""

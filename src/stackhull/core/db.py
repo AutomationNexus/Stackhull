@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
+from stackhull.core import naming
+
 log = logging.getLogger(__name__)
 _MIGRATION_RE = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 Migration = tuple[int, str]  # (id, sql)
@@ -21,6 +23,14 @@ Migration = tuple[int, str]  # (id, sql)
 
 class DatabaseTooNew(RuntimeError):
     """The database records a migration this code does not know (a downgrade)."""
+
+
+class OtherDatabasePresent(RuntimeError):
+    """The manager database is missing, but its directory holds another ``*.db``.
+
+    Creating an empty database there would start the manager with no apps, users or settings beside
+    the real one (for example after the file name changed), so the open is refused instead.
+    """
 
 
 def now_iso() -> str:
@@ -65,6 +75,13 @@ class Database:
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
+        if self.path.name == naming.DB_FILE and not self.path.exists():
+            others = sorted(p.name for p in self.path.parent.glob("*.db") if p.name != self.path.name)
+            if others:
+                raise OtherDatabasePresent(
+                    f"{self.path.name} does not exist but {self.path.parent} holds {', '.join(others)}; "
+                    "refusing to create a new, empty database beside it"
+                )
         # SQLite gives -wal/-shm the main file's mode, so pre-create it at 0600.
         os.close(os.open(self.path, os.O_WRONLY | os.O_CREAT, 0o600))
         os.chmod(self.path, 0o600)

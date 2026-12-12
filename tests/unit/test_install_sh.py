@@ -77,8 +77,9 @@ case "$1" in
       mkdir -p "$last/bin"
       cp "$STUB_PY" "$last/bin/python"
       ln -s /bin/sh "$last/bin/sh"
-      {{ printf '#!%s/bin/sh\\n' "$last"; tail -n +2 "$STUB_CS"; }} > "$last/bin/cs"
-      chmod 0755 "$last/bin/python" "$last/bin/cs"
+      {{ printf '#!%s/bin/sh\\n' "$last"; tail -n +2 "$STUB_CS"; }} > "$last/bin/stackhull"
+      chmod 0755 "$last/bin/python" "$last/bin/stackhull"
+      [ -n "${{STUB_NO_SHORT:-}}" ] || {{ cp "$last/bin/stackhull" "$last/bin/cs"; chmod 0755 "$last/bin/cs"; }}
     fi;;
 esac
 exit 0
@@ -231,12 +232,12 @@ def test_happy_path(box):
     res = box.run()
     assert res.returncode == 0, res.stderr
     assert os.readlink(box.opt / "current") == f"venv-{VERSION}"
-    assert (box.opt / f"venv-{VERSION}/bin/cs").is_file()
+    assert (box.opt / f"venv-{VERSION}/bin/stackhull").is_file()
     assert not (box.opt / f"venv-{VERSION}.tmp").exists()
-    shebang = (box.opt / f"venv-{VERSION}/bin/cs").read_text().splitlines()[0]
+    shebang = (box.opt / f"venv-{VERSION}/bin/stackhull").read_text().splitlines()[0]
     assert shebang == f"#!{box.opt}/venv-{VERSION}/bin/sh"  # repointed at the final venv, not the .tmp build dir
-    assert os.readlink(box.root / "usr/local/bin/cs") == "/opt/stackhull/current/bin/cs"
-    assert os.readlink(box.root / "usr/local/bin/stackhull") == "/opt/stackhull/current/bin/cs"
+    assert os.readlink(box.root / "usr/local/bin/cs") == "/opt/stackhull/current/bin/stackhull"
+    assert os.readlink(box.root / "usr/local/bin/stackhull") == "/opt/stackhull/current/bin/stackhull"
     assert f"Installed StackHull {VERSION}" in res.stdout
     assert "AAAA-FAKE" in res.stdout
     calls = box.calls()
@@ -343,10 +344,51 @@ def test_a_dangling_foreign_stackhull_link_is_left(box):
 
 def test_our_own_stackhull_link_is_kept(box):
     box.stub_uv()
-    (_usr_bin(box) / "stackhull").symlink_to("/opt/stackhull/current/bin/cs")
+    (_usr_bin(box) / "stackhull").symlink_to("/opt/stackhull/current/bin/stackhull")
     res = box.run()
     assert res.returncode == 0, res.stderr
-    assert os.readlink(box.root / "usr/local/bin/stackhull") == "/opt/stackhull/current/bin/cs"
+    assert os.readlink(box.root / "usr/local/bin/stackhull") == "/opt/stackhull/current/bin/stackhull"
+
+
+def test_links_an_earlier_install_made_are_pointed_at_the_long_command(box):
+    box.stub_uv()
+    for name in ("cs", "stackhull"):
+        (_usr_bin(box) / name).symlink_to("/opt/stackhull/current/bin/cs")
+    res = box.run()
+    assert res.returncode == 0, res.stderr
+    for name in ("cs", "stackhull"):
+        assert os.readlink(box.root / "usr/local/bin" / name) == "/opt/stackhull/current/bin/stackhull"
+
+
+def test_a_venv_without_the_short_entry_point_installs(box):
+    box.stub_uv()
+    res = box.run(STUB_NO_SHORT="1")
+    assert res.returncode == 0, res.stderr
+    assert not (box.opt / f"venv-{VERSION}/bin/cs").exists()
+    assert os.readlink(box.root / "usr/local/bin/cs") == "/opt/stackhull/current/bin/stackhull"
+    calls = box.calls()
+    assert "cs _install-unit" in calls
+    assert any(c.startswith("cs setup --issue-token") for c in calls)
+
+
+def test_installer_accepts_any_install_marker_with_our_content(box):
+    box.stub_uv()
+    (box.opt / ".cs-root").rename(box.opt / ".other-root")
+    res = box.run()
+    assert res.returncode == 0, res.stderr
+    assert (box.opt / ".cs-root").read_text() == "stackhull\n"
+
+
+@pytest.mark.parametrize("content", ["something else\n", ""])
+def test_an_install_marker_with_other_content_is_refused(box, content):
+    box.stub_uv()
+    (box.opt / ".cs-root").unlink()
+    (box.opt / ".other-root").write_text(content)
+    before = tree(box.root)
+    res = box.run()
+    assert res.returncode == 1
+    assert "install_root_occupied" in res.stderr
+    assert tree(box.root) == before
 
 
 def test_a_foreign_executable_at_the_link_path_is_left(box):

@@ -5,7 +5,7 @@
 # Setup on a fresh, disposable host:
 #   - cognitivesystems 1.10.1 installed and serving several apps (its normal state)
 #   - StackHull installed but not started:  sudo sh install.sh --no-start
-#   - `cs` resolves to /opt/stackhull/current/bin/cs (install.sh links it)
+#   - `cs` resolves to /opt/stackhull/current/bin/stackhull (install.sh links it there)
 #
 # Stages (each prints PASS/FAIL lines and its own summary; run them in order):
 #   ./adopt_cs_gate.sh preflight          before anything changes
@@ -39,7 +39,7 @@ PHRASE_APPLY="adopt cognitivesystems"
 PHRASE_ROLLBACK="roll back adoption"
 PHRASE_PURGE="purge the old install"
 PORT="${CS_GATE_PORT:-8800}"
-NEW_EXEC=/opt/stackhull/current/bin/cs
+NEW_EXEC=/opt/stackhull/current/bin/stackhull
 OLD_EXEC=/opt/cognitivesystems/current/bin/cs
 
 mkdir -p "$WORK"

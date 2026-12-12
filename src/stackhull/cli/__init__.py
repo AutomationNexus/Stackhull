@@ -42,8 +42,10 @@ def raise_fd_limit(want: int = FD_SOFT_LIMIT) -> None:
 
 def _serve(args: Any) -> int:
     from stackhull.api.listeners import serve
+    from stackhull.core.unit_exec_check import ensure_at_start
 
     raise_fd_limit()
+    ensure_at_start()  # once per start: an earlier unit's ExecStart is pointed at the current entry point
     return serve(args.port)
 
 

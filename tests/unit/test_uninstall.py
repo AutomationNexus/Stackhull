@@ -77,6 +77,13 @@ def host(tmp_path, monkeypatch):
     return Host(tmp_path, monkeypatch)
 
 
+def test_a_link_to_the_earlier_entry_point_is_removed_as_ours(host):
+    host.link.unlink()
+    host.link.symlink_to("/opt/stackhull/current/bin/cs")
+    assert host.run(yes=True) == 0
+    assert not host.link.is_symlink() and host.foreign.is_symlink()
+
+
 def test_default_keeps_state_config_containers_network_and_roots(host, capsys):
     assert host.run(yes=True) == 0
     assert not host.opt.exists() and not host.unit.exists() and not host.link.is_symlink()

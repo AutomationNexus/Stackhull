@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
 import sqlite3
 import subprocess
 import threading
+import time
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -137,7 +139,8 @@ def test_install_is_hash_checked(opt, state_dir):
     assert all("--index-url" not in c and "-i" not in c for c in uv.calls)
     assert all(c[1] == "--no-config" for c in uv.calls if c[0].endswith("uv"))
     assert (opt / "venv-1.1.0").is_dir() and not (opt / "venv-1.1.0.tmp").exists()
-    assert uv.calls[-1][1:] == ["selftest"]  # the new venv's own cs, with no copy: there is no database yet
+    assert uv.calls[-1][1:] == ["selftest"]  # the new venv's own command, with no copy: there is no database yet
+    assert uv.calls[-1][0] == str(opt / "venv-1.1.0" / "bin" / "stackhull")  # the long entry point of the NEW venv
     assert not list(state_dir.selfupdate.glob("*.req"))  # the one-line requirement is removed again
 
 
@@ -485,6 +488,92 @@ def test_in_progress_skips_an_unreadable_result_file(state_dir):
     assert not su.in_progress(state_dir)
 
 
+def age(path, seconds):
+    then = time.time() - seconds
+    os.utime(path, (then, then))
+
+
+def test_pending_without_finisher_heartbeat_reads_failed(state_dir, seen):
+    su._save(state_dir, TS, **{"from": "1.0.0", "to": "1.1.0", "state": "pending", "collected": False})
+    plan_file = state_dir.selfupdate / f"{TS}.json"
+    age(plan_file, su.FINISHER_WAIT - 30)
+    assert su.in_progress(state_dir) and su.results(state_dir)[0]["state"] == "pending"  # still within the wait
+    age(plan_file, su.FINISHER_WAIT + 1)
+    assert not su.in_progress(state_dir)
+    doc = su.results(state_dir)[0]
+    assert (doc["state"], doc["reason"]) == ("failed", "finisher_not_started")
+    rt = runtime(state_dir)
+    assert su.collect_results(rt) == 1 and [n for n, _ in seen] == ["job_failed"]
+    on_disk = json.loads(plan_file.read_text(encoding="utf-8"))
+    assert (on_disk["state"], on_disk["reason"], on_disk["collected"]) == ("failed", "finisher_not_started", True)
+    assert su.collect_results(rt) == 0
+    rt.db.close()
+
+
+def test_a_rollback_plan_without_finisher_heartbeat_reads_failed(state_dir):
+    su.save_rollback(state_dir, TS, **{"from": "1.1.0", "to": "1.0.0", "state": "pending", "collected": False})
+    age(su.result_file(state_dir, TS, rollback=True), su.FINISHER_WAIT + 1)
+    assert not su.in_progress(state_dir)
+    assert su.results(state_dir, rollback=True)[0]["reason"] == "finisher_not_started"
+
+
+def test_a_pending_plan_with_its_finisher_line_stays_in_progress(state_dir):
+    su._save(state_dir, TS, state="pending", finisher=time.time())
+    age(state_dir.selfupdate / f"{TS}.json", su.FINISHER_WAIT + 1)
+    assert su.in_progress(state_dir) and su.results(state_dir)[0]["state"] == "pending"
+
+
+def test_the_finisher_writes_its_first_line_before_any_work(host, state_dir):
+    seen_at_settle = []
+    real = host.sleep
+
+    def sleep(s):
+        seen_at_settle.append(su.results(state_dir)[0])
+        real(s)
+
+    host.sleep = sleep
+    host.run()
+    first = seen_at_settle[0]  # the settle pause comes before the unit is stopped
+    assert first["state"] == "pending" and isinstance(first["finisher"], float)
+
+
+def test_a_finisher_that_starts_too_late_touches_nothing(host, state_dir):
+    age(state_dir.selfupdate / f"{TS}.json", su.FINISHER_WAIT + 1)
+    assert host.run() == "failed"
+    assert host.calls == [] and target(host.opt) == "venv-1.0.0"
+    assert "finisher" not in json.loads((state_dir.selfupdate / f"{TS}.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("rollback", [False, True])
+def test_a_plan_settled_while_the_finisher_waits_for_the_lock_is_not_run(opt, state_dir, monkeypatch, rollback):
+    """The collector can mark a plan failed after the finisher's first check: the re-check under the lock wins."""
+    save = su.save_rollback if rollback else su._save
+    save(state_dir, TS, **{"from": "1.0.0", "to": "1.1.0", "state": "pending", "had_db": False, "collected": False,
+                           "update_ts": TS})  # fmt: skip
+    real = su.acquire
+
+    @contextlib.contextmanager
+    def racing(*a, **k):
+        save(state_dir, TS, state="failed", reason="finisher_not_started", collected=True)  # the collector wins
+        with real(*a, **k):
+            yield
+
+    monkeypatch.setattr(su, "acquire", racing)
+    calls = []
+    systemd = SimpleNamespace(**{n: (lambda *a, n=n: calls.append(n)) for n in ("stop", "start", "is_active")})
+    assert su.finish(TS, paths=state_dir, opt=opt, health=lambda: {}, systemd=systemd, sleep=lambda s: None,
+                     wait=1, settle=0) == "failed"  # fmt: skip
+    assert calls == []
+    doc = json.loads(su.result_file(state_dir, TS, rollback=rollback).read_text(encoding="utf-8"))
+    assert (doc["state"], doc["reason"]) == ("failed", "finisher_not_started")
+
+
+def test_a_finisher_for_a_settled_plan_touches_nothing(host, state_dir):
+    su._save(state_dir, TS, state="failed", reason="finisher_not_started")
+    assert host.run() == "failed"
+    assert host.calls == [] and target(host.opt) == "venv-1.0.0"
+
+
 # --- the job ----------------------------------------------------------------------------------
 
 
@@ -506,7 +595,8 @@ def test_start_records_the_plan_and_launches_the_finisher_from_the_old_venv(opt,
     calls = []
     systemd = SimpleNamespace(run_transient=lambda unit, argv: calls.append((unit, argv)))
     su.start(plan(), opt, state_dir, systemd)
-    assert calls == [(f"cs-selfupdate-{TS}", [str(opt / "venv-1.0.0" / "bin" / "cs"), "_selfupdate-finish", TS])]
+    # The long entry point: every published venv ships it, so the old venv can always start its finisher.
+    assert calls == [(f"cs-selfupdate-{TS}", [str(opt / "venv-1.0.0" / "bin" / "stackhull"), "_selfupdate-finish", TS])]
     doc = su.results(state_dir)[0]
     assert (doc["state"], doc["from"], doc["to"], doc["had_db"]) == ("pending", "1.0.0", "1.1.0", False)
 

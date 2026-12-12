@@ -15,9 +15,9 @@ PACKAGE = "stackhull"  # fixed: the Python package, the unit, the dirs and the l
 
 CLI = TAG
 LONG_CLI = PACKAGE
-# Fixed: the entry point the manager starts inside a venv for its finisher and selftest. A rollback
-# runs it from the previous version's venv, which only has the entry points that version shipped.
-INTERNAL_EXEC = "cs"
+# Fixed: the entry point the manager starts inside a venv (the unit, the finisher, the selftest, the PATH
+# links). A rollback runs it from the previous version's venv, so it must be one every published version ships.
+INTERNAL_EXEC = PACKAGE
 INSTALL_TARGET = f"/opt/{PACKAGE}/current/bin/{INTERNAL_EXEC}"
 
 

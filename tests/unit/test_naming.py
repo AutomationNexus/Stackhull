@@ -65,8 +65,8 @@ DERIVED = {
 FIXED = {
     "PACKAGE": "stackhull",
     "LONG_CLI": "stackhull",
-    "INTERNAL_EXEC": "cs",
-    "INSTALL_TARGET": "/opt/stackhull/current/bin/cs",
+    "INTERNAL_EXEC": "stackhull",
+    "INSTALL_TARGET": "/opt/stackhull/current/bin/stackhull",
     "LABEL_PREFIX": "io.stackhull.",
     "PANEL_HOST_DEFAULT": "cs",
     "DOCKERAPI_KEY": "dockerapi",
@@ -97,7 +97,7 @@ def test_names_are_built_from_one_tag():
         for t in node.targets if isinstance(t, ast.Name)
     }
     assert literals & set(DERIVED) == set()
-    assert literals >= {"TAG", "PACKAGE", "INTERNAL_EXEC", "LABEL_PREFIX", "PANEL_HOST_DEFAULT"}
+    assert literals >= {"TAG", "PACKAGE", "LABEL_PREFIX", "PANEL_HOST_DEFAULT"}  # INTERNAL_EXEC is PACKAGE
     # Every module constant is pinned either as derived or as fixed; TAG, the id cap, the pattern, the
     # archive magic and DB_SIDE are asserted on their own.
     assert _assigned_names() == set(DERIVED) | set(FIXED) | {"TAG", "PROJECT_ID_MAX", "PROJECT_RE", "BACKUP_MAGIC", "DB_SIDE"}

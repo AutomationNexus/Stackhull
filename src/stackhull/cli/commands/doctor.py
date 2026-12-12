@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
+from collections.abc import Callable
 from typing import Any
 
 from stackhull.cli.output import ask, say, say_json, warn
 from stackhull.cli.commands import _common
 from stackhull.core.cli_link import CHECK as CLI_LINK, fix_cli_link
+from stackhull.core.unit_exec_check import CHECK as UNIT_EXEC, fix_unit_exec
 from stackhull.core.checks import CheckContext, CheckResult, SystemHostProbe, checks_document, run_checks
 from stackhull.core.settings import Settings
 from stackhull.core.runtime import DEFAULT_PORT
@@ -15,24 +18,31 @@ from stackhull.migrate.v1_reader import read_v1
 from stackhull.net.preflight import SYSCTL_DROPIN, fix_accept_ra
 
 
-def _fix_cli_link(rt: Any) -> int:
-    res = run_checks(rt.check_context, phase="doctor", ids=[CLI_LINK])
+def _fix_install(rt: Any, check: str, fix: Callable[..., str]) -> int:
+    """Run ``fix`` for a warned install check, then the check again; 0 when it reads ok."""
+    res = run_checks(rt.check_context, phase="doctor", ids=[check])
     if not res or res[0].status != "warn":
-        say(f"{CLI_LINK}: nothing to fix")
+        say(f"{check}: nothing to fix")
         return 0
     try:
-        say(fix_cli_link(euid=rt.host.geteuid()))
-    except (PermissionError, RuntimeError, OSError) as exc:
+        say(fix(euid=rt.host.geteuid()))
+    except (PermissionError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         warn(f"fix failed: {exc}")
         return 1
-    after = run_checks(rt.check_context, phase="doctor", ids=[CLI_LINK])[0]
+    after = run_checks(rt.check_context, phase="doctor", ids=[check])[0]
     say(f"{after.status}  {after.id}  {after.summary}")
     return 0 if after.status == "ok" else 1
+
+
+def _fix_cli_link(rt: Any) -> int:
+    return _fix_install(rt, CLI_LINK, fix_cli_link)
 
 
 def _doctor_fix(rt: Any, a: Any) -> int:
     if a.fix == CLI_LINK:
         return _fix_cli_link(rt)
+    if a.fix == UNIT_EXEC:
+        return _fix_install(rt, UNIT_EXEC, fix_unit_exec)
     ids = ["ipv6.accept_ra"]
     res = run_checks(rt.check_context, phase="doctor", ids=ids)[0]
     if res.status == "ok":
@@ -118,7 +128,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     """Add the ``cs doctor`` parser."""
     s = sub.add_parser("doctor", help="run the host and network checks")
     s.add_argument("--json", action="store_true")
-    s.add_argument("--fix", choices=["ipv6.accept_ra", CLI_LINK])
+    s.add_argument("--fix", choices=["ipv6.accept_ra", CLI_LINK, UNIT_EXEC])
     s.add_argument("--yes", action="store_true", help="apply --fix without asking")
     s.add_argument("--preflight", action="store_true", help="only the checks install.sh needs, with no state dir")
 

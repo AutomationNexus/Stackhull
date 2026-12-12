@@ -34,7 +34,8 @@ A secret is never taken as a command-line value. Where a verb takes `--secret NA
 | `cs serve [--port PORT]` | Run the API and the panel (the systemd unit runs this) |
 | `cs doctor [--json] [--preflight]` | Run the host and network checks ([troubleshooting.md](troubleshooting.md)) |
 | `cs doctor --fix ipv6.accept_ra [--yes]` | Apply the IPv6 `accept_ra` fix |
-| `cs doctor --fix install.cli_link` | Link `/usr/local/bin/stackhull` to `cs` (root; never replaces another `stackhull`) |
+| `cs doctor --fix install.cli_link` | Link `/usr/local/bin/stackhull` to the installed command, and re-point links an earlier install made (root; never replaces another `stackhull`) |
+| `cs doctor --fix install.unit_exec` | Point the unit's `ExecStart` at the installed command and reload systemd (root; never restarts the service, the change takes effect at its next restart; a customised `ExecStart` is left alone) |
 | `cs auth totp status [--json]` | Show the second factor's state and the recovery codes left |
 | `cs auth totp disable [--yes]` | Turn the second factor off (lost device and codes) |
 | `cs selftest [--db-copy FILE]` | Check the install: imports, app definitions, database migrations on a copy, settings |

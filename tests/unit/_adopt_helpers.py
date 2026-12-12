@@ -152,7 +152,7 @@ def build(
     target_unit = root / "etc/systemd/system/stackhull.service"
     bin_dir = root / "usr/local/bin"
     exec_path = opt / "current/bin/cs"
-    target_exec_path = target_opt / "current/bin/cs"
+    target_exec_path = target_opt / "current/bin/stackhull"
 
     (root / "run/systemd/system").mkdir(parents=True, exist_ok=True)
     state.mkdir(parents=True, exist_ok=True)

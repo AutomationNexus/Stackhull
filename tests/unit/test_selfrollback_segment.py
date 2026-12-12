@@ -367,7 +367,10 @@ def host(tmp_path, state_dir, monkeypatch):
     """1.0.0 -> 1.1.0 finished ok, its pre-update database copy kept; 1.1.0 runs."""
     opt = tmp_path / "opt"
     for v in ("1.0.0", "1.1.0"):
-        (opt / f"venv-{v}" / "bin").mkdir(parents=True)
+        exe = opt / f"venv-{v}" / "bin" / "stackhull"
+        exe.parent.mkdir(parents=True)
+        exe.write_text("#!/bin/sh\n")
+        exe.chmod(0o755)
     db = Database(state_dir.db)
     db.migrate()
     rt = SimpleNamespace(db=db, paths=state_dir, settings=SimpleNamespace(updates=None), runner=None)

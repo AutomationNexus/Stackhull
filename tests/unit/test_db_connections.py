@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from stackhull.core.db import Database
+from stackhull.core.db import Database, OtherDatabasePresent
 
 
 @pytest.fixture
@@ -263,3 +263,34 @@ def test_open_connections_counts_live_owners_only(db):
     base = db.open_connections()
     _churn(db, 5)  # five threads came and went
     assert db.open_connections() == base  # dead owners are listed until the next sweep but not counted
+
+
+def test_no_database_is_created_beside_another_one(state_dir):
+    other = state_dir.db.with_name("other.db")
+    other.write_bytes(b"")
+    with pytest.raises(OtherDatabasePresent, match="other.db"):
+        Database(state_dir.db)
+    assert not state_dir.db.exists()  # nothing was created
+
+
+def test_an_existing_database_opens_beside_another_one(state_dir):
+    Database(state_dir.db).close()
+    state_dir.db.with_name("other.db").write_bytes(b"")
+    d = Database(state_dir.db)
+    d.connection().execute("SELECT 1")
+    d.close()
+
+
+def test_other_databases_may_be_created_side_by_side(tmp_path):
+    for name in ("a.db", "b.db"):
+        Database(tmp_path / name).close()
+    assert sorted(p.name for p in tmp_path.glob("*.db")) == ["a.db", "b.db"]
+
+
+def test_side_files_and_subdirectories_do_not_block_a_new_database(state_dir):
+    for name in (f"{state_dir.db.name}-wal", f"{state_dir.db.name}.restore"):
+        state_dir.db.with_name(name).write_bytes(b"")
+    (state_dir.root / "selfupdate" / "x").mkdir(parents=True, exist_ok=True)
+    (state_dir.root / "selfupdate" / "x" / "copy.db").write_bytes(b"")
+    Database(state_dir.db).close()
+    assert state_dir.db.is_file()

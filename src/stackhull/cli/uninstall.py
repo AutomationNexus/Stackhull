@@ -21,6 +21,7 @@ from stackhull.core.paths import DEFAULT_CONFIG, StatePaths
 from stackhull.core.runtime import load_bootstrap_config
 from stackhull.core.settings import PathsSettings, Settings, SettingsStore
 from stackhull.core.systemd import Systemd, SystemdError
+from stackhull.core import cli_link
 from stackhull.core.unit import EXEC_PATH, UNIT_NAME, UNIT_PATH
 from stackhull.docker.controller import DockerError, DockerUnavailable, ProjectName
 from stackhull.lifecycle import records
@@ -131,7 +132,7 @@ def run(
             done.append("service stopped and disabled")
         if a.purge_apps:
             _purge_apps(make_docker(), ids, state, settings, done)
-        ours = [lk for lk in layout.links if lk.is_symlink() and os.readlink(lk) == EXEC_PATH]
+        ours = [lk for lk in layout.links if lk.is_symlink() and os.readlink(lk) in (EXEC_PATH, *cli_link.TARGETS)]
         for path in (layout.unit, *ours):
             if path.exists() or path.is_symlink():
                 path.unlink()

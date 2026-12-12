@@ -16,7 +16,21 @@ def test_env_wins_over_toml_and_toml_over_default(tmp_path):
     toml = _toml(tmp_path, toml_dir)
     assert state_dir({"CS_STATE_DIR": env_dir}, toml) == tmp_path / "from_env"
     assert state_dir({}, toml) == tmp_path / "from_toml"
+    both = {"HULL_STATE_DIR": (tmp_path / "next").as_posix(), "CS_STATE_DIR": env_dir}
+    assert state_dir(both, toml) == tmp_path / "next"
+    assert state_dir({"HULL_STATE_DIR": "", "CS_STATE_DIR": env_dir}, toml) == tmp_path / "from_env"
     assert state_dir({}, tmp_path / "missing.toml") == DEFAULT_STATE_DIR
+
+
+def test_two_differing_state_dir_variables_log_one_warning(tmp_path, caplog, monkeypatch):
+    monkeypatch.setattr(paths, "_WARNED", set())
+    nxt, now, same = ((tmp_path / n).as_posix() for n in ("next", "now", "same"))
+    with caplog.at_level("WARNING", logger="stackhull.core.paths"):
+        for _ in range(3):
+            assert state_dir({"HULL_STATE_DIR": nxt, "CS_STATE_DIR": now}, tmp_path / "none.toml") == tmp_path / "next"
+        state_dir({"HULL_STATE_DIR": same, "CS_STATE_DIR": same}, tmp_path / "none.toml")
+    warned = [r.getMessage() for r in caplog.records]
+    assert warned == [f"HULL_STATE_DIR={nxt} and CS_STATE_DIR={now} differ; HULL_STATE_DIR is used"]
 
 
 def test_relative_path_rejected(tmp_path):
