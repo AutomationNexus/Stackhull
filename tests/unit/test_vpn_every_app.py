@@ -27,7 +27,7 @@ from stackhull.render.compose import RenderContext, RenderError, SharedMember, r
 TUNNEL = {k: v for k, v in WG.items() if k != "enabled"}
 SHARED = {"enabled": True, "mode": "shared"}
 KEY = frozenset({"wireguard_private_key"})
-TODAY = ("prowlarr", "qbittorrent", "jackett", "autobrr")  # the VPN apps before WP-84a
+TODAY = ("prowlarr", "qbittorrent", "jackett", "autobrr")  # the VPN apps that already existed
 ENABLED = ("bazarr radarr sonarr whisparr lidarr seerr wizarr tautulli maintainerr profilarr heimdall code-server portainer "
            "threadfin chrome firefox byparr flaresolverr trawl crossseed vaultwarden paperless "
            "snappymail stash plex jellyfin").split()  # fmt: skip
@@ -224,14 +224,14 @@ def test_a_port_on_a_moved_listener_or_53_is_refused(tmp_path):
 @pytest.mark.parametrize("app_id", TODAY)
 def test_todays_vpn_apps_render_unchanged(app_id):
     shared = render(app_id, SHARED, exposure=exposure_of(app_id)).compose_yaml
-    compare(f"wp84a-{app_id}-vpn-shared", shared)
+    compare(f"{app_id}-vpn-shared-unchanged", shared)
     assert render(app_id, WG, exposure=exposure_of(app_id)).compose_yaml == shared  # D22: own renders as shared
 
 
 def test_todays_shared_tunnel_renders_unchanged():
     members = [member(a) for a in TODAY]
     result = render_shared_vpn(TUNNEL, members, Settings.model_validate(SETTINGS), KEY)
-    compare("wp84a-vpn-shared-today", result.compose_yaml)
+    compare("vpn-shared-tunnel-unchanged", result.compose_yaml)
 
 
 def test_the_new_goldens():
@@ -245,7 +245,7 @@ def test_the_new_goldens():
 # --- WP-18 binds on a member -------------------------------------------------------------------------------
 
 
-def test_a_wp18_bind_on_a_member_is_published_on_the_tunnel_and_follows_the_moved_port():
+def test_a_bind_on_a_member_is_published_on_the_tunnel_and_follows_the_moved_port():
     binds = {"network": {"binds": [{"container_port": 8080, "proto": "tcp", "host_port": 18080, "family": "v4"}]}}
     for where, legacy in (("lan", False), ("internal", True)):  # a grandfathered internal member keeps it (D49)
         g = tunnel(member("vaultwarden", binds, where, legacy=legacy))["services"][vpn.SHARED_SERVICE]
@@ -272,7 +272,7 @@ def test_a_custom_app_takes_a_vpn_unless_it_cannot():
 
 # --- Plex behind the VPN -----------------------------------------------------------------------------------
 
-_spec = importlib.util.spec_from_file_location("wp84a_plex_hooks", BUNDLED / "plex" / "hooks.py")
+_spec = importlib.util.spec_from_file_location("vpn_plex_hooks", BUNDLED / "plex" / "hooks.py")
 plex = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(plex)
 

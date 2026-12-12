@@ -1,4 +1,4 @@
-"""WP-234 (D34, ADR-086): packaged release notes, the manual rollback, backup retention and the automatic update."""
+"""Packaged release notes, the manual rollback, backup retention and the automatic update."""
 
 from __future__ import annotations
 

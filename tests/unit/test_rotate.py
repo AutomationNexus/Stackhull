@@ -373,7 +373,7 @@ def test_drop_and_the_age_limit_forget_held_values(monkeypatch):
     assert stale not in rotate._PENDING
 
 
-def test_store_current_runs_the_audit_before_the_resync(rt, monkeypatch):
+def test_store_current_runs_the_activity_record_before_the_resync(rt, monkeypatch):
     from stackhull.links import reconcile
 
     def boom(rt, app, name):

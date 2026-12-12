@@ -67,7 +67,7 @@ def test_traefik_pin_is_a_multi_arch_index_digest_with_a_v3_tag():
     assert HELPER_IMAGES["traefik"].owner_wp == "WP-14"
 
 
-def test_lego_pin_is_a_v5_digest_pin_owned_by_wp15():
+def test_lego_pin_is_a_v5_digest_pin():
     repo, tag, digest = images.pin_parts("lego")
     assert (repo, tag) == ("docker.io/goacme/lego", "v5.5.2")
     assert digest.startswith("sha256:") and len(digest) == 71
@@ -80,7 +80,7 @@ def test_pin_parts_without_a_tag(monkeypatch):
     assert images.pin_parts("t") == ("host:5000/a/b", "", f"sha256:{HEX}")
 
 
-def test_stalwart_upgrade_pins_are_multi_arch_index_digests_owned_by_wp215e():
+def test_stalwart_upgrade_pins_are_multi_arch_index_digests():
     want = {
         "stalwart-016": ("docker.io/stalwartlabs/stalwart", "v0.16.27",
                          "sha256:c429b311c93db5606598abc1c68225a85a6953183848ae01bee9c6a98885836c"),
@@ -99,7 +99,7 @@ def test_owner_accepts_a_three_digit_wp_with_a_suffix():
     assert len(validate_table([HelperImage("a", f"busybox@sha256:{HEX}", "x", "WP-2150")])) == 1
 
 
-def test_docker_api_proxy_pin_is_a_multi_arch_index_digest_owned_by_wp256():
+def test_docker_api_proxy_pin_is_a_multi_arch_index_digest():
     """wollomatic/socket-proxy 1.14.0 (ADR-091): resolved from the Docker Hub registry API, never invented."""
     assert images.pin_parts("docker-api-proxy") == (
         "docker.io/wollomatic/socket-proxy", "1.14.0",

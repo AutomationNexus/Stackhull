@@ -23,7 +23,7 @@ test is marked `linux` and/or `docker`; without `CS_TEST_DOCKER=1`, or when no d
 a ping, they skip. CI sets `CS_TEST_DOCKER=1` in the `integration (docker)` job, which runs
 only the light set: tests also marked `docker_heavy` skip with a reason there, because they
 need root, iptables, long image pulls or a test host that reaches the container bridge
-(`test_r6_announce_capture.py`, `test_migrate_adopted_network_probe.py`, `test_probe_v6_real.py`,
+(`test_qbittorrent_ipv6_announce_capture.py`, `test_migrate_adopted_network_probe.py`, `test_probe_v6_real.py`,
 `test_vpn_killswitch.py`, `test_shared_vpn_real.py` and `test_link_network_real.py`). The
 link-network test is also marked as an expected failure: its fixture builds a runtime without a
 database, and the network allocator now records its pick there. To run the heavy set too,

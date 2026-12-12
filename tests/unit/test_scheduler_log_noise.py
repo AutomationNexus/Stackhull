@@ -1,4 +1,4 @@
-"""WP-313: the scheduler no longer floods the append-only audit log (CORE-2, CORE-3, CORE-8)."""
+"""The scheduler no longer floods the append-only activity log."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ def test_a_precheck_that_raises_still_submits(rt, monkeypatch):
 # -- 2. quiet kinds -----------------------------------------------------------------------------------------------
 
 
-def test_quiet_scheduler_success_writes_no_audit_rows(kinds, runner, rt):
+def test_quiet_scheduler_success_writes_no_activity_rows(kinds, runner, rt):
     kinds.register_kind("t.q", lambda ctx, p: ctx.log("x"), locks=no_locks, quiet=True)
     rec = runner.run_inline("t.q", {}, actor="scheduler")
     assert rec.status == "succeeded"
@@ -557,7 +557,7 @@ def test_a_sweep_with_nothing_to_do_is_silent_and_pruned(life, mount_server):
     assert not (rt.paths.jobs / f"{rec.id}.log").exists()
 
 
-# -- WP-319b: a grant-expiry run that expired a grant keeps its audit rows --------------------------------------
+# -- a grant-expiry run that expired a grant keeps its activity rows --------------------------------------
 
 
 def test_an_acting_grant_expiry_run_marks_itself_acted(rt, monkeypatch):
@@ -581,7 +581,7 @@ def test_a_due_grant_run_writes_start_and_end_rows(kinds, runner, rt, monkeypatc
     rec = runner.run_inline("net.grant_expire", {}, actor="scheduler")
     # The run must reach the acted path, not fail before it: a failed quiet run writes the same
     # two rows (WP-312b), so without the status check this test would pass vacuously. A quiet
-    # run that neither acted nor failed writes none (test_quiet_scheduler_success_writes_no_audit_rows).
+    # run that neither acted nor failed writes none (test_quiet_scheduler_success_writes_no_activity_rows).
     assert rec.status == "succeeded"
     rows = {r.action: r for r in job_rows(rt, "net.grant_expire")}
     assert sorted(rows) == ["job.net.grant_expire.end", "job.net.grant_expire.start"]

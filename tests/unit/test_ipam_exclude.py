@@ -1,4 +1,4 @@
-"""WP-320: ``network.ipam_exclude``, the upgrade no-op, strict ``differs``, extra-network overlaps and the doctor."""
+"""``network.ipam_exclude``, the upgrade no-op, strict ``differs``, extra-network overlaps and the doctor."""
 
 from __future__ import annotations
 

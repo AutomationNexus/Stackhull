@@ -1,4 +1,4 @@
-"""WP-34a2: ``PUT /api/apps/{id}/secrets/{name}`` (current / reset, re-auth, CSRF, never a value in a response, job or audit row)."""
+"""``PUT /api/apps/{id}/secrets/{name}`` (current / reset, re-auth, CSRF, never a value in a response, job or activity row)."""
 
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def test_put_without_csrf_is_403(app):
     assert app.rt.secrets.get("withsec.pw").reveal() == SECRET
 
 
-def test_a_refused_submit_drops_the_held_value_and_leaves_no_audit_row(app, monkeypatch):
+def test_a_refused_submit_drops_the_held_value_and_leaves_no_activity_row(app, monkeypatch):
     from stackhull.core.jobs import JobConflict
 
     def refuse(*a, **k):
@@ -213,7 +213,7 @@ def test_a_refused_submit_drops_the_held_value_and_leaves_no_audit_row(app, monk
     assert activity(app.rt, "secret.set") == []
 
 
-def test_current_leaves_its_audit_row_even_if_the_resync_raises(app, monkeypatch):
+def test_current_leaves_its_activity_row_even_if_the_resync_raises(app, monkeypatch):
     from stackhull.links import reconcile
 
     def boom(*a, **k):

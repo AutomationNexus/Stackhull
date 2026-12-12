@@ -1,4 +1,4 @@
-"""WP-271: the generic model additions a follows sidecar and a per-container password needed."""
+"""The generic model additions a follows sidecar and a per-container password needed."""
 
 from __future__ import annotations
 

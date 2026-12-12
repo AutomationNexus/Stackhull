@@ -27,7 +27,7 @@ def shared(app_id):
 @pytest.mark.parametrize(("app_id", "hidden"), [
     ("heimdall", {443, 9000}), ("snappymail", {9000}), ("trawl", {8192}),
     ("plex", {8324, 32401, 32410, 32412, 32413, 32414, 32469, 32600})])  # fmt: skip
-def test_the_audited_hidden_listeners_are_declared(app_id, hidden):
+def test_the_reviewed_hidden_listeners_are_declared(app_id, hidden):
     assert hidden <= set(manifest(app_id).containers.main.listens)
     assert hidden <= shared(app_id) and hidden <= vpn.main_ports(manifest(app_id))  # every mode, never moved
 

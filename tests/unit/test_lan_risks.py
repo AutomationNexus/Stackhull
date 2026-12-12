@@ -16,7 +16,7 @@ from stackhull.apps.manifest import ManifestError, parse_manifest
 from stackhull.apps.registry import Registry
 from stackhull.lifecycle import exposure_default as ed
 
-# the audit of WP-261c: no preseeded admin, first visitor wins; better-ccflare joined in WP-261f (open until its first key)
+# no preseeded admin, first visitor wins; better-ccflare joined later (open until its first key)
 FIRST_VISITOR_ADMIN = {"uptime-kuma", "wizarr", "seerr", "better-ccflare"}
 # WP-261i moved heimdall, maintainerr and threadfin to internal/domain: an app with a web port and no login of its own
 # may not allow a LAN port, so an install without a domain cannot land them where the Stackhull sign-in is skipped
@@ -262,7 +262,7 @@ def test_a_custom_app_never_carries_the_flag_and_the_form_cannot_say_it():
     assert ed.exposure_risks(custom.to_manifest(definition()), "lan") == ("no_login",)  # no login of its own: the other risk
 
 
-def test_the_flag_is_set_on_the_audited_apps_only(catalog):
+def test_the_flag_is_set_on_the_reviewed_apps_only(catalog):
     assert {i for i, m in catalog.items() if m.first_visitor_admin} == FIRST_VISITOR_ADMIN
     assert all(catalog[i].own_login for i in FIRST_VISITOR_ADMIN)
 
@@ -280,7 +280,7 @@ def test_the_apps_on_a_risky_domain_default_are_the_ones_with_no_sso_in_front(ca
     assert {i for i, m in catalog.items() if ed.exposure_risks(m, "domain", "app")} == FIRST_VISITOR_ADMIN
 
 
-def test_the_apps_that_can_land_on_a_risky_lan_port_are_the_audited_ones(catalog):
+def test_the_apps_that_can_land_on_a_risky_lan_port_are_the_reviewed_ones(catalog):
     risky = {i: ed.exposure_risks(m, "lan") for i, m in catalog.items() if "lan" in m.exposure.allowed and ed.exposure_risks(m, "lan")}
     assert {i for i, codes in risky.items() if "no_login" in codes} == NO_LOGIN_ON_A_LAN_PORT | {"traefik"}
     # WP-261i: the three apps with no login of their own no longer allow a LAN port at all

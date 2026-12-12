@@ -1,4 +1,4 @@
-"""WP-347a: the R2 gate probe (``tests/gate/audit_r2_probe.py``) and driver, offline.
+"""The hardening gate probe (``tests/gate/hardening_probe.py``) and driver, offline.
 
 The probe is imported by path and fed canned output of the tools the gate runs (``ss``, ``docker inspect``,
 ``nmap -oG``); the ``jobs`` / ``activity`` OP runs against a temporary SQLite file built with the real column
@@ -27,7 +27,7 @@ CRLF, LF = b"\r\n", b"\n"
 def _load(name: str):
     path = GATE / f"{name}.py"
     assert path.is_file(), f"{path.relative_to(ROOT)} does not exist"
-    spec = importlib.util.spec_from_file_location(f"_gate_audit_r2_{name}", path)
+    spec = importlib.util.spec_from_file_location(f"_gate_hardening_{name}", path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
@@ -51,14 +51,12 @@ tcp   LISTEN 0      4096            [::]:2222             [::]:*    users:(("doc
 
 
 def test_the_two_gate_files_exist():
-    # WP-347a owns both files; the check lives here (not in test_gate_scripts.py) so the parallel
-    # WP-348d builder never edits the same existence set.
-    assert (GATE / "audit_r2_gate.sh").is_file()
-    assert (GATE / "audit_r2_probe.py").is_file()
+    assert (GATE / "hardening_gate.sh").is_file()
+    assert (GATE / "hardening_probe.py").is_file()
 
 
 def test_listen_check_allows_the_rendered_entrypoints_sshd_and_the_daemon_port(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     static = tmp_path / "static.yml"
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
@@ -70,7 +68,7 @@ def test_listen_check_allows_the_rendered_entrypoints_sshd_and_the_daemon_port(t
 
 
 def test_listen_check_flags_a_wildcard_port_and_an_ipv6_wildcard(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     static = tmp_path / "static.yml"
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
@@ -82,7 +80,7 @@ def test_listen_check_flags_a_wildcard_port_and_an_ipv6_wildcard(tmp_path):
 
 
 def test_listen_check_honours_an_allow_extra(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     static = tmp_path / "static.yml"
     static.write_text(STATIC, encoding="utf-8")
     toml = tmp_path / "cs.toml"
@@ -103,7 +101,7 @@ INSPECT = [
 
 
 def test_inspect_hardening_reports_a_missing_default_and_a_missing_no_new_privileges():
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     docs = [d for d in INSPECT if d["Name"] == "/cs-sonarr"]
     assert probe.inspect_hardening(docs, opt_outs={}, default_pids=1024) == ([], False)
     # drop no-new-privileges from sonarr: flagged; qBittorrent's unhealthy state: flagged
@@ -116,7 +114,7 @@ def test_inspect_hardening_reports_a_missing_default_and_a_missing_no_new_privil
 
 
 def test_inspect_hardening_honours_a_per_manifest_opt_out():
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     docs = [d for d in INSPECT if d["Name"] == "/cs-immich"]
     without = probe.inspect_hardening(docs, opt_outs={}, default_pids=1024)
     assert without[1] is True
@@ -171,7 +169,7 @@ CREATE TABLE activity (
 
 
 def test_jobs_reads_a_kind_since_a_timestamp(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     db = _db(tmp_path)
     rows, ok = probe.jobs(db, kind="links.sync", since="2026-12-05T09:59:00Z", statuses=["succeeded"])
     assert ok is True
@@ -190,7 +188,7 @@ DOCTOR = {"checks": [
 
 
 def test_pending_returns_the_check_and_the_apps_it_names():
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     check, apps = probe.pending(DOCTOR)
     assert apps == ["sonarr", "radarr"]
     assert json.loads(check)["data"]["reasons"] == {"sonarr": "image drift"}
@@ -198,7 +196,7 @@ def test_pending_returns_the_check_and_the_apps_it_names():
 
 def test_pending_is_the_pass_state_when_the_check_is_absent():
     # drift.check_apps_pending_redeploy returns None and the doctor omits the check: nothing to redeploy
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     check, apps = probe.pending({"checks": [{"id": "apps.containers_running"}]})
     assert (json.loads(check), apps) == ({}, [])
 
@@ -206,7 +204,7 @@ def test_pending_is_the_pass_state_when_the_check_is_absent():
 def test_pending_op_reads_the_doctor_body_on_stdin():
     # the driver must feed the probe the original JSON body, never a jx repr of a nested value
     py = shutil.which("python") or sys.executable
-    res = subprocess.run([py, "-I", str(GATE / "audit_r2_probe.py"), "pending"],
+    res = subprocess.run([py, "-I", str(GATE / "hardening_probe.py"), "pending"],
                          input=json.dumps(DOCTOR).encode(), capture_output=True, check=False)
     assert res.returncode == 0, res.stderr[:300]
     out = res.stdout.decode()
@@ -219,14 +217,14 @@ def test_pending_op_fails_on_an_unreadable_body():
     # an empty/HTML body is a failed API call, never a silent "nothing pending" pass
     py = shutil.which("python") or sys.executable
     for body in (b"", b"<html>502 Bad Gateway</html>"):
-        res = subprocess.run([py, "-I", str(GATE / "audit_r2_probe.py"), "pending"],
+        res = subprocess.run([py, "-I", str(GATE / "hardening_probe.py"), "pending"],
                              input=body, capture_output=True, check=False)
         assert res.returncode == 1, (body, res.stdout, res.stderr[:300])
         assert res.stdout.decode().strip() == "VERDICT FAIL", res.stdout
 
 
 def test_activity_counts_rows_since_a_timestamp(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     db = _db(tmp_path)
     count, ok = probe.activity(db, action="vpn.self_heal", since="2026-12-05T10:00:00Z")
     assert (count, ok) == (1, True)
@@ -234,7 +232,7 @@ def test_activity_counts_rows_since_a_timestamp(tmp_path):
 
 
 def test_the_jobs_connection_is_read_only(tmp_path):
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     db = _db(tmp_path)
     con = probe.connect_ro(db)
     with pytest.raises(sqlite3.OperationalError):
@@ -243,7 +241,7 @@ def test_the_jobs_connection_is_read_only(tmp_path):
 
 
 def test_namespace_ok_stale_gone():
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
     tunnel = {"Id": "c0ffee", "Name": "/cs-vpn-gluetun"}
     members = {
         "ok-one": {"HostConfig": {"NetworkMode": "container:c0ffee"}},
@@ -258,7 +256,7 @@ def test_namespace_ok_stale_gone():
 
 
 def test_namespace_compares_started_at_with_the_tunnel():
-    probe = _load("audit_r2_probe")
+    probe = _load("hardening_probe")
 
     def doc(started: str, status: str = "running") -> dict:
         return {"HostConfig": {"NetworkMode": "container:c0ffee"},
@@ -288,8 +286,8 @@ Host: 192.0.2.10 (gate.example.com)\tPorts: 25/closed/tcp/////, 80/open/tcp//htt
 NMAP_BAD = NMAP.replace("42069/closed/tcp/////", "42069/open/tcp/////")
 
 
-def test_scan_parse_accepts_the_wp322_port_list_closed_and_the_edge_open():
-    probe = _load("audit_r2_probe")
+def test_scan_parse_accepts_the_manifest_port_list_closed_and_the_edge_open():
+    probe = _load("hardening_probe")
     lines, ok = probe.scan_parse(NMAP, expect_closed=["2222", "25", "42069"], expect_open=["80", "443"])
     assert ok is True, lines
     lines, ok = probe.scan_parse(NMAP_BAD, expect_closed=["2222", "42069"], expect_open=["80", "443"])
@@ -302,13 +300,13 @@ def test_scan_parse_accepts_the_wp322_port_list_closed_and_the_edge_open():
 
 def test_the_probe_help_exits_zero():
     py = shutil.which("python") or sys.executable
-    res = subprocess.run([py, "-I", str(GATE / "audit_r2_probe.py"), "--help"], capture_output=True, check=False)
+    res = subprocess.run([py, "-I", str(GATE / "hardening_probe.py"), "--help"], capture_output=True, check=False)
     assert res.returncode == 0, res.stderr[:300]
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="no bash on this host")
 def test_the_driver_refuses_without_the_sandbox_flag():
-    text = (GATE / "audit_r2_gate.sh").read_bytes().replace(CRLF, LF)
+    text = (GATE / "hardening_gate.sh").read_bytes().replace(CRLF, LF)
     res = subprocess.run(["bash", "-s"], input=text, capture_output=True, check=False,
                          env={**os.environ, "CS_GATE_SANDBOX": ""})
     assert res.returncode == 2, res.stderr[:300]
@@ -316,7 +314,7 @@ def test_the_driver_refuses_without_the_sandbox_flag():
 
 
 def test_every_docker_and_cs_call_in_the_driver_is_bounded():
-    text = (GATE / "audit_r2_gate.sh").read_text(encoding="utf-8")
+    text = (GATE / "hardening_gate.sh").read_text(encoding="utf-8")
     offenders = []
     for n, line in enumerate(text.splitlines(), 1):
         code = line.split("#", 1)[0]
@@ -326,23 +324,59 @@ def test_every_docker_and_cs_call_in_the_driver_is_bounded():
                 or '"$CS"' in code)
         if runs and "timeout " not in code:
             offenders.append(f"{n}: {line.strip()}")
-    assert offenders == [], "\n".join(offenders)  # rule 3: a wedged docker or cs call never hangs the gate
+    assert offenders == [], "\n".join(offenders)  # a wedged docker or cs call never hangs the gate
 
 
 def test_the_outer_scan_and_the_delegated_gate_are_bounded_too():
-    text = (GATE / "audit_r2_gate.sh").read_text(encoding="utf-8")
+    text = (GATE / "hardening_gate.sh").read_text(encoding="utf-8")
     assert "timeout 900 $SCAN nmap" in text
     assert 'timeout 3600 bash "$SCRIPT_DIR/$f"' in text
 
 
 def test_a_delegated_gate_exit_code_is_never_a_silent_pass():
-    # rule 3: the child's exit 1/2 is its verdict even when it printed no FAIL line
-    text = (GATE / "audit_r2_gate.sh").read_text(encoding="utf-8")
+    # the child's exit 1/2 is its verdict even when it printed no FAIL line
+    text = (GATE / "hardening_gate.sh").read_text(encoding="utf-8")
     assert '[ "$rc" != 0 ] && [ "$fails" -eq 0 ]' in text
     assert "fails=1" in text
 
 
-def test_v1_never_passes_namespace_over_zero_members():
+def test_vpn_self_heal_never_passes_namespace_over_zero_members():
     # a transient empty docker ps would otherwise make the probe's now-empty member set a vacuous PASS
-    text = (GATE / "audit_r2_gate.sh").read_text(encoding="utf-8")
+    text = (GATE / "hardening_gate.sh").read_text(encoding="utf-8")
     assert '"${n_now:-0}" -ge 1' in text
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="no bash on this host")
+def test_an_unknown_step_name_exits_2_before_any_step_runs():
+    text = (GATE / "hardening_gate.sh").read_bytes().replace(CRLF, LF)
+    # the variables go in with the script itself: a bash that is a Windows launcher would not forward the environment
+    exports = b"export CS_GATE_SANDBOX=1 CS_GATE_STEPS=baseline,A3\n"
+    res = subprocess.run(["bash", "-s"], input=exports + text, capture_output=True, check=False)
+    assert res.returncode == 2, res.stderr[:300]
+    assert b"unknown step name(s) in CS_GATE_STEPS: A3" in res.stderr
+    assert b"valid steps:" in res.stderr
+    assert res.stdout == b""
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="no bash on this host")
+def test_a_space_separated_step_list_is_refused_not_silently_empty():
+    text = (GATE / "hardening_gate.sh").read_bytes().replace(CRLF, LF)
+    exports = b"export CS_GATE_SANDBOX=1 CS_GATE_STEPS='baseline listeners'\n"
+    res = subprocess.run(["bash", "-s"], input=exports + text, capture_output=True, check=False)
+    assert res.returncode == 2, res.stderr[:300]
+    assert b"unknown step name(s) in CS_GATE_STEPS: baseline listeners" in res.stderr
+    assert res.stdout == b""
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="no bash on this host")
+def test_an_empty_entry_in_the_step_list_is_ignored():
+    text = (GATE / "hardening_gate.sh").read_bytes().replace(CRLF, LF)
+    exports = b"export CS_GATE_SANDBOX=1 CS_GATE_STEPS=baseline,,listeners\nunset CS_GATE_CS\n"
+    res = subprocess.run(["bash", "-s"], input=exports + text, capture_output=True, check=False)
+    assert b"unknown step name" not in res.stderr
+    assert b"CS_GATE_CS" in res.stderr  # got past the step check to the first required setting
+
+
+def test_the_delegated_gates_do_not_inherit_this_gates_step_list():
+    text = (GATE / "hardening_gate.sh").read_text(encoding="utf-8")
+    assert 'env -u CS_GATE_STEPS timeout 3600 bash "$SCRIPT_DIR/$f"' in text

@@ -1,7 +1,7 @@
 """WP-55c: ``cs credentials`` list, reveal, rotate, reharvest and set through the local API (ADR-068, S1).
 
 The server's own ``secret.reveal`` activity row is proven by
-``test_api_credentials.py::test_reveal_needs_a_fresh_reauth_and_audits_the_name_only``; here ``reveal`` must call
+``test_api_credentials.py::test_reveal_needs_a_fresh_reauth_and_records_the_name_only``; here ``reveal`` must call
 that route and nothing else.
 """
 

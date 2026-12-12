@@ -1,4 +1,4 @@
-"""WP-189: v1's ACME settings carry over, a failed issue keeps a valid certificate active, and doctor names the gap.
+"""v1's ACME settings carry over, a failed issue keeps a valid certificate active, and doctor names the gap.
 
 Synthetic names only (example.com, RFC 1918, 2001:db8). The email below is a fixture, never a real address.
 """
@@ -304,7 +304,7 @@ def test_doctor_is_ok_once_everything_is_set_and_never_shows_the_token(crt):
 # ------------------------------------------------------------------ review round (#659)
 
 
-def test_r1_a_staging_certificate_is_never_serving_and_stays_failed(tmp_path):
+def test_a_staging_certificate_is_never_serving_and_stays_failed(tmp_path):
     assert not serving({"version": 1, "not_after": FUTURE, "staging": 1})
     db = Database(tmp_path / "cs.db")
     db.migrate()
@@ -321,7 +321,7 @@ def test_r1_a_staging_certificate_is_never_serving_and_stays_failed(tmp_path):
     old.close()
 
 
-def test_r4_the_email_is_hidden_from_the_repr_and_the_ledger_holds_a_salted_hmac(world):
+def test_the_email_is_hidden_from_the_repr_and_the_ledger_holds_a_salted_hmac(world):
     got = v1_acme.derive(info(*WILDCARD))
     assert EMAIL not in repr(got) and EMAIL not in str(got)
     acme(world.acme, throwaway_bundle(["example.com", "*.example.com"]))
@@ -342,14 +342,14 @@ def _yaml_mount(tmp_path, text, name="traefik.yml", sub="etc-traefik"):
     return [{"Source": str(d), "Destination": "/etc/traefik"}]
 
 
-def test_r6_the_static_file_wins_over_the_flags_like_traefik(tmp_path):
+def test_the_static_file_wins_over_the_flags_like_traefik(tmp_path):
     mounts = _yaml_mount(tmp_path, f"certificatesResolvers:\n  le:\n    acme:\n      email: {EMAIL}\n"
                                    "      httpChallenge: {entryPoint: web}\n")  # fmt: skip
     got = v1_acme.derive(info(*WILDCARD, mounts=mounts))
     assert (got.resolver, got.challenge, got.email) == ("le", "http01", EMAIL)
 
 
-def test_r6_a_toml_static_file_is_named_not_read_and_a_null_tls_challenge_is_tls(tmp_path):
+def test_a_toml_static_file_is_named_not_read_and_a_null_tls_challenge_is_tls(tmp_path):
     toml = _yaml_mount(tmp_path, "[certificatesResolvers.le.acme]\n", name="traefik.toml")
     assert v1_acme.derive(info(*WILDCARD, mounts=toml)).reason == "v1 Traefik's TOML static config is not read"
     null = _yaml_mount(tmp_path, "certificatesResolvers:\n  ws:\n    acme:\n      tlsChallenge:\n", sub="null")
@@ -357,7 +357,7 @@ def test_r6_a_toml_static_file_is_named_not_read_and_a_null_tls_challenge_is_tls
     assert (got.resolver, got.kind, got.challenge) == ("ws", "tls", None) and "TLS-ALPN-01" in got.reason
 
 
-def test_r2_a_carry_failure_checklists_and_never_fails_step_4(world, monkeypatch):
+def test_a_carry_failure_checklists_and_never_fails_step_4(world, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError(EMAIL)  # even an exception carrying a value never reaches the log
 
@@ -370,7 +370,7 @@ def test_r2_a_carry_failure_checklists_and_never_fails_step_4(world, monkeypatch
     assert EMAIL not in "\n".join(world.ctx.lines) + json.dumps(world.led.data)
 
 
-def test_r7_the_ledger_fact_is_written_before_the_settings(world):
+def test_the_ledger_fact_is_written_before_the_settings(world):
     seen, real = [], world.rt.store.update
 
     def update(group, patch, actor=None):
@@ -383,7 +383,7 @@ def test_r7_the_ledger_fact_is_written_before_the_settings(world):
     assert seen and seen[0] >= {"challenge", "email", "staging", "wildcard"}
 
 
-def test_r5_an_expired_import_carries_no_wildcard_or_staging(world):
+def test_an_expired_import_carries_no_wildcard_or_staging(world):
     def best(when):
         return SimpleNamespace(not_after=when, sans=("example.com", "*.example.com"), staging=False)
 
@@ -394,7 +394,7 @@ def test_r5_an_expired_import_carries_no_wildcard_or_staging(world):
     assert set(got) == {"challenge", "email", "staging", "wildcard"}
 
 
-def test_r5_the_dry_run_skips_expired_certificates_and_shows_kept_settings():
+def test_the_dry_run_skips_expired_certificates_and_shows_kept_settings():
     old = _acme_rows(not_after=PAST)
     data, lines, _ = cert_settings.dry_run(info(*WILDCARD), [], old, "example.com")
     assert data["derived"] == {"challenge": "dns01_cloudflare", "email": "set"}
@@ -405,7 +405,7 @@ def test_r5_the_dry_run_skips_expired_certificates_and_shows_kept_settings():
     assert warns == [] and "ops@example.com" not in "".join(lines)
 
 
-def test_r8_doctor_is_silent_for_a_certificate_that_would_never_be_issued(crt):
+def test_doctor_is_silent_for_a_certificate_that_would_never_be_issued(crt):
     _row(crt.db, "named", "active", 1, FUTURE)  # a named certificate with no base domain and no app
     add_app(crt, "traefik")
     _certs(crt, challenge=None, email=None)

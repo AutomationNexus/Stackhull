@@ -1,45 +1,60 @@
 #!/usr/bin/env bash
-# WP-347a: the R2 (v1.8.1) audit gate, run as root on the DISPOSABLE sandbox VM only (never production).
-# It turns every R2 spec's deferred runtime claim into one scripted, repeatable run:
-#   B0 baseline (doctor JSON, every installed app's exposure)                        RECORD
-#   P1 every bundled app moved to `internal`; no public listener outside the edge    PASS/FAIL
-#   P2 outside scan over v4 and v6: the manifest port list closed, 80/443 open       PASS/FAIL or MANUAL
-#   A1 app-to-app with every app internal (sonarr/radarr -> prowlarr and qbittorrent,
-#      prowlarr -> flaresolverr/byparr, tautulli/seerr -> plex)                       PASS/FAIL
-#   A2 links.sync succeeded (cs.db truth) and doctor not worse than B0               PASS/FAIL
-#   A3 Prometheus targets, Loki recent line, ntfy round trip (homepage RECORD)       PASS/FAIL + RECORD
-#   P3 one app back on `lan` re-opens its ports; Close ports / Move to LAN actions   PASS/FAIL
-#   N3 qbittorrent's peer port is not on the host address; forwarded port           PASS/FAIL + RECORD
-#   N6 a timed grant expires while a redeploy overlaps it; both jobs clean          PASS/FAIL
-#   V1 WP-314 self-heal after a gluetun restart (needs CS_GATE_VPN_READY=1)          PASS/FAIL or SKIP
-#   V2 vpn_leak.sh, then the WP-345 ULA reachability check                           PASS/FAIL or SKIP
-#   H1 the WP-325a hardening redeploy and the doctor hint                            PASS/FAIL
-#   H2 the 325b gluetun capability bisection                                         MANUAL
-#   O1 Traefik :8082 and the bridge listener refused from a stack net; panel MANUAL  PASS/FAIL + MANUAL
-#   S1 delegation (opt-in by CS_GATE_STEPS): stalwart_exchange_gate.sh, forwards_gate.sh, m1-m5
-#   R  the exact commands that put every app back on its B0 exposure                 MANUAL
+# The hardening gate, run as root on the DISPOSABLE sandbox VM only (never production).
+# It turns every deferred runtime claim about exposure, listeners and container hardening into one scripted,
+# repeatable run. Steps (selected by name in CS_GATE_STEPS; an unknown name exits 2), each ending PASS/FAIL, RECORD, SKIP or MANUAL:
+#   baseline       doctor JSON and every installed app's exposure (RECORD)
+#   listeners      every bundled app moved to `internal`; no public listener outside the edge
+#   outside-scan   outside scan over v4 and v6: the manifest port list closed, 80/443 open (or MANUAL)
+#   app-to-app     with every app internal, each still reaches its peers (sonarr/radarr -> prowlarr and qbittorrent,
+#                  prowlarr -> flaresolverr/byparr, tautulli/seerr -> plex)
+#   links-sync     links.sync succeeded (cs.db truth) and doctor not worse than the baseline
+#   observability  Prometheus targets, Loki recent line, ntfy round trip (homepage is a RECORD)
+#   reopen-ports   one app back on `lan` re-opens its ports; the Close ports / Move to LAN actions
+#   peer-port      qbittorrent's peer port is not on the host address; the forwarded port (RECORD)
+#   grant-overlap  a timed grant expires while a redeploy overlaps it; both jobs clean
+#   vpn-self-heal  self-heal after a gluetun restart (needs CS_GATE_VPN_READY=1; or SKIP)
+#   vpn-leak       vpn_leak.sh, then the ULA reachability check (or SKIP)
+#   hardening      a redeploy with container hardening on, then the doctor hint
+#   gluetun-caps   the gluetun capability bisection (MANUAL)
+#   refusals       Traefik :8082 and the bridge listener refused from a stack net; panel login (MANUAL)
+#   delegation     opt-in: stalwart_exchange_gate.sh, forwards_gate.sh, m1-m5
+#   restore        the exact commands that put every app back on its baseline exposure (MANUAL);
+#                  not selectable: it always runs last and prints nothing when the baseline step did not run
 # Environment (no default for any host or secret; nothing secret is passed on argv):
 #   CS_GATE_SANDBOX=1      required: confirms this is the disposable sandbox VM
 #   CS_GATE_CS             the cs binary
 #   CS_STATE_DIR           the state dir (cs.db, local-token, traefik/static.yml live here)
 #   CS_GATE_CS_TOML        cs.toml, for the manager's own port (default /etc/stackhull/cs.toml)
-#   CS_GATE_PUBLIC_V4      the VM's own public address (P2; unset -> the scan steps are MANUAL)
+#   CS_GATE_PUBLIC_V4      the VM's own public address (outside-scan; unset -> the scan steps are MANUAL)
 #   CS_GATE_PUBLIC_V6      the same over IPv6
 #   CS_GATE_SCAN_CMD       a command prefix that runs nmap from a second machine, e.g. "ssh scanner"
-#   CS_GATE_VPN_READY=1    the operator's VPN account is configured (V1/V2/N3 records)
-#   CS_GATE_LEAK_TARGET    a reachable internet TCP service (host:port) for vpn_leak.sh (V2; unset -> SKIP)
-#   CS_GATE_LEAK_APPS      the apps on the shared VPN for vpn_leak.sh's --shared-apps (V2; default: its own)
+#   CS_GATE_VPN_READY=1    the operator's VPN account is configured (vpn-self-heal/vpn-leak/peer-port records)
+#   CS_GATE_LEAK_TARGET    a reachable internet TCP service (host:port) for vpn_leak.sh (vpn-leak; unset -> SKIP)
+#   CS_GATE_LEAK_APPS      the apps on the shared VPN for vpn_leak.sh's --shared-apps (vpn-leak; default: its own)
 #   CS_GATE_PY3            a python that imports the installed stackhull package (the facts steps);
 #                          default python3 on PATH -- on an install.sh host point it at the install's venv python
-#   CS_GATE_ULA_PEER       an in-LAN service URL a member may GET, for the WP-345 ULA check
-#   CS_GATE_STEPS          comma list (default: every step but S1, which is opt-in)
+#   CS_GATE_ULA_PEER       an in-LAN service URL a member may GET, for the ULA check
+#   CS_GATE_STEPS          comma list (default: every step but delegation, which is opt-in)
 # Prints PASS/FAIL/SKIP/RECORD/MANUAL lines and `<passed>/<total> passed`; exits non-zero on any FAIL.
-# The driver never restores an exposure silently: the R step prints the way back.
+# The driver never restores an exposure silently: the restore step prints the way back.
 set -uo pipefail
 umask 077
 
 if [ "${CS_GATE_SANDBOX:-}" != 1 ]; then
     echo "refusing: set CS_GATE_SANDBOX=1 to confirm this is the disposable sandbox VM" >&2
+    exit 2
+fi
+
+VALID_STEPS="baseline listeners outside-scan app-to-app links-sync observability reopen-ports peer-port grant-overlap vpn-self-heal vpn-leak hardening gluetun-caps refusals delegation"
+unknown=""
+IFS=',' read -r -a _req <<<"${CS_GATE_STEPS:-}"
+for _s in "${_req[@]+"${_req[@]}"}"; do
+    [ -z "$_s" ] && continue
+    case ",${VALID_STEPS// /,}," in *",$_s,"*) ;; *) unknown="$unknown $_s" ;; esac
+done
+if [ -n "$unknown" ]; then
+    echo "unknown step name(s) in CS_GATE_STEPS:$unknown" >&2
+    echo "valid steps: ${VALID_STEPS// /,}" >&2
     exit 2
 fi
 
@@ -51,14 +66,14 @@ PUB_V6="${CS_GATE_PUBLIC_V6:-}"
 SCAN="${CS_GATE_SCAN_CMD:-}"
 VPN_READY="${CS_GATE_VPN_READY:-0}"
 ULA_PEER="${CS_GATE_ULA_PEER:-}"
-STEPS="${CS_GATE_STEPS:-B0,P1,P2,A1,A2,A3,P3,N3,N6,V1,V2,H1,H2,O1}"
+STEPS="${CS_GATE_STEPS:-baseline,listeners,outside-scan,app-to-app,links-sync,observability,reopen-ports,peer-port,grant-overlap,vpn-self-heal,vpn-leak,hardening,gluetun-caps,refusals}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROBE="$SCRIPT_DIR/audit_r2_probe.py"
+PROBE="$SCRIPT_DIR/hardening_probe.py"
 PY3="${CS_GATE_PY3:-$(command -v python3 || true)}"
 DB="$STATE/cs.db"
 STATIC="$STATE/traefik/static.yml"
 PASSED=0 TOTAL=0 FAILED=0
-B0_OK=0 B0_WARN=0 B0_FAIL=0  # B0 defaults: CS_GATE_STEPS=A2 alone must not trip set -u
+B0_OK=0 B0_WARN=0 B0_FAIL=0  # baseline defaults: CS_GATE_STEPS=links-sync alone must not trip set -u
 
 if [ -z "$PY3" ]; then
     echo "python3 is required" >&2
@@ -190,102 +205,102 @@ doctor_counts() { # "ok warn fail"
 health_state() { # healthy / unhealthy / starting (a HEALTHCHECK exists), none:<state> (none does; '' when absent)
     timeout 10 docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none:{{.State.Status}}{{end}}' "$1" 2>/dev/null
 }
-health_ok() { # the container serves: healthy, or no HEALTHCHECK at all and running (WP-325a disables some)
+health_ok() { # the container serves: healthy, or no HEALTHCHECK at all and running (some manifests disable it)
     case "$(health_state "$1")" in healthy|none:running) return 0 ;; esac
     return 1
 }
 
-# --- B0: baseline ---------------------------------------------------------------------------------------------------
-if want B0; then
+# --- baseline: doctor state and every app's exposure ---------------------------------------------------------------------------------------------------
+if want baseline; then
     timeout 120 "$CS" doctor --json >"$TMP/b0.json" 2>/dev/null
     chmod 600 "$TMP/b0.json"
     B0_OK="$(jx "d['summary']['ok']" <"$TMP/b0.json")"
     B0_WARN="$(jx "d['summary']['warn']" <"$TMP/b0.json")"
     B0_FAIL="$(jx "d['summary']['fail']" <"$TMP/b0.json")"
-    record B0 "doctor: ok=${B0_OK:-?} warn=${B0_WARN:-?} fail=${B0_FAIL:-?} (saved 0600)"
+    record baseline "doctor: ok=${B0_OK:-?} warn=${B0_WARN:-?} fail=${B0_FAIL:-?} (saved 0600)"
     : >"$TMP/b0.exposure"
     for a in $(installed_apps); do
         st="$(app_state "$a")"
         printf '%s %s\n' "$a" "$st" >>"$TMP/b0.exposure"
-        record B0 "$a: exposure ${st%% *}, publish_legacy ${st##* }"
+        record baseline "$a: exposure ${st%% *}, publish_legacy ${st##* }"
     done
 fi
 
-# --- P1: every app internal, no public listener outside the allowed set ---------------------------------------------
+# --- listeners: every app internal, no public listener outside the allowed set ---------------------------------------------
 MOVED=""
-if want P1; then
+if want listeners; then
     for a in $(installed_apps); do
         [ "$(app_state "$a" | cut -d' ' -f1)" = internal ] && continue
         if timeout 120 "$CS" app settings "$a" --exposure internal --yes-risk >"$TMP/move.$a" 2>&1 </dev/null; then
             MOVED="$MOVED $a"
         else
-            record P1 "$a: stays off internal ($(tail -n 1 "$TMP/move.$a" | cut -c1-120))"
+            record listeners "$a: stays off internal ($(tail -n 1 "$TMP/move.$a" | cut -c1-120))"
         fi
     done
-    record P1 "moved to internal:${MOVED:- none}"
+    record listeners "moved to internal:${MOVED:- none}"
     public_listeners >"$TMP/ss.txt"
     out="$(probe listen-check --static "$STATIC" --cs-toml "$CS_TOML" <"$TMP/ss.txt")"
     rc=$?
-    verdict 1 "P1: with every movable app internal, only the allowed set listens publicly" "$(probe_reason "$rc" "$out")"
+    verdict 1 "listeners: with every movable app internal, only the allowed set listens publicly" "$(probe_reason "$rc" "$out")"
 fi
 
-# --- P2: outside scan over v4 and v6 --------------------------------------------------------------------------------
-if want P2; then
+# --- outside-scan: outside scan over v4 and v6 --------------------------------------------------------------------------------
+if want outside-scan; then
     FACTS="$(facts $(installed_apps))"
     CLOSED="$(printf '%s\n' "$FACTS" | sed -n 's/^PORT //p' | sort -nu | awk '$1 != 80 && $1 != 443' | tr '\n' ',')"
     CLOSED="${CLOSED}21115,21116,21117,21118,21119,2222,5369,42069,64209"
     if printf '%s\n' "$FACTS" | grep -q '^FACTFAIL'; then
-        fail 2 "P2: the closed set is derived from the repo" "$(printf '%s\n' "$FACTS" | sed -n '/^FACTFAIL/p')"
+        fail 2 "outside-scan: the closed set is derived from the repo" "$(printf '%s\n' "$FACTS" | sed -n '/^FACTFAIL/p')"
     elif [ -n "$SCAN" ] && [ -n "$PUB_V4" ]; then
         for addr in "$PUB_V4" "$PUB_V6"; do
             [ -n "$addr" ] || continue
             out="$(timeout 900 $SCAN nmap -Pn -p- "$addr" -oG - 2>/dev/null | probe scan-parse --expect-closed "$CLOSED" --expect-open 80,443)"
             rc=$?
-            verdict 2 "P2: $addr exposes only 80/443 from outside (manifest port list closed)" \
+            verdict 2 "outside-scan: $addr exposes only 80/443 from outside (manifest port list closed)" \
                 "$(probe_reason "$rc" "$out")"
         done
     else
-        manual 2 "P2: set CS_GATE_SCAN_CMD (e.g. ssh scanner) and CS_GATE_PUBLIC_V4; then, from a second machine:"
+        manual 2 "outside-scan: set CS_GATE_SCAN_CMD (e.g. ssh scanner) and CS_GATE_PUBLIC_V4; then, from a second machine:"
         manual 2 "${SCAN:+$SCAN }nmap -Pn -p- <vm-v4> -oG - | python3 -I $PROBE scan-parse --expect-closed $CLOSED --expect-open 80,443"
         manual 2 "repeat for <vm-v6> (CS_GATE_PUBLIC_V6) and record both transcripts"
     fi
 fi
 
-# --- A1: app-to-app with every app internal -------------------------------------------------------------------------
+# --- app-to-app: connections with every app internal -------------------------------------------------------------------------
 probe_get() { # <container> <url>: reachable on any HTTP status (curl exit 0, or wget 8 = HTTP error response)
     local rc
     timeout 10 docker exec "$1" sh -c "if command -v curl >/dev/null 2>&1; then exec curl -s -o /dev/null -m 5 -w '%{http_code}' '$2'; fi; exec wget -q -T 5 -O /dev/null '$2'" >/dev/null 2>&1
     rc=$?
     [ "$rc" = 0 ] || [ "$rc" = 8 ]
 }
-if want A1; then
+if want app-to-app; then
     INST="$(installed_apps)"
     facts $INST >"$TMP/facts.txt"
     if ! grep -q '^CONTAINER ' "$TMP/facts.txt"; then
-        fail 3 "A1: the app-to-app pairs are derived from the repo" \
+        fail 3 "app-to-app: the app-to-app pairs are derived from the repo" \
             "$(sed -n '/^FACTFAIL/p' "$TMP/facts.txt")"
     else
         grep '^PAIR ' "$TMP/facts.txt" | while read -r _ consumer alias port path alt; do
             if ! printf '%s\n' " $INST " | grep -q " $alias "; then
-                echo "SKIP A1 $consumer -> $alias $port: $alias is not installed"
+                echo "SKIP app-to-app $consumer -> $alias $port: $alias is not installed"
                 continue
             fi
             if probe_get "cs-$consumer" "http://$alias:$port$path"; then
-                echo "PASS A1 $consumer -> $alias $port (internal app-to-app)"
+                echo "PASS app-to-app $consumer -> $alias $port (internal app-to-app)"
             elif [ -n "${alt:-}" ] && probe_get "cs-$consumer" "http://$alias:$alt$path"; then
-                echo "PASS A1 $consumer -> $alias $alt (VPN-moved port)"
+                echo "PASS app-to-app $consumer -> $alias $alt (VPN-moved port)"
             else
-                echo "FAIL A1 $consumer -> $alias $port: connect error or 5 s timeout (both ports tried)"
+                echo "FAIL app-to-app $consumer -> $alias $port: connect error or 5 s timeout (both ports tried)"
             fi
         done | tee "$TMP/a1.out"
-        TOTAL=$((TOTAL + $(grep -cE '^(PASS|FAIL) A1 ' "$TMP/a1.out")))
-        PASSED=$((PASSED + $(grep -c '^PASS A1 ' "$TMP/a1.out")))
-        FAILED=$((FAILED + $(grep -c '^FAIL A1 ' "$TMP/a1.out")))
+        TOTAL=$((TOTAL + $(grep -cE '^(PASS|FAIL) app-to-app ' "$TMP/a1.out")))
+        PASSED=$((PASSED + $(grep -c '^PASS app-to-app ' "$TMP/a1.out")))
+        FAILED=$((FAILED + $(grep -c '^FAIL app-to-app ' "$TMP/a1.out")))
     fi
 fi
 
-# --- A2: links.sync and doctor at baseline --------------------------------------------------------------------------
-if want A2; then
+# --- links-sync: links.sync and doctor at baseline --------------------------------------------------------------------------
+if want links-sync; then
     since="$(now)"
     timeout 120 "$CS" links sync >"$TMP/links.out" 2>&1 </dev/null
     rc=1
@@ -296,7 +311,7 @@ if want A2; then
         [ "$rc" = 0 ] && break
         sleep 1
     done
-    verdict 3 "A2: links.sync succeeded (cs.db truth, no log grep)" "$(probe_reason "$rc" "$out")"
+    verdict 3 "links-sync: links.sync succeeded (cs.db truth, no log grep)" "$(probe_reason "$rc" "$out")"
     read -r ok warn bad <<EOC
 $(doctor_counts)
 EOC
@@ -304,18 +319,18 @@ EOC
     [ "${ok:-0}" -ge "${B0_OK:-0}" ] || why="${why}doctor ok ${ok:-?} < baseline ${B0_OK:-?} "
     [ "${warn:-0}" -le "$((B0_WARN + 1))" ] || why="${why}doctor warn ${warn:-?} > baseline ${B0_WARN} "
     [ "${bad:-0}" -le "${B0_FAIL:-0}" ] || why="${why}doctor fail ${bad:-?} > baseline ${B0_FAIL} "
-    verdict 4 "A2: doctor error/warn counts not worse than B0 beyond the internal moves" "$why"
+    verdict 4 "links-sync: doctor error/warn counts not worse than baseline beyond the internal moves" "$why"
 fi
 
-# --- A3: observability ----------------------------------------------------------------------------------------------
-if want A3; then
+# --- observability: Prometheus, Loki and notification checks ----------------------------------------------------------------------------------------------
+if want observability; then
     out="$(timeout 15 docker exec cs-prometheus sh -c "wget -q -T 5 -O - http://127.0.0.1:9090/api/v1/targets" 2>/dev/null | probe targets)"
     rc=$?
-    verdict 5 "A3: every Prometheus target is up (incl. the daemon scrape)" "$(probe_reason "$rc" "$out")"
+    verdict 5 "observability: every Prometheus target is up (incl. the daemon scrape)" "$(probe_reason "$rc" "$out")"
     since_ns="$("$PY3" -I -c 'import time
 print(int((time.time() - 300) * 1e9))')"
     # cs-loki ships distroless (no sh to exec into) and alloy lines carry app/container/service/stream, never a
-    # job label (WP-259): query the API from the host over the container's own address instead.
+    # job label (see the daemon scrape): query the API from the host over the container's own address instead.
     loki_ip="$(timeout 15 docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' cs-loki 2>/dev/null | cut -d' ' -f1)"
     loki="$(timeout 15 "$PY3" -I -c 'import json, sys, urllib.request
 ip, start = sys.argv[1], sys.argv[2]
@@ -324,63 +339,63 @@ try:
     print("1" if (json.load(urllib.request.urlopen(url, timeout=10)).get("data") or {}).get("result") else "0")
 except Exception:
     sys.exit(1)' "$loki_ip" "$since_ns" 2>/dev/null)"
-    verdict 6 "A3: Loki has a line from the last 5 min pushed by alloy" "$([ "$loki" = 1 ] || echo "no stream in the last 5 min")"
+    verdict 6 "observability: Loki has a line from the last 5 min pushed by alloy" "$([ "$loki" = 1 ] || echo "no stream in the last 5 min")"
     channel="$(timeout 60 "$CS" notify channels list --json 2>/dev/null | jx "next((c.get('id') for c in (d if isinstance(d, list) else []) if c.get('enabled')), '')")"
     if [ -z "$channel" ]; then
-        skip 7 "A3: notification publish + poll round trip" "no enabled notification channel is configured"
+        skip 7 "observability: notification publish + poll round trip" "no enabled notification channel is configured"
     else
         if timeout 60 "$CS" notify channels test "$channel" >"$TMP/ntfy.out" 2>&1 </dev/null; then
-            pass 7 "A3: notification channel $channel publish + poll round trip"
+            pass 7 "observability: notification channel $channel publish + poll round trip"
         else
-            fail 7 "A3: notification channel $channel publish + poll round trip" "$(tail -n 1 "$TMP/ntfy.out" | cut -c1-120)"
+            fail 7 "observability: notification channel $channel publish + poll round trip" "$(tail -n 1 "$TMP/ntfy.out" | cut -c1-120)"
         fi
     fi
-    record 8 "A3: homepage widgets: open the panel and check every tile fetches (RECORD, never a cookie probe)"
+    record 8 "observability: homepage widgets: open the panel and check every tile fetches (RECORD, never a cookie probe)"
 fi
 
-# --- P3: back to lan, Close ports and Move to LAN -------------------------------------------------------------------
-if want P3; then
+# --- reopen-ports: back to lan, Close ports and Move to LAN -------------------------------------------------------------------
+if want reopen-ports; then
     back="$(echo $MOVED | awk '{print $1}')"
     if [ -z "$back" ]; then
-        skip 9 "P3: one app back on lan re-opens its declared ports" "P1 moved nothing in this run"
+        skip 9 "reopen-ports: one app back on lan re-opens its declared ports" "listeners moved nothing in this run"
     else
         if timeout 120 "$CS" app settings "$back" --exposure lan --yes-risk >"$TMP/back.out" 2>&1 </dev/null; then
             ports="$(facts $back | sed -n 's/^PORT //p' | sort -n | tail -n 3 | tr '\n' ' ')"
             seen=""
             for p in $ports; do ss -H -lntup 2>/dev/null | grep -q ":$p " && seen="$seen $p"; done
-            verdict 9 "P3: $back back on lan re-opens its declared ports" "$([ -n "$seen" ] || echo "none of $ports listened after the move")"
+            verdict 9 "reopen-ports: $back back on lan re-opens its declared ports" "$([ -n "$seen" ] || echo "none of $ports listened after the move")"
         else
-            fail 9 "P3: $back back on lan re-opens its declared ports" "$(tail -n 1 "$TMP/back.out" | cut -c1-120)"
+            fail 9 "reopen-ports: $back back on lan re-opens its declared ports" "$(tail -n 1 "$TMP/back.out" | cut -c1-120)"
         fi
     fi
     legacy="$(cut -d' ' -f1,3 "$TMP/b0.exposure" 2>/dev/null | awk '$2 == 1 {print $1}' | head -n 1)"
     if [ -z "$legacy" ]; then
-        skip 10 "P3: Close ports on a grandfathered app" "no app had publish_legacy at B0"
+        skip 10 "reopen-ports: Close ports on a grandfathered app" "no app had publish_legacy at baseline"
     else
         job="$(api POST "/api/apps/$legacy/ports/close" | jx "d.get('job_id', '')")"
         if [ -n "$job" ]; then
-            verdict 10 "P3: POST /apps/$legacy/ports/close queues app.close_ports (job $job)" ""
-            record 10 "P3: the panel's Move to LAN calls PUT /apps/{id}/exposure (the P3 move above proves it)"
+            verdict 10 "reopen-ports: POST /apps/$legacy/ports/close queues app.close_ports (job $job)" ""
+            record 10 "reopen-ports: the panel's Move to LAN calls PUT /apps/{id}/exposure (the reopen-ports move above proves it)"
         else
-            fail 10 "P3: Close ports on a grandfathered app" "the endpoint did not return a job id"
+            fail 10 "reopen-ports: Close ports on a grandfathered app" "the endpoint did not return a job id"
         fi
     fi
 fi
 
-# --- N3: qbittorrent peer port never on the host address ------------------------------------------------------------
-if want N3; then
+# --- peer-port: qbittorrent peer port never on the host address ------------------------------------------------------------
+if want peer-port; then
     leaked="$(ss -H -lntup 2>/dev/null | awk '$1 == "tcp" || $1 == "udp" {print $5}' | grep -E '(^|[^0-9])42069$' | awk '!/^(127\.|\[::1\])/' | head -n 1)"
-    verdict 11 "N3: qbittorrent's peer port 42069 is not published on the host address" "$([ -z "$leaked" ] || echo "listener at $leaked")"
+    verdict 11 "peer-port: qbittorrent's peer port 42069 is not published on the host address" "$([ -z "$leaked" ] || echo "listener at $leaked")"
     if [ "$VPN_READY" = 1 ]; then
         fwd="$(timeout 10 docker exec cs-vpn-gluetun sh -c 'cat /tmp/gluetun/forwarded_port' 2>/dev/null)"
-        record 12 "N3: VPN port-forwarding status: forwarded port ${fwd:-none (provider forwarding off or not up)}"
+        record 12 "peer-port: VPN port-forwarding status: forwarded port ${fwd:-none (provider forwarding off or not up)}"
     else
-        skip 12 "N3: VPN port-forwarding status" "CS_GATE_VPN_READY is not 1"
+        skip 12 "peer-port: VPN port-forwarding status" "CS_GATE_VPN_READY is not 1"
     fi
 fi
 
-# --- N6: a timed grant expiring while a redeploy overlaps it --------------------------------------------------------
-if want N6; then
+# --- grant-overlap: a timed grant expiring while a redeploy overlaps it --------------------------------------------------------
+if want grant-overlap; then
     INST="$(installed_apps)"
     facts $INST >"$TMP/n6.facts"
     since="$(now)"
@@ -406,7 +421,7 @@ if want N6; then
         done
     fi
     if [ -z "$grant_id" ]; then
-        fail 13 "N6: NET-6 a timed grant expires while a redeploy overlaps it" \
+        fail 13 "grant-overlap: a timed grant expires while a redeploy overlaps it" \
             "no legal tool/app pair (net_grants._guards refused every candidate)"
     else
         api POST "/api/apps/$app/redeploy" >/dev/null
@@ -425,12 +440,12 @@ if want N6; then
             || why="${why}redeploy not succeeded "
         health="$(health_state "cs-$app")"
         { [ "$health" = healthy ] || [ "$health" = none:running ]; } || why="${why}app health $health "
-        record 13 "N6: granted $tool -> $app for 1 minute (grant $grant_id) and redeployed $app; the expiry and the redeploy overlap"
-        verdict 13 "N6: NET-6 the grant expired during a redeploy; both jobs are clean and $app serves" "$why"
+        record 13 "grant-overlap: granted $tool -> $app for 1 minute (grant $grant_id) and redeployed $app; the expiry and the redeploy overlap"
+        verdict 13 "grant-overlap: the grant expired during a redeploy; both jobs are clean and $app serves" "$why"
     fi
 fi
 
-# --- V1: the WP-314 self-heal after a gluetun restart ---------------------------------------------------------------
+# --- vpn-self-heal: the self-heal after a gluetun restart ---------------------------------------------------------------
 members_json() { # {"tunnel": inspect, "members": {name: inspect}} from docker, the gate's own definition of a member
     timeout 30 docker inspect cs-vpn-gluetun >"$TMP/tunnel.json" 2>/dev/null
     tid="$(timeout 10 docker inspect -f '{{.Id}}' cs-vpn-gluetun 2>/dev/null)"
@@ -451,15 +466,15 @@ for line in open(sys.argv[2], encoding="utf-8"):
 print(json.dumps({"tunnel": tunnel, "members": members}))
 PYNS
 }
-if want V1; then
+if want vpn-self-heal; then
     if [ "$VPN_READY" != 1 ]; then
-        skip 14 "V1: self-heal after a gluetun restart" "CS_GATE_VPN_READY is not 1"
+        skip 14 "vpn-self-heal: self-heal after a gluetun restart" "CS_GATE_VPN_READY is not 1"
     else
         since="$(now)"
         members_json >"$TMP/ns.json" 2>/dev/null
         nmembers="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | grep -c . || true)"
         if [ "${nmembers:-0}" = 0 ]; then
-            skip 14 "V1: self-heal after a gluetun restart" "no running container joins cs-vpn-gluetun"
+            skip 14 "vpn-self-heal: self-heal after a gluetun restart" "no running container joins cs-vpn-gluetun"
         else
             timeout 60 docker restart cs-vpn-gluetun >/dev/null 2>&1
             ok=""
@@ -484,70 +499,70 @@ if want V1; then
                     fi
                     sleep 1
                 done
-                record 14 "V1: $nmembers member(s) restarted after the new tunnel: $(sed '/^VERDICT/d' "$TMP/ns.out" | tr '\n' ' ')"
+                record 14 "vpn-self-heal: $nmembers member(s) restarted after the new tunnel: $(sed '/^VERDICT/d' "$TMP/ns.out" | tr '\n' ' ')"
                 [ -n "$healed" ] || why="${why}no vpn.self_heal activity row since $since "
             else
                 why="${why}members not restarted onto the new tunnel within 180 s (last poll listed ${n_now:-0} member(s)): $(sed '/^VERDICT/d' "$TMP/ns.out" 2>/dev/null | head -n 4 | tr '\n' ' ')"
             fi
-            verdict 14 "V1: within 180 s every member started after the restarted gluetun (StartedAt, not the id) and the self-heal is logged" "$why"
+            verdict 14 "vpn-self-heal: within 180 s every member started after the restarted gluetun (StartedAt, not the id) and the self-heal is logged" "$why"
         fi
     fi
 fi
 
-# --- V2: vpn_leak.sh, then the WP-345 ULA reachability --------------------------------------------------------------
-if want V2; then
+# --- vpn-leak: vpn_leak.sh, then the ULA reachability --------------------------------------------------------------
+if want vpn-leak; then
     if [ "$VPN_READY" != 1 ]; then
-        skip 15 "V2: vpn_leak.sh" "CS_GATE_VPN_READY is not 1"
-        skip 16 "V2: ULA lan_subnets reachable from a member" "CS_GATE_VPN_READY is not 1"
+        skip 15 "vpn-leak: vpn_leak.sh" "CS_GATE_VPN_READY is not 1"
+        skip 16 "vpn-leak: ULA lan_subnets reachable from a member" "CS_GATE_VPN_READY is not 1"
     else
         leak_target="${CS_GATE_LEAK_TARGET:-}"
         leak_apps="${CS_GATE_LEAK_APPS:-}"
         if [ ! -f "$SCRIPT_DIR/vpn_leak.sh" ]; then
-            skip 15 "V2: vpn_leak.sh" "tests/gate/vpn_leak.sh is missing"
+            skip 15 "vpn-leak: vpn_leak.sh" "tests/gate/vpn_leak.sh is missing"
         elif [ -z "$leak_target" ]; then
-            skip 15 "V2: vpn_leak.sh" "set CS_GATE_LEAK_TARGET to an operator-chosen reachable TCP service (host:port)"
+            skip 15 "vpn-leak: vpn_leak.sh" "set CS_GATE_LEAK_TARGET to an operator-chosen reachable TCP service (host:port)"
         else
             timeout 3600 bash "$SCRIPT_DIR/vpn_leak.sh" --target "$leak_target" ${leak_apps:+--shared-apps "$leak_apps"} run >"$TMP/leak.out" 2>&1
             rc=$?
             fails="$(grep -c '^FAIL ' "$TMP/leak.out" || true)"
-            # like the S1 delegation: an exit without a FAIL line (usage/prereq/crash) is still a failure
+            # like the delegation step: an exit without a FAIL line (usage/prereq/crash) is still a failure
             if [ "$rc" != 0 ] && [ "$fails" -eq 0 ]; then
                 fails=1
             fi
-            record 15 "V2: vpn_leak.sh exit $rc, $fails FAIL lines: $(grep -E '[0-9]+/[0-9]+ passed' "$TMP/leak.out" | tail -n 1)"
+            record 15 "vpn-leak: vpn_leak.sh exit $rc, $fails FAIL lines: $(grep -E '[0-9]+/[0-9]+ passed' "$TMP/leak.out" | tail -n 1)"
             TOTAL=$((TOTAL + fails))
             FAILED=$((FAILED + fails))
         fi
         ula="$(api GET /api/vpn | jx "' '.join(str(x) for x in ((d.get('options') or {}).get('lan_subnets') or []))")"
         if [ -z "$ula" ]; then
-            skip 16 "V2: ULA lan_subnets reachable from a member" "no lan_subnets configured on this VM"
+            skip 16 "vpn-leak: ULA lan_subnets reachable from a member" "no lan_subnets configured on this VM"
         elif [ -z "$ULA_PEER" ]; then
-            skip 16 "V2: ULA lan_subnets reachable from a member" "set CS_GATE_ULA_PEER to an in-LAN service URL; configured: $ula"
+            skip 16 "vpn-leak: ULA lan_subnets reachable from a member" "set CS_GATE_ULA_PEER to an in-LAN service URL; configured: $ula"
         else
             member="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | head -n 1)"
-            if [ -z "$member" ]; then  # V1 skipped in this run: rebuild the member list from docker
+            if [ -z "$member" ]; then  # vpn-self-heal skipped in this run: rebuild the member list from docker
                 members_json >/dev/null 2>&1
                 member="$(cut -f1 "$TMP/members.tsv" 2>/dev/null | head -n 1)"
             fi
             if [ -z "$member" ]; then
-                skip 16 "V2: ULA lan_subnets reachable from a member" "no running container joins cs-vpn-gluetun"
+                skip 16 "vpn-leak: ULA lan_subnets reachable from a member" "no running container joins cs-vpn-gluetun"
             elif probe_get "cs-${member#cs-}" "$ULA_PEER"; then
-                pass 16 "V2: a ULA LAN address answers from a VPN member while the tunnel is up"
+                pass 16 "vpn-leak: a ULA LAN address answers from a VPN member while the tunnel is up"
             else
-                fail 16 "V2: a ULA LAN address answers from a VPN member while the tunnel is up" "$ULA_PEER unreachable"
+                fail 16 "vpn-leak: a ULA LAN address answers from a VPN member while the tunnel is up" "$ULA_PEER unreachable"
             fi
-            manual 16 "V2: the kill switch still blocks other v6: from a member, ping a public v6 and expect no answer; record it"
+            manual 16 "vpn-leak: the kill switch still blocks other v6: from a member, ping a public v6 and expect no answer; record it"
         fi
     fi
 fi
 
-# --- H1: the WP-325a hardening redeploy and the doctor hint ---------------------------------------------------------
-if want H1; then
+# --- hardening: the redeploy and the doctor hint ---------------------------------------------------------
+if want hardening; then
     INST="$(installed_apps)"
     total_pids="$(default_pids)"
     facts $INST >"$TMP/h1.facts"
     if [ -z "$total_pids" ] || ! grep -q '^CONTAINER ' "$TMP/h1.facts"; then
-        skip 17 "H1: the hardening redeploy" "the installed package did not give the pids default or the manifest containers"
+        skip 17 "hardening: the redeploy" "the installed package did not give the pids default or the manifest containers"
     else
         "$PY3" -I -c 'import json, sys
 out = {}
@@ -557,16 +572,16 @@ for line in sys.stdin:
         out[f[1]] = {"pids_limit": None if f[2] == "none" else int(f[2]), "no_new_privileges": f[3] == "1"}
 json.dump(out, sys.stdout)' <"$TMP/h1.facts" >"$TMP/h1.optouts.json"
         chmod 600 "$TMP/h1.optouts.json"
-        record 17 "H1: the 325a hint text the absent doctor row replaces: $(hardening_hint)"
+        record 17 "hardening: the old hint text the absent doctor row replaces: $(hardening_hint)"
         body="$(api POST /api/system/doctor)"
         checks="$(printf '%s' "$body" | jx "len(d.get('checks') or [])")"
         out="$(printf '%s' "$body" | probe pending)"
         prc=$?
         pending="$(printf '%s\n' "$out" | sed -n 's/^PENDING //p')"
         targets="$(printf '%s\n' "$out" | sed -n 's/^APPS //p')"
-        record 17 "H1: the doctor's pending_redeploy before: ${pending:-unreadable $(probe_reason "$prc" "$out")}"
+        record 17 "hardening: the doctor's pending_redeploy before: ${pending:-unreadable $(probe_reason "$prc" "$out")}"
         if [ -z "$checks" ] || [ "$checks" = 0 ] || [ "$prc" != 0 ]; then
-            fail 17 "H1: the doctor's pending_redeploy check" \
+            fail 17 "hardening: the doctor's pending_redeploy check" \
                 "POST /api/system/doctor returned no usable checks ($(probe_reason "$prc" "$out"))"
         else
             n="$(echo $targets | wc -w)"
@@ -583,9 +598,9 @@ json.dump(out, sys.stdout)' <"$TMP/h1.facts" >"$TMP/h1.optouts.json"
                     fi
                     sleep 1
                 done
-                record 17 "H1: POST /apps/{id}/redeploy for $n pending app(s): $redeployed succeeded since $since (all-succeeded VERDICT only)"
+                record 17 "hardening: POST /apps/{id}/redeploy for $n pending app(s): $redeployed succeeded since $since (all-succeeded VERDICT only)"
             else
-                record 17 "H1: no app was pending a redeploy (B3: the absent row is the pass state); inspect-hardening is the 325a proof"
+                record 17 "hardening: no app was pending a redeploy (the absent row is the pass state); inspect-hardening is the proof"
             fi
             bad=""
             for a in $targets; do health_ok "cs-$a" || bad="$bad $a:$(health_state "cs-$a")"; done
@@ -593,73 +608,74 @@ json.dump(out, sys.stdout)' <"$TMP/h1.facts" >"$TMP/h1.optouts.json"
             inspected="$(grep -c '"Name":' "$TMP/h1.inspect.json" 2>/dev/null || true)"
             ih="$(probe inspect-hardening --default-pids "$total_pids" --opt-outs "$TMP/h1.optouts.json" <"$TMP/h1.inspect.json")"
             irc=$?
-            record 17 "H1: manifests that disable the image healthcheck: $(sed -n 's/^NOHEALTH cs-//p' "$TMP/h1.facts" | tr '\n' ' ' | sed 's/ $//')"
+            record 17 "hardening: manifests that disable the image healthcheck: $(sed -n 's/^NOHEALTH cs-//p' "$TMP/h1.facts" | tr '\n' ' ' | sed 's/ $//')"
             st="$(api POST /api/system/doctor | jx "next((c for c in d.get('checks', []) if c.get('id') == 'apps.pending_redeploy'), {}).get('status', '')")"
             why=""
             [ -z "$bad" ] || why="${why}unhealthy:${bad} "
             { [ "${inspected:-0}" -ge 1 ] || why="${why}no cs-* container inspected "; }
             [ "$irc" = 0 ] || why="${why}hardening: $(probe_reason "$irc" "$ih") "
             [ -z "$st" ] || [ "$st" = ok ] || why="${why}pending_redeploy still $st "
-            verdict 17 "H1: inspect-hardening passes on every running cs-* container and no pending redeploy remains" "$why"
+            verdict 17 "hardening: inspect-hardening passes on every running cs-* container and no pending redeploy remains" "$why"
         fi
     fi
 fi
 
-# --- H2: the 325b gluetun capability bisection (MANUAL) -------------------------------------------------------------
-if want H2; then
-    manual 18 "H2: edit render_shared_vpn's gluetun caps to cap_drop: [ALL], cap_add: [NET_ADMIN], redeploy the tunnel"
-    manual 18 "H2: if it does not come up healthy, add NET_RAW, then NET_BIND_SERVICE, one at a time; record the smallest working cap_add and the tunnel health evidence"
-    manual 18 "H2: the file to record is docs/security.md's gluetun line (:321) plus the release-notes sentence"
+# --- gluetun-caps: the gluetun capability bisection (MANUAL) -------------------------------------------------------------
+if want gluetun-caps; then
+    manual 18 "gluetun-caps: edit render_shared_vpn's gluetun caps to cap_drop: [ALL], cap_add: [NET_ADMIN], redeploy the tunnel"
+    manual 18 "gluetun-caps: if it does not come up healthy, add NET_RAW, then NET_BIND_SERVICE, one at a time; record the smallest working cap_add and the tunnel health evidence"
+    manual 18 "gluetun-caps: the file to record is docs/security.md's gluetun line (:321) plus the release-notes sentence"
 fi
 
-# --- O1: the WP-326 refusals ----------------------------------------------------------------------------------------
-if want O1; then
+# --- refusals: the listener refusals ----------------------------------------------------------------------------------------
+if want refusals; then
     stack_app="$(echo $MOVED | awk '{print $1}')"
     if [ -z "$stack_app" ]; then
-        skip 19 "O1: traefik:8082 refused from a stack net" "P1 moved nothing in this run"
+        skip 19 "refusals: traefik:8082 refused from a stack net" "listeners moved nothing in this run"
     else
         if probe_get "cs-$stack_app" "http://traefik:8082/ping"; then
-            fail 19 "O1: traefik:8082 refused from a stack net" "it answered from cs-$stack_app"
+            fail 19 "refusals: traefik:8082 refused from a stack net" "it answered from cs-$stack_app"
         else
-            pass 19 "O1: traefik:8082 refused from a stack net"
+            pass 19 "refusals: traefik:8082 refused from a stack net"
         fi
         gw="$(api GET /api/settings | jx "((d.get('network') or {}).get('values') or {}).get('v4_gateway', '')")"
         if [ -n "$gw" ] && probe_get "cs-$stack_app" "http://$gw:$PORT/api/system/info"; then
-            fail 20 "O1: the bridge listener refuses a stack net" "it answered from cs-$stack_app at $gw:$PORT"
+            fail 20 "refusals: the bridge listener refuses a stack net" "it answered from cs-$stack_app at $gw:$PORT"
         else
-            pass 20 "O1: the bridge listener refuses a stack net"
+            pass 20 "refusals: the bridge listener refuses a stack net"
         fi
-        manual 20 "O1: panel login, one SSO app and a certificate issue: do all three by hand; record each"
+        manual 20 "refusals: panel login, one SSO app and a certificate issue: do all three by hand; record each"
     fi
 fi
 
-# --- S1: delegation (opt-in) ----------------------------------------------------------------------------------------
-if want S1; then
+# --- delegation: the other gates (opt-in) ----------------------------------------------------------------------------------------
+if want delegation; then
     for pair in "stalwart_exchange_gate.sh:exchange gate" \
                 "forwards_gate.sh:forwards gate" \
                 "m1_gate.sh:m1" "m2_gate.sh:m2" "m3_gate.sh:m3" "m4_gate.sh:m4" "m5_rehearsal.sh:m5"; do
         f="${pair%%:*}"; what="${pair#*:}"
         if [ ! -f "$SCRIPT_DIR/$f" ]; then
-            skip 21 "S1: $what ($f)" "$f is missing"
+            skip 21 "delegation: $what ($f)" "$f is missing"
             continue
         fi
-        timeout 3600 bash "$SCRIPT_DIR/$f" >"$TMP/s1.$f.out" 2>&1
+        # each child selects its own steps: this gate's list would name none of them and run nothing
+        env -u CS_GATE_STEPS timeout 3600 bash "$SCRIPT_DIR/$f" >"$TMP/s1.$f.out" 2>&1
         rc=$?
         fails="$(grep -c '^FAIL ' "$TMP/s1.$f.out" || true)"
         if [ "$rc" != 0 ] && [ "$fails" -eq 0 ]; then
             fails=1  # exit 1/2 without a FAIL line is still the child's verdict: never a silent pass
         fi
-        record 21 "S1: $what exit $rc, $fails FAIL lines: $(grep -E '[0-9]+/[0-9]+ passed' "$TMP/s1.$f.out" | tail -n 1)"
+        record 21 "delegation: $what exit $rc, $fails FAIL lines: $(grep -E '[0-9]+/[0-9]+ passed' "$TMP/s1.$f.out" | tail -n 1)"
         TOTAL=$((TOTAL + fails))
         FAILED=$((FAILED + fails))
     done
 fi
 
-# --- R: the way back -------------------------------------------------------------------------------------------------
+# --- restore: the way back -------------------------------------------------------------------------------------------------
 if [ -s "$TMP/b0.exposure" ]; then
     while read -r app exposure legacy; do
         [ "$exposure" = internal ] && continue
-        manual R "$app was $exposure at B0: cs app settings $app --exposure $exposure --yes-risk"
+        manual restore "$app was $exposure at baseline: cs app settings $app --exposure $exposure --yes-risk"
     done <"$TMP/b0.exposure"
 fi
 

@@ -1,4 +1,4 @@
-"""WP-34a2: credentials list/reveal/rotate/re-harvest (re-auth, CSRF, no-store, no value in a job or an audit row)."""
+"""Credentials list/reveal/rotate/re-harvest (re-auth, CSRF, no-store, no value in a job or an activity row)."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def test_the_list_has_facts_and_never_a_value(app):
     assert app.client().get("/api/apps/nope/credentials").status_code == 404
 
 
-def test_reveal_needs_a_fresh_reauth_and_audits_the_name_only(app, monkeypatch):
+def test_reveal_needs_a_fresh_reauth_and_records_the_name_only(app, monkeypatch):
     path = "/api/apps/withsec/credentials/pw/reveal"
     setup_admin(app)
     clock = freeze(monkeypatch)
@@ -109,7 +109,7 @@ def test_a_post_without_csrf_is_403_and_without_a_session_401(app, path):
     assert jobs(app.rt, "secret.rotate") == [] and activity(app.rt, "secret.reveal") == []
 
 
-def test_a_rotation_the_runner_refuses_leaves_no_audit_row(app, monkeypatch):
+def test_a_rotation_the_runner_refuses_leaves_no_activity_row(app, monkeypatch):
     def refuse(*a, **k):
         raise RuntimeError("no queue")
 

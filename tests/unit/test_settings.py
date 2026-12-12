@@ -109,7 +109,7 @@ def test_update_writes_activity_without_values(store):
     assert "secretish" not in raw and "8080" not in raw
 
 
-def test_backups_row_stored_before_wp23_still_loads(store):
+def test_backups_row_stored_by_an_older_version_still_loads(store):
     stored = json.dumps({"schedule": None, "retention": None, "include_manager_db": True, "encrypt": True})
     store.db.connection().execute(
         "INSERT INTO settings VALUES ('backups', ?, '2026-01-01T00:00:00Z')", (stored,))

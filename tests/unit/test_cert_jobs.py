@@ -137,7 +137,7 @@ def test_a_failed_run_keeps_the_old_version_redacts_and_emits_cert_failed(rt):
     assert not list(lego_dir(rt).glob("default.*"))
 
 
-def test_cert_failed_goes_into_emitted_so_wp33_sends_no_extra_job_failed(rt):
+def test_cert_failed_goes_into_emitted_so_no_extra_job_failed_is_sent(rt):
     seen = []
     rt.runner.add_listener(lambda e: seen.append(e) if e.type == "status" else None)
     rt.docker.script_lego(exit_code=1)
@@ -386,7 +386,7 @@ def test_an_active_row_carrying_a_failure_backs_off_and_a_success_clears_it(rt):
     assert row["status"] == "active" and row["last_error"] is None and not jobs.in_backoff(rt)
 
 
-def test_the_daily_check_restores_a_row_a_failure_demoted_before_wp189(rt):
+def test_the_daily_check_restores_a_row_a_failure_demoted_by_an_older_version(rt):
     assert run(rt).status == "succeeded"
     with rt.db.transaction() as conn:
         conn.execute("UPDATE certs SET status='failed', last_error='PreflightError: x'")

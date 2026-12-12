@@ -64,7 +64,7 @@ def test_add_with_yes_queues_the_job_and_follows_it(cli, capsys):
                                  "v4_ip_range": "192.168.50.192/26", "v6_subnet": "2001:db8:50::/64"}  # fmt: skip
 
 
-def test_a_refused_preview_exits_non_zero_with_the_finding_and_never_applies(cli, capsys):
+def test_a_refused_preview_exits_non_zero_with_the_problem_and_never_applies(cli, capsys):
     fake = Fake({("POST", EXTRA): [preview([FAIL, WARN])]})
     argv = ("network", "extra", "add", "br3", "--driver", "bridge", "--v4-subnet", "10.5.0.0/25", "--yes")
     assert run_with(cli, fake, *argv) == 2
@@ -154,7 +154,7 @@ def test_detach_of_an_unattached_network_exits_2(cli, capsys):
     assert not [c for c in fake.calls if c[0] in ("POST", "PUT")]
 
 
-def test_a_refused_attach_preview_exits_non_zero_with_the_finding_text(cli, capsys):
+def test_a_refused_attach_preview_exits_non_zero_with_the_problem_text(cli, capsys):
     err = {"loc": ["network", "attach", "0", "ipv4_address"], "msg": "lan has no v4 ip_range for a dynamic address "
            "(give the network an ip_range (detach first) or use a static address)", "type": "value_error"}  # fmt: skip
     body = {"code": "validation_error", "message": "invalid network options", "detail": {"errors": [err]}}

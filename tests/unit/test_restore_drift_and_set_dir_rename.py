@@ -1,4 +1,4 @@
-"""WP-92: leg (b)'s low findings: a renamed set directory, the restore's drift report and firefox's DISPLAY."""
+"""A renamed set directory, the restore's drift report and firefox's DISPLAY."""
 
 from __future__ import annotations
 

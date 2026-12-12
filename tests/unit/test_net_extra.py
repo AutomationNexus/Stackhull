@@ -82,7 +82,7 @@ def test_the_model_checks_shapes_only():
 # -- validate
 
 
-def test_a_good_macvlan_has_no_findings():
+def test_a_good_macvlan_has_no_problems():
     assert check(LAN) == []
 
 

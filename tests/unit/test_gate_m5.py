@@ -297,7 +297,7 @@ def test_the_gate_emits_its_checks_and_no_stub_phase_is_left() -> None:
     assert "stub_phase" not in TEXT
 
 
-def test_the_battery_is_written_once_with_v1_to_v24() -> None:
+def test_the_battery_is_written_once_with_24_distinct_names() -> None:
     m = re.search(r"^VNAMES=\(([^)]*)\)", TEXT, re.M)
     assert m
     names = m.group(1).split()
@@ -453,7 +453,7 @@ def test_doctor_probe_fails_without_the_ipv6_egress_proof() -> None:
     assert "INFO" not in _run("DOCFAIL_PY", stdin=json.dumps({"checks": [{"id": "x", "status": "pass"}]}))
 
 
-def test_cv_layout_follows_s20() -> None:
+def test_clean_vm_layout_keeps_state_private() -> None:
     """Check 6: the state dir is private; /etc is root-owned and not group/other-writable (0755/0644 is by design)."""
     body = _function_body("phase_clean_vm")
     assert 'find "$STATE" -perm /077' in body and "= 700" in body
@@ -1117,7 +1117,7 @@ app_states() {{ local l; l="$(head -n 1 "$TMP/seq")"; [ "$(wc -l <"$TMP/seq")" -
     assert 's="$(app_states "$id")"' in _function_body("v_apps_healthy")
 
 
-def test_prowlarr_indexer_proxies_are_in_the_arr_names_and_v21(tmp_path: Path) -> None:
+def test_prowlarr_indexer_proxies_are_in_the_arr_names_list(tmp_path: Path) -> None:
     """WP-139: the cf-solver takeover's rename is in the names lists, so an undo that misses it fails check 72."""
     assert re.search(r'^\s*\[ "\$app" = prowlarr \] && kinds="\$kinds applications indexerProxy"', TEXT, re.M)
     base, new, tk = tmp_path / "b.tsv", tmp_path / "n.tsv", tmp_path / "t.tsv"

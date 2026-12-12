@@ -109,7 +109,7 @@ def test_create_previews_without_applying_then_queues_the_job(api):
     assert [e["name"] for e in c.get("/api/network/extra").json()["extras"]] == ["br2"]
 
 
-def test_a_failing_create_shows_the_findings_and_apply_is_a_422(api):
+def test_a_failing_create_shows_the_problems_and_apply_is_a_422(api):
     put(api, BR2)
     clash = {"name": "br3", "v4_subnet": "10.5.0.0/25"}
     c = api.client()

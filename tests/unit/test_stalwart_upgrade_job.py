@@ -368,7 +368,7 @@ def test_a_long_unmapped_list_is_capped_in_the_log(tmp_path):
     assert "and 5 more group(s)" in ctx.text
 
 
-def test_the_recovery_admin_is_only_in_the_one_shot_containers_d33(env):
+def test_the_recovery_admin_is_only_in_the_one_shot_containers(env):
     ctx, exc = go(env)
     assert exc is None, ctx.text
     (helper,) = docker_calls(env, "start_helper")
@@ -582,7 +582,7 @@ def test_a_finalized_upgrade_is_not_rolled_back(env):
     assert isinstance(exc, job.Refused) and exc.code == "finalized" and env.calls == []
 
 
-def test_the_work_dir_must_sit_under_the_config_root_s1(env, tmp_path):
+def test_the_work_dir_must_sit_under_the_config_root(env, tmp_path):
     root = env.rt.settings.paths.config_root
     d = steps.Dirs.at(env.live, root)
     assert d.work.parent == Path(root).resolve() and d.work.name == steps.WORK_NAME
@@ -600,7 +600,7 @@ def test_the_work_dir_must_sit_under_the_config_root_s1(env, tmp_path):
     assert isinstance(exc, job.Refused) and exc.code == "data_dir" and env.calls == []
 
 
-def test_a_stale_work_dir_and_g1_are_wiped_at_the_start_s1(env):
+def test_a_stale_work_dir_and_g1_are_wiped_at_the_start(env):
     d = steps.Dirs.at(env.live, env.rt.settings.paths.config_root)
     (d.work / "dump").mkdir(parents=True)
     (d.work / "dump" / "settings.json").write_text("{\"stale\": true}")
@@ -611,7 +611,7 @@ def test_a_stale_work_dir_and_g1_are_wiped_at_the_start_s1(env):
     assert not (d.g1 / "data" / "OLD").exists() and not d.work.exists()
 
 
-def test_the_recovery_password_lives_only_in_the_helper_env_s3(env, monkeypatch):
+def test_the_recovery_password_lives_only_in_the_helper_env(env, monkeypatch):
     from stackhull.api.routers import stalwart as router
 
     seen = []
@@ -639,7 +639,7 @@ def test_the_recovery_password_lives_only_in_the_helper_env_s3(env, monkeypatch)
     assert "STALWART_PASSWORD" in cli[0]["env"] and steps.RECOVERY not in env.rt.docker.containers
 
 
-def test_the_verdict_and_the_problems_are_redacted_s4(env):
+def test_the_verdict_and_the_problems_are_redacted(env):
     from stackhull.core import redaction
 
     leaked = "s4-secret-value-in-a-problem"
@@ -653,7 +653,7 @@ def test_the_verdict_and_the_problems_are_redacted_s4(env):
     assert leaked not in su.latest(env.rt.db)["verdict"]
 
 
-def test_the_generation_and_tag_are_checked_again_under_the_locks_s6(env, monkeypatch):
+def test_the_generation_and_tag_are_checked_again_under_the_locks(env, monkeypatch):
     real = pf.preflight
 
     def moved(rt):
@@ -667,7 +667,7 @@ def test_the_generation_and_tag_are_checked_again_under_the_locks_s6(env, monkey
     assert ctx.held == [job.LOCKS] and env.calls == [] and su.latest(env.rt.db) is None
 
 
-def test_a_0_15_dir_changed_while_stopped_is_not_restarted_s5(env, monkeypatch):
+def test_a_0_15_dir_changed_while_stopped_is_not_restarted(env, monkeypatch):
     def scribble(ctx, d):
         (d.live / "data" / "000002.sst").write_bytes(b"written while stopped")
         raise steps.UpgradeError("boom in convert")
@@ -681,7 +681,7 @@ def test_a_0_15_dir_changed_while_stopped_is_not_restarted_s5(env, monkeypatch):
     assert job.rollback_target(env.rt)["id"] == row["id"]  # the operator rollback restores the snapshot
 
 
-def test_the_proof_is_taken_after_the_stop_s5(env, monkeypatch):
+def test_the_proof_is_taken_after_the_stop(env, monkeypatch):
     real_stop, order = redeploy.stop_app, []
     monkeypatch.setattr(redeploy, "stop_app", lambda ctx, app_id, **kw: (order.append("stop"), real_stop(ctx, app_id, **kw)))
     real_hash = steps.tree_hash
@@ -697,14 +697,14 @@ def _stuck(env, phase, **cols):
     return row
 
 
-def test_a_running_row_of_a_live_job_is_not_rolled_back_s7(env, monkeypatch):
+def test_a_running_row_of_a_live_job_is_not_rolled_back(env, monkeypatch):
     _stuck(env, "verify", snapshot_id=SNAP, images={"main": {"repo": "r", "tag": "v0.15.5", "digest": "sha256:" + "a" * 64}})
     monkeypatch.setattr(job, "_alive", lambda db, job_id: True)
     _ctx, exc = go(env, action="rollback")
     assert isinstance(exc, job.Refused) and exc.code == "running" and env.calls == []
 
 
-def test_a_stuck_row_after_the_cutover_rolls_back_through_the_restore_s7(env):
+def test_a_stuck_row_after_the_cutover_rolls_back_through_the_restore(env):
     assert job._alive(env.rt.db, 99) is False
     images = {"main": {"repo": "stalwartlabs/stalwart", "tag": "v0.15.5", "digest": "sha256:" + "a" * 64}}
     row = _stuck(env, "verify", snapshot_id=SNAP, images=images)
@@ -714,7 +714,7 @@ def test_a_stuck_row_after_the_cutover_rolls_back_through_the_restore_s7(env):
     assert su.get(env.rt.db, row)["state"] == "rolled_back"
 
 
-def test_a_stuck_row_before_the_cutover_cleans_up_exactly_s7(env):
+def test_a_stuck_row_before_the_cutover_cleans_up_exactly(env):
     row = _stuck(env, "convert")
     d = steps.Dirs.at(env.live, env.rt.settings.paths.config_root)
     (d.work / "dump").mkdir(parents=True)
@@ -726,7 +726,7 @@ def test_a_stuck_row_before_the_cutover_cleans_up_exactly_s7(env):
     assert got["state"] == "rolled_back" and "died before the cutover" in got["verdict"]
 
 
-def test_a_helper_pin_without_a_digest_refuses_before_the_container_n5(env, monkeypatch):
+def test_a_helper_pin_without_a_digest_refuses_before_the_container(env, monkeypatch):
     from stackhull.docker import images
 
     table = dict(images.HELPER_IMAGES)
@@ -737,7 +737,7 @@ def test_a_helper_pin_without_a_digest_refuses_before_the_container_n5(env, monk
     assert docker_calls(env, "start_helper") == [] and su.latest(env.rt.db)["state"] == "rolled_back"
 
 
-def test_a_leftover_recovery_helper_is_swept_at_startup_n6():
+def test_a_leftover_recovery_helper_is_swept_at_startup():
     from stackhull.docker.controller import MANAGED_LABEL
     from stackhull.lifecycle.helper_sweep import sweep_helpers
     from stackhull.lifecycle.hookctx import HELPER_LABEL
@@ -752,7 +752,7 @@ def test_a_leftover_recovery_helper_is_swept_at_startup_n6():
     assert steps.RECOVERY not in docker.containers and docker.containers[steps.MAIN].status == "running"
 
 
-def test_a_missing_cert_mount_is_a_p5_problem_when_a_certificate_exists_n8(env, monkeypatch):
+def test_a_missing_cert_mount_is_a_problem_when_a_certificate_exists(env, monkeypatch):
     monkeypatch.setattr(steps, "_cert_expected", lambda rt: True)
     monkeypatch.setattr(env.rt.docker, "inspect_container", lambda name: {"Mounts": []})
     ctx, exc = go(env)
