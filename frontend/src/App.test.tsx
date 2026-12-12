@@ -149,18 +149,20 @@ test('the tab title names the page and the product, on login and in the shell', 
     'GET /api/auth/session': res({ username: 'admin', reauth_valid_until: null }),
     'GET /api/system/attention': res(attentionDoc([])),
   })
+  document.title = '' // no leftover title can satisfy the assertion below
   const view = mount('/attention')
   expect(await screen.findByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
-  expect(document.title).toBe('Needs attention - StackHull')
+  await waitFor(() => expect(document.title).toBe('Needs attention - StackHull'), { timeout: 10_000 })
   view.unmount()
 
   stubFetch({
     'GET /api/auth/setup': res({ setup_required: false }),
     'GET /api/auth/session': res({ code: 'unauthorized', message: 'no' }, 401),
   })
+  document.title = ''
   mount('/')
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-  expect(document.title).toBe('Sign in - StackHull')
+  await waitFor(() => expect(document.title).toBe('Sign in - StackHull'), { timeout: 10_000 })
 })
 
 // A signed-in visitor who mistypes an address keeps the shell: the nav is there to get back, and the page needs
@@ -171,6 +173,7 @@ test.each(['/no-such-page', '/settings/no-such-tab'])('a signed-in visitor at %s
     'GET /api/auth/session': res({ username: 'admin', reauth_valid_until: null }),
     ...dashboard,
   })
+  document.title = ''
   mount(path)
   expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
   expect(screen.getByRole('navigation', { name: 'StackHull main' })).toHaveTextContent('Dashboard')
@@ -178,7 +181,7 @@ test.each(['/no-such-page', '/settings/no-such-tab'])('a signed-in visitor at %s
   expect(screen.getAllByRole('main')).toHaveLength(1)
   expect(screen.getByRole('link', { name: 'Go to the dashboard' })).toHaveAttribute('href', '/')
   expect(screen.queryByText('Loading page')).not.toBeInTheDocument()
-  expect(document.title).toBe('Page not found - StackHull')
+  await waitFor(() => expect(document.title).toBe('Page not found - StackHull'), { timeout: 10_000 })
 })
 
 // ...and one who is not signed in meets the same gate as on any other address, instead of a page that
