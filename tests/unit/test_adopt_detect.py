@@ -72,9 +72,9 @@ def test_no_stackhull_install_blocks(tmp_path):
     assert "install.sh --no-start" in _blockers(host)
 
 
-def test_a_damaged_cs_toml_blocks(tmp_path):
+def test_a_damaged_config_blocks(tmp_path):
     host = build(tmp_path)
-    host.layout.cs_toml.write_text("port = [", encoding="utf-8")
+    host.layout.config_path.write_text("port = [", encoding="utf-8")
     assert "cannot read" in _blockers(host)
 
 

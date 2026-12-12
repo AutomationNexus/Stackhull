@@ -70,11 +70,11 @@ def _public(local: str) -> bool:
     return not (addr.startswith("127.") or addr == "::1" or addr.startswith("::ffff:127."))
 
 
-def listen_check(lines: list[str], *, static_path: Path, cs_toml: Path,
+def listen_check(lines: list[str], *, static_path: Path, config_path: Path,
                  allow: list[str]) -> list[str]:
     """Return one ``UNEXPECTED`` line per public listener outside the allowed set (empty means pass)."""
     allowed = {("tcp", p) for p in static_ports(static_path)}
-    port = daemon_port(cs_toml)
+    port = daemon_port(config_path)
     if port:
         allowed.add(("tcp", port))
     allowed |= {_allow(a) for a in allow}
@@ -258,7 +258,7 @@ def main(argv: list[str]) -> int:
 
     lc = sub.add_parser("listen-check", help="flag a public listener outside the allowed set (ss -H -lntup on stdin)")
     lc.add_argument("--static", required=True, type=Path, help="the rendered Traefik static.yml")
-    lc.add_argument("--cs-toml", required=True, type=Path, help="the cs.toml with the manager's own port")
+    lc.add_argument("--config-path", required=True, type=Path, help="the cs.toml with the manager's own port")
     lc.add_argument("--allow", action="append", default=[], help="an extra allowed listener, e.g. tcp/25")
 
     ih = sub.add_parser("inspect-hardening", help="check pids_limit, no-new-privileges and health (inspect JSON on stdin)")
@@ -288,7 +288,7 @@ def main(argv: list[str]) -> int:
 
     a = ap.parse_args(argv)
     if a.op == "listen-check":
-        lines = listen_check(sys.stdin.read().splitlines(), static_path=a.static, cs_toml=a.cs_toml,
+        lines = listen_check(sys.stdin.read().splitlines(), static_path=a.static, config_path=a.config_path,
                              allow=a.allow)
         report(lines, bool(lines))
         return 1 if lines else 0

@@ -639,7 +639,7 @@ class _SdkLogStream:
         self._q: queue.Queue[tuple[str, bytes] | None] = queue.Queue(maxsize=64)
         self._closed = threading.Event()
         self._feeders = [
-            threading.Thread(target=self._feed, args=(n, s), name=f"cs-log-{n}", daemon=True)
+            threading.Thread(target=self._feed, args=(n, s), name=f"hull-log-{n}", daemon=True)
             for n, s in self._streams.items()
         ]
         for t in self._feeders:

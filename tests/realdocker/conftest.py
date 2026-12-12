@@ -1,13 +1,13 @@
-"""Fixtures of the real-Docker suite: a ``csrd-`` lab on the daemon, removed in teardown.
+"""Fixtures of the real-Docker suite: a ``hullrd-`` lab on the daemon, removed in teardown.
 
 Rules every fixture keeps (they mirror how the 2026-12-01 WSL experiments were run):
 
-- every network, container, compose project and volume is named ``csrd-...`` and removed when its test ends;
+- every network, container, compose project and volume is named ``hullrd-...`` and removed when its test ends;
   nothing else on the daemon is ever touched (the host may run its own containers and a ``stackhull``
-  network). A session preflight refuses to start while any ``csrd-`` object is left over, and the session ends
+  network). A session preflight refuses to start while any ``hullrd-`` object is left over, and the session ends
   by asserting none is left.
-- every object also carries the ``io.csrd.test=lab`` label (Compose services included), and teardown sweeps by
-  that label as well as by the ``csrd-`` prefix; each cleanup step is isolated, so one failed or hung step never
+- every object also carries the ``io.hullrd.test=1`` label (Compose services included), and teardown sweeps by
+  that label as well as by the ``hullrd-`` prefix; each cleanup step is isolated, so one failed or hung step never
   skips the rest.
 - the lab's Docker networks come from 10.220.0.0/16 and fd00:220::/48: outside CS's own 10.89-10.99 stack range (so
   a CS install on the same daemon can never collide with the lab) and outside the experiments' 10.211 nets. The
@@ -37,12 +37,12 @@ import yaml
 
 from realdocker._guard import ENV, skip_reason
 
-PREFIX = "csrd-"
+PREFIX = "hullrd-"
 POOL4 = ipaddress.ip_network("10.220.0.0/16")
 POOL6 = ipaddress.ip_network("fd00:220::/48")
-LABEL = "io.csrd.test=lab"  # marks every object the lab makes (never CS's managed label)
+LABEL = "io.hullrd.test=1"  # marks every object the lab makes (never CS's managed label)
 LABEL_KEY, LABEL_VALUE = LABEL.split("=", 1)
-PROBE = "/csrd/probe.py"
+PROBE = "/hullrd/probe.py"
 HERE = Path(__file__).resolve().parent
 
 
@@ -65,7 +65,7 @@ def docker(*args: str, check: bool = True, timeout: float = 180, env: dict[str, 
 
 
 def leftovers() -> list[str]:
-    """Every ``csrd-`` (exact prefix, not docker's substring filter) or ``LABEL``-labelled container, network, volume."""
+    """Every ``hullrd-`` (exact prefix, not docker's substring filter) or ``LABEL``-labelled container, network, volume."""
     out: set[str] = set()
     for kind, argv, fmt in (("container", ("ps", "-a"), "{{.Names}}"), ("network", ("network", "ls"), "{{.Name}}"),
                             ("volume", ("volume", "ls"), "{{.Name}}")):  # fmt: skip
@@ -152,7 +152,7 @@ class Ctr:
 
 @dataclass
 class Lab:
-    """Creates ``csrd-`` objects on the daemon and removes exactly those (plus any ``csrd-`` straggler)."""
+    """Creates ``hullrd-`` objects on the daemon and removes exactly those (plus any ``hullrd-`` straggler)."""
 
     tmp: Path
     images: dict[str, str]
@@ -186,7 +186,7 @@ class Lab:
         """Start a probe container on ``nets`` (aliases per net, optional ``gw-priority``) serving ``serve``."""
         assert name.startswith(PREFIX), name
         args = ["run", "-d", "--name", name, "--label", LABEL, "--cap-add", "NET_ADMIN",
-                "-e", f"CSRD_NAME={name}", "-v", f"{self.tmp / 'probe.py'}:{PROBE}:ro"]  # fmt: skip
+                "-e", f"HULLRD_NAME={name}", "-v", f"{self.tmp / 'probe.py'}:{PROBE}:ro"]  # fmt: skip
         if network_mode:
             args += ["--network", network_mode]
         else:
@@ -265,7 +265,7 @@ class Lab:
     # -- teardown
 
     def teardown(self) -> list[str]:
-        """Remove everything this lab made, then any ``csrd-``/labelled straggler; return the failed steps."""
+        """Remove everything this lab made, then any ``hullrd-``/labelled straggler; return the failed steps."""
         errors: list[str] = []
         for project, f in reversed(self.projects):
             _attempt(errors, f"compose down {project}", lambda project=project, f=f: docker(
@@ -301,7 +301,7 @@ def v4(addr: str, port: int) -> str:
 
 @pytest.fixture(scope="session")
 def rd_session(tmp_path_factory):
-    """Preflight once: no ``csrd-`` leftovers, no pool overlap, images present; assert nothing is left at the end."""
+    """Preflight once: no ``hullrd-`` leftovers, no pool overlap, images present; assert nothing is left at the end."""
     if (why := skip_reason()) is not None:
         if os.environ.get(ENV) == "1":  # asked for explicitly: a refusal must not read as a green, all-skipped gate
             pytest.fail(f"{ENV}=1 but the real-Docker suite cannot run: {why}", pytrace=False)
@@ -310,14 +310,14 @@ def rd_session(tmp_path_factory):
     from stackhull.docker.images import helper_image
 
     left = leftovers()
-    assert not left, f"csrd- leftovers from an earlier run, remove them first: {left}"
+    assert not left, f"hullrd- leftovers from an earlier run, remove them first: {left}"
     overlap = _pool_overlaps()
     assert not overlap, f"existing networks overlap the lab pool {POOL4}/{POOL6}: {overlap}"
     images = {"probe": helper_image("probe-musl"), "gluetun": helper_image(vpn.GLUETUN)}
     for ref in images.values():
         if docker("image", "inspect", ref, check=False).returncode != 0:
             docker("pull", ref, timeout=900)
-    tmp = tmp_path_factory.mktemp("csrd")
+    tmp = tmp_path_factory.mktemp("hullrd")
     shutil.copy(HERE / "probe.py", tmp / "probe.py")
     (tmp / "probe.py").chmod(0o644)
     yield {"tmp": tmp, "images": images, "counter": [0]}
@@ -325,7 +325,7 @@ def rd_session(tmp_path_factory):
     if left:  # remove them anyway, so the next run's preflight starts clean, then fail loudly
         errors: list[str] = []
         sweep(errors)
-        raise AssertionError(f"csrd- objects left after the run (now swept, errors: {errors}): {left}")
+        raise AssertionError(f"hullrd- objects left after the run (now swept, errors: {errors}): {left}")
 
 
 @pytest.fixture

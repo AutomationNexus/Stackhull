@@ -27,7 +27,7 @@ def _rollback(host):
 
 def test_rollback_restores_the_database_the_config_and_the_service(tmp_path):
     host = build(tmp_path)
-    original_toml = host.layout.cs_toml.read_text(encoding="utf-8")
+    original_toml = host.layout.config_path.read_text(encoding="utf-8")
     led_before = _apply(host)
     snap_db = led_before.run_dir / "snapshot/cs.db"
     snapshot_hash = hashlib.sha256(snap_db.read_bytes()).hexdigest()
@@ -39,22 +39,22 @@ def test_rollback_restores_the_database_the_config_and_the_service(tmp_path):
     conn.execute("CREATE TABLE adoption_marker (x INTEGER)")
     conn.commit()
     conn.close()
-    host.layout.target_cs_toml.write_text("# rewritten by the new manager\n", encoding="utf-8")
+    host.layout.target_config_path.write_text("# rewritten by the new manager\n", encoding="utf-8")
 
     led = _rollback(host)
     assert led.state == "rolled_back"
     assert host.layout.state.is_dir() and not host.layout.target_state.exists()
     assert hashlib.sha256((host.layout.state / "cs.db").read_bytes()).hexdigest() == snapshot_hash
-    assert host.layout.cs_toml.read_text(encoding="utf-8") == original_toml
+    assert host.layout.config_path.read_text(encoding="utf-8") == original_toml
     assert ("enable", "cognitivesystems.service", True) in host.systemd.calls
     # the preparatory install is re-armed for a retry
-    assert host.layout.target_cs_toml.is_file()
+    assert host.layout.target_config_path.is_file()
 
 
 def test_rollback_after_a_crash_before_the_renames(tmp_path):
     host = build(tmp_path)
     before = hashlib.sha256((host.layout.state / "cs.db").read_bytes()).hexdigest()
-    toml_before = host.layout.cs_toml.read_text(encoding="utf-8")
+    toml_before = host.layout.config_path.read_text(encoding="utf-8")
     install = probe(host.layout).install
     assert install is not None
     led = Ledger.create(host.run_root, source={
@@ -66,7 +66,7 @@ def test_rollback_after_a_crash_before_the_renames(tmp_path):
     rolled = _rollback(host)
     assert rolled.state == "rolled_back"
     assert hashlib.sha256((host.layout.state / "cs.db").read_bytes()).hexdigest() == before
-    assert host.layout.cs_toml.read_text(encoding="utf-8") == toml_before
+    assert host.layout.config_path.read_text(encoding="utf-8") == toml_before
     assert ("enable", "cognitivesystems.service", True) in host.systemd.calls
 
 

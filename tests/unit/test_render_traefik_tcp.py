@@ -50,8 +50,8 @@ def test_goldens():
         "tcp-static.yml": render_edge(settings(), both, ("172.30.0.1", 8800)).files["static.yml"],
         "tcp-dynamic.yml": render_tcp(settings(), both),
     }
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         for name, data in actual.items():
             (EXPECTED / name).write_bytes(data)
         return

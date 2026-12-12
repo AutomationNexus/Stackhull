@@ -43,7 +43,7 @@ def test_a_fresh_install_writes_the_golden_file_with_the_stored_key(env):
     key = env.key("crossseed", "api_key")
     assert key in text
     golden = text.replace(key, "<api_key>")
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
         GOLDEN.write_text(golden, encoding="utf-8", newline="\n")
     assert golden == GOLDEN.read_text(encoding="utf-8")
     assert env.block()["action"] == "save" and env.block()["torrentClients"] == []

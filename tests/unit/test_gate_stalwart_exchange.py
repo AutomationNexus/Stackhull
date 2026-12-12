@@ -655,7 +655,7 @@ def test_eas_foldersync_request_shape_and_answer(versions, want, serve, route, p
     post = s.seen[-1]
     assert post["method"] == "POST" and post["body"] == SE.wbxml_foldersync("0")
     assert post["path"].startswith("/Microsoft-Server-ActiveSync?Cmd=FolderSync&User=user&DeviceId=")
-    assert "&DeviceType=CSGate" in post["path"] and post["headers"]["MS-ASProtocolVersion"] == want
+    assert "&DeviceType=HullGate" in post["path"] and post["headers"]["MS-ASProtocolVersion"] == want
     assert post["headers"]["Content-Type"] == "application/vnd.ms-sync.wbxml"
 
 

@@ -23,7 +23,7 @@ ECHO_NAME="cs-gate-echo"
 ECHO_IMAGE="docker.io/traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44"
 ECHO_FILE="${STATE_DIR}/traefik/dynamic/zz-gate-echo.yml"
 PY3="python3"
-CSPY=""
+HULLPY=""
 TMP=""
 ADMIN_PW=""
 TOTAL=0
@@ -149,14 +149,14 @@ for b in bad:
     print("BAD " + b)
 PYEOF
 
-# stdin: the whoami body; argv: `exact <value>` | `none`, then optional `nocs`. Prints `BAD <reason>`
+# stdin: the whoami body; argv: `exact <value>` | `none`, then optional `nohull`. Prints `BAD <reason>`
 # lines with cookie NAMES only, never values.
 read -r -d '' ECHO_PY <<'PYEOF' || true
 import sys
 
 mode = sys.argv[1]
 want = sys.argv[2] if mode == "exact" else None
-nocs = "nocs" in sys.argv[2:]
+nohull = "nohull" in sys.argv[2:]
 lines = sys.stdin.read().splitlines()
 cookies = [ln.split(":", 1)[1].strip() for ln in lines if ln.lower().startswith("cookie:")]
 names = [p.split("=", 1)[0].strip() for c in cookies for p in c.split(";")]
@@ -169,7 +169,7 @@ else:
         bad.append("expected one Cookie line, got %d" % len(cookies))
     elif cookies[0] != want:
         bad.append("the Cookie line is not exactly the expected one; names: " + ",".join(names))
-if nocs and any("cs_" in ln for ln in lines):
+if nohull and any("cs_" in ln for ln in lines):
     bad.append("an echoed line contains cs_")
 for b in bad:
     print("BAD " + b)
@@ -525,7 +525,7 @@ find_python() {
     PY3="$(command -v python3 2>/dev/null || true)"
     cs_bin="$(readlink -f "$(command -v "$CS" 2>/dev/null)" 2>/dev/null || true)"
     if [ -n "$cs_bin" ] && [ -x "$(dirname "$cs_bin")/python" ]; then
-        CSPY="$(dirname "$cs_bin")/python"
+        HULLPY="$(dirname "$cs_bin")/python"
     fi
     if [ -z "$PY3" ]; then
         echo "FAIL 0 prerequisites: python3 not found" >&2
@@ -561,8 +561,8 @@ login() { # <rd or ""> <jar>; prints the HTTP code, headers in $TMP/lh, body in 
 }
 
 busy_jobs() {
-    if [ -z "$CSPY" ]; then echo ERR; return; fi
-    "$CSPY" -I -c "$JOBS_PY" 2>/dev/null
+    if [ -z "$HULLPY" ]; then echo ERR; return; fi
+    "$HULLPY" -I -c "$JOBS_PY" 2>/dev/null
 }
 
 wait_idle() { # up to 5 minutes
@@ -720,7 +720,7 @@ check_11() {
     cookies c_all "$TMP/jar" cs_sso cs_admin cs_csrf gate_keep=1 >/dev/null || { bad 11 "$n" "cookie files could not be built"; return; }
     code="$(echo_get "$ECHO_SSO" / "$TMP/c_all")"
     [ "$code" = 200 ] || { bad 11 "$n" "status ${code}, want 200"; return; }
-    reason="$(reason_of "$(pyrun "$ECHO_PY" exact 'gate_keep=1' nocs <"$TMP/b" 2>&1)")"
+    reason="$(reason_of "$(pyrun "$ECHO_PY" exact 'gate_keep=1' nohull <"$TMP/b" 2>&1)")"
     verdict 11 "$n" "$reason"
 }
 
@@ -944,21 +944,21 @@ check_23() {
     "$CS" migrate --dry-run >"$REPORT_TXT" 2>"$TMP/err.txt"; rc2=$?
     case "$rc1" in 0 | 2) ;; *) reason="--json exited ${rc1}; " ;; esac
     case "$rc2" in 0 | 2) ;; *) reason="${reason}text run exited ${rc2}; " ;; esac
-    reason="${reason}$(reason_of "$("$CSPY" -I -c "$REPORT_PY" basic "$REPORT_JSON" 2>&1)")"
+    reason="${reason}$(reason_of "$("$HULLPY" -I -c "$REPORT_PY" basic "$REPORT_JSON" 2>&1)")"
     verdict 23 "$n" "$reason"
 }
 
 check_24() {
-    verdict 24 "complete report" "$(reason_of "$("$CSPY" -I -c "$REPORT_PY" complete "$REPORT_JSON" 2>&1)")"
+    verdict 24 "complete report" "$(reason_of "$("$HULLPY" -I -c "$REPORT_PY" complete "$REPORT_JSON" 2>&1)")"
 }
 
 check_25() {
     docker ps -a --format '{{.Names}}' >"$TMP/names.txt" 2>/dev/null
-    verdict 25 "every container classified" "$(reason_of "$("$CSPY" -I -c "$REPORT_PY" classify "$REPORT_JSON" "$TMP/names.txt" 2>&1)")"
+    verdict 25 "every container classified" "$(reason_of "$("$HULLPY" -I -c "$REPORT_PY" classify "$REPORT_JSON" "$TMP/names.txt" 2>&1)")"
 }
 
 check_26() {
-    verdict 26 "plan sanity" "$(reason_of "$("$CSPY" -I -c "$REPORT_PY" plan "$REPORT_JSON" 2>&1)")"
+    verdict 26 "plan sanity" "$(reason_of "$("$HULLPY" -I -c "$REPORT_PY" plan "$REPORT_JSON" 2>&1)")"
 }
 
 check_27() {
@@ -990,9 +990,9 @@ check_29() {
 
 check_30() {
     local n="no secret value in the output" loaded vals="$TMP/secret-values" hits=0 f c
-    [ -n "$V1_STATE" ] || V1_STATE="$("$CSPY" -I -c 'import json,sys
+    [ -n "$V1_STATE" ] || V1_STATE="$("$HULLPY" -I -c 'import json,sys
 print(json.load(open(sys.argv[1]))["plan"]["v1_state_path"])' "$REPORT_JSON" 2>/dev/null)"
-    loaded="$("$CSPY" -I -c "$COLLECT_PY" "$V1_STATE" "$REPORT_JSON" "$vals" 2>&1 | sed -n 's/^loaded //p')"
+    loaded="$("$HULLPY" -I -c "$COLLECT_PY" "$V1_STATE" "$REPORT_JSON" "$vals" 2>&1 | sed -n 's/^loaded //p')"
     case "$loaded" in '' | *[!0-9]*) bad 30 "$n" "the value collector failed"; return ;; esac
     for f in "$REPORT_JSON" "$REPORT_TXT" "$TMP/err.json" "$TMP/err.txt"; do
         c="$(grep -c -F -f "$vals" "$f" 2>/dev/null)"
@@ -1005,10 +1005,10 @@ print(json.load(open(sys.argv[1]))["plan"]["v1_state_path"])' "$REPORT_JSON" 2>/
 
 main_dryrun() {
     TOTAL=9
-    [ -n "$CSPY" ] || { echo "FAIL 0 prerequisites: no python next to ${CS} (set CS_GATE_CS to the side venv's cs)" >&2; return 1; }
+    [ -n "$HULLPY" ] || { echo "FAIL 0 prerequisites: no python next to ${CS} (set CS_GATE_CS to the side venv's cs)" >&2; return 1; }
     TOTAL=9
     if ! check_22; then printf '%s/%s passed (stopped at check 22)\n' "$PASSED" "$TOTAL"; return 1; fi
-    V1_STATE="$("$CSPY" -I -c 'from stackhull.migrate.v1_reader import discover_state
+    V1_STATE="$("$HULLPY" -I -c 'from stackhull.migrate.v1_reader import discover_state
 p = discover_state()
 print(p or "")' 2>/dev/null)"
     umask 077

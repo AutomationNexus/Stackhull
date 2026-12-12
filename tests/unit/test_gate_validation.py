@@ -1093,7 +1093,7 @@ def test_the_cert_section_end_to_end_with_a_stub_cs(tmp_path: Path, cert_cs: Any
 
 M4 = ROOT / "tests" / "gate" / "m4_gate.sh"
 M4_TEXT = M4.read_text(encoding="utf-8")
-M4_FUNCS = ("ok", "bad", "info", "blocked", "verdict", "pyrun", "csx", "dinspect", "last_code", "cs_api", "check_3")
+M4_FUNCS = ("ok", "bad", "info", "blocked", "verdict", "pyrun", "hullx", "dinspect", "last_code", "cs_api", "check_3")
 PINNED = "@sha256:" + "c" * 64
 CUSTOM_DEF = "slug: {slug}\nimage: example/{slug}\ntag: '1.0'\nweb_port: 8080\n"
 
@@ -1384,7 +1384,7 @@ sonarr_obs() { :; }
 sonarr_obs_cfg_only() { :; }
 doc_row() { :; }
 doc_row_api() { :; }
-csx() { : >"$TMP/out"; }
+hullx() { : >"$TMP/out"; }
 pyrun() { cat >/dev/null 2>&1; :; }
 brip() { echo 10.0.0.2; }
 act_n() { local n; n=$(($(cat "$FAKE/act" 2>/dev/null || echo 0) + 1)); echo "$n" >"$FAKE/act"; echo "$n"; }
@@ -1584,7 +1584,7 @@ def _vpn_probes(tmp_path: Path, mode: str, deployed: list[str], apps: tuple[str,
     assert decl
     harness = "\n".join([
         "set -uo pipefail", f"VPN_MODE={mode}", "IDS=() CERTP=() EXPECTED=0 REG_PY=", decl.group(0),
-        f"PY3='{sys.executable}'", f"TMP='{tmp_path}'", f"CSPY='{tmp_path}/cspy'", *(_m4_func(f) for f in M4_88_FUNCS),
+        f"PY3='{sys.executable}'", f"TMP='{tmp_path}'", f"HULLPY='{tmp_path}/cspy'", *(_m4_func(f) for f in M4_88_FUNCS),
         'cs_api() { [ "$*" = "GET /api/vpn" ] || return 1; cat "$TMP/vpn.json"; }',
         'probe_host() { echo "$2"; }', 'probe_once() { printf " %s:%s" "$2" "$3" >>"$TMP/asked"; }',
         "load_registry || exit 3", "load_vpn_members",

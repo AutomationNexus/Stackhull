@@ -17,7 +17,7 @@ from stackhull.core import naming
 from stackhull.docker.controller import label_value, managed_labels
 
 NAMES: tuple[str, ...] = ("observe",)  # the closed vocabulary; a new name is a design change
-CS = ""  # the CS network in ``container_networks`` output (its real name is ``settings.network.name``)
+CORE = ""  # the core network in ``container_networks`` output (its real name is ``settings.network.name``)
 MANAGED_LABEL = "io.stackhull.managed"
 NETWORK_LABEL = "io.stackhull.network"
 PREFIX = naming.PREFIX
@@ -59,7 +59,7 @@ def on_cs(m: Any, key: str, exposure: str) -> bool:
 
 
 def container_networks(m: Any, key: str, exposure: str) -> set[str]:
-    """Return the networks container ``key`` joins: ``CS`` (the CS network) when ``on_cs``, plus its link names.
+    """Return the networks container ``key`` joins: ``CORE`` (the core network) when ``on_cs``, plus its link names.
 
     A ``network_mode`` container joins none (the manifest never lets it declare a link network).
     """
@@ -68,7 +68,7 @@ def container_networks(m: Any, key: str, exposure: str) -> set[str]:
         return set()
     out = set(spec.link_networks)
     if on_cs(m, key, exposure):
-        out.add(CS)
+        out.add(CORE)
     return out
 
 

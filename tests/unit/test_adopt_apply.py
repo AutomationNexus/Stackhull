@@ -32,7 +32,7 @@ def test_apply_moves_everything_in_place(tmp_path):
     assert (new_state / "local-token").read_text(encoding="utf-8").strip() == "the-cs-token"
     assert (new_state / ".cs-root").read_text(encoding="utf-8") == "stackhull\n"
 
-    toml = tomllib.loads(host.layout.target_cs_toml.read_text(encoding="utf-8"))
+    toml = tomllib.loads(host.layout.target_config_path.read_text(encoding="utf-8"))
     assert toml["state_dir"] == str(new_state)
     assert toml["port"] == 8800
 
@@ -136,7 +136,7 @@ def test_a_crash_after_a_rename_resumes_to_applied(tmp_path, monkeypatch):
     done = resume(layout=host.layout, root=host.run_root, systemd=host.systemd,
                   docker=host.docker, health=lambda port: True, out=host.say)  # fmt: skip
     assert done.state == "applied"
-    assert not host.layout.etc.exists() and host.layout.target_cs_toml.is_file()
+    assert not host.layout.etc.exists() and host.layout.target_config_path.is_file()
 
 
 def _bound_host(tmp_path):

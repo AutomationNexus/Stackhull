@@ -2,7 +2,7 @@
 
 Kept free of pytest and of ``stackhull`` so the normal suite can load it by path and check that it skips.
 
-The suite creates and removes ``csrd-`` objects and sweeps every ``csrd-`` straggler, so it only ever runs against
+The suite creates and removes ``hullrd-`` objects and sweeps every ``hullrd-`` straggler, so it only ever runs against
 the LOCAL default daemon (``DOCKER_HOST`` unset or exactly ``unix:///var/run/docker.sock``, ``docker context show`` = ``default``) and only in
 one process: under pytest-xdist a worker's sweep would remove another worker's lab mid-test.
 """

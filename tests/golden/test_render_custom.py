@@ -58,8 +58,8 @@ def test_custom_golden(case):
     actual = {"compose.yml": result.compose_yaml,
               "env.vars": "".join(f"{k}={v}\n" for k, v in sorted(result.env_vars.items())).encode()}  # fmt: skip
     expected = HERE / case
-    if os.environ.get("CS_UPDATE_GOLDENS") == "1":
-        assert not os.environ.get("CI"), "CS_UPDATE_GOLDENS is refused when CI is set"
+    if os.environ.get("HULL_UPDATE_GOLDENS") == "1":
+        assert not os.environ.get("CI"), "HULL_UPDATE_GOLDENS is refused when CI is set"
         expected.mkdir(exist_ok=True)
         for name, data in actual.items():
             (expected / name).write_bytes(data)
