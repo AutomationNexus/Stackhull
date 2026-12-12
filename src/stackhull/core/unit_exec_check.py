@@ -205,12 +205,15 @@ def _env_file_lines(path_text: str) -> list[str]:
     that listed name is opened. An unreadable or absent file gives no lines.
     """
     listed = Path(path_text)
+    if not listed.is_absolute():
+        return []
     try:
-        if not listed.is_absolute() or listed.name not in {entry.name for entry in listed.parent.iterdir()}:
-            return []
-        return (listed.parent / listed.name).read_text(encoding="utf-8", errors="replace").splitlines()
+        for entry in listed.parent.iterdir():
+            if entry.name == listed.name:
+                return entry.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return []
+    return []
 
 
 def dropin_env(unit_path: Path) -> dict[str, list[str]]:
