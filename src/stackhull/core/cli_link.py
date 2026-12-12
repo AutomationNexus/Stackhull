@@ -5,8 +5,8 @@ Notes
 install.sh points ``/usr/local/bin/cs`` at ``/opt/stackhull/current/bin/stackhull``, and adds
 ``/usr/local/bin/stackhull`` with the same target unless something else already provides that name. An earlier
 install linked either name to another entry point of the same venv (``current/bin/cs``); such a link is ours, and
-the fix (and the service, when it starts) points it, and an adopted host's ``/usr/local/bin/cognitivesystems``, at
-the current target. The fix never replaces a link that points anywhere else. A host installed before that rule changed can lack the link; ``cs doctor --fix install.cli_link``
+the fix (and the service, when it starts) points it, and the link an adopted host carries under the predecessor's
+command name, at the current target. The fix never replaces a link that points anywhere else. A host installed before that rule changed can lack the link; ``cs doctor --fix install.cli_link``
 adds it with the same guard: a foreign file or link is never replaced. The link goes through ``current``, so it
 survives self-updates. The service's own PATH may lack ``/usr/local/bin``, so the check also looks in the standard
 directories, not only the process PATH. ``CS_INSTALL_ROOT`` re-roots every path (tests, as in ``v1_guard``).
