@@ -19,7 +19,7 @@ classifiers = [
     "Environment :: Console",
     "Topic :: System :: Installation/Setup",
 ]
-version = "1.0.2"
+version = "1.1.0"
 dependencies = [
     "fastapi>=0.115",
     # 1.46.0 changed get_logger(); fastapi's telemetry (0.165.x) still calls the old signature, so every request 500s
